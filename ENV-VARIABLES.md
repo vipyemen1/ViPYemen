@@ -192,3 +192,36 @@ Set these in **Convex Dashboard → Settings → Environment Variables**:
 | `WHATSAPP_ACCESS_TOKEN` | *(your WhatsApp Cloud API token)* |
 | `WHATSAPP_PHONE_NUMBER_ID` | *(your WhatsApp phone number ID)* |
 | `WHATSAPP_BROADCAST_TO` | *(comma-separated phone numbers)* |
+
+## CONVEX_MANAGEMENT_KEY (مفتاح الإدارة — بيئة العمل فقط)
+- **الدور:** توكن فريق (Team Access Token) للوصول إلى **Convex Management API**
+  للمراجعة والجرد. لا يستخدمه CI ولا الواجهة ولا الباك اند إطلاقاً — ونشر
+  الإنتاج يعتمد على `CONVEX_DEPLOY_KEY` وحده (نطاق أضيق وأكثر أماناً).
+- **🔧 المضيف الصحيح:** `https://api.convex.dev/v1/…` — **وليس**
+  `api.convex.cloud` (ذلك المضيف يردّ 404 على مسارات الإدارة فيبدو المفتاح
+  رديئاً وهو سليم — قَدْر أن يربك).
+
+### فحوصات مفيدة (بلا طباعة أي قيمة)
+```bash
+# ١) صلاحية المفتاح ونوعه وفريقه
+
+curl -sS -H "Authorization: Bearer $CONVEX_MANAGEMENT_KEY" \
+  https://api.convex.dev/v1/token_details
+# ٢) جرد مشاريع الفريق — يمنع أي «مشروع محرق» مجهول
+
+curl -sS -H "Authorization: Bearer $CONVEX_MANAGEMENT_KEY" \
+  https://api.convex.dev/v1/teams/<teamId>/projects
+# ٣) نشرات المشروع
+
+curl -sS -H "Authorization: Bearer $CONVEX_MANAGEMENT_KEY" \
+  https://api.convex.dev/v1/projects/<projectId>/list_deployments
+```
+
+**جرد مُؤكَّد (2026-10-25):** فريق واحد ← مشروع واحد `ViPYemen` ← نشرة واحدة
+`necessary-whale-126`. لا مشاريع ولا نشرات أخرى في الحساب، فلا يوجد ما يحرق
+الخطة المجانية بجانب إنتاجنا الحيّ.
+
+> ⚠️ سطران قديمان مكسوران (بلا `=`) في `.env` و`.env.local` —
+> `CONVEX_MANAGEMENT_KEYeyJ2MiI6…` وقطعة base64 في `.env` — يتجاهلهما
+> المُحمِّل ولا يُنتجان متغيّراً. حذفهما من المحرّر تجميلي فقط؛ المفتاح الصحيح
+> موجود ومحمّل ومُتحقَّق من صلاحيته (‎`token_details`‎ → 200 · نوعه teamToken).
