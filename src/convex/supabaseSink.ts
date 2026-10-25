@@ -127,7 +127,7 @@ function sanitize(value: unknown, depth = 0): unknown {
  */
 export const testConnection = action({
   args: {},
-  handler: async (_ctx: ActionCtx) => {
+  handler: async (ctx: ActionCtx) => {
     const started = Date.now();
     const { cfg, reason } = config();
     if (!cfg) {
@@ -147,11 +147,51 @@ export const testConnection = action({
         };
       }
       const rows = JSON.parse(body || "[]") as unknown[];
+
+      // عدّ الصفوف في المستودع — الدليل البصري على أن المزامنة تكتب فعلياً.
+      let warehouseRows: number | null = null;
+      try {
+        const cnt = await rest(cfg, "event_warehouse?select=id&limit=1", {
+          method: "GET",
+          headers: { Prefer: "count=exact" },
+        });
+        await cnt.text();
+        const range = cnt.headers.get("content-range") ?? "";
+        const total = range.split("/")[1] ?? "";
+        const n = Number(total);
+        warehouseRows = Number.isFinite(n) ? n : null;
+      } catch {
+        warehouseRows = null;
+      }
+
+      // آخر دورة مُزامَنة (من حالة الأكشن) — نص الخطأ يُنقّى من الروابط قبل العرض.
+      let lastRunAt: number | null = null;
+      let mirrored = 0;
+      let lastError: string | null = null;
+      try {
+        const st = (await ctx.runQuery(internal.sinkSource.readMirrorStatus, {})) as {
+          lastRunAt?: number;
+          mirrored?: number;
+          error?: string | null;
+        } | null;
+        lastRunAt = st?.lastRunAt ?? null;
+        mirrored = st?.mirrored ?? 0;
+        lastError = st?.error
+          ? String(st.error).replace(/https?:\/\/\S+/g, "[رابط]").slice(0, 300)
+          : null;
+      } catch {
+        /* الحالة اختيارية */
+      }
+
       return {
         configured: true,
         ok: true,
         latencyMs: Date.now() - started,
         cursors: rows.length,
+        warehouseRows,
+        mirrored,
+        lastRunAt,
+        lastError,
         sources: [...MIRROR_SOURCES],
       };
     } catch (e) {
