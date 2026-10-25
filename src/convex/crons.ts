@@ -84,8 +84,9 @@ crons.daily(
   {}
 );
 
-// ── 🏭 مزامنة السجلات التجميعية → مستودع Supabase (كل 30 دقيقة — 💰 quota-safe) ──
-// «النسخة الآمنة» من توزيع الباك اند بين Convex و Supabase:
+// ── 🏭 مزامنة السجلات التجميعية → مستودع Supabase (كل 5 دقائق — 💰 quota-safe) ───
+// 288 تشغيل/يوم فقط من حصة المليون استدعاء — أرخص من دورة تيليجرام (2880/يوم)
+// التي تُعدّ في هذا الملف «تافهة». كل 5 دقائق = أرشيف شبه لحظي.
 //   • Convex يبقى مصدر الحقيقة الوحيد — لا مسار كتابة واحد يتغيّر.
 //   • Supabase يحمل السجلات التي تنمو بلا سقف (emailLog · archiveLog ·
 //     channelPauseLog · loginAttempts · platformUsage) فتخرج من حصة
@@ -94,7 +95,7 @@ crons.daily(
 //   • 48 تشغيل/يوم فقط من حصة المليون استدعاء (استهلاك تافه).
 crons.interval(
   "supabase-mirror",
-  { minutes: 30 },
+  { minutes: 5 },
   internal.supabaseSink.drain,
   {}
 );

@@ -81,6 +81,18 @@ export const saveStatus = internalMutation({
   },
 });
 
+/** قراءة الحالة داخل أكشن الفحص (بلا جلسة — لا تُعيد سوى ملخّص العدّادات). */
+export const readMirrorStatus = internalQuery({
+  args: {},
+  handler: async (ctx) => {
+    const row = await ctx.db
+      .query("settings")
+      .withIndex("by_key", (q) => q.eq("key", MIRROR_STATUS_KEY))
+      .first();
+    return (row?.value ?? null) as MirrorStatus | null;
+  },
+});
+
 /** حالة المزامنة للإدارة: المصادر + آخر تشغيل + العدادات + أي خطأ. */
 export const mirrorStatus = query({
   args: { token: v.string() },
