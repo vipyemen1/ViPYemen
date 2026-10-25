@@ -31,7 +31,9 @@ comment on table public.event_warehouse is
 create index if not exists event_warehouse_source_created_idx
   on public.event_warehouse (source, created_at desc);
 
-create index if not exists public.event_warehouse_payload_idx
+-- 🔑 اسم المؤشر لا يُسبَّق بلاحقة سكيما (PostgreSQL يرفضها: "No schema name
+--    can be included here") — لهذا يُكتب الاسم مجرّداً مع IF NOT EXISTS.
+create index if not exists event_warehouse_payload_idx
   on public.event_warehouse using gin (payload);
 
 -- مؤشر التقدّم لكل مصدر: يقرأ action المزامنة منه ثم يكتب ما بعده.
