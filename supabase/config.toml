@@ -1,9 +1,9 @@
 # ViP Yemen — Supabase Configuration
-# Project: etgkhpasgfgeofifditu (https://etgkhpasgfgeofifditu.supabase.co)
+# Project: yubjinfqrrikxpcuwdum (https://yubjinfqrrikxpcuwdum.supabase.co)
 # This file configures the local dev environment and CI/CD migrations.
 
 [project]
-id = "etgkhpasgfgeofifditu"
+id = "yubjinfqrrikxpcuwdum"
 
 [api]
 enabled = true

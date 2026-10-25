@@ -89,9 +89,18 @@
 >   `{"path":"supabaseSink:testConnection","args":{},"format":"json"}`
 >   والحالة الإدارية عبر `supabaseSink.mirrorStatus` (تتطلب جلسة مدير).
 >
-> ⚠️ **شرط:** يجب أن يعود `SUPABASE_URL` إلى مشروع Supabase **قائم** — المرجع
-> القديم `etgkhpasgfgeofifditu` لم يعد يحلّ (NXDOMAIN)، فإن كان مشروعك الحالي
-> غيره فحدّث الرابط في أسرار المستودع وتُزامَن تلقائياً مع أول دفع إلى main.
+> ✅ **المشروع الحالي:** `yubjinfqrrikxpcuwdum` — الرابط يُضبط عبر السرّ
+> `VITE_SUPABASE_URL` ويُزامَن تلقائياً مع كل دفع إلى main (يُقبل أيضاً
+> `SUPABASE_URL` · `SUPABASE_PROJECT_URL`).
+>
+> 🔎 **اختيار ذاتي بين المرشحين:** يفحص سير المزامنة كل رابط مُزامَن بطلب
+> خفيف إلى `/rest/v1/` ويُزامَن أول مضيف حيّ؛ وداخل النشر يفحص action
+> المزامنة مرشيحين (المُزامَن ثم المستنتج من المفتاح) ويستخدم أول يعمل —
+> فلا تُعطّل الطبقة برابط ميّت، ويظهر الدليل في
+> `supabaseSink:testConnection` عبر ‎`urlSource`‎ و‎`probeFailures`‎.
+>
+> ⚠️ **مرجع ميّت محجوب:** `etgkhpasgfgeofifditu` (المشروع القديم) لم يعد
+> يحلّ — إن وُجد في أي سرّ فاحذفه أو استبدله بالمرجع الحالي.
 
 ## MULTI-CLOUD FILE ARCHIVE (الأرشفة السحابية متعدّدة الأهداف)
 - `STORAGE_WEBDAV_URL` — رابط مجلد WebDAV (Nextcloud / Strato / Box / IceWarp / rclone serve webdav)

@@ -38,7 +38,7 @@ npm install -g supabase
 supabase login
 
 # Link to your project
-supabase link --project-ref etgkhpasgfgeofifditu
+supabase link --project-ref yubjinfqrrikxpcuwdum
 
 # Push all migrations (schema + utilities)
 supabase db push
