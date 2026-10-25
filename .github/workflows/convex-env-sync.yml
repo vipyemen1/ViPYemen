@@ -58,8 +58,11 @@ jobs:
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
           # 🏭 مستودع Supabase (طبقة التوزيع الآمنة للسجلات التجميعية)
-          # أسماء بديلة متقبّلة: ما دُمج أولها وُجد يُستخدم (الرابط غير سرّ).
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL || secrets.VITE_SUPABASE_URL || secrets.SUPABASE_PROJECT_URL || vars.SUPABASE_URL || vars.VITE_SUPABASE_URL }}
+          # كل الأسماء البديلة تُمرَّر كمرشحين — والاختيار بينها يتم في السكربت
+          # أدناه بعد فحص الوصول الفعلي (لا يُطبع أي قيمة).
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          SUPABASE_PROJECT_URL: ${{ secrets.SUPABASE_PROJECT_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY || secrets.SUPABASE_SERVICE_KEY || secrets.SUPABASE_KEY }}
         run: |
           set -euo pipefail
@@ -91,6 +94,33 @@ jobs:
             echo "::notice::هدف المفتاح ${TARGET:-غير معروف} وليست $PROD_HOST — تُتخطّى مزامنة الأسرار (لا أسرار إلى نشر أجنبي أو مجهول). أنشئ المفتاح من صفحة نشر الإنتاج نفسه في لوحة Convex."
             exit 0
           fi
+
+          # 🔎 اختيار رابط Supabase **القابل للوصول** من بين الأسماء البديلة.
+          # السبب: رابط قديم محفوظ تحت اسم SUPABASE_URL كان يحجب القيمة الصحيحة
+          # المضافة باسم آخر، فتُزامَن قيمة ميّتة إلى النشر. هنا يُفحص كل مرشيح
+          # بطلب خفيف (/rest/v1/ — أي ردّ يعني أن المضيف حيّ) ويُزامَن أول يعمل،
+          # وإن لم يعمل أيها يُزامَن الأول المُعرَّف (سلوك سابق لا يتغيّر).
+          # لا يُطبع أي قيمة — يُطبع اسم المضيف المختار فقط (عام وغير سرّي).
+          probe_reachable() {
+            local u="${1%/}"
+            [[ "$u" == https://* ]] || return 1
+            local code
+            code=$(curl -sS -m 6 -o /dev/null -w '%{http_code}' "$u/rest/v1/" 2>/dev/null || echo 000)
+            [[ -n "$code" && "$code" != "000" ]]
+          }
+          CANDIDATES=()
+          for v in "${SUPABASE_URL:-}" "${VITE_SUPABASE_URL:-}" "${SUPABASE_PROJECT_URL:-}"; do
+            [ -n "$v" ] && CANDIDATES+=("$v")
+          done
+          if [ ${#CANDIDATES[@]} -gt 0 ]; then
+            CHOSEN="${CANDIDATES[0]}"
+            for u in "${CANDIDATES[@]}"; do
+              if probe_reachable "$u"; then CHOSEN="$u"; break; fi
+            done
+            export SUPABASE_URL="$CHOSEN"
+            echo "🔎 رابط Supabase المختار (عام): $(printf '%s' "$CHOSEN" | sed -E 's#^https://##; s#/.*$##') — المرشحات=${#CANDIDATES[@]}"
+          fi
+
           KEYS=(
             FACEBOOK_ACCESS_TOKEN
             FACEBOOK_PAGE_ACCESS_TOKEN
