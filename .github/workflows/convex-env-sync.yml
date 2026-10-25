@@ -57,6 +57,9 @@ jobs:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          # 🏭 مستودع Supabase (طبقة التوزيع الآمنة للسجلات التجميعية)
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL || vars.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
           set -euo pipefail
           # تقييح المفتاح من مسافات/أسطر زائدة من اللصق (تُرفض بـ InvalidDeploymentName)
@@ -100,6 +103,8 @@ jobs:
             YOUTUBE_CLIENT_ID
             YOUTUBE_CLIENT_SECRET
             YOUTUBE_REFRESH_TOKEN
+            SUPABASE_URL
+            SUPABASE_SERVICE_ROLE_KEY
           )
           synced=0
           skipped=0

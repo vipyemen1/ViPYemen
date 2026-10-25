@@ -60,6 +60,35 @@
   OpenWA المجانية لأن WhatsApp Cloud API لا يدعم المجموعات. القناة متوقفة افتراضياً حتى
   تُضبط ثم تُفعَّل من لوحة التحكم ← النشر اليدوي في القنوات.
 
+## SUPABASE — مستودع الأحداث (طبقة التوزيع الآمنة بين Convex و Supabase)
+- `SUPABASE_URL` — رابط مشروع Supabase بصيغة `https://<project-ref>.supabase.co`
+  (يُقبل أيضاً الاسم `VITE_SUPABASE_URL`)
+- `SUPABASE_SERVICE_ROLE_KEY` — مفتاح الخدمة (server-side فقط، يتجاوز RLS)
+  (يُقبل أيضاً `SUPABASE_SERVICE_ROLE`)
+
+> 🧭 **التوزيع المعتمد (النسخة الآمنة):**
+> • **Convex = مصدر الحقيقة الوحيد** لكل البيانات الحيّة: الطلبات، العروض،
+>   الإعلانات، العقود، المستخدمون، الجلسات، القنوات — ولا يتغيّر مسار كتابة
+>   واحد منها.
+> • **Supabase = مستودع الأرشيف للسجلات التجميعية** التي تنمو بلا سقف:
+>   `emailLog` · `archiveLog` · `channelPauseLog` · `loginAttempts` ·
+>   `platformUsage` — فتخرج من حصة التخزين 0.5GB المجانية في Convex إلى
+>   قاعدة بيانات مجانية أخرى، مع بقاء الأرشيف كاملاً وقابلة للاستعلام.
+> • المخطط في `supabase/migrations/20261025120000_event_warehouse.sql`
+>   (جداول `event_warehouse` + `mirror_cursor`) — RLS مفعّل بلا سياسة،
+>   وصلاحيات `anon`/`authenticated` مُلغاة: الخدمة وحدها تكتب وتقرأ.
+> • المزامنة: cron كل 30 دقيقة (`supabaseSink.drain`) — upsert idempotent،
+>   نقاط تقدّم لكل جدول، حجب المفاتيح الحسّاسة وقصّ النصوص قبل الإرسال.
+> • **المعايرة التلقائية:** بلا المفتاحين يسجّل الأكشن «غير مضبوط» ولا يفعل
+>   شيئاً (لا خطأ، لا تأثير على التطبيق). للفحص:
+>   `POST https://<deployment>.convex.cloud/api/action`
+>   `{"path":"supabaseSink:testConnection","args":{},"format":"json"}`
+>   والحالة الإدارية عبر `supabaseSink.mirrorStatus` (تتطلب جلسة مدير).
+>
+> ⚠️ **شرط:** يجب أن يعود `SUPABASE_URL` إلى مشروع Supabase **قائم** — المرجع
+> القديم `etgkhpasgfgeofifditu` لم يعد يحلّ (NXDOMAIN)، فإن كان مشروعك الحالي
+> غيره فحدّث الرابط في أسرار المستودع وتُزامَن تلقائياً مع أول دفع إلى main.
+
 ## MULTI-CLOUD FILE ARCHIVE (الأرشفة السحابية متعدّدة الأهداف)
 - `STORAGE_WEBDAV_URL` — رابط مجلد WebDAV (Nextcloud / Strato / Box / IceWarp / rclone serve webdav)
 - `STORAGE_WEBDAV_USER` — اسم المستخدم (يُترك فارغاً إن لم تطلب المصادقة)
@@ -101,8 +130,8 @@ Source: https://github.com/rmyndharis/OpenWA — used automatically when Meta Cl
 الناشر الحقيقية عند **كل دفع إلى main** (أو من تبويب Actions ← Run workflow) — بلا طباعة أي قيمة:
 `FACEBOOK_ACCESS_TOKEN` · `FACEBOOK_PAGE_ACCESS_TOKEN` · `FACEBOOK_APP_ID` ·
 `FACEBOOK_APP_SECRET` · `FACEBOOK_PAGE_ID` · `FACEBOOK_GROUP_ID` · `TELEGRAM_BOT_TOKEN` ·
-`TELEGRAM_CHAT_ID` · `WHATSAPP_GROUP_ID` · `YOUTUBE_CLIENT_ID` · `YOUTUBE_CLIENT_SECRET` ·
-`YOUTUBE_REFRESH_TOKEN`.
+`TELEGRAM_CHAT_ID` · `WHATSAPP_GROUP_ID` ·`YOUTUBE_CLIENT_ID` · `YOUTUBE_CLIENT_SECRET` · `YOUTUBE_REFRESH_TOKEN` ·
+`SUPABASE_URL` · `SUPABASE_SERVICE_ROLE_KEY`.
 
 **تحديث التوكن بعد تجديده:** ضع القيمة الجديدة في سرّ المستودع المطابق ثم ادفع أي تعديل
 إلى main (أو اضغط Run workflow) — تُزامَن خلال ثوانٍ، وخلال 5 دقائق تستورد النظام التوكن

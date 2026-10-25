@@ -4,6 +4,36 @@
 
 ---
 
+## v6.10.5 — طبقة التوزيع الآمنة: مستودع أحداث Supabase (بلا لمس مصدر الحقيقة)
+
+**الهدف**: توزيع الباك اند بين Convex و Supabase بطريقة احترافية تحافظ على
+الخطة المجانية — Convex يبقى **مصدر الحقيقة الوحيد**، وSupabase يحلّ مشكلة
+السجلات التي تنمو بلا سقف وتستهلك حصة التخزين 0.5GB.
+
+- **`supabase/migrations/20261025120000_event_warehouse.sql`** (جديد):
+  جدولا `event_warehouse` (upsert بالمفتاح `source+convex_id`، idempotent)
+  و`mirror_cursor` (نقطة تقدّم لكل جدول) — RLS مفعّل بلا سياسة وإلغاء
+  صلاحيات `anon`/`authenticated`: الخدمة وحدها تكتب وتقرأ.
+- **`src/convex/sinkSource.ts`** (جديد): تمرير الصفوف منذ نقطة التقدّم
+  (`PAGE_LIMIT=200`)، حفظ الحالة في `settings`، واستعلام إداري `mirrorStatus`.
+- **`src/convex/supabaseSink.ts`** (جديد، Node): `drain` (المزامنة) و
+  `testConnection` (معايرة عامة بلا أي سرّ). ضمانات: بلا مفتاح ⇒ لا يفعل
+  شيئاً ويحفظ «غير مضبوط»؛ أي فشل يُمتصّ ويُسجَّل ولا يُرمى إلى cron؛ حجب
+  مفاتيح token/password/secret/hash وقصّ النصوص عند 4000 حرف قبل الإرسال.
+- **المصادر المُزامَن**: `emailLog` · `archiveLog` · `channelPauseLog` ·
+  `loginAttempts` · `platformUsage` — لا مسار كتابة واحد في التطبيق تغيّر.
+- **`crons.ts`**: جدولة `supabase-mirror` كل 30 دقيقة (48 تشغيل/يوم = تافه
+  من حصة المليون استدعاء).
+- **`convex-env-sync.yml`**: `SUPABASE_URL` و `SUPABASE_SERVICE_ROLE_KEY`
+  صارا ضمن المفاتيح المُزامَنة تلقائياً إلى بيئة النشر مع كل دفع إلى main.
+- **`ENV-VARIABLES.md`**: توثيق التوزيع المعتمد وشرط أن يكون رابط المشروع قائماً
+  (المرجع القديم `etgkhpasgfgeofifditu` لم يعد يحلّ — NXDOMAIN).
+
+**التحقق**: `convex codegen` ✅ · `tsc -b --noEmit` ✅ · الإصدار يُنشر عبر
+`release.yml` ويتحقق من `/health` بعد النشر.
+
+---
+
 ## v6.10.4 — توحيد كل الطبقات على النشر الحيّ necessary-whale-126 (مفتاح النشر الجديد)
 
 **السبب**: استُبدل `CONVEX_DEPLOY_KEY` بمفتاح جديد يستهدف `necessary-whale-126` —
