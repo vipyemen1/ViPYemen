@@ -4,6 +4,29 @@
 
 ---
 
+## v6.10.4 — توحيد كل الطبقات على النشر الحيّ necessary-whale-126 (مفتاح النشر الجديد)
+
+**السبب**: استُبدل `CONVEX_DEPLOY_KEY` بمفتاح جديد يستهدف `necessary-whale-126` —
+النشر الحيّ الذي يحمل بيانات المنصة فعلياً (3 إعلانات + 3 عروض + `/health` يعمل)،
+فكان يجب أن تُوحَّد كل الطبقات على العنوان نفسه حتى لا ي浪ق النشر بين نشرين.
+
+- **`src/lib/convex.ts`**: العنوان الاحتياطي المعروف الجيد صار `necessary-whale-126`.
+- **`resolve-convex`**: هدف التطبيق الافتراضي صار `necessary-whale-126`.
+- **`convex-env-sync`**: بوّابة المزامنة (`PROD_HOST`) صار `necessary-whale-126` —
+  لا أسرار تُدفع إلى أي نشر غير إنتاجنا، وأثبت التشغيل بعد المفتاح الجديد:
+  `synced=7 skipped_unset=5` بنجاح.
+- **`uptime` / `keepalive` / `mirrors`**: نبض وفحص `/health` و`/ping` على النشر الصحيح،
+  وأُغلق آخر مرجع متبقٍّ للنشر الميت `notable-shepherd-367` في `mirrors.yml`.
+- **`index.html`** (preconnect) و**`render.yaml`** و**`scripts/loadtest.mjs`**: على العنوان نفسه.
+- **`.gitignore`**: تجاهل `backups/` المحلية (نسخ خاصة لا تُرفع إلى المستودع).
+- **الإصدارات**: `package.json` / `package-lock.json` / `store-listing.json` ← `6.10.4`
+  (versionCode ‎6100040).
+
+**التحقق**: `tsc -b --noEmit` نظيف · `npm run build` ناجح (PWA ‎87 entries) ·
+مزامنة الأسرار ناجحة إلى الإنتاج · `/health` يرجع `ok:true`.
+
+---
+
 ## v6.10.3 — توحيد الإنتاج على النشر الحقيقي animated-blackbird-438 + إصلاح جوهري في منطق الحماية
 
 **السبب**: مفتاح النشر الجديد (الصحيح، من صفحة إنتاج المشروع في لوحة Convex)
