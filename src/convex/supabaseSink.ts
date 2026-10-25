@@ -24,9 +24,33 @@ import { MIRROR_SOURCES, PAGE_LIMIT } from "./sinkSource";
 
 type Cfg = { url: string; key: string };
 
+/**
+ * 🔧 المعايرة التلقائية: إن ضُبط المفتاح ولم يُضبط الرابط، يُستخرج معرّف
+ * المشروع من مطالبة `ref` داخل مفتاح الخدمة (JWT) ويُبنى الرابط منه.
+ * لا يُطبع المفتاح ولا الرابط المستخرج — يُستخدم داخلياً فقط، والمرجع نفسه
+ * ليس سرّاً (يظهر في عنوان المشروع العادي). يرجع null للأمصار الحديثة
+ * غير المبنيّة على JWT ( sb_secret_* ) — عندها يلزم ضبط SUPABASE_URL يدوياً.
+ */
+function deriveUrlFromKey(key: string): string | null {
+  const parts = key.split(".");
+  if (parts.length !== 3) return null;
+  try {
+    const b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = b64 + "=".repeat((4 - (b64.length % 4)) % 4);
+    const payload = JSON.parse(Buffer.from(padded, "base64").toString("utf8")) as {
+      ref?: unknown;
+    };
+    const ref = typeof payload.ref === "string" ? payload.ref.trim() : "";
+    if (!/^[a-z0-9]{10,40}$/.test(ref)) return null;
+    return `https://${ref}.supabase.co`;
+  } catch {
+    return null;
+  }
+}
+
 /** قراءة الإعداد — تقبل الأسماء البديلة الشائعة ولا تطبع القيمة أبداً. */
 function config(): { cfg: Cfg | null; reason?: string } {
-  const url = (
+  let url = (
     process.env.SUPABASE_URL ||
     process.env.VITE_SUPABASE_URL ||
     ""
@@ -39,13 +63,22 @@ function config(): { cfg: Cfg | null; reason?: string } {
     ""
   ).trim();
 
+  // معايرة تلقائية: رابط غير مضبوط + مفتاح قديم الصيغة (JWT) ⇒ استنتاج الرابط.
+  if (!url && key) url = deriveUrlFromKey(key) ?? "";
+
   if (!url && !key) {
     return {
       cfg: null,
       reason: "غير مضبوط: SUPABASE_URL و SUPABASE_SERVICE_ROLE_KEY (يُزامَنان من أسرار المستودع تلقائياً)",
     };
   }
-  if (!url) return { cfg: null, reason: "غير مضبوط: SUPABASE_URL" };
+  if (!url) {
+    return {
+      cfg: null,
+      reason:
+        "غير مضبوط: SUPABASE_URL (لا يمكن استنتاجه من هذا المفتاح — أضِف الرابط https://<project-ref>.supabase.co في أسرار المستودع)",
+    };
+  }
   if (!key) return { cfg: null, reason: "غير مضبوط: SUPABASE_SERVICE_ROLE_KEY" };
   if (!/^https:\/\//.test(url)) return { cfg: null, reason: "SUPABASE_URL ليس رابط https" };
   return { cfg: { url, key } };

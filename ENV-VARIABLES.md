@@ -62,7 +62,11 @@
 
 ## SUPABASE — مستودع الأحداث (طبقة التوزيع الآمنة بين Convex و Supabase)
 - `SUPABASE_URL` — رابط مشروع Supabase بصيغة `https://<project-ref>.supabase.co`
-  (يُقبل أيضاً الاسم `VITE_SUPABASE_URL`)
+  (يُقبل أيضاً الاسم البديل `VITE_SUPABASE_URL`)
+  > 🔧 **معايرة تلقائية (v6.10.6):** إن ضُبط المفتاح ولم يُضبط الرابط، يستخرج
+  > action المزامنة معرّف المشروع من مطالبة `ref` داخل مفتاح الخدمة ويبني
+  > الرابط منه بنفسه — فلا حاجة لضبط يدوي. الأمصار الحديثة غير المبنيّة على
+  > JWT (`sb_secret_*`) تحتاج ضبط `SUPABASE_URL` صراحةً.
 - `SUPABASE_SERVICE_ROLE_KEY` — مفتاح الخدمة (server-side فقط، يتجاوز RLS)
   (يُقبل أيضاً `SUPABASE_SERVICE_ROLE`)
 
