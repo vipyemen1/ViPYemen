@@ -41,7 +41,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
-      VITE_CONVEX_URL: ${{ vars.VITE_CONVEX_URL || vars.VITE_CLOUD_URL || 'https://animated-blackbird-438.convex.cloud' }}
+      VITE_CONVEX_URL: ${{ vars.VITE_CONVEX_URL || vars.VITE_CLOUD_URL || 'https://necessary-whale-126.convex.cloud' }}
       VITE_APP_VERSION: ${{ github.sha }}
     steps:
       - uses: actions/checkout@v5
@@ -148,7 +148,7 @@ jobs:
           check "Vercel"       "https://vi-p-yemen.vercel.app"
           check "Render"       "https://vipyemen.onrender.com"
           check "GitHub Pages" "https://deltastars-com.github.io/ViPYemen-/"
-          check "Convex HTTP"  "https://notable-shepherd-367.convex.site/health"
+          check "Convex HTTP"  "https://necessary-whale-126.convex.site/health"
 
           if [ -n "${EXTRA_MIRROR_URLS:-}" ]; then
             IFS=',' read -ra EXTRA <<< "$EXTRA_MIRROR_URLS"

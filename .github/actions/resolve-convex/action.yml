@@ -70,9 +70,9 @@ runs:
 
         CLI="./node_modules/.bin/convex"
         # نشر الإنتاج الفعلي في لوحة Convex (مشروع ViPYemen ← Production):
-        # animated-blackbird-438 هو الإنتاج الوحيد الذي يملك المستخدم صلاحية
+        # necessary-whale-126 هو الإنتاج الوحيد الذي يملك المستخدم صلاحية
         # توليد مفتاح نشر له — وكل المفاتيح التي وصلتنا حتى الآن استهدفته.
-        DEFAULT_URL="https://animated-blackbird-438.convex.cloud"
+        DEFAULT_URL="https://necessary-whale-126.convex.cloud"
 
         host_of() { printf '%s' "$1" | sed -E 's#^https://([^/]+).*#\1#'; }
         url_of() { printf '%s' "$1" | grep -oE 'https://[a-z0-9-]+\.convex\.(site|cloud)' | head -1 || true; }

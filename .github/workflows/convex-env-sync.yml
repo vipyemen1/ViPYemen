@@ -66,11 +66,11 @@ jobs:
             exit 0
           fi
           # 🛡️ حماية النشر الأجنبي: لا ندفع أي سرّ إلى نشر غير الإنتاج الحيّ
-          # (animated-blackbird-438 — إنتاج مشروع ViPYemen في لوحة Convex).
+          # (necessary-whale-126 — إنتاج مشروع ViPYemen في لوحة Convex).
           # صيغ المفاتيح الحديثة تحوي رابط النشر نفسه؛ وإلا نجرّب deploy
           # --dry-run لتحديد الهدف دون نشر. إن كان الهدف نشراً آخر →
           # تُتخطّى المزامنة كاملة (لا أسرار تُغذّي crons نشرة لا يخدم أحد).
-          PROD_HOST="animated-blackbird-438.convex.cloud"
+          PROD_HOST="necessary-whale-126.convex.cloud"
           TARGET="$(printf '%s' "$CONVEX_DEPLOY_KEY" | grep -oE '[a-z0-9-]+\.convex\.(cloud|site)' | head -1 || true)"
           if [[ -z "$TARGET" ]]; then
             # الصيغة القديمة القياسية: deployment_<اسم-النشر>_<سرّ>
