@@ -48,40 +48,105 @@ function deriveUrlFromKey(key: string): string | null {
   }
 }
 
-/** قراءة الإعداد — تقبل الأسماء البديلة الشائعة ولا تطبع القيمة أبداً. */
-function config(): { cfg: Cfg | null; reason?: string } {
-  let url = (
+/** اسم المضيف فقط (لا يحوي مساراً ولا بيانات) — يُعرض للتشخيص. */
+function hostOf(url: string): string {
+  try {
+    return new URL(url).host;
+  } catch {
+    return url.slice(0, 60);
+  }
+}
+
+/** فحص مرشيح الوصول: null = يعمل، وإلا سبب الفشل المختصر. */
+async function probe(url: string, key: string): Promise<string | null> {
+  try {
+    const res = await fetch(`${url}/rest/v1/mirror_cursor?select=source,cursor&limit=1`, {
+      method: "GET",
+      headers: { apikey: key, Authorization: `Bearer ${key}` },
+      signal: AbortSignal.timeout(8000),
+    });
+    await res.text();
+    if (res.ok) return null;
+    return `HTTP ${res.status}`;
+  } catch (e) {
+    return String((e as Error)?.message ?? e).slice(0, 120);
+  }
+}
+
+type UrlSource = "env" | "derived" | "fallback" | "none";
+type Resolved = {
+  cfg: Cfg | null;
+  source: UrlSource;
+  reason?: string;
+  failures: { host: string; error: string }[];
+};
+
+/**
+ * 🔧 المعايرة الذاتية للرابط: المرشح الأول هو `SUPABASE_URL` المُزامَن،
+ * والثاني هو الرابط المستنتج من مطالبة `ref` في المفتاح نفسه. يُفحص كل
+ * مرشيح بطلب خفيف (8 ثوانٍ) ويُستخدم أول يعمل — فإن كان الرابط المُزامَن
+ * خاطئاً أو ميتاً لا تتعطّل الطبقة، بل تنتقل تلقائياً وتُسجّل أي فشل مع
+ * اسم المضيف فقط (بلا أي سرّ).
+ */
+async function resolve(): Promise<Resolved> {
+  const key = (
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.SUPABASE_SERVICE_ROLE ||
+    ""
+  ).trim();
+  const explicit = (
     process.env.SUPABASE_URL ||
     process.env.VITE_SUPABASE_URL ||
     ""
   )
     .trim()
     .replace(/\/+$/, "");
-  const key = (
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    process.env.SUPABASE_SERVICE_ROLE ||
-    ""
-  ).trim();
 
-  // معايرة تلقائية: رابط غير مضبوط + مفتاح قديم الصيغة (JWT) ⇒ استنتاج الرابط.
-  if (!url && key) url = deriveUrlFromKey(key) ?? "";
-
-  if (!url && !key) {
+  if (!key && !explicit) {
     return {
       cfg: null,
+      source: "none",
+      failures: [],
       reason: "غير مضبوط: SUPABASE_URL و SUPABASE_SERVICE_ROLE_KEY (يُزامَنان من أسرار المستودع تلقائياً)",
     };
   }
-  if (!url) {
+  if (!key) {
+    return { cfg: null, source: "none", failures: [], reason: "غير مضبوط: SUPABASE_SERVICE_ROLE_KEY" };
+  }
+
+  const derived = deriveUrlFromKey(key) ?? "";
+  const candidates: { url: string; source: Exclude<UrlSource, "none"> }[] = [];
+  if (/^https:\/\//.test(explicit)) candidates.push({ url: explicit, source: "env" });
+  if (derived && !candidates.some((c) => c.url === derived)) {
+    candidates.push({ url: derived, source: "derived" });
+  }
+  if (candidates.length === 0) {
     return {
       cfg: null,
+      source: "none",
+      failures: [],
       reason:
-        "غير مضبوط: SUPABASE_URL (لا يمكن استنتاجه من هذا المفتاح — أضِف الرابط https://<project-ref>.supabase.co في أسرار المستودع)",
+        "SUPABASE_URL غير صالح (يلزم رابط https بصيغة https://<project-ref>.supabase.co) ولا يمكن استنتاجه من هذا المفتاح",
     };
   }
-  if (!key) return { cfg: null, reason: "غير مضبوط: SUPABASE_SERVICE_ROLE_KEY" };
-  if (!/^https:\/\//.test(url)) return { cfg: null, reason: "SUPABASE_URL ليس رابط https" };
-  return { cfg: { url, key } };
+
+  const failures: { host: string; error: string }[] = [];
+  for (const candidate of candidates) {
+    const error = await probe(candidate.url, key);
+    if (!error) {
+      const source: UrlSource =
+        candidate.source === "derived" && candidates.length > 1 ? "fallback" : candidate.source;
+      return { cfg: { url: candidate.url, key }, source, failures };
+    }
+    failures.push({ host: hostOf(candidate.url), error });
+  }
+
+  return {
+    cfg: null,
+    source: "none",
+    failures,
+    reason: `تعذّر الوصول إلى: ${failures.map((f) => `${f.host} (${f.error})`).join(" · ")}`,
+  };
 }
 
 /** استدعاء REST موحّد — بدون أي طباعة للقيمة أو للترويسة. */
@@ -129,9 +194,17 @@ export const testConnection = action({
   args: {},
   handler: async (ctx: ActionCtx) => {
     const started = Date.now();
-    const { cfg, reason } = config();
+    const resolved = await resolve();
+    const cfg = resolved.cfg;
     if (!cfg) {
-      return { configured: false, ok: false, latencyMs: 0, error: reason ?? "غير مضبوط" };
+      return {
+        configured: false,
+        ok: false,
+        latencyMs: Date.now() - started,
+        error: resolved.reason ?? "غير مضبوط",
+        urlSource: resolved.source,
+        probeFailures: resolved.failures,
+      };
     }
     try {
       const res = await rest(cfg, "mirror_cursor?select=source,cursor&limit=50", {
@@ -192,6 +265,8 @@ export const testConnection = action({
         mirrored,
         lastRunAt,
         lastError,
+        urlSource: resolved.source,
+        probeFailures: resolved.failures,
         sources: [...MIRROR_SOURCES],
       };
     } catch (e) {
@@ -253,7 +328,8 @@ export const drain = internalAction({
   args: {},
   handler: async (ctx: ActionCtx) => {
     const startedAt = Date.now();
-    const { cfg, reason } = config();
+    const resolved = await resolve();
+    const cfg = resolved.cfg;
 
     if (!cfg) {
       await ctx.runMutation(internal.sinkSource.saveStatus, {
@@ -262,11 +338,12 @@ export const drain = internalAction({
           ok: false,
           lastRunAt: startedAt,
           mirrored: 0,
-          reason,
+          reason: resolved.reason,
+          failures: resolved.failures,
           error: null,
         },
       });
-      return { configured: false, mirrored: 0 };
+      return { configured: false, mirrored: 0, reason: resolved.reason };
     }
 
     let totalMirrored = 0;
@@ -317,6 +394,7 @@ export const drain = internalAction({
       lastRunAt: startedAt,
       mirrored: totalMirrored,
       perSource,
+      urlSource: resolved.source,
       error: firstError,
     };
     try {
