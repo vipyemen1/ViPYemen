@@ -16,10 +16,26 @@ if (keystorePropertiesFile.exists()) {
 
 // اسم ورقم إصدار المتجر: يشترط Google Play رقماً تصاعدياً في كل رفع، لذلك
 // يُشتق الاثنان من وسم الإصدار في CI عبر `-PappVersionName` و`-PappVersionCode`
-// (انظر .github/workflows/release.yml). القيمة الاحتياطية مطابقة لـ package.json
-// كي يعمل البناء المحلي بلا أي معاملات.
-def appVersionName = (project.findProperty('appVersionName') ?: '6.12.0').toString()
-def appVersionCode = (project.findProperty('appVersionCode') ?: '6120000').toString().toInteger()
+// (انظر .github/workflows/release.yml). وعند البناء المحلي بلا معاملات تُقرأ
+// القيم من package.json مباشرة فلا ينحرف الرقم الاحتياطي عن الإصدار الفعلي
+// أبداً — وإلا اعتَرض أندرويد التثبيت بـ INSTALL_FAILED_VERSION_DOWNGRADE.
+def packageVersion = '6.14.2'
+def packageJsonFile = rootProject.file('../package.json')
+if (packageJsonFile.exists()) {
+    try {
+        def parsed = new groovy.json.JsonSlurper().parseText(packageJsonFile.getText('UTF-8'))
+        if (parsed?.version) packageVersion = parsed.version.toString()
+    } catch (Exception ignored) {
+        // package.json غير قابل للقراءة — يبقى القيمة الاحتياطية المكتوبة أعلاه.
+    }
+}
+def versionNameFallback = packageVersion.split('-')[0]
+def versionParts = versionNameFallback.split('\\.').collect { it ==~ /\d+/ ? it.toInteger() : 0 }
+def versionCodeFallback = (versionParts.size() >= 3)
+    ? (versionParts[0] * 1000000) + (versionParts[1] * 10000) + versionParts[2]
+    : 6140200
+def appVersionName = (project.findProperty('appVersionName') ?: versionNameFallback).toString()
+def appVersionCode = (project.findProperty('appVersionCode') ?: versionCodeFallback.toString()).toString().toInteger()
 
 android {
     namespace = "com.vip.yemen"
