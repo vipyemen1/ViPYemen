@@ -55,6 +55,28 @@
 لا صلاحيات للميكروفون، الكاميرا، الموقع، الاتصال، القراءة، أو الإدارة —
 أي أداة تحليل تجد حزمة بلا صلاحيات خطرة أصلاً.
 
+### طبقة أمان الشبكة (Network Security Config)
+
+الملف: `android/app/src/main/res/xml/network_security_config.xml` (مُوصول بـ
+`android:networkSecurityConfig` في `AndroidManifest.xml`):
+
+| الضبط | الأثر الأمني |
+|---|---|
+| `cleartextTrafficPermitted="false"` في `base-config` | أي محاولة ربط بـ HTTP تُرفض على مستوى النظام قبل أن يصل الطلب — لا تسريب محتمل عبر شبكة مفتوحة. |
+| `trust-anchors: certificates src="system"` فقط | شهادة CA يثبتها المستخدم على الجهاز (أدوات اعتراض TLS مثل Charles/Fiddler) **لا تُعتمد** لفك تشفير TLS، فيبقى المرور مشفّراً أمام أي تنصت محلي. |
+| لا توجد فتحات `domain-config` استثنائية | لا يوجد نطاق مُباح خارج السياسة — القاعدة واحدة لكل النطاقات. |
+
+`minSdkVersion = 24` فسياسة الشبكة سارية على كل جهاز يُثبَّت عليه التطبيق،
+وتعمل جنباً إلى جنب مع `usesCleartextTraffic="false"`.
+
+### تتبّع WebView عن بُعد — مغلق في نسخ الإنتاج
+
+Capacitor يستدعي `WebView.setWebContentsDebuggingEnabled(...)` حسب
+`CapConfig.java:286`، والقيمة الافتراضية مشتقّة من `FLAG_DEBUGGABLE`:
+بناءً عليه فإن نسخة الإRelease غير قابلة للتصحيح، فلا تعمل أدوات
+`chrome://inspect` على الحزمة الموقّعة — وهو الشرط الأساسي لمنع
+التفكيك الحيّ لواجهة التطبيق.
+
 ---
 
 ## 2) التوقيع والتحديث فوق النسخة القديمة

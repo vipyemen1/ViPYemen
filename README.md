@@ -49,7 +49,7 @@
 ![Vite](https://img.shields.io/badge/Vite_7-646CFF?style=flat&logo=vite&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_4-06B6D4?style=flat&logo=tailwindcss&logoColor=white)
 ![Framer Motion](https://img.shields.io/badge/Framer_Motion-FF0080?style=flat&logo=framer&logoColor=white)
-![shadcn/ui](https://img.shields.io/badge/shadcn%2Fui-000000?style=flat)
+![Capacitor](https://img.shields.io/badge/Capacitor_8-119EFF?style=flat&logo=capacitor&logoColor=white)
 ![Lucide Icons](https://img.shields.io/badge/Lucide_Icons-F56565?style=flat)
 
 ### الخلفية والبنية

@@ -26,56 +26,46 @@
 | التقنية | الاستخدام | الإصدار |
 |---------|-----------|--------|
 | **React** | واجهة المستخدم | 19.x |
-| **TypeScript** | البرمجة الآمنة | 5.x |
+| **TypeScript** | البرمجة الآمنة | 5.9.x |
 | **Vite** | بناء التطبيق | 7.x |
 | **Tailwind CSS** | التنسيق | 4.x |
-| **tRPC** | API آمن | 11.x |
-| **Drizzle ORM** | ORM لقاعدة البيانات | 0.44.x |
-| **MySQL** | قاعدة البيانات | 8.x |
-| **Express** | خادم الويب | 4.x |
-| **Supabase** | البديل السحابي | 2.x |
-| **Capacitor** | التطبيقات المحمولة | 8.x |
+| **Convex** | المقر الخلفي: قاعدة بيانات حيّة + دوال + جدولة + تخزين + HTTP | 1.x |
+| **Supabase** | مرآة البيانات ووجهة النشر السحابية الثانوية | 2.x |
+| **React Router** | التنقل بين الصفحات | 7.x |
+| **Capacitor** | التطبيقات المحمولة (Android/iOS) | 8.x |
+| **capacitor-native-biometric** | بوابة البصمة والوجه | 4.x |
+| **vite-plugin-pwa (Workbox)** | تطبيق ويب تقدّمي + عمل دون اتصال | 1.x |
 | **Framer Motion** | الحركات | 12.x |
-| **Lucide React** | الأيقونات | 0.453.x |
+| **Lucide React** | الأيقونات | 0.525.x |
+| **GitHub Actions** | البناء والإصدار والمراقبة الآلية | — |
 
 ### لغات البرمجة المستخدمة
 
 | اللغة | الاستخدام |
 |--------|-----------|
-| **TypeScript** | الكود الرئيسي للويب والخادم |
-| **JavaScript** | ملفات الإعدادات والسكربتات |
-| **SQL** | استعلامات قاعدة البيانات |
-| **CSS/Tailwind** | التنسيق والتصميم |
-| **Java** | تطبيق Android الأصلي |
-| **Swift** | تطبيق iOS |
-| **YAML** | ملفات CI/CD |
+| **TypeScript** | كود الويب والخلفية كاملاً (`src/`, `src/convex/`) |
+| **JavaScript** | سكربتات البناء والأتمتة (`scripts/`, `.github/workflows/`) |
+| **CSS/Tailwind** | التنسيق والثيمات (`src/index.css`) |
+| **Java** | الطبقة الأصلية لأندرويد (`android/`) |
+| **Swift** | الطبقة الأصلية لـ iOS (`ios/`) |
+| **Groovy/Gradle** | بناء أندرويد وتثبيت التبعيات |
 
-### هيكل المشروع
-
-```
-vip-yemen/
-├── website/                    # تطبيق الويب الرئيسي
-│   ├── client/                 # الواجهة الأمامية
-│   │   ├── src/
-│   │   │   ├── App.tsx         # التطبيق الرئيسي
-│   │   │   ├── components/     # المكونات
-│   │   │   ├── lib/            # المكتبات المساعدة
-│   │   │   └── index.css       # الأنماط
-│   │   └── public/             # الملفات العامة
-│   ├── server/                 # الخادم
-│   │   ├── routers.ts         # موجهات API
-│   │   └── db.ts              # قاعدة البيانات
-│   ├── drizzle/                # مخطط قاعدة البيانات
-│   └── shared/                 # الأنواع المشتركة
-├── capacitor-app/              # التطبيق المحمول
-│   ├── android/                # Android
-│   ├── ios/                    # iOS
-│   └── public/                 # ملفات الويب
-├── supabase/                   # إعدادات Supabase
-│   ├── migrations/             # ترحيلات قاعدة البيانات
-│   └── types.ts                # أنواع TypeScript
-├── scripts/                    # السكربتات
-└── .github/workflows/          # CI/CD
+### هيكل المشروع```
+ViPYemen/
+├── index.html               # نقطة الدخول + سياسة CSP الأمنية
+├── src/
+│   ├── main.tsx · App.tsx    #_bootstrap والمسارات
+│   ├── pages/                # الصفحات (Landing · Auth · Jobs · RealEstate
+│   │                         #   · EMarket · Software · Offers · Admin …)
+│   ├── components/           # الواجهات العامة + admin/ (لوحة التحكم)
+│   ├── lib/                  # أدوات (security · biometric · mirrors · outbox …)
+│   └── convex/               # المقر الخلفي: الجداول والدوال والجدولة والتخزين
+├── public/                   # الأصول العامة (أيقونات · سياسة الخصوصية · robots)
+├── android/                  # مشروع أندرويد (Gradle + keystore التوقيع)
+├── ios/                      # مشروع iOS (Xcode)
+├── scripts/                  # سكربتات البناء والأيقونات وفحص المتجر والأمان
+├── docs/                     # خطة التوسع والملاحظات التقنية
+└── .github/workflows/        # 15 سير عمل CI/CD
 ```
 
 ---
@@ -187,7 +177,7 @@ vip-yemen/
 
 **رابط لوحة التحكم:**
 ```
-https://your-domain.com/admin
+https://vi-p-yemen.vercel.app/admin
 ```
 
 ### بيانات الدخول
@@ -225,24 +215,25 @@ https://your-domain.com/admin
 - التمييز كعرض مميز
 - نشر العروض
 
-#### 4. إدارة الأصول البصرية
-- رفع الشعارات والأيقونات
-- رفع الصور والبانرات
-- إدارة حالة النشر
+#### 4. لوحة الكنترول (control)
+- سجل عمليات الأتمتة حدثاً حدثاً مع الوقت والنتيجة
+- تنبيهات المطابقة الذكية بين الطلب والعرض
+- إحصاءات حيّة لكل قسم مع فلاتر وبحث
 
-#### 5. إدارة الثيمات
-- إنشاء ثيمات جديدة
-- تخصيص الألوان
-- تبديل الثيم النشط
+#### 5. العملاء والمتابعة (clients)
+- سجل العملاء وآخر طلب لكل واحد منهم
+- تواصل مباشر عبر واتساب بنص جاهز
+- توليد رموز تحقق (OTP) للأقسام
 
-#### 6. إدارة الأقسام
-- إنشاء أقسام جديدة
-- ترتيب الأقسام
-- إدارة المحتوى
+#### 6. القنوات والبريد (channel_publish · email_campaigns)
+- نشر مباشر على تيليجرام/فيسبوك/واتساب من اللوحة بنقرة
+- مفتاح تشغيل/إيقاف لكل قناة مع سجل وتوقف آمن
+- حملات بريدية بدفعات + إلغاء الاشتراك + سجل الإرسال
 
-#### 7. سجل النسخ
-- استرجاع النسخ السابقة
-- تتبع التغييرات
+#### 7. العقود والمستندات والإصدارات (contracts · secureDocs · releases)
+- عقود موقّعة بالبصمة وسندات دفع PDF
+- مستندات مشفّرة لا تُفتح إلا بصلاحية إدارية
+- إدارة إصدارات التطبيق وربطها بالمستندات والوثائق
 
 ### الإحصائيات
 
@@ -261,9 +252,9 @@ https://your-domain.com/admin
 
 ### أنماط تسجيل الدخول
 
-1. **البريد الإلكتروني وكلمة المرور**
-2. **Google OAuth**
-3. **GitHub OAuth**
+1. **البريد الإلكتروني وكلمة المرور** — تُشتق بـ PBKDF2 (120,000 تكرار) ولا تُخزَّن كلمة المرور صريحة أبداً
+2. **استعادة كلمة المرور عبر الرابط** إلى البريد الرسمي (`requestPasswordReset` / `resetPassword`)
+3. **بوابة البصمة/الوجه** قبل دخول لوحة التحكم (WebAuthn على الويب، BiometricPrompt داخل التطبيق)
 
 ### الأدوار
 
@@ -274,10 +265,12 @@ https://your-domain.com/admin
 
 ### الأمان
 
-- كلمة المرور مشفرة بـ bcrypt
-- جلسات آمنة عبر HTTP-only cookies
-- تحديث تلقائي للرموز المميزة
-- حماية ضد هجمات CSRF
+- كلمة المرور مشفرة بـ **PBKDF2-SHA256 بـ 120,000 تكرار** (`src/convex/auth.ts`)
+- الجلسة = رمز عشوائي تُخزَّن كبصمة **SHA-256** لا كنص صريح — اختراق الجهاز لا ينتج جلسة صالحة
+- رموز التحقق من الهاتف (OTP) مُجزّأة بصرياً هي الأخرى (`phoneOtps`)
+- بوابة مقاومة محاولات الدخول: `loginAttempts` + قفل تصاعدي
+- تغيير/إعادة تعيين كلمة المرور من اللوحة والبريد، والتحقق من الصلاحية داخل كل دالة خلفية
+- **لا OAuth خارجي ولا جلسات كوكيز حسّاسة**: كل الصلاحيات تُفحص في الخادم
 
 ---
 
@@ -285,78 +278,27 @@ https://your-domain.com/admin
 
 ### الجداول الرئيسية
 
-#### 1. users (المستخدمون)
-```sql
-- id: UUID (مفتاح رئيسي)
-- email: البريد الإلكتروني (فريد)
-- phone: رقم الهاتف
-- full_name: الاسم الكامل
-- role: الدور (admin/user)
-- is_active: نشط/غير نشط
-- created_at: تاريخ الإنشاء
-- updated_at: تاريخ التحديث
-```
+المقر الخلفي كله **Convex** (وليس Supabase ولا MySQL): جداول حيّة تُقرأ
+باستعلامات تفاعلية (Reactive) وتتحدّث فورياً في كل واجهة مفتوحة، والمخطط
+كاملاً في ملف واحد `src/convex/schema.ts`:
 
-#### 2. submissions (الطلبات)
-```sql
-- id: UUID (مفتاح رئيسي)
-- category: التصنيف
-- status: الحالة
-- title: العنوان
-- description: الوصف
-- full_name: الاسم الكامل
-- phone: رقم الهاتف
-- address: العنوان
-- price: السعر
-- created_at: تاريخ الإنشاء
-```
+| الجداول | الوظيفة |
+|---|---|
+| `users` · `sessions` · `loginAttempts` · `passwordResets` · `phoneOtps` | الحسابات والجلسات المُهشّرة ومحاولات الدخول ورموز التحقق |
+| `submissions` | طلبات التوظيف والعقار والسوق (مراجعة إدارية ثم نشر) |
+| `ads` · `offers` | الإعلانات الترويجية (الشريط العلوي) وقسم العروض |
+| `finance` · `payments` · `contracts` | الحسابات المالية والسندات والعقود الموقّعة بالبصمة |
+| `secureDocs` · `fileQueue` · `channelOutbox` · `channelStatus` | المستندات المشفّرة، طابور الملفات، صندوق الإرسال وحالة كل قناة |
+| `notifications` · `followups` · `matchSuggestions` · `employerRatings` | التنبيهات والمتابعة والمطابقة الذكية وتقييم جهة العمل |
+| `emailSubscribers` · `emailCampaigns` · `emailLog` · `channelPauseLog` | الاشتراكات والحملات البريدية وسجل الإرسال والإيقافات |
+| `releases` · `settings` · `archiveLog` · `platformUsage` | إصدارات التطبيق، الإعدادات، الأرشفة، ومقاييس الاستهلاك |
 
-#### 3. advertisements (الإعلانات)
-```sql
-- id: UUID (مفتاح رئيسي)
-- title: العنوان
-- message: الرسالة
-- status: الحالة
-- starts_at: وقت البداية
-- ends_at: وقت النهاية
-- priority: الأولوية
-```
+### كيف تُحمى البيانات (بديل RLS في Convex)
 
-#### 4. offers (العروض)
-```sql
-- id: UUID (مفتاح رئيسي)
-- title: العنوان
-- description: الوصف
-- image_url: رابط الصورة
-- original_price: السعر الأصلي
-- offer_price: سعر العرض
-- discount_percent: نسبة الخصم
-- is_featured: عرض مميز
-```
-
-#### 5. site_assets (الأصول البصرية)
-```sql
-- id: UUID (مفتاح رئيسي)
-- kind: النوع (image/banner/icon)
-- name: الاسم
-- url: الرابط
-- is_published: منشور/مسودة
-```
-
-#### 6. settings (الإعدادات)
-```sql
-- key: المفتاح (مفتاح رئيسي)
-- value: القيمة (JSON)
-- description: الوصف
-```
-
-### الأمان على مستوى الصفوف (RLS)
-
-تم تفعيل RLS على جميع الجداول:
-- **المستخدمون:** يقرأون بياناتهم فقط
-- **الطلبات:** عامة للموافقة، خاصة للمالكين
-- **العروض:** عامة للمنشورة، خاصة للإدارة
-- **الإعلانات:** عامة للنشطة، خاصة للإدارة
+- كل دالة خلفية تتحقّق من **الجلسة والصلاحية** قبل أي قراءة أو كتابة — لا استعلام مكشوف للعميل.
+- الطلبات الجديدة لا تظهر للعامة قبل موافقة الإدارة من لوحة التحكم.
+- مفاتيح القنوات وأسرار النشر تُقرأ داخل الخادم فقط ولا تُشحن إلى المتصفح أبداً.
+- المرآة السحابية الثانوية (Supabase) تُكتب عبر وجهة نشر مغلقة (`supabaseSink.ts`) لا تُفتح للعميل.
 
 ---
 
@@ -368,9 +310,9 @@ https://your-domain.com/admin
 |--------|--------|
 | **اسم الحزمة** | `com.vip.yemen` |
 | **الحد الأدنى** | Android 7.0 (API 24) |
-| **الحد الأقصى** | Android 14 (API 34) |
-| **إصدار التطبيق** | 1.1.0 |
-| **رمز الإصدار** | 1010001 |
+| **الحد الأقصى** | Android 16 (API 36 — targetSdk 36) |
+| **إصدار التطبيق** | 6.12.0 |
+| **رمز الإصدار** | 6120000 |
 
 ### iOS
 
@@ -378,7 +320,7 @@ https://your-domain.com/admin
 |--------|--------|
 | **معرف الحزمة** | `com.vip.yemen` |
 | **الحد الأدنى** | iOS 14.0 |
-| **إصدار التطبيق** | 1.1.0 |
+| **إصدار التطبيق** | 6.12.0 |
 
 ### التحديث التلقائي
 
@@ -390,16 +332,14 @@ https://your-domain.com/admin
 ### بناء التطبيقات
 
 ```bash
-# بناء Android
-cd capacitor-app
-npm run build
-npx cap sync android
-cd android && ./gradlew assembleDebug
+# بناء Android (الحزمة النهائية الموقّعة)
+bun run build                       # tsc + vite build ← dist/
+./node_modules/.bin/cap sync android
+cd android && ./gradlew assembleRelease bundleRelease
 
 # بناء iOS
-cd capacitor-app
-npm run build
-npx cap sync ios
+bun run build
+./node_modules/.bin/cap sync ios     # ثم Archive من Xcode
 ```
 
 ---
@@ -415,14 +355,19 @@ npx cap sync ios
 
 ### تشغيل الأتمتة
 
+الأتمتة لا تحتاج أي استدعاء يدوي — إنها **مجدولات Convex** تعمل على الخادم:
+
 ```typescript
-import { startAutomation } from "@/lib/automation";
-
-// بدء الأتمتة
-startAutomation();
-
-// يعمل كل 5 دقائق
+// src/convex/crons.ts
+const crons = cronJobs();
+crons.interval("automation tick", { minutes: 10 }, internal.automation.tick, {});
+crons.interval("file queue",     { minutes: 5  }, internal.fileQueueInternal.process, {});
+// + مهام يومية (انتهاء الصلاحية · الأرشفة · الحملات البريدية · المقاييس)
+export default crons;
 ```
+
+ويُضاف إليها **GitHub Actions** (بناء، إصدار، مراقبة، مزامنة أسرار Convex)
+التي تغطّي ما لا يستطيع تنفيذه مجدول داخل الخادم.
 
 ---
 
@@ -570,8 +515,12 @@ setLanguage(language === "ar" ? "en" : "ar");
 ### رابط سياسة الخصوصية
 
 ```
-https://your-domain.com/privacy-policy.html
+https://vi-p-yemen.vercel.app/privacy-policy
 ```
+
+> النسخة الكاملة داخل التطبيق: `PRIVACY-POLICY.md` ولقطة HTML جاهزة للنشر في
+> `public/privacy-policy.html` — والرابط مسجَّل رسمياً في قوائم Google Play و
+> App Store (`store-listing.json`).
 
 ### ملخص السياسة
 
@@ -615,47 +564,48 @@ severe civil and criminal penalties.
 
 ### المتطلبات
 
-- Node.js 22+
-- npm أو bun
-- Java 17 (لـ Android)
+- Node.js 22+ (أو Bun)
+- JDK 17+ (لـ Android — بيئة CI تستخدم JDK 21 + Android SDK 36)
 - Xcode (لـ iOS)
 
 ### التثبيت
 
 ```bash
-# تثبيت الاعتماديات
-cd website && npm install
-cd capacitor-app && npm install
+# تثبيت الاعتماديات + بناء الأيقونات تلقائياً (postinstall)
+bun install
 
-# بناء تطبيق الويب
-cd website && npm run build
+# بناء تطبيق الويب (نوع كامل + PWA)
+bun run build
 
-# بناء التطبيق المحمول
-cd capacitor-app && npm run build
-npx cap sync android
+# مزامنة أصلية مع مشروعَي أندرويد/iOS
+./node_modules/.bin/cap sync android
+./node_modules/.bin/cap sync ios
 ```
 
 ### أوامر مفيدة
 
 ```bash
 # بناء الويب
-cd website && npm run build
+bun run build
 
-# بناء Android
-cd capacitor-app && npm run build && npx cap sync android && cd android && ./gradlew assembleDebug
+# فحص الأنواع فقط
+bun run typecheck
 
-# تحديث الإصدار
-node scripts/set-android-version.mjs 1.2.0
+# بناء Android (debug/release)
+cd android && ./gradlew assembleRelease bundleRelease
+
+# فحص قائمة المتجر قبل الرفع
+bun run store:check
 
 # بدء الخادم المحلي
-cd website && npm run dev
+bun run dev
 ```
 
 ---
 
 ## 📈 الإصدارات
 
-### الإصدار الحالي: 1.1.0
+### الإصدار الحالي: 6.12.0
 
 | الميزة | الحالة |
 |--------|--------|

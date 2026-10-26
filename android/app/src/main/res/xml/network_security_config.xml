@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ViP Yemen — سياسة أمان الشبكة (Network Security Config)
+  الطبقة: android/app/src/main/res/xml/network_security_config.xml
+
+  1) يُمنع النقل غير المشفر (HTTP) كلياً: كل الاتصالات TLS فقط
+     (Convex · Supabase · GitHub · Telegram · Facebook).
+  2) تُعتمد شهادات CA الخاصة بالنظام فقط: أي شهادة يثبتها المستخدم على
+     الجهاز (أدوات اعتراض TLS مثل Charles أو Fiddler) لا تُستخدم لفك
+     تشفير الاتصال، فيبقى مرور البيانات مشفّراً أمام أي تنصت محلي.
+  3) لا يوجد أي استثناء cleartext ولا أي تثبيت شهادات من طرف المستخدم —
+     أي محاولة ربط غير مشفّر تفشل بدل أن تُقبل بصمت.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

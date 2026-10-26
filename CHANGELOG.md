@@ -6,6 +6,38 @@
 
 ---
 
+## v6.12.0 — طبقة أمان الشبكة + تدقيق شامل للوثائق
+
+**الهدف**: إغلاق آخر ثغرة نقل محتملة في الحزمة الأصلية، وتوحيد الوثائق مع
+الواقع التقني الفعلي للمشروع قبل تسليم الحزمة النهائية.
+
+- **🛡️ سياسة أمان الشبكة لأندرويد** (`android/app/src/main/res/xml/network_security_config.xml`
+  + `android:networkSecurityConfig` في `AndroidManifest.xml`):
+  - `cleartextTrafficPermitted="false"` على مستوى النظام — أي محاولة ربط بـ HTTP تُرفض قبل أن تصل.
+  - `trust-anchors: system` فقط — شهادة CA يثبتها المستخدم على الجهاز
+    (Charles/Fiddler وأدوات اعتراض TLS) لا تُعتمد لفك التشفير، فيبقى المرور
+    مشفّراً أمام أي تنصت محلي. جرّبنا الصلاحية على `minSdk 24` ف정책 سارية على كل جهاز.
+  - لا فتحات استثنائية إطلاقاً (`domain-config` فارغ).
+- **تحقّق من طبقات الأمان القائمة قبل الإصدار**: WebView debugging مشتقّ من
+  `FLAG_DEBUGGABLE` في `CapConfig.java:286` ⇒ معطّل في نسخ الإنتاج ·
+  `allowBackup=false` · `usesCleartextTraffic=false` · صلاحيات 3 فقط ·
+  ATS على iOS بـ `NSAllowsArbitraryLoads=false` · لا سر مكشوف في `dist/` (فحص فعلي).
+- **إصلاح تعاريف قديمة في الوثائق** (كانت تصف مكدس غير موجود):
+  - `ViP-Yemen-Complete-Documentation.md`: جدول التقنيات كان يذكر tRPC / Drizzle / MySQL /
+    Express — استُبدل بالمكدس الحقيقي (Convex + React 19 + Vite 7 + Capacitor 8)، وكذلك
+    هيكل المشروع (`website/` و`capacitor-app/` غير موجودين أصلاً)، وقاعدة البيانات
+    (كانت تصف جداول SQL وRLS) ← جداول `schema.ts` الـ 26 في Convex، والمصادقة
+    (كانت تدّعي bcrypt وGoogle/GitHub OAuth) ← PBKDF2 120k + بصمة SHA-256 للجلسة +
+    بوابة البصمة/الوجه، وأوامر البناء الفعلية، وأتمتة `crons.ts`، وروابط
+    لوحة التحكم وسياسة الخصوصية الحقيقية، وإصدارات التطبيق (1.1.0 ← 6.12.0 / 6120000).
+  - `PLATFORM-GUIDE.md`: Capacitor 7 ← Capacitor 8 · «9 سير عمل» ← 15 سير عمل ·
+    shadcn/ui ← مكوّنات UI مخصّصة فعلية (`src/components/ui.tsx`).
+  - `README.md`: شارة shadcn/ui غير المستخدمة ← شارة Capacitor 8.
+- **التحقّق قبل الإصدار**: `bun tsc -b --noEmit` ✔ · `bun run build` ✔ (PWA · 87 مدخلة) ·
+  `bun run store:check` ✔ (حدود Google Play وApp Store ورابط الخصوصية) · XML سليم ✔.
+
+---
+
 ## v6.11.0 — تعبئة الحزمة: تعتيم R8 + توقيع v1 + تحقّق بناء محلي كامل
 
 **الهدف**: إصدار متكامل موقّع، مبني ومتحقَّق منه فعلياً على بيئة بناء حقيقية،

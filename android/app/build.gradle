@@ -18,8 +18,8 @@ if (keystorePropertiesFile.exists()) {
 // يُشتق الاثنان من وسم الإصدار في CI عبر `-PappVersionName` و`-PappVersionCode`
 // (انظر .github/workflows/release.yml). القيمة الاحتياطية مطابقة لـ package.json
 // كي يعمل البناء المحلي بلا أي معاملات.
-def appVersionName = (project.findProperty('appVersionName') ?: '6.11.0').toString()
-def appVersionCode = (project.findProperty('appVersionCode') ?: '6110000').toString().toInteger()
+def appVersionName = (project.findProperty('appVersionName') ?: '6.12.0').toString()
+def appVersionCode = (project.findProperty('appVersionCode') ?: '6120000').toString().toInteger()
 
 android {
     namespace = "com.vip.yemen"
