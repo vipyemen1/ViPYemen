@@ -1,21 +1,39 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# =============================================================================
+# ViP Yemen — قواعد R8/ProGuard الخاصة بالتطبيق
+# -----------------------------------------------------------------------------
+# الهدف: تعتيم واختصار كل ما هو قابل للتعتيم (تعسير الهندسة العكسية)
+# مع الإبقاء الحرجة مما تعتمد عليه الطبقة الأصلية وقت التشغيل.
+# =============================================================================
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# بيانات التصحيح: يُعاد تسمية ملف المصدر فقط (المسارات الأصلية مخفية) مع
+# الإبقاء على أرقام الأسطر كي تبقى سجلات الأعطال قابلة للقراءة.
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
+-keepattributes *Annotation*,Signature, InnerClasses, EnclosingMethod, Exception
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# ── جسر JavaScript بين WebView و Capacitor ──────────────────────────────────
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
+-keepclassmembers class * {
+    @com.getcapacitor.annotation.PluginMethod <methods>;
+}
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# ── نواة Capacitor وطبقاتها الأصلية ────────────────────────────────────────
+-keep class com.getcapacitor.** { *; }
+-keep @com.getcapacitor.annotation.CapacitorPlugin public class * { *; }
+-keep public class * extends com.getcapacitor.Plugin { *; }
+
+# ── الطبقة الأصلية للتطبيق (biometric plugin + MainActivity) ────────────────
+-keep class com.vip.yemen.** { *; }
+-keep class capacitor.nativebiometric.** { *; }
+-keep class io.ionic.** { *; }
+
+# ── مكتبات الشبكة والتصيّد التي تعتمد على الانعكاس ─────────────────────────
+-dontwarn org.slf4j.**
+-dontwarn javax.annotation.**
+
+# ── إعادة حزم الأصناف المتبقية إلى أسماء قصيرة عشوائية ─────────────────────
+-repackageclasses 'a'
+-allowaccessmodification
+-overloadaggressively

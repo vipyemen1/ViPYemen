@@ -18,8 +18,8 @@ if (keystorePropertiesFile.exists()) {
 // يُشتق الاثنان من وسم الإصدار في CI عبر `-PappVersionName` و`-PappVersionCode`
 // (انظر .github/workflows/release.yml). القيمة الاحتياطية مطابقة لـ package.json
 // كي يعمل البناء المحلي بلا أي معاملات.
-def appVersionName = (project.findProperty('appVersionName') ?: '6.10.3').toString()
-def appVersionCode = (project.findProperty('appVersionCode') ?: '6100030').toString().toInteger()
+def appVersionName = (project.findProperty('appVersionName') ?: '6.11.0').toString()
+def appVersionCode = (project.findProperty('appVersionCode') ?: '6110000').toString().toInteger()
 
 android {
     namespace = "com.vip.yemen"
@@ -39,6 +39,15 @@ android {
     }
     signingConfigs {
         release {
+            // إلزام توقيع v1 (JAR) إلى جانب v2/v3.
+            // ماسح أمان MIUI وبعض الأجهزة يقرأ الحزمة عبر توقيع v1 لإتمام فحص
+            // التثبيت؛ وغياب v1 يُسبّب INSTALL_FAILED_VERIFICATION_TIMEOUT (-22)
+            // مع رسالة "Couldn't check this package" وحجم معروض 0,0MB.
+            // التفعيل الصريح لا يغيّر الشهادة (نفس المفتاح الرسمي FDAE0D25…) فيبقى
+            // الترقية فوق النسخة القديمة ممكنة دون حذفها — وتبقى بصمة الشهادة
+            // المُتحقَّق منها في release.yml صالحة كما هي.
+            enableV1Signing = true
+            enableV2Signing = true
             if (keystorePropertiesFile.exists()) {
                 storeFile rootProject.file(keystoreProperties['storeFile'])
                 storePassword keystoreProperties['storePassword']
@@ -52,8 +61,13 @@ android {
     }
     buildTypes {
         release {
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            // 🛡️ R8: تعتيم واختصار أسماء الأصناف والحقول + قصّ الموارد غير
+            // المستخدمة. يُصعّب الهندسة العكسية (تعذّر تتبّع الأسماء الأصلية)،
+            // ويقلّص حجم الحزمة. قواعد الأمان المكملة في proguard-rules.pro
+            // تبقي جسر Capacitor/WebView وطابقات التوقيعBiometric كما هي.
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             if (keystorePropertiesFile.exists()) {
                 signingConfig signingConfigs.release
             }
