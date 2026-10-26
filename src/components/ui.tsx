@@ -1,7 +1,8 @@
-import { X, Loader2 } from "lucide-react";
-import { useEffect, type ReactNode } from "react";
+import { X, Loader2, Share2 } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { useLang } from "@/lib/i18n";
+import { isNativeApp, nativeShare } from "@/lib/native";
 
 export function Spinner({ className }: { className?: string }) {
   return <Loader2 className={cn("h-4 w-4 animate-spin", className)} />;
@@ -147,6 +148,40 @@ export function EmptyState({ title, hint }: { title: string; hint?: string }) {
       <p className="text-sm font-bold text-ink-300">{title}</p>
       {hint && <p className="mt-1 text-xs text-ink-400">{hint}</p>}
     </div>
+  );
+}
+
+/**
+ * Native-only share action — opens the Android share sheet (WhatsApp, Telegram,
+ * Facebook, X, …) for the card it sits on. Renders nothing in the web build.
+ */
+export function ShareButton({
+  title,
+  text,
+  className,
+}: {
+  title: string;
+  text?: string;
+  className?: string;
+}) {
+  const { t } = useLang();
+  const [native, setNative] = useState(false);
+  useEffect(() => {
+    setNative(isNativeApp());
+  }, []);
+  if (!native) return null;
+  return (
+    <button
+      type="button"
+      onClick={() => void nativeShare({ title, text })}
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-lg border border-ink-600/60 px-3 py-1.5 text-[11px] font-black text-ink-200 transition-colors hover:border-gold-500/50 hover:text-gold-300",
+        className
+      )}
+    >
+      <Share2 className="h-3.5 w-3.5" />
+      {t("share")}
+    </button>
   );
 }
 

@@ -22,6 +22,11 @@ const config: CapacitorConfig = {
       androidSplashResourceName: "splash",
       iosSplashResourceName: "splash",
     },
+    // لوحة المفاتيح الأصلية: يبقى الحقل المُدخَل مرئياً فوق لوحة المفاتيح
+    // حتى داخل وضع ملء الشاشة (خطأ أندرويد معروف يعالجه هذا الخيار).
+    Keyboard: {
+      resizeOnFullScreen: true,
+    },
   },
 };
 

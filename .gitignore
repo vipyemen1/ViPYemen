@@ -46,6 +46,7 @@ capacitor-app/*.jks
 capacitor-app/*.keystore
 
 # Capacitor native build artifacts
+android/.kotlin/
 android/.gradle/
 android/local.properties
 android/app/build/

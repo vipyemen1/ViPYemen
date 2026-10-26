@@ -4,6 +4,7 @@ import { ConvexError } from "convex/values";
 import { api } from "../convex/_generated/api";
 import { queueSubmission } from "@/lib/outbox";
 import {
+  Camera,
   CheckCircle2,
   FileSignature,
   Fingerprint,
@@ -31,6 +32,7 @@ import { fileKindOf, whatsappLink, PLATFORM_WHATSAPP_DISPLAY } from "@/lib/utils
 import { compressImage } from "@/lib/imageUtils";
 import { liveText } from "@/lib/liveLabels";
 import { useLang } from "@/lib/i18n";
+import { isNativeApp, takeNativePhoto } from "@/lib/native";
 
 interface Attachment {
   name: string;
@@ -131,16 +133,17 @@ export function SubmissionForm({ category }: { category: CategoryConfig }) {
   const MAX_FILE_SIZE_MB = 5;
   const MAX_FILE_SIZE = MAX_FILE_SIZE_MB * 1024 * 1024;
 
-  async function handleFiles(files: FileList | null) {
-    if (!files || files.length === 0) return;
+  async function handleFiles(files: FileList | File[] | null) {
+    const picked = files ? Array.from(files) : [];
+    if (picked.length === 0) return;
     const remaining = MAX_FILES - attachments.length;
     if (remaining <= 0) {
       setError(`الحد الأقصى ${MAX_FILES} ملفات. للملفات الكبيرة أو الإضافية، تواصل عبر واتساب: ${PLATFORM_WHATSAPP_DISPLAY}`);
       return;
     }
-    const toUpload = Array.from(files).slice(0, remaining);
-    if (toUpload.length < files.length) {
-      setError(`تم تحديد ${files.length} ملف لكن يُسمح بـ ${MAX_FILES} فقط. للملفات الإضافية، تواصل عبر واتساب: ${PLATFORM_WHATSAPP_DISPLAY}`);
+    const toUpload = picked.slice(0, remaining);
+    if (toUpload.length < picked.length) {
+      setError(`تم تحديد ${picked.length} ملف لكن يُسمح بـ ${MAX_FILES} فقط. للملفات الإضافية، تواصل عبر واتساب: ${PLATFORM_WHATSAPP_DISPLAY}`);
     }
     setUploading(true);
     setError("");
@@ -597,6 +600,20 @@ export function SubmissionForm({ category }: { category: CategoryConfig }) {
             onChange={(e) => handleFiles(e.target.files)}
           />
         </label>
+        {isNativeApp() && attachments.length < MAX_FILES && (
+          <button
+            type="button"
+            onClick={async () => {
+              const photo = await takeNativePhoto();
+              if (photo) await handleFiles([photo]);
+            }}
+            disabled={uploading}
+            className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-gold-500/40 bg-gold-500/10 px-3 py-2.5 text-xs font-black text-gold-300 transition-colors hover:bg-gold-500/20 disabled:opacity-50"
+          >
+            <Camera className="h-4 w-4" />
+            التقاط صورة بالكاميرا
+          </button>
+        )}
         <div className="mt-2 flex items-start gap-2 rounded-lg border border-gold-500/20 bg-gold-500/5 p-2.5 text-[10px] text-ink-300">
           <MessageCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
           <p>لإرفاق ملفات كبيرة أو أكثر من {MAX_FILES} ملفات، أرسلها مباشرة عبر واتساب: <a href={whatsappLink(PLATFORM_WHATSAPP_DISPLAY, "مرحباً، أريد إرسال ملفات")} target="_blank" rel="noopener noreferrer" className="font-bold text-emerald-300 underline">{PLATFORM_WHATSAPP_DISPLAY}</a></p>

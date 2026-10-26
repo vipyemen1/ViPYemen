@@ -1,5 +1,5 @@
 import { BadgeCheck, Crown, MessageCircle, PlayCircle } from "lucide-react";
-import { Badge, Card } from "./ui";
+import { Badge, Card, ShareButton } from "./ui";
 import { whatsappLink } from "@/lib/utils";
 import { useLang } from "@/lib/i18n";
 
@@ -82,6 +82,7 @@ export function OfferCard({ offer }: { offer: PublicOffer }) {
               {t("watchVideo")}
             </a>
           )}
+          <ShareButton title={offer.title} text={`${t("requestOffer")}: ${offer.title}`} />
           <a
             href={whatsappLink("00967711780999", `${t("requestOffer")} "${offer.title}" — ViP Yemen`)}
             target="_blank"

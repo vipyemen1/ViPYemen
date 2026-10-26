@@ -5,7 +5,7 @@ import { Analytics } from "@vercel/analytics/react";
 import { AppLayout } from "./components/AppLayout";
 import { LogoMark } from "./components/Logo";
 import { useExternalLinkGuard } from "./lib/utils";
-import { initNativeShell } from "./lib/native";
+import { initNativeShell, nativeIntegrity, setSecureScreen } from "./lib/native";
 import { FarewellScreen } from "./components/ExitButton";
 import { markAppReady, reportFatal } from "./lib/autoRecovery";
 
@@ -118,6 +118,45 @@ function NativeShell() {
 }
 
 /**
+ * Native-only guard for the dashboard:
+ * FLAG_SECURE (first-party ViPGuard plugin) blocks screenshots, screen
+ * recording and the recent-apps preview while /admin is open, and a
+ * tampered build (debuggable APK or an attached debugger) is announced
+ * instead of silently running. Renders nothing in the normal case.
+ */
+function NativeAdminGuard() {
+  const { pathname } = useLocation();
+  const [tampered, setTampered] = useState(false);
+  const isAdmin = pathname === "/admin";
+
+  useEffect(() => {
+    void setSecureScreen(isAdmin);
+    return () => {
+      void setSecureScreen(false);
+    };
+  }, [isAdmin]);
+
+  useEffect(() => {
+    let alive = true;
+    nativeIntegrity().then((signal) => {
+      if (alive && signal && (signal.debuggable || signal.debuggerConnected)) {
+        setTampered(true);
+      }
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  if (!tampered) return null;
+  return (
+    <div role="alert" className="fixed inset-x-0 top-0 z-[10000] bg-rose-600 px-4 py-2 text-center text-[11px] font-black text-white">
+      نسخة التطبيق غير موثوقة (بناء تجريبي أو معدَّل) — تحقّق من مصدر التثبيت.
+    </div>
+  );
+}
+
+/**
  * Farewell screen after a web/PWA exit (native apps terminate for real).
  * Listens for the `vipyemen:exit` event dispatched by lib/exit.ts.
  */
@@ -152,6 +191,7 @@ export default function App() {
         <ScrollToTop />
         <ExternalLinkGuard />
         <NativeShell />
+        <NativeAdminGuard />
         <ExitFarewell />
         <Suspense fallback={<RouteFallback />}>
           <Routes>

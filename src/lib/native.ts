@@ -17,6 +17,151 @@ export function isNativeApp(): boolean {
   return typeof cap?.isNativePlatform === "function" && cap.isNativePlatform();
 }
 
+/** Canonical public origin of the platform (the WebView origin is localhost). */
+const CANONICAL_SITE = "https://vi-p-yemen.vercel.app";
+
+/** Shareable http(s) URL of the page currently open inside the native app. */
+function publicUrl(): string {
+  const { hostname, origin, pathname, search } = window.location;
+  const inWebView = hostname === "localhost" || hostname === "127.0.0.1" || hostname === "";
+  return `${inWebView ? CANONICAL_SITE : origin}${pathname}${search}`;
+}
+
+/** Integrity signals reported by the first-party ViPGuard Android plugin. */
+export interface NativeIntegrity {
+  /** The installed build is packaged as debuggable — a tampered/sideloaded build. */
+  debuggable: boolean;
+  /** A debugger is attached to the running app. */
+  debuggerConnected: boolean;
+  /** Common root markers present on the device. */
+  rooted: boolean;
+  /** The OS runs a test-keys build (custom ROM). */
+  testKeys: boolean;
+}
+
+type GuardPlugin = {
+  setSecure(options: { enabled: boolean }): Promise<{ enabled: boolean }>;
+  integrity(): Promise<NativeIntegrity>;
+};
+
+let guardPlugin: GuardPlugin | null = null;
+
+/** Registers the app-module native plugin exactly once (null off-device). */
+async function getGuard(): Promise<GuardPlugin | null> {
+  if (guardPlugin) return guardPlugin;
+  if (!isNativeApp()) return null;
+  try {
+    const { registerPlugin } = await import("@capacitor/core");
+    guardPlugin = registerPlugin<GuardPlugin>("ViPGuard");
+    return guardPlugin;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Block screenshots and screen recording while a screen is open (native
+ * FLAG_SECURE). Used on /admin so dashboard data never lands in the gallery,
+ * the recent-apps preview, or a recorder.
+ */
+export async function setSecureScreen(enabled: boolean) {
+  const guard = await getGuard();
+  if (!guard) return;
+  try {
+    await guard.setSecure({ enabled });
+  } catch {
+    // screen protection is best-effort — never break navigation for it
+  }
+}
+
+/** Device-integrity signal from the native layer (null when unavailable). */
+export async function nativeIntegrity(): Promise<NativeIntegrity | null> {
+  const guard = await getGuard();
+  if (!guard) return null;
+  try {
+    return await guard.integrity();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Capture a photo with the device camera through the native camera intent
+ * (Android 13+ photo picker / system camera — no storage permission needed)
+ * and return it as a regular File ready for the existing upload pipeline.
+ */
+export async function takeNativePhoto(): Promise<File | null> {
+  if (!isNativeApp()) return null;
+  try {
+    const { Camera } = await import("@capacitor/camera");
+    const photo = await Camera.takePhoto({
+      quality: 90,
+      targetWidth: 1920,
+      targetHeight: 1920,
+      correctOrientation: true,
+      saveToGallery: false,
+      editable: "no",
+    });
+    if (!photo.webPath) return null;
+    const blob = await (await fetch(photo.webPath)).blob();
+    if (!blob.size) return null;
+    await nativeHaptic("medium");
+    return new File([blob], `camera-${Date.now()}.jpg`, {
+      type: blob.type || "image/jpeg",
+    });
+  } catch {
+    return null; // user cancelled the camera
+  }
+}
+
+/**
+ * Native Android share sheet (WhatsApp, Telegram, Facebook, X…) — the same
+ * channels the platform publishes to, one tap away from any card.
+ */
+export async function nativeShare({
+  title,
+  text,
+}: {
+  title: string;
+  text?: string;
+}): Promise<boolean> {
+  if (!isNativeApp()) return false;
+  try {
+    const { Share } = await import("@capacitor/share");
+    await Share.share({ title, text, url: publicUrl(), dialogTitle: title });
+    await nativeHaptic("light");
+    return true;
+  } catch {
+    return false; // dismissed sheet / no handler
+  }
+}
+
+/** Short haptic confirmation — Android-only, silently ignored elsewhere. */
+export async function nativeHaptic(style: "light" | "medium" | "heavy" = "medium") {
+  if (!isNativeApp()) return;
+  try {
+    const { Haptics, ImpactStyle } = await import("@capacitor/haptics");
+    const map = {
+      light: ImpactStyle.Light,
+      medium: ImpactStyle.Medium,
+      heavy: ImpactStyle.Heavy,
+    } as const;
+    await Haptics.impact({ style: map[style] });
+  } catch {
+    // haptics are cosmetic
+  }
+}
+
+/** Dismiss the native launch screen once React has painted. */
+async function hideNativeSplash() {
+  try {
+    const { SplashScreen } = await import("@capacitor/splash-screen");
+    await SplashScreen.hide();
+  } catch {
+    // config keeps an auto-hide timeout as a safety net
+  }
+}
+
 /**
  * Show a transient "press back again to exit" toast (native UX standard).
  * Text follows the active UI language.
@@ -65,6 +210,9 @@ export function showExitToast() {
  */
 export async function initNativeShell(router: { navigate: (to: string) => void }) {
   if (!isNativeApp()) return;
+
+  // Native launch screen → the first real frame of the app.
+  void hideNativeSplash();
 
   // Load the Capacitor runtime + plugins only where they actually run.
   const [{ Capacitor }, capApp, capStatusBar] = await Promise.all([

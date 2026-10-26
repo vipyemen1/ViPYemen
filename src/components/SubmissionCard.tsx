@@ -1,5 +1,5 @@
 import { MessageCircle, Phone, BadgeCheck, ImageIcon, FileText, CheckCircle2 } from "lucide-react";
-import { Badge, Card } from "./ui";
+import { Badge, Card, ShareButton } from "./ui";
 import { getCategory, getType, TYPE_ICONS, PRODUCT_ICONS } from "@/lib/categories";
 import { formatPrice, whatsappLink } from "@/lib/utils";
 import { liveStateClass, liveStateLabel } from "@/lib/liveLabels";
@@ -143,18 +143,21 @@ export function SubmissionCard({ item }: { item: PublicSubmission }) {
             </span>
           )}
         </div>
-        <a
-          href={whatsappLink(
-            typeConfig.showPhoneOnCard && item.phone ? item.phone : "00967711780999",
-            `${t("contactWhatsapp")}: "${item.title}" — ViP Yemen`
-          )}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#25d366]/15 px-3 py-1.5 text-[11px] font-black text-[#4ade80] transition-colors hover:bg-[#25d366]/25"
-        >
-          <MessageCircle className="h-3.5 w-3.5" />
-          {t("contactWhatsapp")}
-        </a>
+        <div className="flex items-center gap-2">
+          <ShareButton title={item.title} text={item.title} />
+          <a
+            href={whatsappLink(
+              typeConfig.showPhoneOnCard && item.phone ? item.phone : "00967711780999",
+              `${t("contactWhatsapp")}: "${item.title}" — ViP Yemen`
+            )}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#25d366]/15 px-3 py-1.5 text-[11px] font-black text-[#4ade80] transition-colors hover:bg-[#25d366]/25"
+          >
+            <MessageCircle className="h-3.5 w-3.5" />
+            {t("contactWhatsapp")}
+          </a>
+        </div>
       </div>
     </Card>
   );

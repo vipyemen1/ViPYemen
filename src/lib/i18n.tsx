@@ -361,6 +361,7 @@ const DICT: Record<string, { ar: string; en: string }> = {
   featuredOffer: { ar: "العرض المঈ", en: "Featured offer" },
   discount: { ar: "خصم", en: "Discount" },
   requestOffer: { ar: "اطلب هذا العرض", en: "Request this offer" },
+  share: { ar: "مشاركة", en: "Share" },
   watchVideo: { ar: "شاهد الفيديو", en: "Watch video" },
   noOffers: { ar: "لا توجد عروض حالياً", en: "No offers available yet" },
   noOffersHint: { ar: "تترقب عروضاً جديدة قريباً — تابعنا عبر واتساب", en: "New offers coming soon — follow us on WhatsApp" },
