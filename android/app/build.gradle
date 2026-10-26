@@ -33,7 +33,7 @@ def versionNameFallback = packageVersion.split('-')[0]
 def versionParts = versionNameFallback.split('\\.').collect { it ==~ /\d+/ ? it.toInteger() : 0 }
 def versionCodeFallback = (versionParts.size() >= 3)
     ? (versionParts[0] * 1000000) + (versionParts[1] * 10000) + versionParts[2]
-    : 6140200
+    : 6140002
 def appVersionName = (project.findProperty('appVersionName') ?: versionNameFallback).toString()
 def appVersionCode = (project.findProperty('appVersionCode') ?: versionCodeFallback.toString()).toString().toInteger()
 
