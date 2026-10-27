@@ -3,6 +3,7 @@ import { useConvex, useMutation } from "convex/react";
 import {
   AlertTriangle,
   Archive,
+  Clock,
   Database,
   HardDrive,
   RefreshCw,
@@ -14,8 +15,9 @@ import { Button, Card, Spinner } from "@/components/ui";
 /**
  * 📊 استخدام المنصة — حماية الخطة المجانية (Convex Free: 0.5GB قاعدة ·
  * 1GB ملفات · مليون استدعاء/شهر). تقرأ لقطة يومية من usageMetrics و تعرض:
- * اتجاه 14 يوماً · نمو الأسبوع · الحدود الرسمية · الملفات المؤرشفة
- * القابلة للتنظيف اليدوي (لا حذف تلقائي أبداً — قرار إنساني مؤكَّد).
+ * اتجاه 14 يوماً · نمو الأسبوع · الحدود الرسمية · الملفات المؤرشفة · وإدارة
+ * سياسة الاحتفاظ التلقائي (fileRetention): مدة يحددها الإدارة لإخلاء ملفات
+ * الطلبات المؤرشفة، وإمكانية إيقافه فوراً — التنظيف اليدوي يبقى متاحاً.
  */
 export function FreePlanUsageCard({ token }: { token: string }) {
   const convex = useConvex();
@@ -26,8 +28,15 @@ export function FreePlanUsageCard({ token }: { token: string }) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const collectNow = useMutation(api.usageMetrics.collectNow);
   const purge = useMutation(api.usageMetrics.purgeArchivedFiles);
+  const updateSetting = useMutation(api.settings.updateSetting);
   const [busy, setBusy] = useState<"refresh" | "purge" | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  /** سياسة الاحتفاظ التلقائي — null حتى يكتمل التحميل (لا واجهة قبلها). */
+  const [retention, setRetention] = useState<{
+    enabled: boolean;
+    graceDays: number;
+  } | null>(null);
+  const [busyRetention, setBusyRetention] = useState(false);
 
   async function load() {
     try {
@@ -36,6 +45,18 @@ export function FreePlanUsageCard({ token }: { token: string }) {
       setLoadError(null);
     } catch (e: any) {
       setLoadError(e?.message ?? "تعذّر تحميل بيانات الاستخدام");
+    }
+    // سياسة الاحتفاظ — تُقرأ من إعدادات المنصة (admin-only) مع قيم افتراضية
+    // آمنة: أي فشل يُبقي الواجهة على الافتراضي ولا يعطّل البطاقة كلها.
+    try {
+      const all: any = await convex.query(api.settings.getAll, { token });
+      const v = all?.fileRetention;
+      setRetention({
+        enabled: v?.enabled !== false,
+        graceDays: typeof v?.graceDays === "number" ? v.graceDays : 90,
+      });
+    } catch {
+      setRetention({ enabled: true, graceDays: 90 });
     }
   }
 
@@ -87,6 +108,32 @@ export function FreePlanUsageCard({ token }: { token: string }) {
       setNote(e.message ?? "تعذّر التحديث");
     } finally {
       setBusy(null);
+    }
+  }
+
+  async function saveRetention(patch: Partial<{ enabled: boolean; graceDays: number }>) {
+    const prev = retention;
+    const next = {
+      enabled: retention?.enabled ?? true,
+      graceDays: retention?.graceDays ?? 90,
+      ...patch,
+    };
+    setRetention(next);
+    setBusyRetention(true);
+    setNote(null);
+    try {
+      await updateSetting({ token, key: "fileRetention", value: next });
+      setNote(
+        next.enabled
+          ? `الاحتفاظ التلقائي: يُحذف محتوى ملفات الطلبات المؤرشفة بعد ${next.graceDays} يوماً من الأرشفة (يُنفَّذ يومياً 05:30 UTC).`
+          : "تم إيقاف الحذف التلقائي — لن يُحذف أي ملف إلا بأمرك من زر «تنظيف المخزن».",
+      );
+    } catch (e: any) {
+      // فشل الحفظ = العودة الفورية للقيمة السابقة كي لا تخدع الواجهة الإدارة.
+      setRetention(prev);
+      setNote(e.message ?? "تعذّر حفظ إعداد الاحتفاظ");
+    } finally {
+      setBusyRetention(false);
     }
   }
 
@@ -262,6 +309,68 @@ export function FreePlanUsageCard({ token }: { token: string }) {
           </a>
         </div>
       </div>
+
+      {retention && (
+        <div className="mt-4 rounded-xl border border-navy-600 bg-navy-800/40 p-3">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex items-start gap-2 text-[11px] leading-relaxed text-ink-300">
+              <Clock className="mt-0.5 h-4 w-4 shrink-0 text-gold-400" />
+              <div>
+                <p className="text-[12px] font-black text-cream">
+                  🧹 الاحتفاظ التلقائي بالملفات القديمة
+                </p>
+                <p className="mt-0.5">
+                  {retention.enabled ? (
+                    <>
+                      يُحذف <b className="text-cream">محتوى</b> ملفات الطلبات
+                      <b className="text-cream"> المؤرشفة فقط</b> بعد{" "}
+                      <b className="text-gold-300">{retention.graceDays} يوماً</b> من
+                      الأرشفة — السجلات والبيانات تبقى كما هي للاستئناف.
+                    </>
+                  ) : (
+                    <>
+                      <b className="text-amber-300">معطّل الآن</b> — لا يُحذف أي ملف
+                      تلقائياً؛ التنظيف يدوي حصراً من زر «تنظيف المخزن».
+                    </>
+                  )}
+                </p>
+              </div>
+            </div>
+            <Button
+              variant="ghost"
+              onClick={() => saveRetention({ enabled: !retention.enabled })}
+              disabled={busyRetention}
+            >
+              {busyRetention ? <Spinner className="h-3.5 w-3.5" /> : <Clock className="h-3.5 w-3.5" />}
+              {retention.enabled ? "إيقاف الحذف التلقائي" : "تفعيل الحذف التلقائي"}
+            </Button>
+          </div>
+
+          <div className="mt-3 flex flex-wrap items-center gap-1.5">
+            <span className="mr-1 text-[10px] text-ink-400">مدة الاحتفاظ بعد الأرشفة:</span>
+            {[30, 60, 90, 180, 365].map((days) => {
+              const on = retention.graceDays === days;
+              const disabled = busyRetention || !retention.enabled;
+              return (
+                <button
+                  key={days}
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => saveRetention({ graceDays: days })}
+                  className={
+                    on
+                      ? "rounded-lg border border-gold-400/60 bg-gold-400/20 px-2.5 py-1.5 text-[11px] font-black text-gold-200"
+                      : "rounded-lg border border-ink-600/60 bg-ink-900/50 px-2.5 py-1.5 text-[11px] font-bold text-ink-300 transition-colors hover:border-gold-500/50 hover:text-gold-200 disabled:opacity-50"
+                  }
+                >
+                  {on ? "✓ " : ""}
+                  {days} يوماً
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {(latest?.reclaimableRefs ?? 0) > 0 && (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-navy-600 bg-navy-800/40 p-3">

@@ -148,12 +148,26 @@ export function SubmissionForm({ category }: { category: CategoryConfig }) {
     setUploading(true);
     setError("");
     try {
+      // 🚫 منع التكرار: مراجعة الملفات المرفقة أصلاً + الملفات داخل هذه الدفعة،
+      // فلا تُهدر أحد حدود الـ 3 ملفات ولا تُخزَّن نسخة مكرّرة على الخطة المجانية.
+      const known = new Set(attachments.map((a) => a.name));
+      const batch = new Set<string>();
       for (const file of toUpload) {
         if (file.size > MAX_FILE_SIZE) {
           setError(`الملف "${file.name}" كبير جداً (${(file.size / 1024 / 1024).toFixed(1)}MB). الحد الأقصى ${MAX_FILE_SIZE_MB}MB. للملفات الكبيرة، تواصل عبر واتساب: ${PLATFORM_WHATSAPP_DISPLAY}`);
           setUploading(false);
           return;
         }
+        const key = `${file.name}::${file.size}`;
+        if (file.size === 0) {
+          setError(`الملف "${file.name}" فارغ أو تالف — تم تخطيه. اختر ملفاً سليماً.`);
+          continue;
+        }
+        if (known.has(file.name) || batch.has(key)) {
+          setError(`الملف "${file.name}" مرفق مسبقاً — تم تخطيه لمنع التكرار.`);
+          continue;
+        }
+        batch.add(key);
         // 🗜️ ضغط الصور قبل الرفع (WebP 800px) — يوفّر 90%+ من حجم التخزين
         // والنقل على الخطة المجانية (1GB ملفات). الملفات غير البصرية وGIF
         // تمرّ كما هي، وأي فشل في الضغط يُسقط آمناً على الملف الأصلي.
@@ -165,6 +179,7 @@ export function SubmissionForm({ category }: { category: CategoryConfig }) {
           body: payload.blob,
         });
         const { storageId } = await result.json();
+        known.add(payload.name);
         setAttachments((prev) => [
           ...prev,
           { name: payload.name, storageId, kind: fileKindOf(payload.blob.type || file.type) },

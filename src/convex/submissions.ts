@@ -81,6 +81,24 @@ function assertValid(args: {
   if (args.attachments && args.attachments.length > MAX_FILES) {
     throw new ConvexError(`الحد الأقصى ${MAX_FILES} ملفات فقط. للملفات الكبيرة تواصل عبر واتساب: 00967711780999`);
   }
+  // 🧹 نظافة المرفقات على حدود المنصة أيضاً (دفاع عن اللوحة الأمامية):
+  //   · معرّف تخزين فارغ = ملف رُفع بشكل تالف → رفض صريح.
+  //   · تكرار نفس الـ blob أو نفس الاسم → تُهجر النسخة الثانية بهدوء
+  //     حتى لا يُهدر أحد حدود الـ 3 ملفات ولا تُخزَّن نسخة مكرّرة تُحرق الحصة.
+  if (args.attachments && args.attachments.length > 0) {
+    const seenIds = new Set<string>();
+    const seenNames = new Set<string>();
+    const unique: NonNullable<typeof args.attachments> = [];
+    for (const att of args.attachments) {
+      if (!att.storageId || !att.storageId.trim())
+        throw new ConvexError("ملف تالف (معرّف تخزين فارغ) — أعد رفعه من جديد");
+      if (seenIds.has(att.storageId) || seenNames.has(att.name)) continue;
+      seenIds.add(att.storageId);
+      seenNames.add(att.name);
+      unique.push(att);
+    }
+    if (unique.length !== args.attachments.length) args.attachments = unique;
+  }
 }
 
 export const requestPhoneOtp = mutation({

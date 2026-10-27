@@ -11,6 +11,8 @@ import {
   Plus,
   ShieldCheck,
   FileText,
+  Upload,
+  Download,
   X,
 } from "lucide-react";
 import { api } from "../../convex/_generated/api";
@@ -24,7 +26,21 @@ type DocMeta = {
   isSecret: boolean;
   valueLength: number;
   updatedAt: number;
+  /** صف أرشيف ملف (رفع يدوي) — غائب في المستندات النصية القديمة */
+  kind?: string;
+  size?: number;
+  mime?: string;
 };
+
+/** حدّ رفع الملف الواحد في الأرشيف العام (يُطابق حدّ الخادم). */
+const ARCHIVE_MAX_BYTES = 50 * 1024 * 1024;
+
+function formatBytes(n?: number) {
+  if (!n && n !== 0) return "";
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  return `${(n / 1024 / 1024).toFixed(1)} MB`;
+}
 
 const CATEGORIES = [
   { key: "signing", ar: "التوقيع والتوثيق", en: "Signing" },
@@ -43,12 +59,86 @@ export function AdminSecureDocs({ token }: { token: string }) {
   const docs = useQuery(api.secureDocs.listDocs, { token });
   const upsert = useMutation(api.secureDocs.upsertDoc);
   const remove = useMutation(api.secureDocs.deleteDoc);
+  const generateUploadUrl = useMutation(api.storage.generateUploadUrl);
+  const uploadArchiveFile = useMutation(api.secureDocs.uploadFile);
 
   const [revealed, setRevealed] = useState<Record<string, string>>({});
   const [copied, setCopied] = useState<string | null>(null);
   const [editing, setEditing] = useState<DocMeta | null>(null);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
+  /** رفع الأرشيف العام — يدوي بالكامل من هذه الواجهة (لا رفع آلي إطلاقاً). */
+  const [uploading, setUploading] = useState(false);
+  const [archiveCategory, setArchiveCategory] = useState("general");
+  const [archiveNote, setArchiveNote] = useState("");
+
+  /** اختيار ملف للأرشيف العام: فحص ← رفع ← تسجيل (مع منع التكرار مسبقاً). */
+  async function handleArchivePick(e: { target: HTMLInputElement }) {
+    const input = e.target;
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file) return;
+    if (file.size === 0) {
+      setError(ar ? "الملف فارغ أو تالف — اختر ملفاً سليماً." : "Empty or corrupt file — pick a valid file.");
+      return;
+    }
+    if (file.size > ARCHIVE_MAX_BYTES) {
+      setError(
+        ar
+          ? `الملف أكبر من ${(ARCHIVE_MAX_BYTES / 1024 / 1024).toFixed(0)}MB — الحد للملف الواحد.`
+          : `File exceeds ${ARCHIVE_MAX_BYTES / 1024 / 1024}MB per file.`,
+      );
+      return;
+    }
+    if ((docs ?? []).some((d) => d.name === file.name && d.size === file.size)) {
+      setError(ar ? "هذا الملف مُؤرشف مسبقاً — لا نرفع نسخة مكرّرة." : "Already archived — duplicate skipped.");
+      return;
+    }
+    setUploading(true);
+    setError("");
+    setArchiveNote("");
+    try {
+      const url = await generateUploadUrl();
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": file.type || "application/octet-stream" },
+        body: file,
+      });
+      if (!res.ok) throw new Error(ar ? "تعذّر رفع الملف إلى التخزين" : "Upload failed");
+      const { storageId } = await res.json();
+      const r = await uploadArchiveFile({
+        token,
+        name: file.name,
+        category: archiveCategory,
+        storageId,
+        size: file.size,
+        mime: file.type || undefined,
+      });
+      setArchiveNote(
+        r.duplicate
+          ? ar
+            ? `«${file.name}» مُؤرشف مسبقاً — أُلغي رفع المكرّر.`
+            : `"${file.name}" already archived — duplicate discarded.`
+          : ar
+            ? `تمت أرشفة «${file.name}» (${formatBytes(file.size)}).`
+            : `Archived "${file.name}" (${formatBytes(file.size)}).`,
+      );
+    } catch (err: any) {
+      setError(err?.message ?? (ar ? "تعذّر رفع الملف" : "Failed to upload file"));
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  /** تنزيل ملف من الأرشيف عبر رابط مؤقّت (admin-only). */
+  async function openArchive(doc: DocMeta) {
+    try {
+      const r = await convex.query(api.secureDocs.getFileUrl, { token, id: doc._id as any });
+      window.open(r.url, "_blank", "noopener");
+    } catch {
+      setError(ar ? "تعذّر تجهيز رابط التنزيل" : "Failed to prepare download link");
+    }
+  }
 
   async function reveal(doc: DocMeta) {
     if (revealed[doc._id]) {
@@ -117,11 +207,14 @@ export function AdminSecureDocs({ token }: { token: string }) {
     );
   }
 
+  const archiveDocs = docs.filter((d: DocMeta) => (d.kind ?? "value") === "file");
+  const valueDocs = docs.filter((d: DocMeta) => (d.kind ?? "value") !== "file");
+
   const grouped = CATEGORIES.map((c) => ({
     ...c,
-    items: docs.filter((d) => d.category === c.key),
+    items: valueDocs.filter((d) => d.category === c.key),
   })).filter((g) => g.items.length > 0);
-  const other = docs.filter((d) => !CATEGORIES.some((c) => c.key === d.category));
+  const other = valueDocs.filter((d) => !CATEGORIES.some((c) => c.key === d.category));
 
   return (
     <div className="space-y-5">
@@ -153,6 +246,101 @@ export function AdminSecureDocs({ token }: { token: string }) {
           {error}
         </div>
       )}
+
+      {/* 📦 الأرشيف العام — رفع يدوي من لوحة التحكم (يُفصل عن المستندات النصية) */}
+      <div className="card-surface p-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <Upload className="mt-0.5 h-6 w-6 shrink-0 text-gold-400" />
+            <div className="min-w-0">
+              <h3 className="text-sm font-black text-cream">
+                {ar ? "الأرشيف العام — رفع يدوي" : "General archive — manual upload"}
+              </h3>
+              <p className="mt-1 text-xs leading-relaxed text-ink-300">
+                {ar
+                  ? "ارفع الملفات المهمة فقط (حتى 50MB للملف): يُسجَّل في القسم الذي تختاره، ويُرفض الملف المكرَّر أو الفارغ أو التالف قبل استهلاك أي مساحة، ولا يصل إليه أحد غير إدارة المنصة — والتنزيل برابط مؤقّت يُولَّد عند الطلب."
+                  : "Upload only the files that matter (50MB each): filed under the category you pick, duplicates/empty/corrupt files rejected before any space is spent, admin-only access, and a fresh link minted on every download."}
+              </p>
+            </div>
+          </div>
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <select
+              value={archiveCategory}
+              onChange={(e) => setArchiveCategory(e.target.value)}
+              className="rounded-lg border border-ink-600/60 bg-ink-900/60 px-2.5 py-2 text-[11px] font-bold text-cream"
+              aria-label={ar ? "قسم الأرشيف" : "Archive category"}
+            >
+              {CATEGORIES.map((c) => (
+                <option key={c.key} value={c.key}>
+                  {ar ? c.ar : c.en}
+                </option>
+              ))}
+            </select>
+            <label
+              className={`btn-gold inline-flex cursor-pointer items-center gap-2 text-xs ${
+                uploading ? "pointer-events-none opacity-60" : ""
+              }`}
+            >
+              {uploading ? (
+                <span className="h-4 w-4 animate-spin rounded-full border-2 border-gold-400 border-t-transparent" />
+              ) : (
+                <Upload className="h-4 w-4" />
+              )}
+              {uploading ? (ar ? "جارٍ الرفع…" : "Uploading…") : ar ? "اختيار ملف" : "Choose file"}
+              <input
+                type="file"
+                className="hidden"
+                onChange={handleArchivePick}
+                disabled={uploading}
+                aria-label={ar ? "رفع ملف إلى الأرشيف" : "Upload file to archive"}
+              />
+            </label>
+          </div>
+        </div>
+
+        {archiveNote && (
+          <p className="mt-3 rounded-lg border border-gold-500/30 bg-gold-500/10 px-3 py-2 text-[11px] font-bold text-gold-200">
+            {archiveNote}
+          </p>
+        )}
+
+        {archiveDocs.length > 0 && (
+          <ul className="mt-3 space-y-2">
+            {archiveDocs.map((doc) => (
+              <li
+                key={doc._id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink-600/50 bg-ink-950/40 px-3 py-2.5"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-black text-cream">{doc.name}</p>
+                  <p className="mt-0.5 text-[10px] text-ink-400">
+                    {formatBytes(doc.size)}
+                    {doc.mime ? ` · ${doc.mime}` : ""} ·{" "}
+                    {CATEGORIES.find((c) => c.key === doc.category)?.[ar ? "ar" : "en"] ?? doc.category} ·{" "}
+                    {new Date(doc.updatedAt).toLocaleDateString(ar ? "ar-YE" : "en-GB")}
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <button
+                    onClick={() => openArchive(doc)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-gold-500/40 bg-gold-500/10 px-2.5 py-1.5 text-[11px] font-bold text-gold-300 transition-colors hover:bg-gold-500/20"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    {ar ? "تنزيل" : "Download"}
+                  </button>
+                  <button
+                    onClick={() => del(doc)}
+                    className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1.5 text-[11px] font-bold text-rose-300 transition-colors hover:bg-rose-500/20"
+                    aria-label={ar ? "حذف" : "Delete"}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
 
       {docs.length === 0 && (
         <div className="card-surface p-10 text-center">

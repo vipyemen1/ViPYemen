@@ -102,6 +102,12 @@ jobs:
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
           CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
 
+      # رقم القائمة مشتق لا يدوياً: نفس معادلة build.gradle/CI انطلاقاً من الوسم،
+      # فلا يمكن أن تُرفق داخل الإصدار قائمة تحمل رقم إصدار قديماً (حدوث ذلك
+      # سابقاً أنتج asset قديماً لا يمكن استبداله لأن الإصدارات غير قابلة للتعديل).
+      - name: Sync store listing version from the release tag
+        run: npm run store:sync
+
       # حدّ المتاجر صارم: عنوان Play 30 حرفاً، والعنوان الفرعي في App Store 30،
       # والكلمات المفتاحية 100 بايت. أي تجاوز يوقف النشر هنا بدل رفض الرفع لاحقاً.
       - name: Validate store listing limits
@@ -482,6 +488,10 @@ jobs:
           echo "name=$CORE" >> "$GITHUB_OUTPUT"
           echo "code=$CODE" >> "$GITHUB_OUTPUT"
           echo "Store version: $CORE · build $CODE"
+
+      # نفس ضمان رقم الإصدار: الميتاداتا الملحقة بالإصدار تُشتق من الوسم لا يدوياً.
+      - name: Sync store listing version from the release tag
+        run: npm run store:sync
 
       - name: Build iOS app (unsigned, arm64)
         run: |

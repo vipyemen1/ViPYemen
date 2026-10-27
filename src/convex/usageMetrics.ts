@@ -15,9 +15,11 @@ import { requireAdmin } from "./auth";
  *   1. لقطة يومية (cron 04:00 UTC) لعدّاد كل جدول رئيسي + عدد الملفات المرفقة.
  *   2. الاحتفاظ بآخر 14 يوماً فقط — لا يضخّم هو نفسه البيانات أبداً.
  *   3. عرض الاتجاه والنمو الأسبوعي للإدارة عبر summary (admin-only).
- *   4. عدّ «الملفات المؤرشفة القابلة للتنظيف» — والتنظيف يدوي حصراً من
- *      لوحة التحكم (لا حذف تلقائي: قاعدة المستخدم «لا يُحذف ملف قبل
- *      التحقق من نسخته في الأرشيف» — التحقق قرار إنساني، لا cron).
+ *   4. عدّ «الملفات المؤرشفة القابلة للتنظيف» — تنظيف يدوي مؤكَّد من لوحة
+ *      التحكم، ويجري إلى جانبه **احتفاظ تلقائي** (إعداد `fileRetention` في لوحة
+ *      الاستخدام): ملفات الطلبات المؤرشفة تُحذف آلياً بعد المدة التي تحددها
+ *      الإدارة (90 يوماً افتراضياً) ويمكن إيقافه فوراً من الزر نفسه. السجلات
+ *      والبيانات لا تُمس؛ المحتوى فقط هو ما يتحرر من حصة الـ 1GB.
  *
  * البطء/التكلفة: اللقطة تمسح كل جدول بسقف 1001 مستند (حد قراءة Convex
  * للاستدعاء الواحد 32,000 مستند — نحن بعيدون عنه بفارق ضخم)، مرة واحدة
@@ -216,5 +218,89 @@ export const purgeArchivedFiles = mutation({
       }
     }
     return { deleted };
+  },
+});
+
+// ── 🕒 الاحتفاظ التلقائي بالملفات (cron يومي — يُدار من لوحة التحكم) ───────────
+
+/** مفتاح الإعداد في جدول settings (admin-only عبر settings.updateSetting). */
+export const FILE_RETENTION_KEY = "fileRetention";
+/** الافتراضي: مفعّل بعد 90 يوماً من الأرشفة — قابل للتغيير لكل مدة. */
+export const FILE_RETENTION_DEFAULT = { enabled: true, graceDays: 90 };
+/** أقصى ملف يُحذف في تشغيل واحد — دفعة خفيفة على المعاملة وحصة المليون. */
+const AUTO_PURGE_MAX_FILES = 120;
+
+/** قراءة إعداد الاحتفاظ مع قيم افتراضية آمنة على أي بيانات قديمة/تالفة. */
+async function readFileRetention(ctx: MutationCtx) {
+  const row = await ctx.db
+    .query("settings")
+    .withIndex("by_key", (q) => q.eq("key", FILE_RETENTION_KEY))
+    .first();
+  const raw = (row?.value ?? {}) as { enabled?: boolean; graceDays?: number };
+  const graceDays = Number.isFinite(raw.graceDays)
+    ? Math.min(Math.max(Math.round(raw.graceDays as number), 7), 3650)
+    : FILE_RETENTION_DEFAULT.graceDays;
+  return { enabled: raw.enabled !== false, graceDays };
+}
+
+/**
+ * 🧹 الاحتفاظ التلقائي — يُشغَّل يومياً (05:30 UTC) من crons.ts.
+ *
+ * ما يحذف (المحتوى فقط):
+ *   · ملفات الطلبات **المؤرشفة** (منتهية العرض) الأقدم من مدة الاحتفاظ —
+ *     ثم تُصفَّر مراجعها كي لا تبقى بيانات معلّقة تالفة في السجل.
+ *
+ * ما لا يلمسه أبداً:
+ *   · أي طلب غير مؤرشف أو أحدث من المدة، وأي طلب إن كان الإعداد مطفأً.
+ *   · السجل والبيانات والمرفقات المعلقة للمتابعة والاستئناف.
+ *   · صفوف الطابور والرموز والتنبيهات القديمة — تنظيفها موكَّل لـ
+ *     automation.tick (كل 10 دقائق) فلا تتكرر المسؤولية بين وحدتين.
+ *
+ * الحدود: 120 ملفاً في التشغيل الواحد، مرة واحدة يومياً — استهلاك تافه من
+ * حصة المليون استدعاء، والباقي يُنجز في التشغيل التالي.
+ */
+export const autoPurge = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const { enabled, graceDays } = await readFileRetention(ctx);
+    if (!enabled) {
+      return { skipped: true, reason: "retention-disabled", deletedFiles: 0 };
+    }
+
+    const now = Date.now();
+    const cutoff = now - graceDays * DAY;
+
+    // ملفات الطلبات المؤرشفة الأقدم من مدة الاحتفاظ
+    const archived = await ctx.db
+      .query("submissions")
+      .withIndex("by_status", (q) => q.eq("status", "archived"))
+      .order("asc")
+      .take(200);
+
+    let deletedFiles = 0;
+    let purgedRows = 0;
+    for (const s of archived) {
+      if (deletedFiles >= AUTO_PURGE_MAX_FILES) break;
+      const atts = s.attachments ?? [];
+      if (atts.length === 0) continue;
+      // بلا وقت أرشفة موثّق لا نحذف شيئاً — اليقين شرط في الحذف التلقائي.
+      const archivedAt = s.archivedAt ?? 0;
+      if (!archivedAt || archivedAt > cutoff) continue;
+
+      for (const att of atts) {
+        if (deletedFiles >= AUTO_PURGE_MAX_FILES) break;
+        try {
+          await ctx.storage.delete(att.storageId as any);
+          deletedFiles += 1;
+        } catch {
+          // الملف محذوف أصلاً — نواصل تنظيف بقية المرفقات.
+        }
+      }
+      // مرجع بلا محتوى = بيانات تالفة: نُصفّي المراجع بعد حذف المحتوى.
+      await ctx.db.patch(s._id, { attachments: [] });
+      purgedRows += 1;
+    }
+
+    return { skipped: false, deletedFiles, purgedRows, graceDays };
   },
 });

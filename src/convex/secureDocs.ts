@@ -24,6 +24,10 @@ export const listDocs = query({
       isSecret: d.isSecret,
       valueLength: d.value.length,
       updatedAt: d.updatedAt,
+      // 📦 صفوف الأرشيف (ملف مرفوع يدوياً) — تُميَّز في الواجهة عن المستند النصي
+      kind: d.kind ?? "value",
+      size: d.size,
+      mime: d.mime,
     }));
   },
 });
@@ -95,8 +99,87 @@ export const deleteDoc = mutation({
   args: { token: v.string(), id: v.id("secureDocs") },
   handler: async (ctx, { token, id }) => {
     await requireAdmin(ctx, token);
+    const doc = await ctx.db.get(id);
     await ctx.db.delete(id);
+    // صف أرشيف ملف: نُحرّر محتواه أيضاً كي لا تبقى بقايا تشغل حصة الـ 1GB.
+    if (doc?.storageId) {
+      try {
+        await ctx.storage.delete(doc.storageId as any);
+      } catch {
+        // الملف محذوف أصلاً — السجل رُحِّل فلا نُفشل الحذف.
+      }
+    }
     return { ok: true };
+  },
+});
+
+// ── 📦 الأرشيف العام — رفع يدوي من لوحة التحكم ───────────────────────────────
+
+/** حدّ رفع واحد للملف — أثقل من ذلك يحتاج واتساب المنصة مباشرة. */
+const ARCHIVE_MAX_BYTES = 50 * 1024 * 1024;
+
+/**
+ * رفع ملف إلى الأرشيف العام من لوحة التحكم (يدوي بالكامل — لا رفع آلي).
+ * 🚫 منع التكرار: نفس الاسم ونفس الحجم داخل الخزنة = نفس الملف مرفقاً سابقاً،
+ * فتُستبعد النسخة الجديدة وتُحرَّر مساحتها فوراً بدل أن تهدر خطة التخزين.
+ */
+export const uploadFile = mutation({
+  args: {
+    token: v.string(),
+    name: v.string(),
+    description: v.optional(v.string()),
+    category: v.string(),
+    storageId: v.string(),
+    size: v.number(),
+    mime: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    await requireAdmin(ctx, args.token);
+    const name = args.name.trim();
+    if (!name) throw new Error("اسم الملف مطلوب / File name is required");
+    if (!args.storageId.trim()) throw new Error("ملف تالف (معرّف تخزين فارغ) — أعد رفعه");
+    if (!(args.size > 0) || args.size > ARCHIVE_MAX_BYTES)
+      throw new Error("حجم الملف غير صالح — الحد الأقصى 50MB للملف الواحد");
+
+    const existing = await ctx.db
+      .query("secureDocs")
+      .withIndex("by_name", (q) => q.eq("name", name))
+      .first();
+    if (existing && existing.size === args.size) {
+      try {
+        await ctx.storage.delete(args.storageId as any);
+      } catch {
+        // لا نُفشل الرد بسبب فشل تحرير المكرّر — المهم ألّا يُسجَّل تكراراً.
+      }
+      return { ok: true, id: existing._id, duplicate: true };
+    }
+
+    const id = await ctx.db.insert("secureDocs", {
+      name,
+      description: args.description?.trim() || undefined,
+      category: args.category,
+      isSecret: false,
+      value: "",
+      kind: "file",
+      storageId: args.storageId,
+      size: args.size,
+      mime: args.mime,
+      updatedAt: Date.now(),
+    });
+    return { ok: true, id, duplicate: false };
+  },
+});
+
+/** رابط تنزيل مؤقّت لصف أرشيف (admin-only — لا رابط دائم يتسرب). */
+export const getFileUrl = query({
+  args: { token: v.string(), id: v.id("secureDocs") },
+  handler: async (ctx, { token, id }) => {
+    await requireAdmin(ctx, token);
+    const doc = await ctx.db.get(id);
+    if (!doc?.storageId) throw new Error("لا يوجد ملف مرتبط بهذا السجل");
+    const url = await ctx.storage.getUrl(doc.storageId as any);
+    if (!url) throw new Error("محتوى الملف لم يعد متاحاً في التخزين");
+    return { name: doc.name, url };
   },
 });
 

@@ -57,6 +57,28 @@ if (!/^https:\/\//.test(listing.googlePlay?.privacyPolicyUrl ?? "")) {
   console.log("✘ سياسة الخصوصية يجب أن تكون رابطاً https عاماً (شرط المتجرين)");
 }
 
+// اتساق رقم الإصدار: القائمة المنشورة يجب أن تحمل إصدار الحزمة الفعلي.
+// تُشتق من وسم الإصدار في CI وإلا من package.json — بنفس معادلة build.gradle،
+// وهو ما يمنع تكرار انحراف versionCode داخل ملفات الإصدار المنشورة.
+const pkg = JSON.parse(readFileSync(resolve(__dirname, "..", "package.json"), "utf8"));
+const rawRef = process.env.GITHUB_REF_TYPE === "tag" ? process.env.GITHUB_REF_NAME : pkg.version;
+const expectedName = String(rawRef ?? "").replace(/^v/, "").split("-")[0];
+const versionParts = expectedName.split(".");
+const expectedCode =
+  versionParts.length === 3 && versionParts.every((p) => /^\d+$/.test(p))
+    ? Number(versionParts[0]) * 1000000 + Number(versionParts[1]) * 10000 + Number(versionParts[2])
+    : null;
+const nameMatches = listing.app?.versionName === expectedName;
+const codeMatches = expectedCode !== null && listing.app?.versionCode === expectedCode;
+console.log(
+  `${nameMatches && codeMatches ? "✔" : "✘"} app.versionName / app.versionCode: ` +
+    `${listing.app?.versionName} / ${listing.app?.versionCode} — المتوقع ${expectedName} / ${expectedCode ?? "—"}`,
+);
+if (!nameMatches || !codeMatches) {
+  failed++;
+  console.log("  ↳ رقم الإصدار منحرف عن الحزمة — نفّذ: npm run store:sync");
+}
+
 if (failed) {
   console.error(`\nفشل فحص قائمة المتجر: ${failed} مشكلة.`);
   process.exit(1);

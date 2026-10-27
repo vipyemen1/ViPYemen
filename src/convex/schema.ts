@@ -231,6 +231,15 @@ export default defineSchema({
     isSecret: v.boolean(),
     value: v.string(),
     updatedAt: v.number(),
+    /**
+     * 📦 الأرشيف العام — رفع يدوي من لوحة التحكم (secureDocs.uploadFile).
+     * القيم النصية القديمة لا تحمل هذه الحقول ولا تتأثر: `kind` غائباً = مستند
+     * نصّي تقليدي، و`file` = صف مرتبط بمحتوى في تخزين المنصة.
+     */
+    kind: v.optional(v.string()), // value (افتراضي) | file
+    storageId: v.optional(v.string()),
+    size: v.optional(v.number()),
+    mime: v.optional(v.string()),
   }).index("by_name", ["name"]),
 
   /**
