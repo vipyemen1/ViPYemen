@@ -138,11 +138,15 @@ function NativeAdminGuard() {
 
   useEffect(() => {
     let alive = true;
-    nativeIntegrity().then((signal) => {
-      if (alive && signal && (signal.debuggable || signal.debuggerConnected)) {
-        setTampered(true);
-      }
-    });
+    // .catch صريح: إشارة السلامة تحسين اختياري، ولا يجوز أن يمرّ رفضها
+    // إلى المستمع العام فيحوّل تعطّل الإشارة إلى تعطّل الإقلاع.
+    nativeIntegrity()
+      .then((signal) => {
+        if (alive && signal && (signal.debuggable || signal.debuggerConnected)) {
+          setTampered(true);
+        }
+      })
+      .catch(() => {});
     return () => {
       alive = false;
     };

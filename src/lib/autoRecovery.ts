@@ -409,6 +409,10 @@ let bootTimer: number | undefined;
 function looksBenign(message: string): boolean {
   const m = message.toLowerCase();
   if (/resizeobserver/i.test(m)) return true;
+  // غياب قدرة أصلية على المنصة = فجوة تحسين اختياري لا عطل في المنصة.
+  // رسالة Capacitor المعتادة `"X.method()" is not implemented on android`
+  // لا تُحوِّل الإقلاع إلى شاشة تعافي وإعادة تحميل متكررة (حدثت في v6.14.3).
+  if (/is not implemented on (android|ios)/i.test(m)) return true;
   // Chunk/import failures ARE restartable — they usually mean a stale bundle.
   if (/dynamically imported|importing module script|error loading chunk/i.test(m)) return false;
   return /failed to fetch|networkerror|network request failed|load failed|net::|err_connection|timeout|timed out|aborted|websocket|convex|offline|fetch/i.test(m);

@@ -19,7 +19,7 @@ if (keystorePropertiesFile.exists()) {
 // (انظر .github/workflows/release.yml). وعند البناء المحلي بلا معاملات تُقرأ
 // القيم من package.json مباشرة فلا ينحرف الرقم الاحتياطي عن الإصدار الفعلي
 // أبداً — وإلا اعتَرض أندرويد التثبيت بـ INSTALL_FAILED_VERSION_DOWNGRADE.
-def packageVersion = '6.14.3'
+def packageVersion = '6.14.4'
 def packageJsonFile = rootProject.file('../package.json')
 if (packageJsonFile.exists()) {
     try {

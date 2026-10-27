@@ -46,13 +46,26 @@ type GuardPlugin = {
 
 let guardPlugin: GuardPlugin | null = null;
 
-/** Registers the app-module native plugin exactly once (null off-device). */
+/**
+ * Registers the app-module native plugin exactly once (null off-device).
+ *
+ * ⚠️ الكائن الذي يعيده Capacitor هو Proxy يُنفّض كل خاصية فيه استدعاءً أصلياً
+ * — ومنها `then`. أي دالة غير متزامنة تعيده كما هو تُجبر محرك JavaScript على
+ * معاملته كوعد (تهيئة الوعد) فيَندَع `then()` على الجسر الأصلي، ويُردّ:
+ * `"ViPGuard.then()" is not implemented on android` — وهو ما عطّل إقلاع
+ * التطبيق في v6.14.3. التغليف هنا في **كائن عادي** يقطع هذا المسار نهائياً،
+ * ويبقى الاستدعاء الأصلي نفسه بلا أي تغيير في السلوك.
+ */
 async function getGuard(): Promise<GuardPlugin | null> {
   if (guardPlugin) return guardPlugin;
   if (!isNativeApp()) return null;
   try {
     const { registerPlugin } = await import("@capacitor/core");
-    guardPlugin = registerPlugin<GuardPlugin>("ViPGuard");
+    const raw = registerPlugin<GuardPlugin>("ViPGuard");
+    guardPlugin = {
+      setSecure: (options) => raw.setSecure(options),
+      integrity: () => raw.integrity(),
+    };
     return guardPlugin;
   } catch {
     return null;
@@ -65,9 +78,11 @@ async function getGuard(): Promise<GuardPlugin | null> {
  * the recent-apps preview, or a recorder.
  */
 export async function setSecureScreen(enabled: boolean) {
-  const guard = await getGuard();
-  if (!guard) return;
+  // كل المسار داخل try/catch: حماية الشاشة تحسين اختياري، ولا يجوز لأي
+  // رفض فيها أن يمرّ إلى المستمع العام فيُوقف الإقلاع.
   try {
+    const guard = await getGuard();
+    if (!guard) return;
     await guard.setSecure({ enabled });
   } catch {
     // screen protection is best-effort — never break navigation for it
@@ -76,9 +91,9 @@ export async function setSecureScreen(enabled: boolean) {
 
 /** Device-integrity signal from the native layer (null when unavailable). */
 export async function nativeIntegrity(): Promise<NativeIntegrity | null> {
-  const guard = await getGuard();
-  if (!guard) return null;
   try {
+    const guard = await getGuard();
+    if (!guard) return null;
     return await guard.integrity();
   } catch {
     return null;
