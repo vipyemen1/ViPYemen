@@ -74,7 +74,7 @@ export const seedAdminAction = action({
       return {
         ok: false,
         reason:
-          "لم يُضبَط متغيّر تهيئة كلمة المرور (ADMIN_INITIAL_PASSWORD) في بيئة نشر Convex — ضعه مرة واحدة من لوحة التحكم ← الخزنة، أو من Convex Dashboard ← Environment Variables، ثم أعد فتح لوحة التحكم."
+          "لم يُضبَط متغيّر تهيئة كلمة المرور (ADMIN_INITIAL_PASSWORD) في بيئة نشر Convex للإنتاج — أضِف سرّ المستودع باسم ADMIN_INITIAL_PASSWORD (يُزامَن تلقائياً إلى Convex)، أو اضبطه يدوياً من Convex Dashboard ← النشر الإنتاجي ← Environment Variables، ثم أعد فتح لوحة التحكم ليُنشأ حساب الإدارة ويُسمح لك بالدخول."
       };
     }
 

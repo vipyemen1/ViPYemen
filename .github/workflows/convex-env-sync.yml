@@ -60,6 +60,11 @@ jobs:
           # ✉️ مزوّد البريد (Resend) — استعادة كلمة المرور والحملات.
           # يُزامَن فقط إن وُجد في أسرار المستودع (قيم فارغة تُتخطّى أدناه).
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          # 🌱 كلمة تهيئة حساب الإدارة الأولى (زراعتها في بيئة نشر Convex):
+          # تُستهلَك مرة واحدة عند أول فتح للوحة التحكم قبل تسجيل الدخول،
+          # فلو غابت عن النشر أعلنت اللوحة «لم يُضبط ADMIN_INITIAL_PASSWORD»
+          # وتعذّر الدخول كلياً — هنا تصل تلقائياً من سرّ المستودع.
+          ADMIN_INITIAL_PASSWORD: ${{ secrets.ADMIN_INITIAL_PASSWORD }}
           # 🏭 مستودع Supabase (طبقة التوزيع الآمنة للسجلات التجميعية)
           # كل الأسماء البديلة تُمرَّر كمرشحين — والاختيار بينها يتم في السكربت
           # أدناه بعد فحص الوصول الفعلي (لا يُطبع أي قيمة).
@@ -138,6 +143,7 @@ jobs:
             YOUTUBE_CLIENT_SECRET
             YOUTUBE_REFRESH_TOKEN
             RESEND_API_KEY
+            ADMIN_INITIAL_PASSWORD
             SUPABASE_URL
             SUPABASE_SERVICE_ROLE_KEY
           )
