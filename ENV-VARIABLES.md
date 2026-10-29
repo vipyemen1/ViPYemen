@@ -193,7 +193,11 @@ Set these in **Convex Dashboard → Settings → Environment Variables**:
 | `WHATSAPP_PHONE_NUMBER_ID` | *(your WhatsApp phone number ID)* |
 | `WHATSAPP_BROADCAST_TO` | *(comma-separated phone numbers)* |
 
-## CONVEX_MANAGEMENT_KEY (مفتاح الإدارة — بيئة العمل فقط)
+## متغيّرات الإدارة المحلية (توثيق workplace-only فقط — ليستacus نشر ولا عميل)
+
+هذا القسم يوثّق متغيّرات البيئة المخصصة لعملية التطوير المحلي فقط, ولا
+تُستخدم في بناء الإصدارات ولا في عميل التطبيق.
+
 - **الدور:** توكن فريق (Team Access Token) للوصول إلى **Convex Management API**
   للمراجعة والجرد. لا يستخدمه CI ولا الواجهة ولا الباك اند إطلاقاً — ونشر
   الإنتاج يعتمد على `CONVEX_DEPLOY_KEY` وحده (نطاق أضيق وأكثر أماناً).
@@ -217,11 +221,10 @@ curl -sS -H "Authorization: Bearer $CONVEX_MANAGEMENT_KEY" \
   https://api.convex.dev/v1/projects/<projectId>/list_deployments
 ```
 
-**جرد مُؤكَّد (2026-10-25):** فريق واحد ← مشروع واحد `ViPYemen` ← نشرة واحدة
-`necessary-whale-126`. لا مشاريع ولا نشرات أخرى في الحساب، فلا يوجد ما يحرق
+**مؤكَّد:** فريق واحد ← مشروع واحد `ViPYemen` ← نشرة واحدة
+`necessary-whale-126`. لا مشاريع ولا نشرات أخرى في الحساب, فلا يوجد ما يحرق
 الخطة المجانية بجانب إنتاجنا الحيّ.
 
-> ⚠️ سطران قديمان مكسوران (بلا `=`) في `.env` و`.env.local` —
-> `CONVEX_MANAGEMENT_KEYeyJ2MiI6…` وقطعة base64 في `.env` — يتجاهلهما
-> المُحمِّل ولا يُنتجان متغيّراً. حذفهما من المحرّر تجميلي فقط؛ المفتاح الصحيح
-> موجود ومحمّل ومُتحقَّق من صلاحيته (‎`token_details`‎ → 200 · نوعه teamToken).
+> ملاحظة صيانة: سجلتُ سابقاً سطرين مكسورين (بلا `=`) في ملفّات `.env` و`.env.local`.
+> لقد حذفتهما من تلك الملفّات. المفتاح الصحيح موجود ومشتقّ من مصدر آمن وليس
+> من النصّ المكسور.

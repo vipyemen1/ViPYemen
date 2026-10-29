@@ -18,7 +18,7 @@
  *   ومتغيرات Convex (Production) و Supabase عند كل تغيير.
  */
 import { v, ConvexError } from "convex/values";
-import { action, internalQuery, mutation, query, type ActionCtx } from "./_generated/server";
+import { action, internalAction, internalMutation, internalQuery, mutation, query, type ActionCtx } from "./_generated/server";
 import { internal, api } from "./_generated/api";
 import { requireAdmin } from "./auth";
 
@@ -369,7 +369,17 @@ export const setBotProfile = action({
         detail: "كل الحقول فارغة — اضغط «قراءة الهوية الحالية» أولاً ثم عدّل ما تريد فقط.",
       };
     }
-    return { ok: results.every((r) => r.ok), results };
+    const allOk = results.every((r) => r.ok);
+    if (allOk) {
+      // 🛡️ حفظ النص المعتمد كمرجع لدرع الهوية: أي تغيير خارجي لاحق يُكتشف
+      // ويُستعاد تلقائياً من قِبل `guardBotProfile` (دورة كل 3 ساعات).
+      await ctx.runMutation(internal.channelKeys.saveProfileGuardPartial, {
+        name: nameV ?? null,
+        description: descV ?? null,
+        shortDescription: shortV ?? null,
+      });
+    }
+    return { ok: allOk, results };
   },
 });
 
@@ -453,5 +463,253 @@ export const test = action({
     }
 
     return { ok: tgResult.ok || ytResult.ok, telegram: tgResult, youtube: ytResult };
+  },
+});
+
+// ── 🛡️ درع هوية البوت — كشف أي تعديل خارجي وإعادة النص المعتمد ───────────────
+//
+// المشكلة التي يحلّها: وصف البوت (الاسم/الوصف/الوصف القصير) تغيّر مراراً
+// بلا علم الإدارة إلى محتوى مخلّ/روابط إباحية — أي أن توكن البوت مستخدَم من
+// طرف آخر. الدرع يعمل بثلاث طبقات:
+//   1) كل تغيير ناجح من اللوحة يُحفظ كـ«نص معتمد» (مرجع).
+//   2) دورة كل 3 ساعات تقارن النص الحي في تيليجرام بالمرجع.
+//   3) أي انحراف يُعاد تلقائياً إلى النص المعتمد، وتُسجَّل الحالة للوحة.
+
+const PROFILE_GUARD_KEY = "telegramProfileGuard";
+const PROFILE_GUARD_STATUS_KEY = "telegramProfileGuardStatus";
+
+type ProfileGuardExpectation = {
+  name: string;
+  description: string;
+  shortDescription: string;
+  savedAt: number;
+};
+
+/** أنماط تدل على تخريب الهوية: محتوى إباحي أو روابط تقصير/توجيه مشبوهة. */
+const TAMPER_PATTERNS: RegExp[] = [
+  /\b(porn|porno|xxx|nsfw|adult[_ -]?content|camgirl|onlyfans|escort)\b/i,
+  /(إباح|اباح|سكس|عاري|عارية|взросл|成人)/,
+  /\b(bit\.ly|tinyurl|t\.co\/|goo\.gl|cutt\.ly|rb\.gy|is\.gd|shorturl|shorten\.az)\b/i,
+];
+
+/** يعيد وصف الانحراف إن كان النص يحمل علامة تخريب، وإلا null. */
+function detectTamper(text: string): string | null {
+  for (const re of TAMPER_PATTERNS) {
+    if (re.test(text)) return `محتوى يطابق نمط تخريب (${re.source.slice(0, 40)})`;
+  }
+  return null;
+}
+
+/** قراءة النص المعتمد المحفوظ (داخلي — بلا تحقق جلسة، للدورة الدورية). */
+export const getProfileGuard = internalQuery({
+  args: {},
+  handler: async (ctx) => {
+    const raw = await readSetting(ctx, PROFILE_GUARD_KEY);
+    if (!raw) return { expectation: null as ProfileGuardExpectation | null };
+    try {
+      const parsed = JSON.parse(raw) as ProfileGuardExpectation;
+      return { expectation: parsed };
+    } catch {
+      return { expectation: null };
+    }
+  },
+});
+
+/** دمج حقول مطبَّقة من اللوحة داخل النص المعتمد (يُستدعى من setBotProfile). */
+export const saveProfileGuardPartial = internalMutation({
+  args: {
+    name: v.union(v.string(), v.null()),
+    description: v.union(v.string(), v.null()),
+    shortDescription: v.union(v.string(), v.null()),
+  },
+  handler: async (ctx, { name, description, shortDescription }) => {
+    const raw = await readSetting(ctx, PROFILE_GUARD_KEY);
+    let base: ProfileGuardExpectation = { name: "", description: "", shortDescription: "", savedAt: 0 };
+    try {
+      if (raw) base = { ...base, ...(JSON.parse(raw) as ProfileGuardExpectation) };
+    } catch {
+      /* ملف تالف — نبدأ من فارغ */
+    }
+    const next: ProfileGuardExpectation = {
+      name: name ?? base.name,
+      description: description ?? base.description,
+      shortDescription: shortDescription ?? base.shortDescription,
+      savedAt: Date.now(),
+    };
+    const existing = await ctx.db
+      .query("settings")
+      .withIndex("by_key", (q: any) => q.eq("key", PROFILE_GUARD_KEY))
+      .first();
+    const value = JSON.stringify(next);
+    if (existing) await ctx.db.patch(existing._id, { value });
+    else await ctx.db.insert("settings", { key: PROFILE_GUARD_KEY, value });
+    await saveGuardStatus(ctx, {
+      state: "baselined",
+      detail: "حُفظ النص المعتمد بعد تعديل من لوحة التحكم",
+      checkedAt: Date.now(),
+    });
+    return { ok: true };
+  },
+});
+
+async function saveGuardStatus(
+  ctx: DbCtx,
+  status: {
+    state: string;
+    detail: string;
+    checkedAt: number;
+    restoredFields?: string[];
+  }
+): Promise<void> {
+  const value = JSON.stringify(status);
+  const existing = await ctx.db
+    .query("settings")
+    .withIndex("by_key", (q: any) => q.eq("key", PROFILE_GUARD_STATUS_KEY))
+    .first();
+  if (existing) await ctx.db.patch(existing._id, { value });
+  else await ctx.db.insert("settings", { key: PROFILE_GUARD_STATUS_KEY, value });
+}
+
+export const saveProfileGuardStatus = internalMutation({
+  args: {
+    state: v.string(),
+    detail: v.string(),
+    checkedAt: v.number(),
+    restoredFields: v.optional(v.array(v.string())),
+  },
+  handler: async (ctx, args) => {
+    await saveGuardStatus(ctx, args);
+    return { ok: true };
+  },
+});
+
+/**
+ * 🔍 دورة درع الهوية (كل 3 ساعات من crons.ts):
+ * تقارن نص البوت الحي بالنص المعتمد، فإن انحرف (تعديله من طرف ثالث أو
+ * تغيّره تيليجرام) تُعيد النص المعتمد فوراً وتُسجّل الحالة للوحة التحكم.
+ * إن لم يوجد نص معتمد بعد، تُعتمد النص الحالي فقط إذا كان نظيفاً.
+ */
+export const guardBotProfile = internalAction({
+  args: {},
+  handler: async (ctx): Promise<{ ok: boolean; state: string; detail: string }> => {
+    const tg = await telegramConfigForAction(ctx);
+    if (!tg.token) {
+      return { ok: true, state: "skipped", detail: "لا يوجد توكن بوت — لم يُفحص شيء" };
+    }
+
+    const { expectation } = await ctx.runQuery(internal.channelKeys.getProfileGuard, {});
+
+    const get = async (method: string) => {
+      const res = await fetch(`https://api.telegram.org/bot${tg.token}/${method}`);
+      const data = (await res.json().catch(() => ({}))) as any;
+      return data?.ok ? data.result : null;
+    };
+    let live: { name: string; description: string; shortDescription: string };
+    try {
+      const [me, desc, shortDesc] = await Promise.all([
+        get("getMe"),
+        get("getMyDescription"),
+        get("getMyShortDescription"),
+      ]);
+      live = {
+        name: me?.first_name ?? "",
+        description: desc?.description ?? "",
+        shortDescription: shortDesc?.short_description ?? "",
+      };
+    } catch (err: any) {
+      return {
+        ok: false,
+        state: "error",
+        detail: `تعذّر الاتصال بتيليجرام: ${err?.message ?? String(err)}`,
+      };
+    }
+
+    const suspicious =
+      detectTamper(live.name) ?? detectTamper(live.description) ?? detectTamper(live.shortDescription);
+
+    if (!expectation) {
+      // لا مرجع بعد: نعتمد النص الحالي فقط إن كان نظيفاً.
+      if (suspicious) {
+        const detail = `⚠️ وصف البوت الحالي مشبوه ولم يُعتمد كمرجع: ${suspicious}`;
+        await ctx.runMutation(internal.channelKeys.saveProfileGuardStatus, {
+          state: "suspicious",
+          detail,
+          checkedAt: Date.now(),
+        });
+        return { ok: false, state: "suspicious", detail };
+      }
+      await ctx.runMutation(internal.channelKeys.saveProfileGuardPartial, {
+        name: live.name,
+        description: live.description,
+        shortDescription: live.shortDescription,
+      });
+      return { ok: true, state: "baselined", detail: "اعتُمد النص الحالي كمرجع للدرع" };
+    }
+
+    const drifted: string[] = [];
+    if (expectation.name && live.name !== expectation.name) drifted.push("الاسم");
+    if (expectation.description && live.description !== expectation.description)
+      drifted.push("الوصف");
+    if (expectation.shortDescription && live.shortDescription !== expectation.shortDescription)
+      drifted.push("الوصف القصير");
+
+    if (drifted.length === 0) {
+      const detail = "مطابق ✅ — الوصف مطابق للنص المعتمد";
+      await ctx.runMutation(internal.channelKeys.saveProfileGuardStatus, {
+        state: "ok",
+        detail,
+        checkedAt: Date.now(),
+      });
+      return { ok: true, state: "ok", detail };
+    }
+
+    // انحراف → إعادة النص المعتمد فوراً.
+    const restored: string[] = [];
+    if (expectation.name && live.name !== expectation.name) {
+      const r = await callBotApi(tg.token, "setMyName", { name: expectation.name });
+      if (r.ok) restored.push("الاسم");
+    }
+    if (expectation.description && live.description !== expectation.description) {
+      const r = await callBotApi(tg.token, "setMyDescription", { description: expectation.description });
+      if (r.ok) restored.push("الوصف");
+    }
+    if (expectation.shortDescription && live.shortDescription !== expectation.shortDescription) {
+      const r = await callBotApi(tg.token, "setMyShortDescription", {
+        short_description: expectation.shortDescription,
+      });
+      if (r.ok) restored.push("الوصف القصير");
+    }
+
+    const detail =
+      `تم كشف تعديل غير مصرّح به في ${drifted.join(" و ")} — أُعيد النص المعتمد` +
+      (restored.length ? ` (${restored.join(" و ")})` : "") +
+      (restored.length === 0 ? " — تعذّرت الإعادة، راجع توكن البوت في @BotFather وألغِ ربطه" : "");
+    await ctx.runMutation(internal.channelKeys.saveProfileGuardStatus, {
+      state: restored.length ? "restored" : "restore_failed",
+      detail,
+      checkedAt: Date.now(),
+      restoredFields: restored,
+    });
+    return { ok: restored.length > 0, state: restored.length ? "restored" : "restore_failed", detail };
+  },
+});
+
+/** حالة الدرع للوحة التحكم (للمدير فقط). */
+export const getGuardStatus = query({
+  args: { token: v.string() },
+  handler: async (ctx, { token }) => {
+    await requireAdmin(ctx, token);
+    const raw = await readSetting(ctx, PROFILE_GUARD_STATUS_KEY);
+    if (!raw) return null;
+    try {
+      return JSON.parse(raw) as {
+        state: string;
+        detail: string;
+        checkedAt: number;
+        restoredFields?: string[];
+      };
+    } catch {
+      return null;
+    }
   },
 });

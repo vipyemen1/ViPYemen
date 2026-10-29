@@ -78,6 +78,7 @@ function SourceChip({ source }: { source: string }) {
 
 export function ChannelKeysCard({ token }: { token: string }) {
   const status = useQuery(api.channelKeys.getStatus, { token });
+  const guardStatus = useQuery(api.channelKeys.getGuardStatus, { token });
   const saveTelegram = useMutation(api.channelKeys.saveTelegram);
   const saveYouTube = useMutation(api.channelKeys.saveYouTube);
   const test = useAction(api.channelKeys.test);
@@ -471,6 +472,20 @@ export function ChannelKeysCard({ token }: { token: string }) {
         {profileMsg && (
           <p className="mt-2 rounded-lg border border-gold-500/30 bg-gold-500/10 p-2.5 text-[11px] font-bold text-gold-200">
             {profileMsg}
+          </p>
+        )}
+        {guardStatus && (
+          <p
+            className={`mt-2 rounded-lg border p-2.5 text-[11px] font-bold ${
+              guardStatus.state === "ok" || guardStatus.state === "baselined"
+                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-200"
+                : guardStatus.state === "restored"
+                  ? "border-amber-500/40 bg-amber-500/10 text-amber-200"
+                  : "border-rose-500/40 bg-rose-500/10 text-rose-200"
+            }`}
+            title={new Date(guardStatus.checkedAt).toLocaleString("ar")}
+          >
+            🛡️ درع هوية البوت: {guardStatus.detail}
           </p>
         )}
       </div>

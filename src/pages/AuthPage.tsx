@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useAction, useMutation, useQuery } from "convex/react";
+import { useAction, useQuery } from "convex/react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
@@ -18,17 +18,47 @@ import { LogoMark } from "@/components/Logo";
 import { getAdminToken, setAdminToken } from "@/lib/convex";
 import { useLang } from "@/lib/i18n";
 
+/**
+ * رسالة خطأ عربية موثوقة من أي استدعاء خادم: بيانات ConvexError أولاً (وهي
+ * الرسالة الحقيقية)، ثم رسائل الخطأ الودّية، وأخيراً بديل واضح بدل نصّ
+ * الخادم التقني («Server Error / Request ID / Called […]») الذي كان يظهر
+ * مشوّحاً على شاشة الدخول دون أي معنى للمستخدم.
+ */
+function authErrorMessage(err: unknown, fallback: string): string {
+  const e = err as { data?: unknown; message?: unknown } | null | undefined;
+  const data = e?.data;
+  if (typeof data === "string" && data.trim()) return data.trim();
+  if (data !== undefined && data !== null) {
+    try {
+      const text = JSON.stringify(data);
+      if (text && text !== "{}") return text;
+    } catch {
+      /* بيانات غير قابلة للتحويل — نتجاهلها وننتقل للنص */
+    }
+  }
+  const msg = typeof e?.message === "string" ? e.message.trim() : "";
+  if (msg && !/Server Error|Request ID|Called \[|Convex|\[CONVEX/i.test(msg)) {
+    return msg;
+  }
+  return (
+    fallback ||
+    "تعذّر إتمام الطلب — أعد المحاولة، وإن تكرّر تواصل مع الدعم الفني للمنصة."
+  );
+}
+
 export function AuthPage() {
   const { t } = useLang();
   const [searchParams] = useSearchParams();
   const returnTo = searchParams.get("returnTo") || "/admin";
   const navigate = useNavigate();
 
-  const login = useMutation(api.users.login);
-  const changePassword = useMutation(api.users.changePassword);
+  // ⚠️ الأربعة أدناه أكشنز لا معاملات: تجزئة PBKDF2 بـ 120,000 دورة تتجاوز
+  // سقف الثانية الخاص بالمعاملات في Convex، فتُنقل إلى الأكشنز (10 دقائق).
+  const login = useAction(api.users.loginAction);
+  const changePassword = useAction(api.users.changePasswordAction);
   const requestReset = useAction(api.users.requestPasswordReset);
-  const resetPassword = useMutation(api.users.resetPassword);
-  const seedAdmin = useMutation(api.users.seedAdmin);
+  const resetPassword = useAction(api.users.resetPasswordAction);
+  const seedAdmin = useAction(api.users.seedAdminAction);
   const adminExists = useQuery(api.users.adminExists);
   const session = useQuery(api.users.getSession, { token: getAdminToken() });
 
@@ -41,6 +71,7 @@ export function AuthPage() {
   const [devCode, setDevCode] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [seedProblem, setSeedProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const mustChange = useMemo(
@@ -49,9 +80,25 @@ export function AuthPage() {
   );
 
   useEffect(() => {
-    if (adminExists === false) {
-      seedAdmin().catch(() => {});
-    }
+    if (adminExists !== false) return;
+    let cancelled = false;
+    // التهيئة لا تُبتلع في صمت أبداً: أي فشل (مثال: غياب متغيّر التهيئة في
+    // بيئة النشر) يظهر للمستخدم برسالة عربية دقيقة قابلة للتنفيذ.
+    seedAdmin()
+      .then((res) => {
+        if (cancelled) return;
+        if (!res.ok && res.reason && res.reason !== "exists") {
+          setSeedProblem(res.reason);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setSeedProblem(authErrorMessage(err, "تعذّرت تهيئة حساب الإدارة تلقائياً — أعد تحميل الصفحة، وإن استمر العطل تواصل مع الدعم الفني."));
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [adminExists, seedAdmin]);
 
   useEffect(() => {
@@ -75,7 +122,7 @@ export function AuthPage() {
         navigate(returnTo, { replace: true });
       }
     } catch (err: any) {
-      setError(err.message ?? t("loginError"));
+      setError(authErrorMessage(err, t("loginError")));
     } finally {
       setBusy(false);
     }
@@ -98,7 +145,7 @@ export function AuthPage() {
       setSuccess(t("passwordChanged"));
       setTimeout(() => navigate(returnTo, { replace: true }), 900);
     } catch (err: any) {
-      setError(err.message ?? t("passwordChangeError"));
+      setError(authErrorMessage(err, t("passwordChangeError")));
     } finally {
       setBusy(false);
     }
@@ -117,9 +164,12 @@ export function AuthPage() {
       } else {
         setDevCode(res.devCode);
         setSuccess(t("resetCodeFailed"));
+        // سبب فشل الإرسال يُعرض فوراً (مثال: مزوّد البريد غير مهيّأ) فلا يبقى
+        // سبب غامض — والرمز يبقى معروضاً على الشاشة لإتمام الاستعادة.
+        if (res.reason) setError(res.reason);
       }
     } catch (err: any) {
-      setError(err.message ?? t("resetCodeError"));
+      setError(authErrorMessage(err, t("resetCodeError")));
     } finally {
       setBusy(false);
     }
@@ -142,7 +192,7 @@ export function AuthPage() {
       setConfirmPassword("");
       setResetCode("");
     } catch (err: any) {
-      setError(err.message ?? t("resetError"));
+      setError(authErrorMessage(err, t("resetError")));
     } finally {
       setBusy(false);
     }
@@ -328,6 +378,11 @@ export function AuthPage() {
                     required
                   />
                 </div>
+                {seedProblem && (
+                  <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5 text-xs font-bold leading-relaxed text-amber-200">
+                    {seedProblem}
+                  </p>
+                )}
                 {error && <p className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-2.5 text-xs font-bold text-rose-300">{error}</p>}
                 <Button type="submit" loading={busy} className="w-full">
                   <LogIn className="h-4 w-4" />

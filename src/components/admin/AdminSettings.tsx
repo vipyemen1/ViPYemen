@@ -62,7 +62,7 @@ export function AdminSettings({ token }: { token: string }) {
   const settings = useQuery(api.settings.getAll, { token });
   const updateSetting = useMutation(api.settings.updateSetting);
   const ensureDefaults = useMutation(api.settings.ensureDefaults);
-  const changePassword = useMutation(api.users.changePassword);
+  const changePassword = useAction(api.users.changePasswordAction);
 
   const [values, setValues] = useState<Record<string, string>>({});
   const [saved, setSaved] = useState(false);

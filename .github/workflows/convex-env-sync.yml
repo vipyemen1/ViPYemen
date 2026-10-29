@@ -57,6 +57,9 @@ jobs:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          # ✉️ مزوّد البريد (Resend) — استعادة كلمة المرور والحملات.
+          # يُزامَن فقط إن وُجد في أسرار المستودع (قيم فارغة تُتخطّى أدناه).
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           # 🏭 مستودع Supabase (طبقة التوزيع الآمنة للسجلات التجميعية)
           # كل الأسماء البديلة تُمرَّر كمرشحين — والاختيار بينها يتم في السكربت
           # أدناه بعد فحص الوصول الفعلي (لا يُطبع أي قيمة).
@@ -134,6 +137,7 @@ jobs:
             YOUTUBE_CLIENT_ID
             YOUTUBE_CLIENT_SECRET
             YOUTUBE_REFRESH_TOKEN
+            RESEND_API_KEY
             SUPABASE_URL
             SUPABASE_SERVICE_ROLE_KEY
           )

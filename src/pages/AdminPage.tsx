@@ -47,6 +47,7 @@ import { ChannelPublishCard } from "@/components/admin/ChannelPublishCard";
 import { ChannelKeysCard } from "@/components/admin/ChannelKeysCard";
 import { VideoPublishCard } from "@/components/admin/VideoPublishCard";
 import { EmailCampaigns } from "@/components/admin/EmailCampaigns";
+import { TeamAccessCard } from "@/components/admin/TeamAccessCard";
 
 export type AdminTab =
   | "overview"
@@ -362,7 +363,12 @@ export function AdminPage() {
                 <ChannelPublishCard token={token} />
               </div>
             )}
-            {tab === "developer" && <AdminDeveloper token={token} />}
+            {tab === "developer" && (
+              <div className="mx-auto max-w-3xl space-y-4">
+                <AdminDeveloper token={token} />
+                <TeamAccessCard token={token} />
+              </div>
+            )}
           </motion.div>
         </main>
       </div>
