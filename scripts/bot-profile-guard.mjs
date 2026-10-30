@@ -63,8 +63,13 @@ if (tamperHit(liveDescription)) dirty.push("description");
 if (tamperHit(liveShort)) dirty.push("shortDescription");
 
 if (dirty.length === 0) {
+  const matchesApproved =
+    liveName === approved.name &&
+    liveDescription === approved.description &&
+    liveShort === approved.shortDescription;
   console.log(
-    `✔ وصف البوت نظيف (اسم=${liveName.length} حرف، وصف=${liveDescription.length} حرف) — لا تغيير.`,
+    `✔ وصف البوت نظيف (اسم=${liveName.length} حرف، وصف=${liveDescription.length} حرف، ` +
+      `يطابق النص المعتمد=${matchesApproved ? "نعم" : "لا — نص مختلف غير منحرف فيُحترم"}) — لا تغيير.`,
   );
   process.exit(0);
 }
