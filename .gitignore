@@ -3,7 +3,11 @@ node_modules/
 .pnpm-store/
 
 # Build output
-dist/
+# ⚠️ dist/ مُقدَّم للمستودع عمداً (لا تُعِد تجاهيله): صفحة Render
+# (vipyemen.onrender.com) تنشر محتوى Git مباشرة، وكان غياب ملفات الأصول
+# داخل dist يجعل فهرس HTML يشير إلى ملفات 404 فيرى الزائر صفحة بيضاء فارغة.
+# إهمال dist كان السبب المباشر لذلك — بقيت build/ وe.g.build/ متجاهَلت
+# (مرايا self-heal التي تنشئها scripts/postinstall-build.mjs فقط).
 build/
 # Render publish-dir mirror created by scripts/postinstall-build.mjs
 e.g.build/

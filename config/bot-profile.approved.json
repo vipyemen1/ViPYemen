@@ -1,0 +1,6 @@
+{
+  "_comment": "النص المعتمد لهوية بوت تيليجرام — يُطبَّق آلياً من scripts/bot-profile-guard.mjs عند كل دفع إذا انحرف الوصف الحي (تعديل خارجي غير مصرّح به). قيم name/description/shortDescription مطابقة حرفياً لـ SAFE_BOT_PROFILE في src/convex/channelKeys.ts — عدّلهما معاً.",
+  "name": "ViP Yemen",
+  "description": "منصة ViP Yemen للتوظيف والعقارات والتسويق الإلكتروني والبرمجيات — انشر طلباتك، اعرض خدماتك، وتابع العروض والتحديثات اليومية. الموقع الرسمي: vi-p-yemen.vercel.app",
+  "shortDescription": "توظيف · عقارات · تسويق · برمجيات"
+}

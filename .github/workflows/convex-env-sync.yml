@@ -166,3 +166,12 @@ jobs:
             fi
           done
           echo "synced=$synced skipped_unset=$skipped"
+
+      # 🛡️ تنقية هوية بوت تيليجرام فورياً عند كل دفع — إن وُجدت علامة تخريب
+      # (محتوى إباحي/روابط إحالة) في وصف البوت تُعاد النص المعتمد فوراً.
+      # التوكن يُمرَّر للخطوة فقط ولا يُطبع أبداً، والتنقية عند التخريب فقط حتى
+      # لا تُلغى تعديلات شرعية من لوحة التحكم (الدقة الدقيقة لدور Convex كل 3 ساعات).
+      - name: Guard Telegram bot profile (sanitize on tamper)
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: node scripts/bot-profile-guard.mjs

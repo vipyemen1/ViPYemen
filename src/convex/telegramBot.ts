@@ -753,3 +753,60 @@ export const setPolling = mutation({
     return { ok: true, pollingEnabled: enabled };
   },
 });
+
+// ── 🛡️ درع أوامر البوت — يكشف أي تعديل خارجي ويُعيد المعتمد ──────────────────
+//
+// من يملك التوكن يستطيع استبدال قائمة الأوامر (`setMyCommands`) بأوامر
+// مخالفة أو وصف مشبوه. هذه الدورة (كل 3 ساعات من crons.ts) تقارن القائمة
+// الحيّة بالقائمة المعتمدة في الكود، فأي انحراف يُستعاد فوراً وتُسجَّل الحالة.
+
+export const enforceCommands = internalAction({
+  args: {},
+  handler: async (ctx): Promise<{ ok: boolean; state: string; detail: string }> => {
+    const tg = await telegramConfigForAction(ctx);
+    if (!tg.token) {
+      return { ok: true, state: "skipped", detail: "لا يوجد توكن بوت — لم يُفحص شيء" };
+    }
+
+    const normalize = (list: unknown): { command: string; description: string }[] =>
+      Array.isArray(list)
+        ? list
+            .map((c: any) => ({
+              command: String(c?.command ?? ""),
+              description: String(c?.description ?? ""),
+            }))
+            .filter((c) => c.command)
+            .sort((a, b) => a.command.localeCompare(b.command))
+        : [];
+
+    const expected = normalize(BOT_COMMANDS);
+    const live = await tgApi(tg.token, "getMyCommands", {});
+    if (!live.ok) {
+      return { ok: false, state: "error", detail: `تعذّر قراءة قائمة الأوامر: ${live.detail}` };
+    }
+
+    const current = normalize(live.result);
+    const same =
+      current.length === expected.length &&
+      current.every((c, i) => c.command === expected[i].command && c.description === expected[i].description);
+
+    if (same) {
+      return { ok: true, state: "ok", detail: `قائمة الأوامر مطابقة (${expected.length} أمراً) ✅` };
+    }
+
+    const set = await tgApi(tg.token, "setMyCommands", {
+      commands: BOT_COMMANDS.map((c) => ({
+        command: c.command,
+        description: c.description.slice(0, BOT_COMMAND_LIMITS.description),
+      })),
+    });
+    if (!set.ok) {
+      return { ok: false, state: "restore_failed", detail: `تعذّرت إعادة قائمة الأوامر: ${set.detail}` };
+    }
+    return {
+      ok: true,
+      state: "restored",
+      detail: `كُشف تعديل خارجي في قائمة الأوامر (الحيّة ${current.length} أمراً مقابل المعتمدة ${expected.length}) — أُعيدت القائمة المعتمدة`,
+    };
+  },
+});

@@ -485,6 +485,18 @@ type ProfileGuardExpectation = {
   savedAt: number;
 };
 
+/**
+ * النص المعتمد الافتراضي لهوية البوت — يُستعمل لتنقية الوصف فوراً إذا انحرف
+ * ولم يكن هناك مرجع محفوظ (أول تشغيل بعد تخريب). قيمه مطابقة حرفياً لـ
+ * config/bot-profile.approved.json الذي يستخدمه درع CI — عدّلهما معاً.
+ */
+export const SAFE_BOT_PROFILE = {
+  name: "ViP Yemen",
+  description:
+    "منصة ViP Yemen للتوظيف والعقارات والتسويق الإلكتروني والبرمجيات — انشر طلباتك، اعرض خدماتك، وتابع العروض والتحديثات اليومية. الموقع الرسمي: vi-p-yemen.vercel.app",
+  shortDescription: "توظيف · عقارات · تسويق · برمجيات",
+};
+
 /** أنماط تدل على تخريب الهوية: محتوى إباحي أو روابط تقصير/توجيه مشبوهة. */
 const TAMPER_PATTERNS: RegExp[] = [
   /\b(porn|porno|xxx|nsfw|adult[_ -]?content|camgirl|onlyfans|escort)\b/i,
@@ -630,13 +642,42 @@ export const guardBotProfile = internalAction({
     if (!expectation) {
       // لا مرجع بعد: نعتمد النص الحالي فقط إن كان نظيفاً.
       if (suspicious) {
-        const detail = `⚠️ وصف البوت الحالي مشبوه ولم يُعتمد كمرجع: ${suspicious}`;
+        // 🔴 تنقية فورية: وصف منحرف بلا مرجع محفوظ → نُعيد النص المعتمد
+        // الافتراضي بدل ترك المحتوى المخلّ ظاهراً لمن يفتح البوت.
+        const restored: string[] = [];
+        if (live.name !== SAFE_BOT_PROFILE.name) {
+          const r = await callBotApi(tg.token, "setMyName", { name: SAFE_BOT_PROFILE.name });
+          if (r.ok) restored.push("الاسم");
+        }
+        if (live.description !== SAFE_BOT_PROFILE.description) {
+          const r = await callBotApi(tg.token, "setMyDescription", {
+            description: SAFE_BOT_PROFILE.description,
+          });
+          if (r.ok) restored.push("الوصف");
+        }
+        if (live.shortDescription !== SAFE_BOT_PROFILE.shortDescription) {
+          const r = await callBotApi(tg.token, "setMyShortDescription", {
+            short_description: SAFE_BOT_PROFILE.shortDescription,
+          });
+          if (r.ok) restored.push("الوصف القصير");
+        }
+        if (restored.length > 0) {
+          await ctx.runMutation(internal.channelKeys.saveProfileGuardPartial, {
+            name: SAFE_BOT_PROFILE.name,
+            description: SAFE_BOT_PROFILE.description,
+            shortDescription: SAFE_BOT_PROFILE.shortDescription,
+          });
+        }
+        const detail =
+          `🔴 كُشف وصف منحرف (${suspicious}) — أُعيد النص المعتمد (${restored.join(" و ") || "تعذّرت الإعادة"})` +
+          " — إن تكرر فعِّل إبطال توكن البوت من @BotFather ثم حدّث TELEGRAM_BOT_TOKEN";
         await ctx.runMutation(internal.channelKeys.saveProfileGuardStatus, {
-          state: "suspicious",
+          state: restored.length ? "sanitized" : "sanitize_failed",
           detail,
           checkedAt: Date.now(),
+          restoredFields: restored,
         });
-        return { ok: false, state: "suspicious", detail };
+        return { ok: restored.length > 0, state: restored.length ? "sanitized" : "sanitize_failed", detail };
       }
       await ctx.runMutation(internal.channelKeys.saveProfileGuardPartial, {
         name: live.name,
