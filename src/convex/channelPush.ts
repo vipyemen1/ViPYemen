@@ -523,6 +523,8 @@ export const repush = mutation({
     let message = "";
     let url = "/";
     let price: string | undefined;
+    // 🗄️ بيان المصدر الداخلي للأرشيف فقط (القسم ١١.٦)
+    const internalSourceRef: string | undefined = doc.internalSourceRef;
 
     if (kind === "submission") {
       if (doc.status !== "published" && doc.status !== "sold")
@@ -560,6 +562,7 @@ export const repush = mutation({
       message,
       url,
       price,
+      internalSourceRef,
     });
     return { ok: true };
   },

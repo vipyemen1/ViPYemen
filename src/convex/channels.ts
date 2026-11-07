@@ -59,6 +59,8 @@ function buildMessage(args: {
   message: string;
   url: string;
   price?: string;
+  /** 🗄️ بيان أرشيفي داخلي — يُضاف لرسالة تيليجرام الأرشيفية وحدها (القسم ٦.٧ / ١١.٦) */
+  archiveSource?: string;
 }): string {
   return [
     `🔔 ${kindLabel(args.kind)}`,
@@ -67,6 +69,7 @@ function buildMessage(args: {
     ``,
     args.message,
     ...(args.price ? ["", `💰 ${args.price}`] : []),
+    ...(args.archiveSource ? ["", `📚 المصدر الداخلي (أرشيف): ${args.archiveSource}`] : []),
     ``,
     `🌐 المنصة: ${PLATFORM_BASE}${args.url}`,
     `📱 واتساب المنصة: ${PLATFORM_PHONE_DISPLAY} (${PLATFORM_PHONE_LINK})`,
@@ -1196,9 +1199,18 @@ export const publishToChannels = action({
     message: v.string(),
     url: v.string(),
     price: v.optional(v.string()),
+    /**
+     * 🔐 اسم المصدر الداخلي — يُضاف **في رسالة تيليجرام الأرشيفية فقط**
+     * (بيان مرجعي دائم)، ولا يُرسل إلى واتساب أو فيسبوك ولا يظهر في أي
+     * واجهة مستخدم نهائية (القسم ١١.٦).
+     */
+    internalSourceRef: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const text = buildMessage(args);
+    // ⛔ واتساب/فيسبوك واجهات جمهور: بلا أي إشارة للمصدر الداخلي.
+    const text = buildMessage(args); // النص العام (واتساب)
+    // 🗄️ أرشيف تيليجرام فقط: يُضاف بيان المصدر الداخلي.
+    const archiveText = buildMessage({ ...args, archiveSource: args.internalSourceRef });
     const fbText = buildFacebookMessage(args) + `\n\n🔗 ${PLATFORM_BASE}${args.url}`;
 
     const { done, failed, paused } = await deliverEverywhere(ctx, {
@@ -1206,7 +1218,7 @@ export const publishToChannels = action({
       kind: args.kind,
       entityId: args.itemId,
       texts: {
-        telegram: text,
+        telegram: archiveText,
         whatsapp: text,
         facebook_page: fbText,
         facebook_group: fbText,

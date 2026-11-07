@@ -45,6 +45,7 @@ import type * as secureDocs from "../secureDocs.js";
 import type * as seed from "../seed.js";
 import type * as settings from "../settings.js";
 import type * as sinkSource from "../sinkSource.js";
+import type * as sources from "../sources.js";
 import type * as storage from "../storage.js";
 import type * as submissions from "../submissions.js";
 import type * as supabaseSink from "../supabaseSink.js";
@@ -99,6 +100,7 @@ declare const fullApi: ApiFromModules<{
   seed: typeof seed;
   settings: typeof settings;
   sinkSource: typeof sinkSource;
+  sources: typeof sources;
   storage: typeof storage;
   submissions: typeof submissions;
   supabaseSink: typeof supabaseSink;

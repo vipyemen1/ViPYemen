@@ -25,6 +25,7 @@ import {
   Mail,
   FileSignature,
   Send,
+  FolderTree,
 } from "lucide-react";
 import { api } from "../convex/_generated/api";
 import { getAdminToken, clearAdminToken, CONVEX_URL, CONVEX_DEPLOY_KEY } from "@/lib/convex";
@@ -48,6 +49,7 @@ import { ChannelKeysCard } from "@/components/admin/ChannelKeysCard";
 import { VideoPublishCard } from "@/components/admin/VideoPublishCard";
 import { EmailCampaigns } from "@/components/admin/EmailCampaigns";
 import { TeamAccessCard } from "@/components/admin/TeamAccessCard";
+import { AdminSources } from "@/components/admin/AdminSources";
 
 export type AdminTab =
   | "overview"
@@ -64,12 +66,13 @@ export type AdminTab =
   | "email_campaigns"
   | "contracts"
   | "channel_publish"
+  | "sources"
   | "developer";
 
 function getTabs(lang: "ar" | "en") {
   const L = {
-    ar: { overview: "نظرة عامة", control: "لوحة الكنترول", jobs: "طلبات التوظيف", real_estate: "طلبات العقارات", emarket: "طلبات التسويق الإلكتروني", software: "طلبات البرمجيات", archived: "الأرشيف", ads: "الإعلانات الترويجية", offers: "العروض", notifications: "الإشعارات", clients: "بيانات العملاء", email_campaigns: "الحملات البريدية", contracts: "التوثيق الإلكتروني والعقود", channel_publish: "النشر اليدوي في القنوات", developer: "قسم المطور" },
-    en: { overview: "Overview", control: "Control Panel", jobs: "Job Requests", real_estate: "Real Estate", emarket: "E-Marketing", software: "Software", archived: "Archive", ads: "Promotional Ads", offers: "Offers", notifications: "Notifications", clients: "Clients", email_campaigns: "Email Campaigns", contracts: "E-Certification & Contracts", channel_publish: "Manual Channel Publish", developer: "Developer Hub" },
+    ar: { overview: "نظرة عامة", control: "لوحة الكنترول", jobs: "طلبات التوظيف", real_estate: "طلبات العقارات", emarket: "طلبات التسويق الإلكتروني", software: "طلبات البرمجيات", archived: "الأرشيف", ads: "الإعلانات الترويجية", offers: "العروض", notifications: "الإشعارات", clients: "بيانات العملاء", email_campaigns: "الحملات البريدية", contracts: "التوثيق الإلكتروني والعقود", channel_publish: "النشر اليدوي في القنوات", sources: "المصادر وإخفاء الهوية", developer: "قسم المطور" },
+    en: { overview: "Overview", control: "Control Panel", jobs: "Job Requests", real_estate: "Real Estate", emarket: "E-Marketing", software: "Software", archived: "Archive", ads: "Promotional Ads", offers: "Offers", notifications: "Notifications", clients: "Clients", email_campaigns: "Email Campaigns", contracts: "E-Certification & Contracts", channel_publish: "Manual Channel Publish", sources: "Sources & Anonymity", developer: "Developer Hub" },
   };
   const t = L[lang];
   return [
@@ -87,6 +90,7 @@ function getTabs(lang: "ar" | "en") {
     { key: "email_campaigns" as AdminTab, label: t.email_campaigns, icon: Mail },
     { key: "contracts" as AdminTab, label: t.contracts, icon: FileSignature },
     { key: "channel_publish" as AdminTab, label: t.channel_publish, icon: Send },
+    { key: "sources" as AdminTab, label: t.sources, icon: FolderTree },
     { key: "developer" as AdminTab, label: t.developer, icon: Terminal },
   ];
 }
@@ -361,6 +365,11 @@ export function AdminPage() {
                 <ChannelKeysCard token={token} />
                 <VideoPublishCard token={token} />
                 <ChannelPublishCard token={token} />
+              </div>
+            )}
+            {tab === "sources" && (
+              <div className="mx-auto max-w-3xl space-y-4">
+                <AdminSources token={token} />
               </div>
             )}
             {tab === "developer" && (

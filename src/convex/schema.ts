@@ -113,12 +113,29 @@ export default defineSchema({
     reactivatedAt: v.optional(v.number()),
     /** أفضل نتيجة مطابقة محسوبة من محرك التوافق (0..100) */
     bestMatchScore: v.optional(v.number()),
+    // ────────────────────────────────────────────────────────────────
+    // 🔐 الطبقة الداخلية (Internal Data Layer) — قاعدة إخفاء هوية المصادر
+    // (القسم ١١ من وثيقة الحكم). هذه الحقول **لا تُرسَل أبداً** في أي واجهة
+    // عامة: استعلامات `listPublished` تمرّ عبر قائمة `PUBLIC_FIELDS` البيضاء
+    // التي لا تحتوي أي حقل منها. تظهر في لوحة التحكم والأرشيف فقط.
+    // ────────────────────────────────────────────────────────────────
+    /** الاسم الداخلي للمصدر المنسوخ منه (متجر/صفحة/شركة) — يظهر في اللوحة فقط */
+    internalSourceRef: v.optional(v.string()),
+    /** ربط بجدول المصادر الإدارية */
+    sourceId: v.optional(v.id("sources")),
+    /** الرابط الأصلي للإعلان لدى المصدر — داخلي فقط */
+    sourceUrl: v.optional(v.string()),
+    /** وقت آخر مزامنة مع المصدر */
+    sourceSyncedAt: v.optional(v.number()),
+    /** إظهار إشارة "يتبع …" في الواجهة العامة — الافتراضي مخفي */
+    showSourceBadge: v.optional(v.boolean()),
     createdAt: v.number(),
     updatedAt: v.number(),
   })
     .index("by_category_status", ["category", "status"])
     .index("by_status", ["status"])
-    .index("by_created", ["createdAt"]),
+    .index("by_created", ["createdAt"])
+    .index("by_source", ["sourceId"]),
 
   ads: defineTable({
     title: v.string(),
@@ -134,6 +151,10 @@ export default defineSchema({
     platformExpiresAt: v.optional(v.number()),
     publishedTo: v.optional(v.array(v.string())),
     lastChannelPush: v.optional(v.number()),
+    // 🔐 داخلي فقط — لا يخرج لأي واجهة عامة (انظر sources.ts / PUBLIC في ads.ts)
+    internalSourceRef: v.optional(v.string()),
+    sourceId: v.optional(v.id("sources")),
+    sourceUrl: v.optional(v.string()),
     createdAt: v.number(),
   }).index("by_status", ["status"]),
 
@@ -153,8 +174,43 @@ export default defineSchema({
     platformExpiresAt: v.optional(v.number()),
     publishedTo: v.optional(v.array(v.string())),
     lastChannelPush: v.optional(v.number()),
+    // 🔐 داخلي فقط — لا يخرج لأي واجهة عامة (انظر sources.ts / PUBLIC في offers.ts)
+    internalSourceRef: v.optional(v.string()),
+    sourceId: v.optional(v.id("sources")),
+    sourceUrl: v.optional(v.string()),
     createdAt: v.number(),
   }).index("by_status", ["status"]),
+
+  /**
+   * 🗂️ سجل المصادر الإدارية (Internal Sources Registry)
+   *
+   * يُستخدم لبناء الـ Adapters وربط كل إعلان/عرض بمصدره الداخلي. الاسم
+   * والرابط والملاحظات هنا داخلية بالكامل — لا تُعرض للمستخدم النهائي
+   * إطلاقاً (القسم ١١: Source Anonymity).
+   */
+  sources: defineTable({
+    /** الاسم الداخلي الظاهر للإدارة والتليجرام الأرشيفي فقط */
+    name: v.string(),
+    /** نوع المصدر: platform | page | store | company | whatsapp | facebook | telegram | other */
+    kind: v.string(),
+    /** القسم المرتبط: jobs | real_estate | emarket | offers | all */
+    category: v.optional(v.string()),
+    /** الرابط الأصلي (اختياري — لبعض المصادر رابط تطبيق أو مجموعة) */
+    url: v.optional(v.string()),
+    /** ملاحظات إدارية داخلية */
+    notes: v.optional(v.string()),
+    /** نشط = تدخل المزامنة؛ معطل = تجاهل تام بلا أثر على بقية النظام */
+    active: v.boolean(),
+    /** تكرار المزامنة بالدقائق (الحد الأدنى ١٥) — 0/غائب = بلا مزامنة آلية */
+    syncFrequencyMinutes: v.optional(v.number()),
+    lastSyncAt: v.optional(v.number()),
+    lastSyncStatus: v.optional(v.string()),
+    createdBy: v.optional(v.string()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_active", ["active"])
+    .index("by_category", ["category"]),
 
   finance: defineTable({
     type: v.string(),

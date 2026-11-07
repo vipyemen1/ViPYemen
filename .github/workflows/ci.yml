@@ -20,5 +20,9 @@ jobs:
       - name: Type check
         run: npm run typecheck
 
+      # 🔐 قاعدة إخفاء هوية المصادر (القسم ١١) — تفشل إن تسرّب أي حقل داخلي
+      - name: Source anonymity guard
+        run: npm run guard:anonymity
+
       - name: Build
         run: npm run build

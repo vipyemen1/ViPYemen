@@ -12,6 +12,7 @@ import { api, internal } from "./_generated/api";
 import { findReturningClient, touchFollowup } from "./followups";
 import { makeReceiptNo } from "./contracts";
 import { computeExpiry, isExpired } from "./platformExpiry";
+import { publicSourceBadge } from "./sources";
 
 /** التوثيق الإلكتروني والالتزام المالي الذي يكمله العميل مع تقديم الطلب/العرض. */
 type SubmissionCertification = {
@@ -401,6 +402,12 @@ function publicView(row: Record<string, unknown>): Record<string, unknown> {
   for (const key of PUBLIC_FIELDS) {
     if (row[key] !== undefined) out[key] = row[key];
   }
+  // 🔐 قاعدة إخفاء هوية المصادر (القسم ١١): لا حقل مصدر يخرج من هنا إطلاقاً.
+  // الاستثناء الوحيد هو إشارة "يتبع …" التي يفعّلها المسؤول صراحةً.
+  const badge = publicSourceBadge(
+    row as { showSourceBadge?: boolean; internalSourceRef?: string }
+  );
+  if (badge) out.sourceBadge = badge;
   return out;
 }
 
@@ -675,6 +682,8 @@ export const reviewAndUpdate = mutation({
           (patch.price ?? existing.price) !== undefined
             ? `${(patch.price ?? existing.price)!.toLocaleString("en-US")} ${(patch.currency ?? existing.currency) === "usd" ? "$" : "ريال يمني"}`
             : undefined,
+        // 🗄️ بيان أرشيفي داخلي — في رسالة تيليجرام فقط (القسم ١١.٦)
+        internalSourceRef: existing.internalSourceRef,
       });
       await ctx.scheduler.runAfter(0, internal.matching.runAutoMatchInternal, {
         category: existing.category,
@@ -743,6 +752,7 @@ export const setStatus = mutation({
           existing.price !== undefined
             ? `${existing.price.toLocaleString("en-US")} ${existing.currency === "usd" ? "$" : "ريال يمني"}`
             : undefined,
+        internalSourceRef: existing.internalSourceRef,
       });
       // 🧠 محرك التوافق: الطلب صار مفتوحاً ⇢ رشّح أفضل المطابقات له فوراً
       await ctx.scheduler.runAfter(0, internal.matching.runAutoMatchInternal, {

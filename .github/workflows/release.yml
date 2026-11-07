@@ -73,6 +73,10 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      # 🔐 قاعدة إخفاء هوية المصادر (القسم ١١) — بوابة إلزامية قبل النشر
+      - name: Source anonymity guard
+        run: npm run guard:anonymity
+
       # Deploy the Convex backend with the deploy key and derive the
       # production URL from Convex's own output. This guarantees the live
       # deployment always runs the latest backend functions and that

@@ -24,6 +24,11 @@ export interface PublicSubmission {
   publishedAt?: number;
   soldAt?: number;
   createdAt: number;
+  /**
+   * إشارة اختيارية "يتبع …" — لا تُرسل من الخادم إلا إذا فعّلها المسؤول
+   * صراحةً للمنشور (القسم ١١.٢). غيابها هو الوضع الافتراضي: لا إشارة للمصدر.
+   */
+  sourceBadge?: string | null;
 }
 
 export function SubmissionCard({ item }: { item: PublicSubmission }) {
@@ -49,6 +54,11 @@ export function SubmissionCard({ item }: { item: PublicSubmission }) {
                 <span className="inline-block h-1.5 w-1.5 rounded-full bg-current" />
                 {liveStateLabel(item.category, item.status, lang)}
               </Badge>
+              {item.sourceBadge && (
+                <Badge className="border-ink-600/60 bg-ink-800/60 text-[10px] text-ink-300">
+                  {item.sourceBadge}
+                </Badge>
+              )}
               {category.key === "emarket" && (
                 <Badge className="border-amber-500/30 bg-amber-500/10 text-amber-300">
                   {item.fields?.productType ? tOption(item.fields.productType) : t("optGoods")}

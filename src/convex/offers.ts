@@ -13,6 +13,36 @@ function assertDuration(days: number | undefined): void {
   }
 }
 
+/**
+ * 🔐 قائمة بيضاء بحقول العرض العامة — قاعدة إخفاء هوية المصادر (القسم ١١).
+ * الحقول الداخلية (internalSourceRef/sourceId/sourceUrl) لا تخرج أبداً.
+ */
+const PUBLIC_OFFER_FIELDS = [
+  "_id",
+  "_creationTime",
+  "title",
+  "description",
+  "imageUrl",
+  "videoUrl",
+  "originalPrice",
+  "offerPrice",
+  "discountPercent",
+  "isFeatured",
+  "status",
+  "platformVisibleDays",
+  "platformExpiresAt",
+  "publishedTo",
+  "createdAt",
+] as const;
+
+function publicOffer(row: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const key of PUBLIC_OFFER_FIELDS) {
+    if (row[key] !== undefined) out[key] = row[key];
+  }
+  return out;
+}
+
 export const listPublished = query({
   args: {},
   handler: async (ctx) => {
@@ -24,7 +54,8 @@ export const listPublished = query({
     // ⏳ ما انتهت مدته يختفي فوراً من واجهة المنصة (نسخته في القنوات تبقى)
     return rows
       .filter((r) => !isExpired(r.platformExpiresAt))
-      .sort((a, b) => Number(b.isFeatured) - Number(a.isFeatured));
+      .sort((a, b) => Number(b.isFeatured) - Number(a.isFeatured))
+      .map((r) => publicOffer(r));
   },
 });
 
@@ -88,6 +119,7 @@ export const createOffer = mutation({
           args.offerPrice !== undefined
             ? `${args.offerPrice.toLocaleString("en-US")} ريال يمني${args.discountPercent !== undefined ? ` — خصم ${args.discountPercent}%` : ""}`
             : undefined,
+        internalSourceRef: undefined,
       });
     }
     return { ok: true };
@@ -146,6 +178,7 @@ export const updateOffer = mutation({
           existing.offerPrice !== undefined
             ? `${existing.offerPrice.toLocaleString("en-US")} ريال يمني${existing.discountPercent !== undefined ? ` — خصم ${existing.discountPercent}%` : ""}`
             : undefined,
+        internalSourceRef: existing.internalSourceRef,
       });
     }
     return { ok: true };

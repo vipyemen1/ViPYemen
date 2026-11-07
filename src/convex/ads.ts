@@ -13,6 +13,35 @@ function assertDuration(days: number | undefined): void {
   }
 }
 
+/**
+ * 🔐 قائمة بيضاء بحقول الإعلان العامة — قاعدة إخفاء هوية المصادر (القسم ١١).
+ * أي حقل مصدر داخلي (internalSourceRef/sourceId/sourceUrl) لا يمرّ من هنا
+ * مهما أضيف إلى الجدول مستقبلاً.
+ */
+const PUBLIC_AD_FIELDS = [
+  "_id",
+  "_creationTime",
+  "title",
+  "message",
+  "status",
+  "priority",
+  "link",
+  "startsAt",
+  "endsAt",
+  "platformVisibleDays",
+  "platformExpiresAt",
+  "publishedTo",
+  "createdAt",
+] as const;
+
+function publicAd(row: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const key of PUBLIC_AD_FIELDS) {
+    if (row[key] !== undefined) out[key] = row[key];
+  }
+  return out;
+}
+
 export const listActive = query({
   args: {},
   handler: async (ctx) => {
@@ -33,7 +62,8 @@ export const listActive = query({
         }
         return false;
       })
-      .sort((a, b) => b.priority - a.priority);
+      .sort((a, b) => b.priority - a.priority)
+      .map((a) => publicAd(a));
   },
 });
 
@@ -83,6 +113,7 @@ export const createAd = mutation({
         title: args.title.trim(),
         message: args.message.trim(),
         url: "/",
+        internalSourceRef: undefined,
       });
     }
     return { ok: true };
@@ -127,6 +158,7 @@ export const updateAd = mutation({
         title: existing.title,
         message: existing.message,
         url: "/",
+        internalSourceRef: existing.internalSourceRef,
       });
     }
     return { ok: true };
