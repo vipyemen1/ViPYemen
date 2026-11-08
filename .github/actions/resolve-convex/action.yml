@@ -78,11 +78,26 @@ runs:
         url_of() { printf '%s' "$1" | grep -oE 'https://[a-z0-9-]+\.convex\.(site|cloud)' | head -1 || true; }
 
         # يطبع ok | empty | dead — يتحقق أن النشر يردّ فعلياً وأن فيه محتوى.
+        # 
+        # ⏳ ثلاث محاولات مع تراجع: انقطاع شبكة عابر أو 5xx لحظي من Convex
+        # كان يُسقط خط الإصدار كله ويترك الإصدار Draft بلا نشر (حدث فعلاً
+        # في v6.14.16). إعادة المحاولة تجعل الحاجز الأمني يرفض فقط نشراً
+        # ميتاً حقيقياً، لا تعثّراً لحظياً.
         probe() {
-          local body=""
-          body=$(curl -sS -m 30 -X POST "$1/api/query" \
-            -H 'content-type: application/json' \
-            -d '{"path":"controlPanel:publicState","args":{},"format":"json"}' 2>/dev/null) || true
+          local body="" attempt=0
+          while [ "$attempt" -lt 3 ]; do
+            attempt=$((attempt + 1))
+            body=$(curl -sS -m 30 --retry 2 --retry-delay 2 --retry-all-errors \
+              -X POST "$1/api/query" \
+              -H 'content-type: application/json' \
+              -d '{"path":"controlPanel:publicState","args":{},"format":"json"}' 2>/dev/null) || true
+            printf '%s' "$body" | grep -q '"status":"success"' && break
+            if [ "$attempt" -lt 3 ]; then
+              echo "… النشر $1 لم يردّ (محاولة $attempt/3) — إعادة المحاولة بعد $((attempt * 5)) ثانية."
+              sleep $((attempt * 5))
+              body=""
+            fi
+          done
           if ! printf '%s' "$body" | grep -q '"status":"success"'; then
             printf 'dead'
             return 0
