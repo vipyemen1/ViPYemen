@@ -135,6 +135,11 @@ export default defineSchema({
      * لأي واجهة عامة (ليست ضمن `PUBLIC_FIELDS`).
      */
     externalKey: v.optional(v.string()),
+    /**
+     * 🧬 بصمة المحتوى (عنوان + موقع مُطبَّعان) — تمنع تكرار **نفس الإعلان**
+     * حين ينشره أكثر من مصدر (وكيل/مِرآة). داخلية ولا تُرسَل لأي واجهة عامة.
+     */
+    contentKey: v.optional(v.string()),
     createdAt: v.number(),
     updatedAt: v.number(),
   })
@@ -142,7 +147,8 @@ export default defineSchema({
     .index("by_status", ["status"])
     .index("by_created", ["createdAt"])
     .index("by_source", ["sourceId"])
-    .index("by_externalKey", ["externalKey"]),
+    .index("by_externalKey", ["externalKey"])
+    .index("by_contentKey", ["contentKey"]),
 
   ads: defineTable({
     title: v.string(),

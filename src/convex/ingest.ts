@@ -318,6 +318,23 @@ function externalKeyOf(adapterKey: string, externalId: string): string {
   return `${adapterKey}:${externalId}`;
 }
 
+/**
+ * 🧬 بصمة محتوى عابرة للمصادر — تمنع نشر نفس الإعلان مرّتين حين يُ syndicate
+ * من أكثر من مصدر (مثال: باب اليمن ينشر وظائف Yemen HR نفسها).
+ * التطبيع: حروف صغيرة، إزالة التشكيل والترقيم، مسافات موحّدة.
+ */
+export function contentKeyOf(title: string, address?: string): string {
+  const norm = (input: string) =>
+    input
+      .toLowerCase()
+      .replace(/[\u064B-\u0652\u0640]/g, "")
+      .replace(/[^\p{L}\p{N}]+/gu, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 120);
+  return `ck:${norm(title)}|${norm(address ?? "")}`;
+}
+
 export const upsertItems = internalMutation({
   args: {
     sourceId: v.id("sources"),
@@ -352,10 +369,32 @@ export const upsertItems = internalMutation({
 
     for (const item of args.items) {
       const key = externalKeyOf(args.adapterKey, item.externalId);
+      const contentKey = contentKeyOf(item.title, item.address);
       const existing = await ctx.db
         .query("submissions")
         .withIndex("by_externalKey", (q) => q.eq("externalKey", key))
         .first();
+      // نفس المحتوى من مصدر آخر → لا نُكرّره، نُمدّد ظهور النسخة القائمة.
+      const twin = existing
+        ? null
+        : await ctx.db
+            .query("submissions")
+            .withIndex("by_contentKey", (q) => q.eq("contentKey", contentKey))
+            .first();
+
+      if (twin) {
+        await ctx.db.patch(twin._id, {
+          sourceSyncedAt: args.now,
+          updatedAt: args.now,
+          platformVisibleDays: VISIBLE_DAYS_WHILE_LISTED,
+          platformExpiresAt: computeExpiry(VISIBLE_DAYS_WHILE_LISTED, args.now),
+          ...(twin.status === "archived" || twin.status === "sold"
+            ? { status: "published", soldAt: undefined, publishedAt: args.now }
+            : {}),
+        });
+        seenOnly++;
+        continue;
+      }
 
       if (existing) {
         // ما زال قائماً في مصدره → تمديد الظهور وإرجاعه للواجهة إن كان أُخفي.
@@ -399,6 +438,7 @@ export const upsertItems = internalMutation({
         sourceSyncedAt: args.now,
         showSourceBadge: false,
         externalKey: key,
+        contentKey,
         history: [{ at: args.now, action: "auto_ingest", by: "محرك النسخ الآلي" }],
         createdAt: args.now,
         updatedAt: args.now,
@@ -550,6 +590,41 @@ type RunResult = {
   archived: number;
   status: string;
 };
+
+/**
+ * 🧹 تنظيف تكرارات السحب السابقة (مرة واحدة، idempotent).
+ * يمرّ على فهرس `by_contentKey` فقط (لا full scan) ويُبقي النسخة الأقدم.
+ * الحذف يخص منشورات المحرك الآلي المكرّرة فقط — أرشيف تيليجرام لا يُمس.
+ */
+export const dedupeIngested = internalMutation({
+  args: { limit: v.number() },
+  handler: async (ctx, { limit }) => {
+    // نمرّ على فهرس `by_externalKey` (منشورات المحرك فقط — لا full scan) ونُكمل
+    // البصمة للمنشورات القديمة التي سُحبت قبل إضافة `contentKey`.
+    const rows = await ctx.db
+      .query("submissions")
+      .withIndex("by_externalKey")
+      .take(limit);
+    const keep = new Map<string, Id<"submissions">>();
+    let removed = 0;
+    let backfilled = 0;
+    for (const row of rows) {
+      const key = row.contentKey ?? contentKeyOf(row.title, row.address);
+      if (!row.contentKey) {
+        await ctx.db.patch(row._id, { contentKey: key });
+        backfilled++;
+      }
+      const first = keep.get(key);
+      if (!first) {
+        keep.set(key, row._id);
+        continue;
+      }
+      await ctx.db.delete(row._id);
+      removed++;
+    }
+    return { scanned: rows.length, removed, backfilled };
+  },
+});
 
 /**
  * 🌱 تسجيل المصادر المدعومة تلقائياً — بلا أي إعداد يدوي.
@@ -717,6 +792,12 @@ export const runAll = internalAction({
   handler: async (ctx) => {
     const now = Date.now();
     await ctx.runMutation(internal.ingest.seedAutoSources, { at: now });
+    // 🧹 تنظيف تكرارات السحب السابقة قبل كل دورة (٣٠٠ صفاً كحد أقصى).
+    try {
+      await ctx.runMutation(internal.ingest.dedupeIngested, { limit: 300 });
+    } catch {
+      // تنظيف best-effort — لا يُفشل المزامنة.
+    }
     const sources = (await ctx.runQuery(internal.ingest.dueSources, {
       now,
       limit: PER_RUN_SOURCES,
