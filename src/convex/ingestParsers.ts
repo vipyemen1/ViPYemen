@@ -53,6 +53,8 @@ export function cleanText(input: string, max = MAX_DESCRIPTION): string {
       (m, code: string) => ENTITIES[code] ?? ENTITIES[code.toLowerCase()] ?? m
     )
     .replace(/\r/g, "")
+    // إزالة محارف التحكّم بالاتجاه (تظهر في بعض العناوين وتُشوّه العرض)
+    .replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "")
     .replace(/[ \t\u00a0]+/g, " ")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
@@ -277,5 +279,54 @@ export function parsePropertyListing(
     currency,
     sourceUrl: url,
     postedAt: parseDate(str(ld.datePosted)) ?? parseDate(lastmod),
+  };
+}
+
+// ── العقارية.كوم (صفحات مُخدَّمة من السيرفر بلا JSON-LD) ──────────────
+
+/** روابط عروض العقارية (`/ar/offers/<id>`) — مرتّبة كما وردت في الصفحة. */
+export function parseOfferLinks(html: string, limit: number): string[] {
+  const out: string[] = [];
+  for (const m of html.matchAll(/\/ar\/offers\/(\d{3,})/g)) {
+    const path = `/ar/offers/${m[1]}`;
+    if (!out.includes(path)) out.push(path);
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+function metaContent(html: string, key: string): string | undefined {
+  const re = new RegExp(
+    `<meta[^>]+(?:property|name)=["']${key}["'][^>]*content=["']([^"']+)["']`,
+    "i"
+  );
+  return re.exec(html)?.[1];
+}
+
+/** عرض عقاري من صفحة تفاصيل مُخدَّمة (og:title + og:image + السعر العربي). */
+export function parseAlaqaryaOffer(html: string, url: string): IngestedItem | null {
+  const id = /\/ar\/offers\/(\d+)/.exec(url)?.[1];
+  if (!id) return null;
+  const rawTitle = metaContent(html, "og:title") ?? /<h1[^>]*>([\s\S]*?)<\/h1>/i.exec(html)?.[1] ?? "";
+  const title = cleanText(rawTitle, 160)
+    .replace(/^#\s*/, "")
+    .replace(/\s*\|\s*العقارية\s*$/, "")
+    .trim();
+  if (title.length < 4) return null;
+  const priceMatch = /([\d,]{4,})\s*(?:ريال|ر\.ي|YER)/.exec(html)?.[0];
+  const { price } = parsePrice(priceMatch);
+  // وصف الموقع العام ليس وصفاً للإعلان — لا ننشره.
+  const rawDescription = cleanText(metaContent(html, "og:description") ?? "", MAX_DESCRIPTION);
+  const description = /محرك بحث العقارية|منصة ومحرك بحث/.test(rawDescription)
+    ? undefined
+    : rawDescription || undefined;
+  const imageUrl = metaContent(html, "og:image");
+  return {
+    externalId: `offer-${id}`,
+    title,
+    description,
+    imageUrl: imageUrl && /^https?:/.test(imageUrl) ? imageUrl : undefined,
+    price,
+    sourceUrl: url,
   };
 }

@@ -94,6 +94,7 @@ export function AdminSources({ token }: { token: string }) {
     | {
         adapters: { key: string; label: string; hosts: string[]; category: string }[];
         excluded: { host: string; reason: string }[];
+        catalog?: { size: number; auto: number; api: number; manual: number; facebookTokensEnv: string };
         sources: {
           _id: string;
           name: string;
@@ -105,6 +106,10 @@ export function AdminSources({ token }: { token: string }) {
           lastFoundCount: number;
           lastAddedCount: number;
           syncFrequencyMinutes: number;
+          mode?: "auto" | "api" | "manual";
+          secretEnvVar?: string | null;
+          notifyChatId?: string | null;
+          blockedReason?: string | null;
         }[];
         caps: { perSource: number; perRun: number; visibleDaysWhileListed: number; visibleDaysAfterGone: number };
       }
@@ -121,6 +126,29 @@ export function AdminSources({ token }: { token: string }) {
   const [search, setSearch] = useState("");
   const [picked, setPicked] = useState<Record<string, string>>({});
   const [badge, setBadge] = useState<Record<string, boolean>>({});
+  // ⚙️ ضبط الأتمتة لكل مصدر: نمط التشغيل + مفتاح الـ API + محادثة إشعار البيع.
+  const setAutomation = useMutation(api.sources.setAutomation);
+  const [secretDraft, setSecretDraft] = useState<Record<string, string>>({});
+  const [chatDraft, setChatDraft] = useState<Record<string, string>>({});
+
+  async function handleAutomation(row: SourceRow, mode?: "auto" | "api" | "manual") {
+    setBusy(`auto-${row._id}`);
+    setMsg(null);
+    try {
+      await setAutomation({
+        token,
+        id: row._id as any,
+        mode,
+        secretEnvVar: secretDraft[row._id] ?? undefined,
+        notifyChatId: chatDraft[row._id] ?? undefined,
+      });
+      setMsg({ ok: true, text: L(`حُفظت أتمتة «${row.name}».`, `Automation saved for "${row.name}".`) });
+    } catch (e: any) {
+      setMsg({ ok: false, text: e?.message ?? String(e) });
+    } finally {
+      setBusy("");
+    }
+  }
 
   // 🔎 بحث إداري مباشر — يعمل فقط بجملة من حرفين على الأقل (توفيراً للقراءات)
   const found = useQuery(
@@ -381,8 +409,8 @@ export function AdminSources({ token }: { token: string }) {
           </div>
           <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
             {L(
-              `يعمل تلقائياً كل ٣ ساعات: ${engine.adapters.length} مصدر مدعوم · حتى ${engine.caps.perSource} عنصراً لكل مصدر · ظهور ${engine.caps.visibleDaysWhileListed} يوماً ما دام الإعلان قائماً، و${engine.caps.visibleDaysAfterGone} أيام بعد انتهائه/بيعه.`,
-              `Runs every 3 hours: ${engine.adapters.length} adapters · up to ${engine.caps.perSource} items per source · ${engine.caps.visibleDaysWhileListed} days while listed, ${engine.caps.visibleDaysAfterGone} days after it ends.`,
+              `كتالوج ${engine.catalog?.size ?? 0} مصدراً: ${engine.catalog?.auto ?? 0} يعمل آلياً الآن · ${engine.catalog?.api ?? 0} جاهز بمجرد إضافة مفتاح API في أسرار المستودع · ${engine.catalog?.manual ?? 0} يدوي/مستثنى لحماية المنصة. يعمل كل ٣٠ دقيقة، حتى ${engine.caps.perSource} عنصراً لكل مصدر، ظهور ${engine.caps.visibleDaysWhileListed} يوماً ما دام الإعلان قائماً و${engine.caps.visibleDaysAfterGone} أيام بعد البيع.`,
+              `Catalog of ${engine.catalog?.size ?? 0} sources: ${engine.catalog?.auto ?? 0} live · ${engine.catalog?.api ?? 0} ready once an API key is added · ${engine.catalog?.manual ?? 0} manual/excluded. Every 30 min, up to ${engine.caps.perSource} items per source, ${engine.caps.visibleDaysWhileListed} days while listed, ${engine.caps.visibleDaysAfterGone} after sold.`,
             )}
           </p>
           <div className="mt-2 flex flex-wrap gap-1.5">
@@ -457,6 +485,46 @@ export function AdminSources({ token }: { token: string }) {
                     ⏸️ {engine.sources.find((s) => s._id === row._id)?.reason}
                   </p>
                 )}
+                {/* ⚙️ أتمتة المصدر: يعمل الآن / جاهز بمجرد إضافة المفتاح / يدوي */}
+                {(() => {
+                  const meta = engine?.sources.find((s) => s._id === row._id);
+                  if (!meta) return null;
+                  const mode = meta.mode ?? "manual";
+                  const label =
+                    mode === "auto"
+                      ? L("🌐 يعمل آلياً الآن", "Live automation")
+                      : mode === "api"
+                        ? L(`🔑 جاهز بمجرد إضافة ${meta.secretEnvVar ?? "المفتاح"}`, `Ready once ${meta.secretEnvVar ?? "key"} is set`)
+                        : L("✋ يدوي (أضف عرضك)", "Manual");
+                  return (
+                    <div className="mt-2 space-y-1.5 rounded-md border border-white/10 bg-black/20 p-2">
+                      <p className="text-[11px] text-sky-300/90">{label}</p>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Input
+                          value={secretDraft[row._id] ?? meta.secretEnvVar ?? ""}
+                          onChange={(e) => setSecretDraft((p) => ({ ...p, [row._id]: e.target.value }))}
+                          placeholder={L("اسم متغير المفتاح (مثال FACEBOOK_PAGE_TOKENS)", "Secret env var name")}
+                          className="h-7 max-w-[240px] text-[11px]"
+                          dir="ltr"
+                        />
+                        <Input
+                          value={chatDraft[row._id] ?? meta.notifyChatId ?? ""}
+                          onChange={(e) => setChatDraft((p) => ({ ...p, [row._id]: e.target.value }))}
+                          placeholder={L("إشعار البيع: @chat أو ID", "Sold notice chat")}
+                          className="h-7 max-w-[200px] text-[11px]"
+                          dir="ltr"
+                        />
+                        <Button
+                          className="h-7 px-2 py-0 text-[11px]"
+                          onClick={() => handleAutomation(row)}
+                          disabled={busy === `auto-${row._id}`}
+                        >
+                          {busy === `auto-${row._id}` ? <Loader2 className="h-4 w-4 animate-spin" /> : L("حفظ", "Save")}
+                        </Button>
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
               <div className="flex items-center gap-1">
                 <Button

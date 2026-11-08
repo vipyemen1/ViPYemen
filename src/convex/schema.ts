@@ -220,6 +220,14 @@ export default defineSchema({
     lastSyncStatus: v.optional(v.string()),
     /** مُعرّف الـ Adapter المرتبط بالمصدر (jobs/real_estate) — داخلي */
     adapter: v.optional(v.string()),
+    /** نمط التشغيل: auto (يعمل الآن) | api (يعمل بمجرد إضافة المفتاح) | manual */
+    mode: v.optional(v.string()),
+    /** اسم متغيّر البيئة الذي يحمل مفتاح الـ API لهذا المصدر (داخلي) */
+    secretEnvVar: v.optional(v.string()),
+    /** سبب التوقف/الاستثناء الظاهر للإدارة (داخلي) */
+    blockedReason: v.optional(v.string()),
+    /** محادثة تيليجرام لإخطار المصدر عند البيع (اختياري — داخلي) */
+    notifyChatId: v.optional(v.string()),
     /** حصيلة آخر مزامنة: كم عنصراً وُجد لدى المصدر وكم عنصراً جديداً أُضيف */
     lastFoundCount: v.optional(v.number()),
     lastAddedCount: v.optional(v.number()),

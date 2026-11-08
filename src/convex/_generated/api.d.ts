@@ -34,6 +34,7 @@ import type * as finance from "../finance.js";
 import type * as followups from "../followups.js";
 import type * as http from "../http.js";
 import type * as ingest from "../ingest.js";
+import type * as ingestCatalog from "../ingestCatalog.js";
 import type * as ingestParsers from "../ingestParsers.js";
 import type * as internal_ from "../internal.js";
 import type * as matching from "../matching.js";
@@ -91,6 +92,7 @@ declare const fullApi: ApiFromModules<{
   followups: typeof followups;
   http: typeof http;
   ingest: typeof ingest;
+  ingestCatalog: typeof ingestCatalog;
   ingestParsers: typeof ingestParsers;
   internal: typeof internal_;
   matching: typeof matching;

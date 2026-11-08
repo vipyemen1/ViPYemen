@@ -1,4 +1,7 @@
-import { MessageCircle, Phone, BadgeCheck, ImageIcon, FileText, CheckCircle2 } from "lucide-react";
+import { useState } from "react";
+import { useMutation } from "convex/react";
+import { MessageCircle, Phone, BadgeCheck, ImageIcon, FileText, CheckCircle2, Send } from "lucide-react";
+import { api } from "@/convex/_generated/api";
 import { Badge, Card, ShareButton } from "./ui";
 import { getCategory, getType, TYPE_ICONS, PRODUCT_ICONS } from "@/lib/categories";
 import { formatPrice, whatsappLink } from "@/lib/utils";
@@ -37,6 +40,34 @@ export function SubmissionCard({ item }: { item: PublicSubmission }) {
   const typeConfig = getType(category, item.type);
   const isSold = item.status === "sold";
   const TypeIcon = TYPE_ICONS[item.type] ?? category.icon;
+  // 📩 طلب تواصل: للإعلانات المنشورة من المصادر (بلا رقم هاتف عام) يصل الطلب
+  // إلى الإدارة لتُنسّقه مع صاحب الإعلان — بلا كشف هوية المصدر (القسم ١١).
+  const requestContact = useMutation(api.ingest.requestContact);
+  const [askOpen, setAskOpen] = useState(false);
+  const [askName, setAskName] = useState("");
+  const [askPhone, setAskPhone] = useState("");
+  const [askNote, setAskNote] = useState("");
+  const [askState, setAskState] = useState<"idle" | "sending" | "done" | "error">("idle");
+  const needsBroker = !item.phone && !isSold;
+
+  async function submitAsk() {
+    setAskState("sending");
+    try {
+      await requestContact({
+        submissionId: item._id as never,
+        name: askName.trim(),
+        phone: askPhone.trim(),
+        note: askNote.trim() || undefined,
+      });
+      setAskState("done");
+      setAskOpen(false);
+      setAskName("");
+      setAskPhone("");
+      setAskNote("");
+    } catch {
+      setAskState("error");
+    }
+  }
 
   return (
     <Card className={`card-surface-hover relative overflow-hidden p-5 ${isSold ? "opacity-80" : ""}`}>
@@ -171,6 +202,16 @@ export function SubmissionCard({ item }: { item: PublicSubmission }) {
           )}
         </div>
         <div className="flex items-center gap-2">
+          {needsBroker && (
+            <button
+              type="button"
+              onClick={() => setAskOpen((v) => !v)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-gold-500/40 bg-gold-500/10 px-3 py-1.5 text-[11px] font-black text-gold-300 transition-colors hover:bg-gold-500/20"
+            >
+              <Send className="h-3.5 w-3.5" />
+              {lang === "ar" ? "اطلب التواصل" : "Request contact"}
+            </button>
+          )}
           <ShareButton title={item.title} text={item.title} />
           <a
             href={whatsappLink(
@@ -186,6 +227,57 @@ export function SubmissionCard({ item }: { item: PublicSubmission }) {
           </a>
         </div>
       </div>
+
+      {needsBroker && askOpen && (
+        <div className="mt-3 rounded-xl border border-gold-500/20 bg-gold-500/5 p-3">
+          <p className="mb-2 text-[11px] text-cream/70">
+            {lang === "ar"
+              ? "اترك بياناتك وسيُنقل طلبك إلى صاحب الإعلان عبر إدارة المنصة."
+              : "Leave your details and we will pass your request to the advertiser."}
+          </p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <input
+              value={askName}
+              onChange={(e) => setAskName(e.target.value)}
+              placeholder={lang === "ar" ? "اسمك" : "Your name"}
+              className="h-9 rounded-lg border border-ink-700 bg-ink-900 px-3 text-xs text-cream outline-none focus:border-gold-500/60"
+            />
+            <input
+              value={askPhone}
+              onChange={(e) => setAskPhone(e.target.value)}
+              placeholder={lang === "ar" ? "رقم هاتفك" : "Your phone"}
+              dir="ltr"
+              className="h-9 rounded-lg border border-ink-700 bg-ink-900 px-3 text-xs text-cream outline-none focus:border-gold-500/60"
+            />
+            <input
+              value={askNote}
+              onChange={(e) => setAskNote(e.target.value)}
+              placeholder={lang === "ar" ? "رسالتك (اختياري)" : "Message (optional)"}
+              className="h-9 rounded-lg border border-ink-700 bg-ink-900 px-3 text-xs text-cream outline-none focus:border-gold-500/60 sm:col-span-2"
+            />
+          </div>
+          <div className="mt-2 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={submitAsk}
+              disabled={askState === "sending" || askName.trim().length < 2 || askPhone.replace(/\D/g, "").length < 7}
+              className="rounded-lg bg-gold-500 px-3 py-1.5 text-[11px] font-black text-ink-950 disabled:opacity-50"
+            >
+              {askState === "sending" ? "…" : lang === "ar" ? "إرسال" : "Send"}
+            </button>
+            {askState === "error" && (
+              <span className="text-[11px] text-red-400">
+                {lang === "ar" ? "تعذّر الإرسال — تحقق من البيانات." : "Failed — check your details."}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+      {askState === "done" && (
+        <p className="mt-2 text-[11px] font-bold text-emerald-300">
+          {lang === "ar" ? "✅ وصل طلبك — ستتواصل معك الإدارة." : "✅ Request received."}
+        </p>
+      )}
     </Card>
   );
 }

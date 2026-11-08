@@ -31,7 +31,7 @@
  *   • الشبكة تحدث داخل الـ action نفسه (لا تُحتسب استدعاءات Convex لكل طلب).
  *   • لا full scans: كل الاستعلامات عبر فهارس (`by_externalKey`, `by_source`).
  */
-import { action, internalAction, internalMutation, internalQuery, query } from "./_generated/server";
+import { action, internalAction, internalMutation, internalQuery, mutation, query } from "./_generated/server";
 import type { ActionCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { v } from "convex/values";
@@ -42,13 +42,22 @@ import { telegramConfigForAction } from "./channelKeys";
 import { computeExpiry } from "./platformExpiry";
 import {
   cleanText,
+  parseAlaqaryaOffer,
   parseJobLinks,
   parseJobPosting,
+  parseOfferLinks,
   parsePropertyListing,
   parseSitemapLocs,
   parseYemenHr,
   type IngestedItem,
 } from "./ingestParsers";
+import {
+  CATALOG,
+  CATALOG_SIZE,
+  FACEBOOK_FALLBACK_ENV,
+  FACEBOOK_TOKENS_ENV,
+  catalogKeyFor,
+} from "./ingestCatalog";
 
 // ────────────────────────────────────────────────────────────────────────
 // ضوابط التشغيل (كلها في مكان واحد — بلا أرقام سحرية)
@@ -121,7 +130,9 @@ type Adapter = {
   category: "jobs" | "real_estate" | "emarket";
   type: string;
   label: string;
-  run: (limit: number) => Promise<IngestedItem[]>;
+  /** إن كان يحتاج مفتاح API: اسم متغيّر البيئة (البوابة التلقائية). */
+  secretEnvVar?: string;
+  run: (limit: number, source?: { url?: string; mode?: string }) => Promise<IngestedItem[]>;
 };
 
 const yemenHrAdapter: Adapter = {
@@ -193,11 +204,138 @@ const sakankAdapter: Adapter = {
   },
 };
 
+const alaqaryaAdapter: Adapter = {
+  key: "alaqarya",
+  hosts: ["ye.alaqarya.com"],
+  category: "real_estate",
+  type: "owner",
+  label: "العقارية.كوم — عروض عقارية",
+  async run(limit) {
+    const base = "https://ye.alaqarya.com";
+    const { status, body } = await fetchText(`${base}/ar/offers`);
+    if (status !== 200) throw new ConvexError(`المصدر ردّ بحالة ${status}`);
+    const paths = parseOfferLinks(body, limit);
+    const items: IngestedItem[] = [];
+    for (const path of paths) {
+      await sleep(HOST_DELAY_MS);
+      try {
+        const detail = await fetchText(`${base}${path}`);
+        if (detail.status !== 200) continue;
+        const item = parseAlaqaryaOffer(detail.body, `${base}${path}`);
+        if (item) items.push(item);
+      } catch {
+        // فشل جزئي مقبول.
+      }
+    }
+    return items;
+  },
+};
+
+// ── فيسبوك: رسمي فقط (Graph API) وبمفتاح صريح ─────────────────────────
+
+/** معرّف الصفحة من رابطها (username أو profile.php?id=… أو منشور). */
+export function facebookPageId(url: string | undefined): string | undefined {
+  if (!url) return undefined;
+  const byId = /[?&]id=(\d{6,})/.exec(url)?.[1];
+  if (byId) return byId;
+  try {
+    const parts = new URL(url).pathname.split("/").filter(Boolean);
+    const first = parts[0];
+    if (!first || ["profile.php", "share", "posts", "groups"].includes(first)) return undefined;
+    return first;
+  } catch {
+    return undefined;
+  }
+}
+
+/** توكن الصفحة: خريطة JSON في الأسرار، ثم توكن احتياطي عام. */
+export function pageTokenFor(pageId: string | undefined): string | undefined {
+  const map = process.env[FACEBOOK_TOKENS_ENV]?.trim();
+  if (map) {
+    try {
+      const parsed = JSON.parse(map) as Record<string, string>;
+      const token =
+        (pageId ? parsed[pageId] : undefined) ??
+        parsed["*"] ??
+        Object.values(parsed).find((t) => typeof t === "string" && t.length > 20);
+      if (typeof token === "string" && token.trim()) return token.trim();
+    } catch {
+      // خريطة غير صالحة → نجرّب التوكن الاحتياطي أدناه.
+    }
+  }
+  const fallback = process.env[FACEBOOK_FALLBACK_ENV]?.trim();
+  return fallback || undefined;
+}
+
+/** هل مفتاح هذا المصدر مضبوط فعلاً؟ (بوابة التشغيل التلقائي) */
+function secretPresent(adapter: Adapter, source: { url?: string }): boolean {
+  if (adapter.key === "facebook_page") return Boolean(pageTokenFor(facebookPageId(source.url)));
+  const name = adapter.secretEnvVar;
+  if (!name) return true;
+  return Boolean(process.env[name]?.trim());
+}
+
+const facebookPageAdapter: Adapter = {
+  key: "facebook_page",
+  hosts: ["facebook.com"],
+  category: "emarket",
+  type: "seller",
+  label: "صفحة فيسبوك — Graph API",
+  secretEnvVar: FACEBOOK_TOKENS_ENV,
+  async run(limit, source) {
+    const pageId = facebookPageId(source?.url);
+    const token = pageTokenFor(pageId);
+    if (!token) throw new ConvexError(`بانتظار مفتاح ${FACEBOOK_TOKENS_ENV}`);
+    const target = encodeURIComponent(pageId ?? "me");
+    const url =
+      `https://graph.facebook.com/v21.0/${target}/posts?limit=${limit}` +
+      `&fields=id,message,created_time,permalink_url,full_picture` +
+      `&access_token=${encodeURIComponent(token)}`;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+    let payload: {
+      data?: { id: string; message?: string; created_time?: string; permalink_url?: string; full_picture?: string }[];
+      error?: { message?: string };
+    };
+    try {
+      const res = await fetch(url, { signal: controller.signal });
+      payload = (await res.json()) as typeof payload;
+      if (!res.ok || payload.error) {
+        throw new ConvexError(payload.error?.message ?? `Graph API ردّ بحالة ${res.status}`);
+      }
+    } finally {
+      clearTimeout(timer);
+    }
+    const items: IngestedItem[] = [];
+    for (const post of payload.data ?? []) {
+      const message = cleanText(post.message ?? "", 900);
+      if (!message) continue;
+      const title = message.split("\n")[0].slice(0, 140);
+      const rest = message.slice(title.length).trim();
+      items.push({
+        externalId: post.id,
+        title,
+        description: rest || undefined,
+        imageUrl: post.full_picture,
+        sourceUrl: post.permalink_url ?? source?.url ?? `https://www.facebook.com/${post.id}`,
+        postedAt: post.created_time ? Date.parse(post.created_time) : undefined,
+      });
+    }
+    return items;
+  },
+};
+
 // ────────────────────────────────────────────────────────────────────────
 // سجل المصادر المدعومة والمستثناة (يُقرأ في اللوحة والتشغيل)
 // ────────────────────────────────────────────────────────────────────────
 
-export const ADAPTERS: Adapter[] = [yemenHrAdapter, alYemenAdapter, sakankAdapter];
+export const ADAPTERS: Adapter[] = [
+  yemenHrAdapter,
+  alYemenAdapter,
+  sakankAdapter,
+  alaqaryaAdapter,
+  facebookPageAdapter,
+];
 
 /** المصادر المستثناة صراحةً مع سبب الإستثناء (شفافية كاملة للإدارة). */
 export const EXCLUDED_HOSTS: { host: string; reason: string }[] = [
@@ -257,10 +395,21 @@ export const dueSources = internalQuery({
       .withIndex("by_active", (q) => q.eq("active", true))
       .take(50);
     const due = rows.filter((row) => {
-      if (!adapterFor(row)) return false;
-      const freq = row.syncFrequencyMinutes ?? 180;
-      if (freq < 15) return false;
+      const adapter = adapterFor(row);
+      if (!adapter) return false;
+      const configured = row.syncFrequencyMinutes ?? 180;
+      if (configured < 15) return false;
+      // المصادر التي تحتاج مفتاحاً تُفحص مرة كل ساعة فقط (استهلاك أقل)،
+      // وبقية المصادر بفترتها المضبوطة. لا تُحجز مقاعد الدورة بلا فائدة.
+      const freq = adapter.secretEnvVar ? Math.min(configured, 60) : configured;
       return !row.lastSyncAt || now - row.lastSyncAt >= freq * 60_000;
+    });
+    // الأولوية للمصادر العاملة فعلياً (بلا مفاتيح) كي لا تتأخر عن دورتها.
+    due.sort((a, b) => {
+      const ga = adapterFor(a)?.secretEnvVar ? 1 : 0;
+      const gb = adapterFor(b)?.secretEnvVar ? 1 : 0;
+      if (ga !== gb) return ga - gb;
+      return (a.lastSyncAt ?? 0) - (b.lastSyncAt ?? 0);
     });
     return due.slice(0, limit).map((row) => ({
       _id: row._id,
@@ -268,6 +417,7 @@ export const dueSources = internalQuery({
       url: row.url,
       adapter: row.adapter,
       category: row.category,
+      mode: row.mode,
       lastSyncAt: row.lastSyncAt,
     }));
   },
@@ -285,6 +435,7 @@ export const sourceItems = internalQuery({
       .filter((r) => r.externalKey && r.sourceUrl)
       .map((r) => ({
         _id: r._id,
+        title: r.title,
         externalKey: r.externalKey as string,
         sourceUrl: r.sourceUrl as string,
         status: r.status,
@@ -304,8 +455,19 @@ export const sourceById = internalQuery({
       url: row.url,
       adapter: row.adapter,
       category: row.category,
+      mode: row.mode,
       lastSyncAt: row.lastSyncAt,
     };
+  },
+});
+
+/** محادثة الإشعار المرتبطة بالمصدر (لإبلاغه بالبيع) — داخلية. */
+export const sourceNotify = internalQuery({
+  args: { sourceId: v.id("sources") },
+  handler: async (ctx, { sourceId }) => {
+    const row = await ctx.db.get(sourceId);
+    if (!row) return null;
+    return { name: row.name, notifyChatId: row.notifyChatId, url: row.url };
   },
 });
 
@@ -572,6 +734,42 @@ async function archiveToTelegram(ctx: ActionCtx, payload: ArchivePayload): Promi
   return any;
 }
 
+/**
+ * 🔔 إبلاغ المصدر بأن إعلانه تم بيعه عبر ViP Yemen.
+ * لا يُرسل إلا إذا ضبطت الإدارة `notifyChatId` للمصدر (خصوصية + بلا إزعاج).
+ */
+export const notifySourceSold = internalAction({
+  args: { sourceId: v.id("sources"), title: v.string() },
+  handler: async (ctx, { sourceId, title }) => {
+    const meta = (await ctx.runQuery(internal.ingest.sourceNotify, { sourceId })) as {
+      name: string;
+      notifyChatId?: string;
+    } | null;
+    if (!meta?.notifyChatId) return { sent: false, reason: "لا محادثة إشعار مضبوطة" };
+    const cfg = await telegramConfigForAction(ctx);
+    if (!cfg.token) return { sent: false, reason: "توكن البوت غير مضبوط" };
+    try {
+      const res = await fetch(`https://api.telegram.org/bot${cfg.token}/sendMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: meta.notifyChatId,
+          text:
+            `✅ إشعار بيع عبر ViP Yemen\n` +
+            `📌 ${title.slice(0, 160)}\n` +
+            `تم إزالة الإعلان من واجهة المنصة لأنه لم يعد قائماً في مصدره.\n` +
+            `شكراً لتعاونكم — ${PLATFORM_BASE}`,
+          disable_web_page_preview: true,
+        }),
+      });
+      await res.text();
+      return { sent: res.ok, reason: res.ok ? null : `تيليجرام ردّ ${res.status}` };
+    } catch (err) {
+      return { sent: false, reason: String((err as Error)?.message ?? err).slice(0, 120) };
+    }
+  },
+});
+
 // ────────────────────────────────────────────────────────────────────────
 // التشغيل
 // ────────────────────────────────────────────────────────────────────────
@@ -582,6 +780,7 @@ type SourceLike = {
   url?: string;
   adapter?: string;
   category?: string;
+  mode?: string;
   lastSyncAt?: number;
 };
 
@@ -639,30 +838,51 @@ export const dedupeIngested = internalMutation({
 export const seedAutoSources = internalMutation({
   args: { at: v.number() },
   handler: async (ctx, { at }) => {
-    const existing = await ctx.db.query("sources").take(100);
-    const hosts = new Set(
-      existing.map((row) => hostOf(row.url)).filter((h): h is string => Boolean(h))
-    );
+    const existing = await ctx.db.query("sources").take(300);
+    // منع تكرار: مطابقة الكتالوج بالمضيف والمسار + مطابقة الاسم للعناصر المضافة يدوياً.
+    const seen = new Set<string>();
+    for (const row of existing) {
+      const key = catalogKeyFor(row.url);
+      if (key) seen.add(key);
+      seen.add(`name:${row.name.trim()}`);
+    }
     let created = 0;
-    for (const adapter of ADAPTERS) {
-      const host = adapter.hosts[0];
-      if (hosts.has(host)) continue;
+    let activated = 0;
+    for (const entry of CATALOG) {
+      if (seen.has(entry.key) || seen.has(`name:${entry.name}`)) continue;
       await ctx.db.insert("sources", {
-        name: adapter.label,
-        kind: "platform",
-        category: adapter.category,
-        url: `https://${host}/`,
-        notes: "أُضيف آلياً: مصدر يقدّم بيانات منظّمة ومسموح في robots.txt.",
-        active: true,
-        syncFrequencyMinutes: 180,
-        adapter: adapter.key,
-        createdBy: "محرك النسخ الآلي",
+        name: entry.name,
+        kind: entry.kind,
+        category: entry.category,
+        url: entry.url,
+        notes: entry.notes ?? entry.reason,
+        // المصادر اليدوية تُسجّل معطّلة (لا تستهلك دورة) وباقيها نشط.
+        active: entry.mode !== "manual",
+        syncFrequencyMinutes: entry.mode === "manual" ? undefined : 180,
+        adapter: entry.adapter,
+        mode: entry.mode,
+        secretEnvVar: entry.secretEnvVar,
+        blockedReason: entry.reason,
+        createdBy: "كتالوج المصادر",
         createdAt: at,
         updatedAt: at,
       });
       created++;
     }
-    return { created };
+    // ترقية المصادر القائمة التي أُضيفت في الإصدار السابق لتأخذ نمط التشغيل.
+    for (const row of existing) {
+      const entry = CATALOG.find((c) => catalogKeyFor(c.url) === catalogKeyFor(row.url) && c.key);
+      if (!entry) continue;
+      if (row.mode === entry.mode && row.secretEnvVar === entry.secretEnvVar) continue;
+      await ctx.db.patch(row._id, {
+        mode: entry.mode,
+        secretEnvVar: entry.secretEnvVar,
+        blockedReason: entry.reason,
+        adapter: row.adapter ?? entry.adapter,
+      });
+      activated++;
+    }
+    return { created, activated, catalog: CATALOG_SIZE };
   },
 });
 
@@ -683,9 +903,23 @@ async function runOneSource(ctx: ActionCtx, source: SourceLike): Promise<RunResu
     return { source: source.name, found: 0, added: 0, gone: 0, archived: 0, status: reason };
   }
 
+  // 🔑 بوابة المفاتيح: مصدر يحتاج API لا يعمل ولا يفشل قبل وجود مفتاحه.
+  if (adapter.secretEnvVar && !secretPresent(adapter, source)) {
+    const reason = `🔑 بانتظار مفتاح ${adapter.secretEnvVar} في أسرار المستودع — سيعمل تلقائياً بعد إضافته.`;
+    await ctx.runMutation(internal.ingest.recordSourceRun, {
+      sourceId: source._id,
+      at: now,
+      status: reason,
+      found: 0,
+      added: 0,
+      adapterKey: adapter.key,
+    });
+    return { source: source.name, adapter: adapter.key, found: 0, added: 0, gone: 0, archived: 0, status: reason };
+  }
+
   let items: IngestedItem[] = [];
   try {
-    items = await adapter.run(PER_SOURCE_CAP);
+    items = await adapter.run(PER_SOURCE_CAP, { url: source.url, mode: source.mode });
   } catch (err) {
     const message = String((err as Error)?.message ?? err).slice(0, 200);
     await ctx.runMutation(internal.ingest.recordSourceRun, {
@@ -725,7 +959,13 @@ async function runOneSource(ctx: ActionCtx, source: SourceLike): Promise<RunResu
   const stored = (await ctx.runQuery(internal.ingest.sourceItems, {
     sourceId: source._id,
     limit: 40,
-  })) as { _id: Id<"submissions">; externalKey: string; sourceUrl: string; status: string }[];
+  })) as {
+    _id: Id<"submissions">;
+    title: string;
+    externalKey: string;
+    sourceUrl: string;
+    status: string;
+  }[];
   const candidates = stored
     .filter((row) => row.status === "published" && !seenKeys.has(row.externalKey))
     .slice(0, ALIVE_CHECK_CAP);
@@ -739,7 +979,18 @@ async function runOneSource(ctx: ActionCtx, source: SourceLike): Promise<RunResu
           at: now,
           reason: `المصدر ردّ ${probe.status} — الإعلان لم يعد قائماً`,
         });
-        if (ok) gone++;
+        if (ok) {
+          gone++;
+          // 🔔 إبلاغ المصدر بأن الإعلان تم بيعه عبر ViP Yemen (best-effort).
+          try {
+            await ctx.runAction(internal.ingest.notifySourceSold, {
+              sourceId: source._id,
+              title: row.title,
+            });
+          } catch {
+            // لا يُفشل المزامنة.
+          }
+        }
       }
     } catch {
       // تعذّر الفحص الآن — نُبقي الإعلان ولا نحذف بناءً على تخمين.
@@ -805,10 +1056,20 @@ export const runAll = internalAction({
     }
     const sources = (await ctx.runQuery(internal.ingest.dueSources, {
       now,
-      limit: PER_RUN_SOURCES,
+      limit: 20,
     })) as SourceLike[];
     const results: RunResult[] = [];
+    let ran = 0;
     for (const source of sources) {
+      if (ran >= PER_RUN_SOURCES) break;
+      const adapter = adapterFor(source);
+      if (!adapter) continue;
+      // المصادر المنتظرة لمفتاح تُسجّل حالتها ولا تستهلك مقاعد الدورة.
+      if (adapter.secretEnvVar && !secretPresent(adapter, source)) {
+        await runOneSource(ctx, source);
+        continue;
+      }
+      ran++;
       try {
         results.push(await runOneSource(ctx, source));
       } catch (err) {
@@ -844,7 +1105,7 @@ export const syncNow = action({
     await ctx.runMutation(internal.ingest.seedAutoSources, { at: now });
     const sources = (await ctx.runQuery(internal.ingest.dueSources, {
       now,
-      limit: PER_RUN_SOURCES,
+      limit: 20,
     })) as SourceLike[];
     if (sources.length === 0) {
       return {
@@ -858,6 +1119,40 @@ export const syncNow = action({
       results.push(await runOneSource(ctx, source));
     }
     return { ran: results.length, results, note: undefined as string | undefined };
+  },
+});
+
+/**
+ * 📩 طلب تواصل من زائر بخصوص إعلان منسوخ (بلا رقم هاتف عام).
+ * يُسجَّل كإشعار إداري ليُنقل لصاحب الإعلان/المصدر — بلا كشف هوية المصدر.
+ */
+export const requestContact = mutation({
+  args: {
+    submissionId: v.id("submissions"),
+    name: v.string(),
+    phone: v.string(),
+    note: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const sub = await ctx.db.get(args.submissionId);
+    if (!sub || sub.status !== "published") throw new ConvexError("الإعلان غير متاح");
+    const name = cleanText(args.name, 80);
+    const phone = args.phone.replace(/[^\d+]/g, "").slice(0, 20);
+    if (name.length < 2) throw new ConvexError("الاسم قصير جداً");
+    if (phone.length < 7) throw new ConvexError("رقم التواصل غير صالح");
+    const note = args.note ? cleanText(args.note, 400) : undefined;
+    await ctx.db.insert("notifications", {
+      title: `📩 طلب تواصل: ${sub.title.slice(0, 80)}`,
+      message:
+        `الزائر: ${name}\n` +
+        `الهاتف: ${phone}\n` +
+        (note ? `الرسالة: ${note}\n` : "") +
+        `الإعلان: ${sub.title.slice(0, 120)}\n` +
+        `القسم: ${sub.category} — يُنسّق التواصل مع صاحب الإعلان عبر الإدارة.`,
+      category: "contact_request",
+      createdAt: Date.now(),
+    });
+    return { ok: true };
   },
 });
 
@@ -878,6 +1173,13 @@ export const status = query({
         category: a.category,
       })),
       excluded: EXCLUDED_HOSTS,
+      catalog: {
+        size: CATALOG_SIZE,
+        auto: CATALOG.filter((c) => c.mode === "auto").length,
+        api: CATALOG.filter((c) => c.mode === "api").length,
+        manual: CATALOG.filter((c) => c.mode === "manual").length,
+        facebookTokensEnv: FACEBOOK_TOKENS_ENV,
+      },
       sources: sources.map((row) => ({
         _id: row._id,
         name: row.name,
@@ -889,6 +1191,10 @@ export const status = query({
         lastFoundCount: row.lastFoundCount ?? 0,
         lastAddedCount: row.lastAddedCount ?? 0,
         syncFrequencyMinutes: row.syncFrequencyMinutes ?? 180,
+        mode: row.mode ?? (adapterFor(row) ? "auto" : "manual"),
+        secretEnvVar: row.secretEnvVar ?? null,
+        notifyChatId: row.notifyChatId ?? null,
+        blockedReason: row.blockedReason ?? null,
       })),
       caps: {
         perSource: PER_SOURCE_CAP,

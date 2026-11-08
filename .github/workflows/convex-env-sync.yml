@@ -50,6 +50,11 @@ jobs:
           FACEBOOK_APP_SECRET: ${{ secrets.FACEBOOK_APP_SECRET }}
           FACEBOOK_PAGE_ID: ${{ secrets.FACEBOOK_PAGE_ID }}
           FACEBOOK_GROUP_ID: ${{ secrets.FACEBOOK_GROUP_ID }}
+          # 🏪 مفاتيح صفحات المتاجر/العقارات على فيسبوك (Graph API):
+          # إما خريطة JSON {"<page-id>":"<token>"} أو توكن واحد احتياطي.
+          # عند إضافتها في أسرار المستودع تُصبح المصادر المرتبطة تعمل تلقائياً.
+          FACEBOOK_PAGE_TOKENS: ${{ secrets.FACEBOOK_PAGE_TOKENS }}
+          FACEBOOK_GRAPH_TOKEN: ${{ secrets.FACEBOOK_GRAPH_TOKEN }}
           # تيليجرام · واتساب (المجتمع/المجموعة) · يوتيوب
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -136,6 +141,8 @@ jobs:
             FACEBOOK_APP_SECRET
             FACEBOOK_PAGE_ID
             FACEBOOK_GROUP_ID
+            FACEBOOK_PAGE_TOKENS
+            FACEBOOK_GRAPH_TOKEN
             TELEGRAM_BOT_TOKEN
             TELEGRAM_CHAT_ID
             WHATSAPP_GROUP_ID

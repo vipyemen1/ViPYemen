@@ -237,6 +237,43 @@ export const update = mutation({
 });
 
 /**
+ * ⚙️ ضبط الأتمتة لمصدر: نمط التشغيل + اسم متغيّر البيئة للمفتاح +
+ * محادثة إشعار البيع. لا يغيّر أي إعلان منشور (الطبقة الداخلية فقط).
+ */
+export const setAutomation = mutation({
+  args: {
+    token: v.string(),
+    id: v.id("sources"),
+    mode: v.optional(v.union(v.literal("auto"), v.literal("api"), v.literal("manual"))),
+    secretEnvVar: v.optional(v.string()),
+    notifyChatId: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    await requireAdmin(ctx, args.token);
+    const row = await ctx.db.get(args.id);
+    if (!row) throw new ConvexError("المصدر غير موجود");
+    const patch: Record<string, unknown> = { updatedAt: Date.now() };
+    if (args.mode !== undefined) patch.mode = args.mode;
+    if (args.secretEnvVar !== undefined) {
+      const name = args.secretEnvVar.trim().toUpperCase();
+      if (name && !/^[A-Z][A-Z0-9_]{2,59}$/.test(name)) {
+        throw new ConvexError("اسم متغيّر البيئة غير صالح (A-Z و 0-9 و _ فقط)");
+      }
+      patch.secretEnvVar = name || undefined;
+    }
+    if (args.notifyChatId !== undefined) {
+      const chat = args.notifyChatId.trim().slice(0, 80);
+      if (chat && !/^@[A-Za-z0-9_]{4,64}$|^-?\d{6,20}$/.test(chat)) {
+        throw new ConvexError("محادثة الإشعار يجب أن تكون @username أو معرّفاً رقمياً");
+      }
+      patch.notifyChatId = chat || undefined;
+    }
+    await ctx.db.patch(args.id, patch);
+    return { ok: true };
+  },
+});
+
+/**
  * حذف مصدر: يفكّ الربط عن كل السجلات المرتبطة (بلا حذف أي إعلان)،
  * ويُبقي أرشيف التليجرام كما هو (القسم ١١.٤).
  */
