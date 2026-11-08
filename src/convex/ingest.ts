@@ -84,7 +84,9 @@ export const VISIBLE_DAYS_WHILE_LISTED = 30;
 /** مدة الإخفاء بعد اكتشاف انتهاء/بيع الإعلان في مصدره (القسم ٤.هـ). */
 export const VISIBLE_DAYS_AFTER_GONE = 7;
 
-const PLATFORM_BASE = "https://vipyemen.com";
+// 🌐 نطاق حيّ ومُتحقَّق (vipyemen.com غير مُسجّل حالياً — الروابط الميتة
+// تُرفض في Google Play وتُفشل تجربة المستخدم).
+const PLATFORM_BASE = "https://vipyemen.onrender.com";
 
 // ────────────────────────────────────────────────────────────────────────
 // شبكة (مهلة + احترام 429/503 بمحاولة واحدة) — بلا مكتبات خارجية
@@ -579,7 +581,10 @@ export const upsertItems = internalMutation({
 
       const fields: Record<string, string> = {};
       if (item.address) fields.location = item.address;
-      if (item.imageUrl) fields.imageUrl = item.imageUrl;
+      // 🛡️ صورة https فقط: يمنع تحذير «المحتوى المختلط» في المتصفحات وPlay
+      // (ويمنع أي مخطط غير آمن مثل data: أو javascript: من التسريب للمصدر).
+      const safeImage = item.imageUrl?.trim().replace(/^http:\/\//i, "https://");
+      if (safeImage && /^https:\/\//i.test(safeImage)) fields.imageUrl = safeImage;
 
       const id = await ctx.db.insert("submissions", {
         category: args.category,

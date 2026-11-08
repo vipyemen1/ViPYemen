@@ -145,6 +145,7 @@ export function SubmissionCard({ item }: { item: PublicSubmission }) {
             alt={item.title}
             loading="lazy"
             decoding="async"
+            referrerPolicy="no-referrer"
             width={96}
             height={96}
             sizes="96px"
