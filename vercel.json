@@ -11,6 +11,14 @@
   "cleanUrls": false,
   "rewrites": [
     {
+      "source": "/privacy-policy",
+      "destination": "/privacy-policy.html"
+    },
+    {
+      "source": "/data-deletion",
+      "destination": "/data-deletion.html"
+    },
+    {
       "source": "/((?!assets/|icons/|qr/|llms.txt|robots.txt|sitemap.xml|privacy-policy|data-deletion|google[0-9a-f]+\\.html).*)",
       "destination": "/index.html"
     }

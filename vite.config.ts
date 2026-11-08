@@ -57,17 +57,19 @@ export default defineConfig(({ mode }) => ({
           "منصة ViP Yemen الشاملة للتوظيف والتسويق العقاري والتسويق الإلكتروني والخدمات البرمجية في اليمن.",
         lang: "ar",
         dir: "rtl",
-        start_url: "/",
-        scope: "/",
+        // مسارات نسبية: تعمل على النطاق الجذري وعلى GitHub Pages تحت
+        // /ViPYemen-/ بلا أي تغيير — التطبيق المثبَّت يفتح الصفحة نفسها.
+        start_url: ".",
+        scope: ".",
         display: "standalone",
         orientation: "portrait",
         background_color: "#121685",
         theme_color: "#c9a227",
         categories: ["business", "shopping", "productivity"],
         icons: [
-          { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
-          { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
-          { src: "/icons/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" }
+          { src: "icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+          { src: "icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+          { src: "icons/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" }
         ]
       },
       workbox: {

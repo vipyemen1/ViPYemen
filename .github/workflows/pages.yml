@@ -107,29 +107,14 @@ jobs:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
 
-      # GitHub Pages SPA fallback: any deep link (/jobs, /privacy-policy, …)
-      # is served index.html through 404.html, so client-side routes work
-      # on direct navigation and the privacy-policy link in store listings
-      # resolves on the Pages mirror too.
-      - name: Add SPA fallback for Pages
-        run: cp dist/index.html dist/404.html
-
-      # Standalone bilingual privacy policy (public/privacy-policy.html is
-      # copied to dist by Vite). Served as a real 200-OK HTML page at
-      # /privacy-policy/ — required by Google Play / App Store review crawlers
-      # (a SPA route behind 404.html answers 404 to them).
-      - name: Publish standalone privacy policy page
-        run: |
-          mkdir -p dist/privacy-policy
-          cp dist/privacy-policy.html dist/privacy-policy/index.html
-
-      # Same treatment for the data-deletion page Meta requires as
-      # "Data Deletion Instructions URL" during data access renewal, and that
-      # Google Play review crawlers fetch (they do not run JavaScript).
-      - name: Publish standalone data deletion page
-        run: |
-          mkdir -p dist/data-deletion
-          cp dist/data-deletion.html dist/data-deletion/index.html
+      # 🧭 مسارات ثابتة + SPA fallback + صفحات المتاجر المستقلة.
+      # GitHub Pages لا تدعم إعادة كتابة المسارات إلى index.html، فكانت
+      # الروابط المباشرة (/jobs، /real-estate …) ترد 404 حقيقياً رغم عمل
+      # التطبيق. السكربت يولّد index.html داخل مجلد كل مسار (200 على أي
+      # مضيف) + 404.html للمسارات غير المعروفة، وينسخ ملفات سياسة الخصوصية
+      # وحذف البيانات الحقيقية داخل مجلداتها (يقرأها مراجعو المتاجر بلا JS).
+      - name: Generate static route pages + store HTML pages
+        run: node scripts/generate-route-pages.mjs
 
       # Vercel previews every branch push by default, including this
       # generated gh-pages branch. That branch holds only build output (no

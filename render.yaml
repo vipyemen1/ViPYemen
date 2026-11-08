@@ -45,10 +45,23 @@ services:
       - path: /icons/*
         name: Cache-Control
         value: public, max-age=604800
+      # PWA manifest must be served with its real MIME type, otherwise Chrome
+      # ignores it (Render defaults to binary/octet-stream for .webmanifest).
+      - path: /manifest.webmanifest
+        name: Content-Type
+        value: application/manifest+json; charset=utf-8
     routes:
+      # صفحات المتاجر كملفات HTML حقيقية (لا تعتمد على JS ولا على SPA)
+      - type: rewrite
+        source: /privacy-policy
+        destination: /privacy-policy.html
+      - type: rewrite
+        source: /data-deletion
+        destination: /data-deletion.html
       # إعادة توجيه كل المسارات غير الملفات الحقيقية إلى index.html (SPA)
       # ملاحظة: google48285d98c7bd5f52.html يُخدم مباشرة من dist/ لأنه ملف HTML
       # حقيقي موجود بالمجلد ولا يحتاج إلى JavaScript، لذا لن يُطبق عليه هذا الـ rewrite
+      # (وكذلك مسارات dist/<route>/index.html التي يولّدها npm run build).
       - type: rewrite
         source: /*
         destination: /index.html

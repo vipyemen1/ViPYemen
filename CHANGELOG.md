@@ -6,6 +6,37 @@
 
 ---
 
+## v6.14.15 — توافق كامل لكل الاستضافات + مرآة GitHub Pages بلا أخطاء
+
+**الهدف**: كل مضيف (Vercel · Netlify · EdgeOne · Render · GitHub Pages · أي
+مضيف ملفات ثابتة) يخدم **كل مسار** بحالة 200، وصفحات المتاجر الحقيقية، وPWA
+قابلة للتثبيت حتى تحت مسار فرعي، بلا أي قاعدة سيرفر خاصة.
+
+- **🧭 `scripts/generate-route-pages.mjs`**: بعد كل `vite build` يولّد
+  `dist/<route>/index.html` لكل مسار عام (jobs · real-estate · emarket ·
+  software · offers · channels · assistant · auth · admin · payment ·
+  contract · terms · unsubscribe) + `404.html`، وينسخ ملفي سياسة الخصوصية
+  وحذف البيانات الحقيقية داخل مجلديهما.
+- **🐛 إصلاح حقيقي — GitHub Pages**: الروابط المباشرة كانت ترد **404**
+  (`/ViPYemen-/jobs` → 404) لأن Pages لا يدعم إعادة الكتابة إلى index.html.
+  الآن كل مسار صفحة 200، مع بقاء 404.html للمسارات غير المعروفة.
+- **🐛 إصلاح حقيقي — Render**: `/jobs` و`/real-estate` كانت 404 بنفس السبب،
+  و`/privacy-policy` و`/data-deletion` صارا rewrite صريحاً في `render.yaml`،
+  مع `Content-Type: application/manifest+json` لملف الـ manifest (كان
+  يُخدم `binary/octet-stream` فيتجاهله Chrome).
+- **🐛 إصلاح حقيقي — Vercel**: `/privacy-policy` كان **404 text/plain**
+  (المسار مستثنى من rewrite ولا يوجد ملف بلا امتداد) → rewrite صريح إلى
+  `privacy-policy.html` (وكذلك `/data-deletion`).
+- **📱 PWA تحت مسار فرعي**: `start_url` و`scope` وأيقونات الـ manifest
+  صارت نسبية، فيُثبَّت التطبيق من مرآة Pages ويفتح `/ViPYemen-/` بأيقوناته
+  الحقيقية بدل روابط جذرية مكسورة.
+- **⚡ Netlify**: أُزيل التثبيت المزدوج (`npm ci && npm run build` ←
+  `npm run build`)، ثابت `NODE_VERSION=22`، وترويسات manifest/sw صحيحة.
+- **🧪 تحقق فعلي**: بناء ناجح، توليد 15 مساراً، manifest نسبي، وفحص
+  `curl` لكل مضيف حيّ بعد النشر.
+
+---
+
 ## v6.14.14 — «أنا أطلب هذا» + مركز طلبات العملاء وربط الطالب بالمعلن
 
 **الهدف**: تحويل زر طلب التواصل من إشعار عائم إلى **دورة عمل كاملة**: أي زائر

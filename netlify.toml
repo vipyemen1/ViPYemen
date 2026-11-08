@@ -1,6 +1,11 @@
 [build]
-  command = "npm ci && npm run build"
+  # التثبيت يتولاه Netlify تلقائياً عبر package-lock.json — البناء فقط هنا
+  # (تثبيت مزدوج كان يضاعف زمن النشر بلا فائدة).
+  command = "npm run build"
   publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
 
 # صفحات HTML حقيقية (لا تحتاج JavaScript) لمراجعي المتاجر وMeta
 [[redirects]]
@@ -19,7 +24,7 @@
   status = 200
   conditions = {Path = ["!/**/*.{js,css,png,jpg,jpeg,gif,svg,ico,webp,woff,woff2,ttf,eot,otf,map}"]
   # ملاحظة: google48285d98c7bd5f52.html يُخدم مباشرة من dist/ دون redirect
-  # لأن ملف HTML حقيقي موجود بالمجلد và لا يحتاج إلى JavaScript
+  # لأن ملف HTML حقيقي موجود بالمجلد ولا يحتاج إلى JavaScript
   # لذلك لا يُضمّن في شرط الاستثناء أعلاه، وسيعمل بشكل صحيح
 
 [[headers]]
@@ -39,3 +44,14 @@
   for = "/icons/*"
   [headers.values]
     Cache-Control = "public, max-age=604800"
+
+# PWA manifest بنوع MIME الصحيح + sw.js بلا كاش دائم (تحديث فوري).
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Content-Type = "application/manifest+json; charset=utf-8"
+
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"

@@ -192,13 +192,19 @@ npm run icons           # توليد أيقونات كل المنصات
 
 ## 🌐 النشر متعدد المنصات
 
-| المنصة | الحالة |
-|--------|--------|
-| **Vercel** (رئيسي) | تلقائي مع كل push إلى `main` |
-| **GitHub Pages** | تلقائي عبر `pages.yml` |
-| **Render** | `vipyemen.onrender.com` |
-| **Netlify** | `netlify.toml` جاهز — اربط المستودع |
-| **Codemagic** | `codemagic.yaml` — بناء APK/AAB/IPA سحابي |
+| المنصة | الملف | الحالة |
+|--------|------|--------|
+| **Vercel** (رئيسي) | `vercel.json` | تلقائي مع كل push إلى `main` — <https://vi-p-yemen.vercel.app> |
+| **Render** | `render.yaml` | <https://vipyemen.onrender.com> |
+| **GitHub Pages** (مرآة احتياطية) | `.github/workflows/pages.yml` | تلقائي — <https://deltastars-com.github.io/ViPYemen-/> |
+| **Netlify** | `netlify.toml` | جاهز — اربط المستودع (أو `NETLIFY_AUTH_TOKEN` + `NETLIFY_SITE_ID` للمرايا التلقائية) |
+| **EdgeOne Pages** | `edgeone.json` + `edgeone.config.js` | جاهز — `EDGEONE_API_TOKEN` في الأسرار |
+| **Cloudflare Pages** | — | جاهز عبر `wrangler` في `mirrors.yml` (`CLOUDFLARE_API_TOKEN`) |
+| **Codemagic** | `codemagic.yaml` | APK + AAB + IPA تلقائياً عند الدفع (`android-release` · `ios-release`) |
+
+كل هذه المضيفات تخدم **كل مسار بحالة 200** بلا قواعد سيرفر: البناء يولّد
+`dist/<route>/index.html` لكل مسار عام عبر `scripts/generate-route-pages.mjs`،
+مع `404.html` للمسارات غير المعروفة وصفحات المتاجر الحقيقية داخل مجلداتها.
 
 ---
 
