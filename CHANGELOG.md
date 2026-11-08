@@ -6,6 +6,17 @@
 
 ---
 
+## v6.14.16 — manifest.json لكل المضيفات + تحقق حيّ من كل المرايا
+
+- **📱`manifest.json` بدل `manifest.webmanifest`**: Render يخدم الأخير
+  كـ `binary/octet-stream` فيتجاهله Chrome (لا تثبيت PWA)، بينما `.json`
+  يُخدم `application/json` على كل المضيفات. تحديث الترويسات في
+  `netlify.toml` · `edgeone.json` · `render.yaml`.
+- **✅ تحقق حيّ فعلي**: GitHub Pages `(/ViPYemen-/jobs → 301 → 200)`، أيقونات
+  الـ PWA 200 تحت المسار الفرعي، Render `/jobs` و`/privacy-policy` 200.
+
+---
+
 ## v6.14.15 — توافق كامل لكل الاستضافات + مرآة GitHub Pages بلا أخطاء
 
 **الهدف**: كل مضيف (Vercel · Netlify · EdgeOne · Render · GitHub Pages · أي

@@ -47,7 +47,7 @@
 
 # PWA manifest بنوع MIME الصحيح + sw.js بلا كاش دائم (تحديث فوري).
 [[headers]]
-  for = "/manifest.webmanifest"
+  for = "/manifest.json"
   [headers.values]
     Content-Type = "application/manifest+json; charset=utf-8"
 

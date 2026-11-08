@@ -50,6 +50,10 @@ export default defineConfig(({ mode }) => ({
     VitePWA({
       registerType: "autoUpdate",
       includeAssets: ["icons/favicon.svg", "icons/apple-touch-icon.png"],
+      // ملف الـ manifest بصيغة .json: كل المضيفات (Render خاصةً) تخدمه
+      // بنوع application/json الصحيح، بخلاف .webmanifest الذي قد يُخدَم
+      // binary/octet-stream فيتجاهله Chrome ولا يُتيح تثبيت التطبيق.
+      manifestFilename: "manifest.json",
       manifest: {
         name: "ViP Yemen — منصة التوظيف والتسويق العقاري والإلكتروني",
         short_name: "ViP Yemen",

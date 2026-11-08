@@ -45,9 +45,9 @@ services:
       - path: /icons/*
         name: Cache-Control
         value: public, max-age=604800
-      # PWA manifest must be served with its real MIME type, otherwise Chrome
-      # ignores it (Render defaults to binary/octet-stream for .webmanifest).
-      - path: /manifest.webmanifest
+      # PWA manifest: يُصدَّر بصيغة .json (application/json) لأن Render يخدم
+      # .webmanifest كـ binary/octet-stream فيتجاهله Chrome.
+      - path: /manifest.json
         name: Content-Type
         value: application/manifest+json; charset=utf-8
     routes:
