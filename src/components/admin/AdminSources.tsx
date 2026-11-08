@@ -7,7 +7,7 @@
  * لكل منشور على حدة، والافتراضي هو الإخفاء الكامل.
  */
 import { useState } from "react";
-import { useMutation, useQuery } from "convex/react";
+import { useAction, useMutation, useQuery } from "convex/react";
 import {
   EyeOff,
   Link2,
@@ -88,6 +88,27 @@ export function AdminSources({ token }: { token: string }) {
   const updateSource = useMutation(api.sources.update);
   const removeSource = useMutation(api.sources.remove);
   const attach = useMutation(api.sources.attachToSubmission);
+  // 🌐 محرك النسخ الآلي: مزامنة فورية لمصدر واحد أو للمصادر المستحقة كلها.
+  const runIngest = useAction(api.ingest.syncNow);
+  const engine = useQuery(api.ingest.status, { token }) as
+    | {
+        adapters: { key: string; label: string; hosts: string[]; category: string }[];
+        excluded: { host: string; reason: string }[];
+        sources: {
+          _id: string;
+          name: string;
+          url?: string;
+          adapter: string | null;
+          reason: string | null;
+          lastSyncAt?: number;
+          lastSyncStatus?: string;
+          lastFoundCount: number;
+          lastAddedCount: number;
+          syncFrequencyMinutes: number;
+        }[];
+        caps: { perSource: number; perRun: number; visibleDaysWhileListed: number; visibleDaysAfterGone: number };
+      }
+    | undefined;
 
   const [name, setName] = useState("");
   const [kind, setKind] = useState("page");
@@ -158,6 +179,50 @@ export function AdminSources({ token }: { token: string }) {
         text: minutes > 0
           ? L(`تكرار مزامنة «${row.name}»: كل ${minutes} دقيقة.`, `Sync frequency for "${row.name}": every ${minutes} min.`)
           : L(`أُوقفت المزامنة الآلية لـ «${row.name}».`, `Automatic sync disabled for "${row.name}".`),
+      });
+    } catch (e: any) {
+      setMsg({ ok: false, text: e?.message ?? String(e) });
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function handleRunNow(row: SourceRow) {
+    setBusy(`run-${row._id}`);
+    setMsg(null);
+    try {
+      const res = await runIngest({ token, sourceId: row._id as any });
+      const first = res.results?.[0];
+      setMsg({
+        ok: Boolean(first && first.added >= 0),
+        text: first
+          ? L(
+              `«${row.name}»: ${first.found} عنصراً لدى المصدر · ${first.added} جديد · ${first.gone} انتهى · ${first.archived} أُرشف في تيليجرام`,
+              `"${row.name}": ${first.found} found · ${first.added} new · ${first.gone} gone · ${first.archived} archived`,
+            )
+          : L("لم تُنفّذ مزامنة.", "No sync ran."),
+      });
+    } catch (e: any) {
+      setMsg({ ok: false, text: e?.message ?? String(e) });
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function handleRunAll() {
+    setBusy("run-all");
+    setMsg(null);
+    try {
+      const res = await runIngest({ token });
+      const total = (res.results ?? []).reduce(
+        (acc: number, r: { added: number }) => acc + r.added,
+        0,
+      );
+      setMsg({
+        ok: true,
+        text: res.ran === 0
+          ? (res.note ?? L("لا مصدر مستحق الآن.", "No source due now."))
+          : L(`شُغّلت مزامنة ${res.ran} مصدراً — ${total} منشوراً جديداً.`, `Synced ${res.ran} sources — ${total} new items.`),
       });
     } catch (e: any) {
       setMsg({ ok: false, text: e?.message ?? String(e) });
@@ -297,6 +362,56 @@ export function AdminSources({ token }: { token: string }) {
         <p className={`mt-3 text-xs ${msg.ok ? "text-emerald-400" : "text-red-400"}`}>{msg.text}</p>
       )}
 
+      {/* 🌐 محرك النسخ الآلي — حالة حيّة وتحكم فوري */}
+      {engine && (
+        <div className="mt-5 rounded-xl border border-white/10 bg-white/5 p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h4 className="flex items-center gap-2 text-sm font-semibold">
+              <RefreshCw className="h-4 w-4 text-gold-400" />
+              {L("محرك النسخ الآلي", "Automation engine")}
+            </h4>
+            <Button
+              className="px-2 py-1 text-xs"
+              onClick={handleRunAll}
+              disabled={busy === "run-all"}
+            >
+              {busy === "run-all" ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+              {L("مزامنة الآن", "Sync now")}
+            </Button>
+          </div>
+          <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+            {L(
+              `يعمل تلقائياً كل ٣ ساعات: ${engine.adapters.length} مصدر مدعوم · حتى ${engine.caps.perSource} عنصراً لكل مصدر · ظهور ${engine.caps.visibleDaysWhileListed} يوماً ما دام الإعلان قائماً، و${engine.caps.visibleDaysAfterGone} أيام بعد انتهائه/بيعه.`,
+              `Runs every 3 hours: ${engine.adapters.length} adapters · up to ${engine.caps.perSource} items per source · ${engine.caps.visibleDaysWhileListed} days while listed, ${engine.caps.visibleDaysAfterGone} days after it ends.`,
+            )}
+          </p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {engine.adapters.map((a) => (
+              <Badge key={a.key} className="border-emerald-500/40 text-[10px] text-emerald-300">
+                {a.label}
+              </Badge>
+            ))}
+          </div>
+          {engine.excluded.length > 0 && (
+            <details className="mt-2 text-[11px] text-muted-foreground">
+              <summary className="cursor-pointer">
+                {L(
+                  `${engine.excluded.length} مصدراً مستثنى من السحب الآلي (حماية من الحظر) — اضغط للأسباب`,
+                  `${engine.excluded.length} sources excluded from scraping (ban protection) — click for reasons`,
+                )}
+              </summary>
+              <ul className="mt-1 list-disc space-y-1 pr-5">
+                {engine.excluded.map((e) => (
+                  <li key={e.host} dir="auto">
+                    <b dir="ltr">{e.host}</b>: {e.reason}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </div>
+      )}
+
       <div className="mt-5 space-y-2">
         {sources === undefined && <p className="text-xs text-muted-foreground">{L("جارٍ التحميل…", "Loading…")}</p>}
         {sources?.length === 0 && (
@@ -332,10 +447,39 @@ export function AdminSources({ token }: { token: string }) {
                     ? L(`مزامنة كل ${row.syncFrequencyMinutes} دقيقة`, `Sync every ${row.syncFrequencyMinutes} min`)
                     : L("مزامنة يدوية", "Manual sync")}
                 </p>
+                {engine?.sources.find((s) => s._id === row._id)?.lastSyncStatus && (
+                  <p className="mt-1 text-[11px] text-emerald-400/90">
+                    {engine.sources.find((s) => s._id === row._id)?.lastSyncStatus}
+                  </p>
+                )}
+                {engine?.sources.find((s) => s._id === row._id)?.reason && (
+                  <p className="mt-1 text-[11px] text-amber-400/90">
+                    ⏸️ {engine.sources.find((s) => s._id === row._id)?.reason}
+                  </p>
+                )}
               </div>
               <div className="flex items-center gap-1">
-                <Button variant="ghost" className="px-2 py-1 text-xs" onClick={() => handleSync(row, row.syncFrequencyMinutes ? 0 : 60)} disabled={busy === row._id}>
-                  <RefreshCw className="h-4 w-4" />
+                <Button
+                  variant="ghost"
+                  className="px-2 py-1 text-xs"
+                  onClick={() => handleRunNow(row)}
+                  disabled={busy === `run-${row._id}` || !row.url}
+                  title={L("سحب فوري من هذا المصدر", "Fetch from this source now")}
+                >
+                  {busy === `run-${row._id}` ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <RefreshCw className="h-4 w-4 text-emerald-400" />
+                  )}
+                </Button>
+                <Button
+                  variant="ghost"
+                  className="px-2 py-1 text-[10px]"
+                  onClick={() => handleSync(row, row.syncFrequencyMinutes ? 0 : 180)}
+                  disabled={busy === row._id}
+                  title={L("تبديل تكرار المزامنة الآلية (٣ ساعات / يدوي)", "Toggle automatic frequency (3h / manual)")}
+                >
+                  ⏱
                 </Button>
                 <Button variant="ghost" className="px-2 py-1 text-xs" onClick={() => handleToggle(row)} disabled={busy === row._id}>
                   {row.active ? <ToggleRight className="h-4 w-4 text-emerald-400" /> : <ToggleLeft className="h-4 w-4" />}

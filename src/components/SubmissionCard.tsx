@@ -105,6 +105,23 @@ export function SubmissionCard({ item }: { item: PublicSubmission }) {
         </div>
       )}
 
+      {/* 🖼️ صورة مصغّرة للمنشورات المنسوخة آلياً: تُعرض من رابط المصدر مباشرةً
+          (لا تُخزَّن في تخزين المنصة → لا استهلاك لحصة الملفات). */}
+      {item.attachments.length === 0 && item.fields?.imageUrl && (
+        <div className="mt-3">
+          <img
+            src={item.fields.imageUrl}
+            alt={item.title}
+            loading="lazy"
+            decoding="async"
+            width={96}
+            height={96}
+            sizes="96px"
+            className="h-24 w-24 rounded-lg border border-white/10 object-cover"
+          />
+        </div>
+      )}
+
       {item.attachments.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-2">
           {item.attachments.map((a, i) =>

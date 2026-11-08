@@ -129,13 +129,20 @@ export default defineSchema({
     sourceSyncedAt: v.optional(v.number()),
     /** إظهار إشارة "يتبع …" في الواجهة العامة — الافتراضي مخفي */
     showSourceBadge: v.optional(v.boolean()),
+    /**
+     * 🔑 بصمة فريدة للمنشور المنسوخ آلياً من مصدر خارجي (`<adapter>:<externalId>`).
+     * تُستخدم لمنع التكرار نهائياً عند كل مزامنة — داخلية بالكامل ولا تُرسَل
+     * لأي واجهة عامة (ليست ضمن `PUBLIC_FIELDS`).
+     */
+    externalKey: v.optional(v.string()),
     createdAt: v.number(),
     updatedAt: v.number(),
   })
     .index("by_category_status", ["category", "status"])
     .index("by_status", ["status"])
     .index("by_created", ["createdAt"])
-    .index("by_source", ["sourceId"]),
+    .index("by_source", ["sourceId"])
+    .index("by_externalKey", ["externalKey"]),
 
   ads: defineTable({
     title: v.string(),
@@ -205,6 +212,11 @@ export default defineSchema({
     syncFrequencyMinutes: v.optional(v.number()),
     lastSyncAt: v.optional(v.number()),
     lastSyncStatus: v.optional(v.string()),
+    /** مُعرّف الـ Adapter المرتبط بالمصدر (jobs/real_estate) — داخلي */
+    adapter: v.optional(v.string()),
+    /** حصيلة آخر مزامنة: كم عنصراً وُجد لدى المصدر وكم عنصراً جديداً أُضيف */
+    lastFoundCount: v.optional(v.number()),
+    lastAddedCount: v.optional(v.number()),
     createdBy: v.optional(v.string()),
     createdAt: v.number(),
     updatedAt: v.number(),
