@@ -42,13 +42,27 @@ export function SubmissionCard({ item }: { item: PublicSubmission }) {
   const TypeIcon = TYPE_ICONS[item.type] ?? category.icon;
   // 📩 طلب تواصل: للإعلانات المنشورة من المصادر (بلا رقم هاتف عام) يصل الطلب
   // إلى الإدارة لتُنسّقه مع صاحب الإعلان — بلا كشف هوية المصدر (القسم ١١).
-  const requestContact = useMutation(api.ingest.requestContact);
+  const requestContact = useMutation(api.requests.create);
   const [askOpen, setAskOpen] = useState(false);
   const [askName, setAskName] = useState("");
   const [askPhone, setAskPhone] = useState("");
   const [askNote, setAskNote] = useState("");
   const [askState, setAskState] = useState<"idle" | "sending" | "done" | "error">("idle");
-  const needsBroker = !item.phone && !isSold;
+  // 🛒 زر «أنا أطلب هذا» على **كل** إعلان منشور (وظيفة/عقار/منتج/خدمة) —
+  // الطلب يصل إلى لوحة التحكم مع بيانات صاحب الإعلان ليربط الطالب به مباشرة.
+  const canRequest = !isSold;
+  const askLabel =
+    lang === "ar"
+      ? item.category === "real_estate"
+        ? "أنا أطلب هذا العقار"
+        : item.category === "emarket"
+          ? "أنا أطلب هذا المنتج"
+          : item.category === "software"
+            ? "أنا أطلب هذه الخدمة"
+            : item.type === "seeker"
+              ? "أريد توظيف هذا المتقدم"
+              : "أنا أطلب هذه الوظيفة"
+      : "I want this";
 
   async function submitAsk() {
     setAskState("sending");
@@ -58,6 +72,11 @@ export function SubmissionCard({ item }: { item: PublicSubmission }) {
         name: askName.trim(),
         phone: askPhone.trim(),
         note: askNote.trim() || undefined,
+        channel:
+          typeof window !== "undefined" &&
+          (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.()
+            ? "native"
+            : "web",
       });
       setAskState("done");
       setAskOpen(false);
@@ -203,14 +222,14 @@ export function SubmissionCard({ item }: { item: PublicSubmission }) {
           )}
         </div>
         <div className="flex items-center gap-2">
-          {needsBroker && (
+          {canRequest && (
             <button
               type="button"
               onClick={() => setAskOpen((v) => !v)}
               className="inline-flex items-center gap-1.5 rounded-lg border border-gold-500/40 bg-gold-500/10 px-3 py-1.5 text-[11px] font-black text-gold-300 transition-colors hover:bg-gold-500/20"
             >
               <Send className="h-3.5 w-3.5" />
-              {lang === "ar" ? "اطلب التواصل" : "Request contact"}
+              {askLabel}
             </button>
           )}
           <ShareButton title={item.title} text={item.title} />
@@ -229,12 +248,12 @@ export function SubmissionCard({ item }: { item: PublicSubmission }) {
         </div>
       </div>
 
-      {needsBroker && askOpen && (
+      {canRequest && askOpen && (
         <div className="mt-3 rounded-xl border border-gold-500/20 bg-gold-500/5 p-3">
           <p className="mb-2 text-[11px] text-cream/70">
             {lang === "ar"
-              ? "اترك بياناتك وسيُنقل طلبك إلى صاحب الإعلان عبر إدارة المنصة."
-              : "Leave your details and we will pass your request to the advertiser."}
+              ? "اترك اسمك ورقمك: يربطك فريق ViP Yemen مباشرةً بصاحب هذا الإعلان (هاتف/واتساب) ويبقى الطلب متابعاً حتى إتمام الاتفاق."
+              : "Leave your name and phone — our team connects you directly with the advertiser and follows the request until it is settled."}
           </p>
           <div className="grid gap-2 sm:grid-cols-2">
             <input
@@ -276,7 +295,7 @@ export function SubmissionCard({ item }: { item: PublicSubmission }) {
       )}
       {askState === "done" && (
         <p className="mt-2 text-[11px] font-bold text-emerald-300">
-          {lang === "ar" ? "✅ وصل طلبك — ستتواصل معك الإدارة." : "✅ Request received."}
+          {lang === "ar" ? "✅ وصل طلبك — ستتواصل معك الإدارة وتصلك بيانات المعلن." : "✅ Request received."}
         </p>
       )}
     </Card>

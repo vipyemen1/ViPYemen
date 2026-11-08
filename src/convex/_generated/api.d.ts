@@ -44,6 +44,7 @@ import type * as openwa from "../openwa.js";
 import type * as payments from "../payments.js";
 import type * as platformExpiry from "../platformExpiry.js";
 import type * as releases from "../releases.js";
+import type * as requests from "../requests.js";
 import type * as secureDocs from "../secureDocs.js";
 import type * as seed from "../seed.js";
 import type * as settings from "../settings.js";
@@ -102,6 +103,7 @@ declare const fullApi: ApiFromModules<{
   payments: typeof payments;
   platformExpiry: typeof platformExpiry;
   releases: typeof releases;
+  requests: typeof requests;
   secureDocs: typeof secureDocs;
   seed: typeof seed;
   settings: typeof settings;

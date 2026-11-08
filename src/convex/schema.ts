@@ -148,7 +148,54 @@ export default defineSchema({
     .index("by_created", ["createdAt"])
     .index("by_source", ["sourceId"])
     .index("by_externalKey", ["externalKey"])
-    .index("by_contentKey", ["contentKey"]),
+    .index("by_contentKey", ["contentKey"])
+    .index("by_phone", ["phone"]),
+
+  /**
+   * 📩 طلبات العملاء على الإعلانات المنشورة («أنا أطلب هذا العرض/المنتج/العقار»).
+   * كل طلب يحفظ **لقطة** من بيانات صاحب الإعلان وقت الطلب (الاسم، الهاتف،
+   * البريد، العنوان، المنطقة) حتى لا يضيع التواصل إن عُدّل الإعلان أو حُذف،
+   * ويُدار بالكامل من لوحة التحكم: حالة، ملاحظات، وربط الطالب بالمعلن.
+   * لا يُرسَل أي سجل منها إلى أي واجهة عامة — قراءتها كلها عبر requireAdmin.
+   */
+  contactRequests: defineTable({
+    /** الإعلان المطلوب */
+    submissionId: v.id("submissions"),
+    submissionTitle: v.string(),
+    category: v.string(),
+    type: v.string(),
+    /** لقطة بيانات المعلن في لحظة الطلب */
+    advertiserName: v.string(),
+    advertiserPhone: v.string(),
+    advertiserEmail: v.optional(v.string()),
+    advertiserAddress: v.optional(v.string()),
+    /** المحافظة/المدينة إن وُجدت في حقول الإعلان (district/city) */
+    advertiserLocation: v.optional(v.string()),
+    price: v.optional(v.number()),
+    currency: v.optional(v.string()),
+    /** بيانات طالب الخدمة/السلعة */
+    requesterName: v.string(),
+    requesterPhone: v.string(),
+    requesterNote: v.optional(v.string()),
+    /** من أين جاء الطلب: web / android / ios */
+    channel: v.optional(v.string()),
+    /** new | contacted | linked | closed | declined */
+    status: v.string(),
+    /** أثر الربط بين الطالب والمعلن (من نفّذه، بأي وسيلة، ومتى) */
+    linkedAt: v.optional(v.number()),
+    linkedBy: v.optional(v.string()),
+    linkMethod: v.optional(v.string()),
+    adminNote: v.optional(v.string()),
+    handledBy: v.optional(v.string()),
+    /** سجل المتابعة (ملاحظة + وقت + من) */
+    notes: v.optional(v.array(v.any())),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_created", ["createdAt"])
+    .index("by_status", ["status"])
+    .index("by_submission", ["submissionId"])
+    .index("by_requesterPhone", ["requesterPhone"]),
 
   ads: defineTable({
     title: v.string(),

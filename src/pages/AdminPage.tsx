@@ -26,6 +26,7 @@ import {
   FileSignature,
   Send,
   FolderTree,
+  Inbox,
 } from "lucide-react";
 import { api } from "../convex/_generated/api";
 import { getAdminToken, clearAdminToken, CONVEX_URL, CONVEX_DEPLOY_KEY } from "@/lib/convex";
@@ -50,6 +51,7 @@ import { VideoPublishCard } from "@/components/admin/VideoPublishCard";
 import { EmailCampaigns } from "@/components/admin/EmailCampaigns";
 import { TeamAccessCard } from "@/components/admin/TeamAccessCard";
 import { AdminSources } from "@/components/admin/AdminSources";
+import { AdminRequests } from "@/components/admin/AdminRequests";
 
 export type AdminTab =
   | "overview"
@@ -59,6 +61,7 @@ export type AdminTab =
   | "emarket"
   | "software"
   | "archived"
+  | "requests"
   | "ads"
   | "offers"
   | "notifications"
@@ -69,10 +72,10 @@ export type AdminTab =
   | "sources"
   | "developer";
 
-function getTabs(lang: "ar" | "en") {
+function getTabs(lang: "ar" | "en", pendingRequests = 0) {
   const L = {
-    ar: { overview: "نظرة عامة", control: "لوحة الكنترول", jobs: "طلبات التوظيف", real_estate: "طلبات العقارات", emarket: "طلبات التسويق الإلكتروني", software: "طلبات البرمجيات", archived: "الأرشيف", ads: "الإعلانات الترويجية", offers: "العروض", notifications: "الإشعارات", clients: "بيانات العملاء", email_campaigns: "الحملات البريدية", contracts: "التوثيق الإلكتروني والعقود", channel_publish: "النشر اليدوي في القنوات", sources: "المصادر وإخفاء الهوية", developer: "قسم المطور" },
-    en: { overview: "Overview", control: "Control Panel", jobs: "Job Requests", real_estate: "Real Estate", emarket: "E-Marketing", software: "Software", archived: "Archive", ads: "Promotional Ads", offers: "Offers", notifications: "Notifications", clients: "Clients", email_campaigns: "Email Campaigns", contracts: "E-Certification & Contracts", channel_publish: "Manual Channel Publish", sources: "Sources & Anonymity", developer: "Developer Hub" },
+    ar: { overview: "نظرة عامة", control: "لوحة الكنترول", jobs: "طلبات التوظيف", real_estate: "طلبات العقارات", emarket: "طلبات التسويق الإلكتروني", software: "طلبات البرمجيات", archived: "الأرشيف", requests: "طلبات العملاء", ads: "الإعلانات الترويجية", offers: "العروض", notifications: "الإشعارات", clients: "بيانات العملاء", email_campaigns: "الحملات البريدية", contracts: "التوثيق الإلكتروني والعقود", channel_publish: "النشر اليدوي في القنوات", sources: "المصادر وإخفاء الهوية", developer: "قسم المطور" },
+    en: { overview: "Overview", control: "Control Panel", jobs: "Job Requests", real_estate: "Real Estate", emarket: "E-Marketing", software: "Software", archived: "Archive", requests: "Customer Requests", ads: "Promotional Ads", offers: "Offers", notifications: "Notifications", clients: "Clients", email_campaigns: "Email Campaigns", contracts: "E-Certification & Contracts", channel_publish: "Manual Channel Publish", sources: "Sources & Anonymity", developer: "Developer Hub" },
   };
   const t = L[lang];
   return [
@@ -83,6 +86,7 @@ function getTabs(lang: "ar" | "en") {
     { key: "emarket" as AdminTab, label: t.emarket, icon: ShoppingBag, category: "emarket" },
     { key: "software" as AdminTab, label: t.software, icon: Code2, category: "software" },
     { key: "archived" as AdminTab, label: t.archived, icon: Archive },
+    { key: "requests" as AdminTab, label: t.requests, icon: Inbox, badge: pendingRequests },
     { key: "ads" as AdminTab, label: t.ads, icon: Megaphone },
     { key: "offers" as AdminTab, label: t.offers, icon: Crown },
     { key: "notifications" as AdminTab, label: t.notifications, icon: Bell },
@@ -97,9 +101,12 @@ function getTabs(lang: "ar" | "en") {
 
 export function AdminPage() {
   const { lang, t } = useLang();
-  const TABS = useMemo(() => getTabs(lang), [lang]);
   const token = getAdminToken();
   const session = useQuery(api.users.getSession, { token });
+  // 📩 شارة عدد طلبات العملاء الجديدة (تظهر في القائمة الجانبية فور وصولها)
+  const requestStats = useQuery(api.requests.stats, token ? { token } : "skip");
+  const pendingRequests = requestStats?.pending ?? 0;
+  const TABS = useMemo(() => getTabs(lang, pendingRequests), [lang, pendingRequests]);
   const [tab, setTab] = useState<AdminTab>("overview");
   const [menuOpen, setMenuOpen] = useState(false);
   const navigate = useNavigate();
@@ -329,6 +336,11 @@ export function AdminPage() {
                   }`}
                 >
                   {t.label}
+                  {!!(t as { badge?: number }).badge && (
+                    <span className="mr-1 rounded-full bg-rose-500 px-1.5 text-[10px] font-black text-white">
+                      {(t as { badge?: number }).badge}
+                    </span>
+                  )}
                 </button>
               ))}
             </div>
@@ -354,6 +366,7 @@ export function AdminPage() {
             {tab === "emarket" && <AdminSubmissions token={token} category="emarket" />}
             {tab === "software" && <AdminSubmissions token={token} category="software" />}
             {tab === "archived" && <AdminSubmissions token={token} category="all" archived />}
+            {tab === "requests" && <AdminRequests token={token} />}
             {tab === "ads" && <AdminAds token={token} />}
             {tab === "offers" && <AdminOffers token={token} />}
             {tab === "notifications" && <AdminNotifications token={token} />}
@@ -385,7 +398,7 @@ export function AdminPage() {
   );
 }
 
-function AdminSidebar({ tabs, tab, setTab }: { tabs: { key: AdminTab; label: string; icon: any; category?: string }[]; tab: AdminTab; setTab: (t: AdminTab) => void }) {
+function AdminSidebar({ tabs, tab, setTab }: { tabs: { key: AdminTab; label: string; icon: any; category?: string; badge?: number }[]; tab: AdminTab; setTab: (t: AdminTab) => void }) {
   const { t: tFn } = useLang();
   return (
     <nav className="space-y-1">
@@ -401,7 +414,12 @@ function AdminSidebar({ tabs, tab, setTab }: { tabs: { key: AdminTab; label: str
           )}
         >
           <t.icon className={cn("h-5 w-5 shrink-0", tab === t.key ? "text-gold-400" : "text-ink-400")} />
-          {t.label}
+          <span className="flex-1">{t.label}</span>
+          {!!t.badge && (
+            <span className="min-w-5 rounded-full bg-rose-500 px-1.5 py-0.5 text-center text-[10px] font-black text-white">
+              {t.badge}
+            </span>
+          )}
         </button>
       ))}
       <div className="border-t border-ink-700/50 pt-2">

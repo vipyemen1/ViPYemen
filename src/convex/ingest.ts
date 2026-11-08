@@ -58,6 +58,7 @@ import {
   FACEBOOK_TOKENS_ENV,
   catalogKeyFor,
 } from "./ingestCatalog";
+import { registerContactRequest } from "./requests";
 
 // ────────────────────────────────────────────────────────────────────────
 // ضوابط التشغيل (كلها في مكان واحد — بلا أرقام سحرية)
@@ -1139,23 +1140,13 @@ export const requestContact = mutation({
     note: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const sub = await ctx.db.get(args.submissionId);
-    if (!sub || sub.status !== "published") throw new ConvexError("الإعلان غير متاح");
-    const name = cleanText(args.name, 80);
-    const phone = args.phone.replace(/[^\d+]/g, "").slice(0, 20);
-    if (name.length < 2) throw new ConvexError("الاسم قصير جداً");
-    if (phone.length < 7) throw new ConvexError("رقم التواصل غير صالح");
-    const note = args.note ? cleanText(args.note, 400) : undefined;
-    await ctx.db.insert("notifications", {
-      title: `📩 طلب تواصل: ${sub.title.slice(0, 80)}`,
-      message:
-        `الزائر: ${name}\n` +
-        `الهاتف: ${phone}\n` +
-        (note ? `الرسالة: ${note}\n` : "") +
-        `الإعلان: ${sub.title.slice(0, 120)}\n` +
-        `القسم: ${sub.category} — يُنسّق التواصل مع صاحب الإعلان عبر الإدارة.`,
-      category: "contact_request",
-      createdAt: Date.now(),
+    // 💾 يُسجَّل الطلب في «طلبات العملاء» مع لقطة بيانات المعلن، ويبقى هذا
+    // المسار كما هو ليعمل التطبيق المثبَّت على الإصدارات السابقة بلا تحديث.
+    await registerContactRequest(ctx, args.submissionId, {
+      name: args.name,
+      phone: args.phone,
+      note: args.note,
+      channel: "legacy",
     });
     return { ok: true };
   },
