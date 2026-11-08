@@ -332,7 +332,11 @@ export function contentKeyOf(title: string, address?: string): string {
       .replace(/\s+/g, " ")
       .trim()
       .slice(0, 120);
-  return `ck:${norm(title)}|${norm(address ?? "")}`;
+  const t = norm(title);
+  // العنوان المميّز يكفي: نفس الوظيفة قد تُكتب مدينة جهة العمل بالعربية في
+  // مصدر وبالإنجليزية في آخر («صنعاء» / «Sana'a») فلا يصح ربط البصمة بالموقع.
+  // العناوين القصيرة العامة («محاسب») تُربط بالموقع لتقليل الخلط الخاطئ.
+  return t.length >= 12 ? `ck:${t}` : `ck:${t}|${norm(address ?? "")}`;
 }
 
 export const upsertItems = internalMutation({
@@ -609,8 +613,9 @@ export const dedupeIngested = internalMutation({
     let removed = 0;
     let backfilled = 0;
     for (const row of rows) {
-      const key = row.contentKey ?? contentKeyOf(row.title, row.address);
-      if (!row.contentKey) {
+      // نُعيد الحساب دائماً كي تُصحَّح أي بصمة قديمة بعد تغيّر خوارزميتها.
+      const key = contentKeyOf(row.title, row.address);
+      if (row.contentKey !== key) {
         await ctx.db.patch(row._id, { contentKey: key });
         backfilled++;
       }
