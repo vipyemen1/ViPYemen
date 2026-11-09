@@ -159,8 +159,14 @@ export default defineSchema({
    * لا يُرسَل أي سجل منها إلى أي واجهة عامة — قراءتها كلها عبر requireAdmin.
    */
   contactRequests: defineTable({
-    /** الإعلان المطلوب */
-    submissionId: v.id("submissions"),
+    /**
+     * الإعلان المطلوب — اختياري لأن العروض الترويجية (جدول offers) لها
+     * طلباتها أيضاً، فبدل إنشاء جدولين متوازيين صار السجل الواحد يخدم
+     * النوعين: submissionId للإعلانات، أو offerId للعرض الترويجي.
+     */
+    submissionId: v.optional(v.id("submissions")),
+    /** العرض الترويجي المطلوب (offers) — أحد الحقلين على الأقل موجود */
+    offerId: v.optional(v.id("offers")),
     submissionTitle: v.string(),
     category: v.string(),
     type: v.string(),
@@ -195,6 +201,7 @@ export default defineSchema({
     .index("by_created", ["createdAt"])
     .index("by_status", ["status"])
     .index("by_submission", ["submissionId"])
+    .index("by_offer", ["offerId"])
     .index("by_requesterPhone", ["requesterPhone"]),
 
   ads: defineTable({

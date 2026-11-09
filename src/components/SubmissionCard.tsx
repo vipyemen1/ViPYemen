@@ -51,18 +51,25 @@ export function SubmissionCard({ item }: { item: PublicSubmission }) {
   // 🛒 زر «أنا أطلب هذا» على **كل** إعلان منشور (وظيفة/عقار/منتج/خدمة) —
   // الطلب يصل إلى لوحة التحكم مع بيانات صاحب الإعلان ليربط الطالب به مباشرة.
   const canRequest = !isSold;
+  // 🎯 نص زر الطلب بحسب نوع الإعلان — كما يظهر للزائر في كل قسم.
   const askLabel =
     lang === "ar"
       ? item.category === "real_estate"
-        ? "أنا أطلب هذا العقار"
+        ? "اضغط هنا لطلب العقار"
         : item.category === "emarket"
-          ? "أنا أطلب هذا المنتج"
+          ? "اضغط هنا لطلب المنتج"
           : item.category === "software"
-            ? "أنا أطلب هذه الخدمة"
+            ? "اضغط هنا لطلب الخدمة"
             : item.type === "seeker"
-              ? "أريد توظيف هذا المتقدم"
-              : "أنا أطلب هذه الوظيفة"
-      : "I want this";
+              ? "اضغط هنا لتوظيف المتقدم"
+              : "اضغط هنا لطلب الوظيفة"
+      : item.category === "real_estate"
+        ? "Request this property"
+        : item.category === "emarket"
+          ? "Request this product"
+          : item.category === "software"
+            ? "Request this service"
+            : "Request this job";
 
   async function submitAsk() {
     setAskState("sending");
@@ -205,8 +212,8 @@ export function SubmissionCard({ item }: { item: PublicSubmission }) {
         </div>
       )}
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-ink-700/50 pt-3">
-        <div className="flex items-center gap-2 text-xs text-ink-300">
+      <div className="mt-4 space-y-2 border-t border-ink-700/50 pt-3">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-ink-300">
           <span className="font-bold text-cream">{item.fullName}</span>
           {item.phoneVerified && (
             <span className="flex items-center gap-1 text-[10px] font-bold text-emerald-300">
@@ -221,18 +228,8 @@ export function SubmissionCard({ item }: { item: PublicSubmission }) {
             </span>
           )}
         </div>
-        <div className="flex items-center gap-2">
-          {canRequest && (
-            <button
-              type="button"
-              onClick={() => setAskOpen((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-gold-500/40 bg-gold-500/10 px-3 py-1.5 text-[11px] font-black text-gold-300 transition-colors hover:bg-gold-500/20"
-            >
-              <Send className="h-3.5 w-3.5" />
-              {askLabel}
-            </button>
-          )}
-          <ShareButton title={item.title} text={item.title} />
+        <div className="flex items-stretch gap-2">
+          {/* 🟢 أيقونة واتساب فقط بلونها المميز (بلا نص) — كما طُلب */}
           <a
             href={whatsappLink(
               typeConfig.showPhoneOnCard && item.phone ? item.phone : "00967711780999",
@@ -240,12 +237,35 @@ export function SubmissionCard({ item }: { item: PublicSubmission }) {
             )}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#25d366]/15 px-3 py-1.5 text-[11px] font-black text-[#4ade80] transition-colors hover:bg-[#25d366]/25"
+            aria-label={t("contactWhatsapp")}
+            title={t("contactWhatsapp")}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[#25d366] text-white shadow-[0_4px_14px_-6px_rgba(37,211,102,0.8)] transition-transform hover:scale-105"
           >
-            <MessageCircle className="h-3.5 w-3.5" />
-            {t("contactWhatsapp")}
+            <MessageCircle className="h-5 w-5" />
           </a>
+          <ShareButton title={item.title} text={item.title} className="h-11" />
+          {canRequest ? (
+            <button
+              type="button"
+              onClick={() => setAskOpen((v) => !v)}
+              className="flex h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-gold-500 px-3 text-[12px] font-black text-ink-950 transition-colors hover:bg-gold-400"
+            >
+              <Send className="h-4 w-4" />
+              {askLabel}
+            </button>
+          ) : (
+            <span className="flex h-11 flex-1 items-center justify-center rounded-lg border border-ink-600/60 text-[12px] font-black text-ink-300">
+              {lang === "ar" ? "تم إغلاق هذا الإعلان" : "Closed"}
+            </span>
+          )}
         </div>
+        {canRequest && (
+          <p className="text-[10px] leading-relaxed text-ink-400">
+            {lang === "ar"
+              ? "طلبـك يذهب إلى إدارة الإعلانات والعروض في ViP Yemen وتُربط مباشرةً بجهة النشر الرئيسية."
+              : "Your request reaches the ViP Yemen ads & offers desk and is routed straight to the publisher."}
+          </p>
+        )}
       </div>
 
       {canRequest && askOpen && (

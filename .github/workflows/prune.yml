@@ -1,0 +1,47 @@
+name: "🧹 تقليم الإصدارات والملفات القديمة"
+
+# يبقي المستودع خفيفاً: يحذف مسودات الإصدارات الفاشلة والإصدارات الأقدم من
+# آخر ٨ إصدارات، وأرصفة البناء (artifacts) الأقدم من أسبوع — فلا تتكدّس
+# حزم APK/AAB/IPA ميتة ولا تُستهلك حصة التخزين في الخطة المجانية.
+#
+# يعمل: تلقائياً بعد كل إصدار ناجح، وأسبوعياً، ويدوياً عند الحاجة.
+
+on:
+  workflow_run:
+    workflows: ["Build & Release ViP Yemen"]
+    types: [completed]
+  schedule:
+    - cron: "30 2 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: prune-releases
+  cancel-in-progress: false
+
+jobs:
+  prune:
+    name: "تقليم الإصدارات"
+    runs-on: ubuntu-latest
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            package.json
+            scripts/prune-releases.mjs
+          sparse-checkout-cone-mode: false
+
+      - name: "حذف المسودات والإصدارات القديمة"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          KEEP_LATEST: "8"
+        run: node scripts/prune-releases.mjs || true
+
+      - name: "ملخص"
+        run: |
+          echo "### 🧹 تقليم الإصدارات" >> "$GITHUB_STEP_SUMMARY"
+          echo "- أُبقي الإصدار الحالي وأحدث ٨ إصدارات." >> "$GITHUB_STEP_SUMMARY"
+          echo "- حُذفت المسودات الفاشلة والأقدم من ذلك، مع إبقاء الوسوم." >> "$GITHUB_STEP_SUMMARY"

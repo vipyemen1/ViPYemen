@@ -122,6 +122,93 @@ export async function registerContactRequest(
   return { ok: true as const, id, duplicate: false as const };
 }
 
+/**
+ * 🎁 طلب عرض ترويجي (قسم العروض) — نفس المسار: يُسجَّل في `contactRequests`
+ * بلقطة الناشر (منصة ViP Yemen) ليدخل مباشرةً إلى مركز «إدارة الإعلانات
+ * والعروض» في لوحة التحكم، ومنه يُوجَّه العميل إلى جهة العرض.
+ */
+export async function registerOfferRequest(
+  ctx: MutationCtx,
+  offerId: Id<"offers">,
+  input: { name: string; phone: string; note?: string; channel?: string }
+) {
+  const offer = await ctx.db.get(offerId);
+  if (!offer || offer.status !== "published") throw new ConvexError("العرض غير متاح");
+  if (offer.platformExpiresAt && offer.platformExpiresAt < Date.now()) {
+    throw new ConvexError("انتهت مدة العرض");
+  }
+
+  const name = cleanText(input.name ?? "", 80);
+  const phone = normalizePhone(input.phone);
+  if (name.length < 2) throw new ConvexError("الاسم قصير جداً");
+  if (phone.replace(/\D/g, "").length < 7) throw new ConvexError("رقم التواصل غير صالح");
+  const note = input.note ? cleanText(input.note, 400) : undefined;
+  const now = Date.now();
+
+  const recent = await ctx.db
+    .query("contactRequests")
+    .withIndex("by_offer", (q) => q.eq("offerId", offerId))
+    .order("desc")
+    .take(20);
+  const duplicate = recent.find(
+    (r) => r.requesterPhone === phone && now - r.createdAt < DUPLICATE_WINDOW_MS
+  );
+  if (duplicate) return { ok: true as const, id: duplicate._id, duplicate: true as const };
+
+  const id = await ctx.db.insert("contactRequests", {
+    offerId,
+    submissionTitle: offer.title,
+    category: "offers",
+    type: "offer",
+    advertiserName: "ViP Yemen — إدارة العروض الترويجية",
+    advertiserPhone: "00967711780999",
+    advertiserEmail: "vipservicesyemen@gmail.com",
+    price: offer.offerPrice,
+    currency: "yer",
+    requesterName: name,
+    requesterPhone: phone,
+    requesterNote: note,
+    channel: input.channel,
+    status: "new",
+    createdAt: now,
+    updatedAt: now,
+  });
+
+  await ctx.db.insert("notifications", {
+    title: `🎁 طلب عرض: ${offer.title.slice(0, 80)}`,
+    message:
+      `الزائر: ${name}\n` +
+      `الهاتف: ${phone}\n` +
+      (note ? `الرسالة: ${note}\n` : "") +
+      `العرض: ${offer.title.slice(0, 120)}\n` +
+      `القسم: offers — افتح «إدارة الإعلانات والعروض» للتواصل والتوجيه.`,
+    category: "contact_request",
+    createdAt: now,
+  });
+
+  return { ok: true as const, id, duplicate: false as const };
+}
+
+/** طلب عرض ترويجي من أي زائر — يُعيد نجاحاً بلا أي بيانات داخلية. */
+export const createForOffer = mutation({
+  args: {
+    offerId: v.id("offers"),
+    name: v.string(),
+    phone: v.string(),
+    note: v.optional(v.string()),
+    channel: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const res = await registerOfferRequest(ctx, args.offerId, {
+      name: args.name,
+      phone: args.phone,
+      note: args.note,
+      channel: args.channel,
+    });
+    return { ok: res.ok };
+  },
+});
+
 /** طلب عام من أي زائر — يُعيد حالة نجاح بلا أي بيانات داخلية. */
 export const create = mutation({
   args: {
@@ -201,12 +288,13 @@ export const list = query({
     // ربط الطالب بكل عروض المعلن الرئيسي/صاحب المنتج في نقرة واحدة.
     return Promise.all(
       rows.map(async (r) => {
-        const owned = r.advertiserPhone
-          ? await ctx.db
-              .query("submissions")
-              .withIndex("by_phone", (q) => q.eq("phone", r.advertiserPhone))
-              .take(12)
-          : [];
+        const owned =
+          r.submissionId && r.advertiserPhone
+            ? await ctx.db
+                .query("submissions")
+                .withIndex("by_phone", (q) => q.eq("phone", r.advertiserPhone))
+                .take(12)
+            : [];
         return {
           ...r,
           advertiserListings: owned

@@ -23,6 +23,7 @@ import {
   ShoppingBag,
   Users,
   Eye,
+  Globe2,
   Lock,
 } from "lucide-react";
 import { api } from "../convex/_generated/api";
@@ -37,7 +38,7 @@ import { useLang } from "@/lib/i18n";
 import { PLATFORM_WHATSAPP_DISPLAY, PLATFORM_WHATSAPP_LINK } from "@/lib/utils";
 
 export function Landing() {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const seed = useMutation(api.seed.ensureSeedData);
   useEffect(() => {
     seed().catch(() => {});
@@ -289,6 +290,79 @@ export function Landing() {
             </div>
           </div>
         </div>
+      </section>
+
+      {/* ============ التغطية الجغرافية: اليمن · السعودية · مصر · العالم ============ */}
+      <section id="coverage" className="container-app py-16">
+        <SectionHeading
+          icon={Globe2}
+          title={lang === "ar" ? "نخدم اليمن والسعودية ومصر — ونفتح أبوابنا لكل العالم" : "Serving Yemen, Saudi Arabia and Egypt — open to the world"}
+          subtitle={
+            lang === "ar"
+              ? "توظيف وعقارات وتسويق إلكتروني وخدمات برمجية بمراجعة إدارية، وتوجيه مباشر إلى جهة النشر في بلدك."
+              : "Jobs, real estate, e-commerce and software services — verified, then routed straight to the publisher."
+          }
+          center
+        />
+        <div className="mt-10 grid gap-4 md:grid-cols-3">
+          {[
+            {
+              flag: "🇾🇪",
+              name: lang === "ar" ? "اليمن — المركز الرئيسي" : "Yemen — headquarters",
+              cities:
+                lang === "ar"
+                  ? "صنعاء · عدن · تعز · إب · الحديدة · حضرموت · المكلا"
+                  : "Sanaa · Aden · Taiz · Ibb · Hodeidah · Hadramout · Mukalla",
+              body:
+                lang === "ar"
+                  ? "وظائف وأراضٍ ومنازل وشقق ومحلات، ومنتجات وخدمات برمجية — كل إعلان يُراجع قبل النشر."
+                  : "Jobs, land, homes, apartments and shops, plus products and software services — every listing reviewed before publishing.",
+            },
+            {
+              flag: "🇸🇦",
+              name: lang === "ar" ? "السعودية — فرص وخدمات" : "Saudi Arabia — jobs & services",
+              cities: lang === "ar" ? "الرياض · جدة · مكة · الدمام · الخبر" : "Riyadh · Jeddah · Makkah · Dammam · Khobar",
+              body:
+                lang === "ar"
+                  ? "ربط الباحثين عن عمل والعملاء في السعودية بأصحاب العمل وجهات العروض، وخدمات برمجية وتطوير مواقع وتطبيقات."
+                  : "Connecting job seekers and buyers in Saudi Arabia with employers and providers, plus software, web and app development.",
+            },
+            {
+              flag: "🇪🇬",
+              name: lang === "ar" ? "مصر — عقارات وخدمات" : "Egypt — property & services",
+              cities: lang === "ar" ? "القاهرة · الجيزة · الإسكندرية · المنصورة" : "Cairo · Giza · Alexandria · Mansoura",
+              body:
+                lang === "ar"
+                  ? "عروض عقارية وفرص عمل وخدمات تسويق إلكتروني وبرمجة، مع توجيه العميل إلى الناشر الرسمي مباشرة."
+                  : "Property offers, job opportunities, e-commerce marketing and software work — clients routed directly to the publisher.",
+            },
+          ].map((c) => (
+            <div key={c.flag} className="card-surface p-6">
+              <div className="flex items-center gap-2 text-2xl">
+                <span aria-hidden>{c.flag}</span>
+                <h3 className="text-sm font-black text-cream">{c.name}</h3>
+              </div>
+              <p className="mt-1 text-[11px] font-bold text-gold-300">{c.cities}</p>
+              <p className="mt-3 text-[13px] leading-relaxed text-ink-300">{c.body}</p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Link to="/jobs" className="chip !border-gold-500/30 !bg-gold-500/10 !text-gold-300 hover:!bg-gold-500/20">
+                  {t("jobs")}
+                </Link>
+                <Link to="/real-estate" className="chip hover:!border-gold-500/50">
+                  {t("realEstate")}
+                </Link>
+                <Link to="/emarket" className="chip hover:!border-gold-500/50">
+                  {t("emarket")}
+                </Link>
+              </div>
+            </div>
+          ))}
+        </div>
+        <p className="mx-auto mt-6 max-w-3xl text-center text-[11px] leading-relaxed text-ink-400">
+          {lang === "ar"
+            ? "بقية دول العالم: خدمات برمجية وتطوير تطبيقات ومواقع، وتسويق للمنتجات والعروض — الطلب يصل إلى إدارة الإعلانات والعروض ويُوجَّه لجهة النشر مباشرة."
+            : "Rest of the world: software development, apps and websites, plus product and offer marketing — requests reach our ads & offers desk and are routed to the publisher."}
+        </p>
       </section>
 
       {/* ============ Digital channels ============ */}

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#121685" />
-    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta name="robots" content="noindex, follow" />
     <!-- 🔐 Security: Prevent embedding in frames, block MIME sniffing -->
     <meta http-equiv="X-Content-Type-Options" content="nosniff" />
     <meta http-equiv="X-Frame-Options" content="DENY" />
@@ -21,15 +21,15 @@
       content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://apis.google.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://*.convex.cloud https://*.convex.site wss://*.convex.cloud wss://*.convex.site https://*.supabase.co https://api.telegram.org https://graph.facebook.com https://api.github.com https://text.pollinations.ai https://*.wikipedia.org https://api.resend.com https://*.onrender.com https://*.netlify.app https://*.pages.dev https://vi-p-yemen.vercel.app https://deltastars-com.github.io https://oauth2.googleapis.com https://www.googleapis.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
     />
     <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), clipboard-write=(self)" />
-    <link rel="canonical" href="https://vi-p-yemen.vercel.app/" />
-    <title>ViP Yemen — منصة التوظيف والتسويق العقاري والإلكتروني والخدمات البرمجية</title>
+    <link rel="canonical" href="https://vi-p-yemen.vercel.app/auth" />
+    <title>تسجيل الدخول | ViP Yemen</title>
     <meta
       name="description"
       content="منصة ViP Yemen الشاملة في اليمن: التوظيف، التسويق العقاري (أراضي، منازل، عمارات، فيلات)، التسويق الإلكتروني، والخدمات البرمجية — بمراجعة إدارية تضمن الحقوق والجودة، وتواصل مباشر عبر واتساب 00967711780999"
     />
     <meta
       name="keywords"
-      content="ViP Yemen, vipservicesyemen, توظيف اليمن, وظائف صنعاء, عقارات اليمن, بيع اراضي صنعاء, تسويق إلكتروني, بيع وشراء, برمجة تطبيقات, تطوير مواقع, خدمات برمجية, سوق يمني"
+      content="ViP Yemen, vipservicesyemen, توظيف اليمن, وظائف صنعاء, وظائف عدن, عقارات اليمن, بيع اراضي صنعاء, شقق للايجار صنعاء, تسويق إلكتروني, بيع وشراء, برمجة تطبيقات, تطوير مواقع, خدمات برمجية, سوق يمني, وظائف السعودية, عقارات السعودية, وظائف مصر, عقارات مصر, عروض وخصومات, منصة إعلانات عربية"
     />
     <meta name="author" content="المهندس علي درهم الدحان" />
     <meta name="geo.region" content="YE" />
@@ -39,13 +39,16 @@
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="ViP Yemen" />
-    <meta property="og:title" content="ViP Yemen — منصة التوظيف والتسويق الإلكتروني والعقاري والخدمات البرمجية" />
+    <meta property="og:title" content="تسجيل الدخول | ViP Yemen" />
     <meta
       property="og:description"
       content="توظيف · عقارات · تسويق إلكتروني · برمجة وتطوير تطبيقات — منصة يمنية شاملة بمعايير عالمية، كل طلب يُراجع ويُدقَّق قبل النشر."
     />
-    <meta property="og:url" content="https://vi-p-yemen.vercel.app/" />
-    <meta property="og:locale" content="ar_AR" />
+    <meta property="og:url" content="https://vi-p-yemen.vercel.app/auth" />
+    <meta property="og:locale" content="ar_YE" />
+    <meta property="og:locale:alternate" content="ar_SA" />
+    <meta property="og:locale:alternate" content="ar_EG" />
+    <meta property="og:locale:alternate" content="en_US" />
     <meta property="og:image" content="https://vi-p-yemen.vercel.app/icons/icon-512.png" />
     <meta property="og:image:width" content="512" />
     <meta property="og:image:height" content="512" />
@@ -53,7 +56,7 @@
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="ViP Yemen — منصة التوظيف والتسويق الإلكتروني والعقاري والخدمات البرمجية" />
+    <meta name="twitter:title" content="تسجيل الدخول | ViP Yemen" />
     <meta
       name="twitter:description"
       content="توظيف · عقارات · تسويق إلكتروني · برمجة — منصة يمنية شاملة بمعايير عالمية."
@@ -87,6 +90,17 @@
           "addressLocality": "Sanaa",
           "addressCountry": "YE"
         },
+        "areaServed": [
+          { "@type": "Country", "name": "Yemen" },
+          { "@type": "Country", "name": "Saudi Arabia" },
+          { "@type": "Country", "name": "Egypt" }
+        ],
+        "knowsAbout": [
+          "التوظيف وفرص العمل",
+          "العقارات والاستثمار العقاري",
+          "التسويق الإلكتروني والبيع والشراء",
+          "الخدمات البرمجية وتطوير التطبيقات"
+        ],
         "sameAs": [
           "https://www.facebook.com/vipyemen1",
           "https://www.facebook.com/groups/346010664332427",
@@ -121,11 +135,11 @@
         }
       }
     </script>
-    <script type="module" crossorigin src="/assets/index-Cjk-fDjd.js"></script>
+    <script type="module" crossorigin src="/assets/index-iS4Tf8GF.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-K_sBQnKm.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-convex-CQz0PHMz.js">
-    <link rel="modulepreload" crossorigin href="/assets/vendor-icons-C7HEGNQw.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-hD07OS5C.css">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-icons-CwjLJEnh.js">
+    <link rel="stylesheet" crossorigin href="/assets/index-DVe3JV_b.css">
   <link rel="manifest" href="/manifest.json"></head>
   <body>
     <div id="root"></div>

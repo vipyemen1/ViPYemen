@@ -12,7 +12,9 @@ android-native/
 mobile/
 artifacts/
 release/
-scripts/
+# ⚠️ لا تُستبعد scripts/: أمر البناء على Vercel يشغّل
+# `node scripts/generate-route-pages.mjs` لتوليد صفحات المسارات الثابتة،
+# واستبعاد المجلد كان يُسقط بناء Production وPreview بـ MODULE_NOT_FOUND.
 supabase/
 
 # Documentation
