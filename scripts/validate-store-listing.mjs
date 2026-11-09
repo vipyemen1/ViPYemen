@@ -4,18 +4,20 @@ import { dirname, isAbsolute, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const defaultFile = resolve(__dirname, "..", "store-listing.json");
-// لا تقبل أي مسار من الخارج (يمنع هروب مسار /../ من جذر المشروع).
-// التطبيق/سير النشر يقرأ القائمة فقط من جذر المشروع.
-
-// مسار آمن مطلَق داخل جذر المشروع فقط — لا يُسمح بانكماش مسار /../.
 const projectRoot = resolve(__dirname, "..");
-const fileResolved = resolve(
-  projectRoot,
-  process.argv[2] !== undefined ? process.argv[2] : defaultFile
-);
-// التحقق بالمسار النسبي لا بمجرد البادئة: "/root-evil" لا يبدأ بـ "/root/"
-// لكن resolve() قد يقبل ".." وروابط رمزية؛ relative() يمنع الخروج عن الجذر.
+
+/**
+ * الأداة تقبل **اسم ملف** داخل جذر المشروع فقط — لا مسارات ولا صعود /../.
+ * اسمح بأحرف آمنة محصورة، ثم تأكد أن المسار الناتج يبقى داخل الجذر فعلاً.
+ * هذان الحاجزان يمنعان هروب المسار (path traversal) من أي وسيط خارجي.
+ */
+const SAFE_NAME = /^[A-Za-z0-9._-]+\.json$/;
+const requested = process.argv[2] ?? "store-listing.json";
+if (!SAFE_NAME.test(requested)) {
+  console.error("✘ اسم ملف غير مسموح — يُقبل اسم ملف JSON داخل المشروع فقط.");
+  process.exit(1);
+}
+const fileResolved = resolve(projectRoot, requested);
 const relToRoot = relative(projectRoot, fileResolved);
 if (relToRoot.startsWith("..") || isAbsolute(relToRoot)) {
   console.error("✘ مسار القائمة خارج جذر المشروع ليس مسموحاً.");
