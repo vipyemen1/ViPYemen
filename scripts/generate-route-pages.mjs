@@ -120,7 +120,7 @@ const ROUTES = [
     name: "الشروط والأحكام",
   },
   {
-    path: "privacy",
+    path: "privacy-policy",
     title: `سياسة الخصوصية | ${SITE}`,
     description: "سياسة خصوصية ViP Yemen: ما نجمعه، وكيف نحفظه، وحقوقك في الوصول والحذف.",
     keywords: "سياسة الخصوصية",
@@ -164,7 +164,7 @@ function metaTag(html, attrs, content) {
 /** يبني صفحة HTML كاملة لقسم واحد: عنوان/وصف/كلمات/روابط لغة/schema. */
 function pageFor(route) {
   let html = shell;
-  const url = route.path === "privacy" ? `${ORIGIN}/privacy-policy` : `${ORIGIN}/${route.path === "data-deletion" ? "data-deletion" : route.path}`;
+  const url = `${ORIGIN}/${route.path}`;
 
   html = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeAttr(route.title)}</title>`);
   if (route.description) {
