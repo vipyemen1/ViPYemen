@@ -13,9 +13,8 @@
  * يخرج أي حقل داخلي (internalSourceRef/sourceUrl) إلى أي واجهة.
  */
 import { mutation, query } from "./_generated/server";
-import type { MutationCtx, QueryCtx } from "./_generated/server";
+import type { QueryCtx } from "./_generated/server";
 import { ConvexError, v } from "convex/values";
-import type { Id } from "./_generated/dataModel";
 import { requireAdmin } from "./auth";
 import { cleanText } from "./ingestParsers";
 

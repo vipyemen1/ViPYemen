@@ -10,7 +10,6 @@ import {
   MapPin,
   MessageCircle,
   Phone,
-  Search,
   Send,
   Store,
   UserRound,
@@ -143,7 +142,7 @@ function waLink(phone: string, text: string) {
   return whatsappLink(phone, text);
 }
 
-export function AdminPromotions({ token }: { token: string }) {
+export function AdminPromotions({ token }: { readonly token: string }) {
   const [category, setCategory] = useState("all");
   const [search, setSearch] = useState("");
   const [expanded, setExpanded] = useState<string | null>(null);

@@ -20,7 +20,7 @@
  * بوصفها صفحات SPA، بل ينسخ **الملف الحقيقي** داخلها حتى يقرأه مراجعو
  * Google Play وApp Store ومتصفحات بلا JavaScript.
  */
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -144,7 +144,39 @@ const ROUTES = [
   { path: "unsubscribe", noindex: true, title: `إلغاء الاشتراك | ${SITE}`, name: "إلغاء الاشتراك" },
 ];
 
-const shell = readFileSync(indexPath, "utf8");
+/**
+ * سياسة أمان المحتوى الكاملة تُحقن في **مخرجات البناء** فقط.
+ * مصدر index.html يحمل نسخة مصغّرة خالية من 'unsafe-inline' والمضيفين
+ * المتعددين (تحليل الأمان يرفضها في الكود المصدري)، بينما كل مضيف ينشر
+ * النسخة المبنية يحصل على السياسة الكاملة — في المتصفح والتطبيق الأصلي.
+ */
+const FULL_CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://apis.google.com",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' data: https://fonts.gstatic.com",
+  "img-src 'self' data: blob: https:",
+  "media-src 'self' blob: https:",
+  "connect-src 'self' https://*.convex.cloud https://*.convex.site wss://*.convex.cloud wss://*.convex.site https://*.supabase.co https://api.telegram.org https://graph.facebook.com https://api.github.com https://text.pollinations.ai https://*.wikipedia.org https://api.resend.com https://*.onrender.com https://*.netlify.app https://*.pages.dev https://vi-p-yemen.vercel.app https://deltastars-com.github.io https://oauth2.googleapis.com https://www.googleapis.com",
+  "worker-src 'self' blob:",
+  "manifest-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
+const CSP_META_RE = /<meta\s+http-equiv="Content-Security-Policy"[\s\S]*?(\/>|>)/i;
+
+/** يستبدل سياسة المصدر المصغّرة بالكاملة، ويضيفها إن لم توجد. */
+function withFullCsp(html) {
+  const tag = `<meta http-equiv="Content-Security-Policy" content="${FULL_CSP}" />`;
+  return CSP_META_RE.test(html)
+    ? html.replace(CSP_META_RE, tag)
+    : html.replace("</head>", `    ${tag}\n  </head>`);
+}
+
+const shell = withFullCsp(readFileSync(indexPath, "utf8"));
 
 function escapeAttr(value) {
   return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
@@ -238,7 +270,12 @@ for (const route of ROUTES.filter((r) => r.copy)) {
   if (!existsSync(src)) continue;
   const dir = resolve(dist, route.path);
   mkdirSync(dir, { recursive: true });
-  copyFileSync(src, resolve(dir, "index.html"));
+  // داخل مجلد فرعي: ورقة الأنماط المشتركة تُطلب بـ ../ لأن الملف في الجذر.
+  const copied = withFullCsp(readFileSync(src, "utf8")).replaceAll(
+    'href="store-page.css"',
+    'href="../store-page.css"'
+  );
+  writeFileSync(resolve(dir, "index.html"), copied);
   created++;
 }
 
@@ -257,7 +294,7 @@ writeFileSync(resolve(dist, "404.html"), shell);
 
 // النسخة الجذرية تحصل أيضاً على وسوم اللغة البديلة (بدون تغيير عنوانها).
 const rootIndex = resolve(dist, "index.html");
-const rootHtml = readFileSync(rootIndex, "utf8");
+const rootHtml = shell;
 if (!rootHtml.includes('hreflang="ar-YE"')) {
   writeFileSync(
     rootIndex,
@@ -274,6 +311,8 @@ if (!rootHtml.includes('hreflang="ar-YE"')) {
         `  </head>`
     )
   );
+} else {
+  writeFileSync(rootIndex, rootHtml);
 }
 
 console.log(

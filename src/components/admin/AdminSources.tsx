@@ -643,7 +643,7 @@ export function AdminSources({ token }: { token: string }) {
                       variant="ghost"
                       onClick={() => {
                         setPicked((p) => ({ ...p, [row._id]: "" }));
-                        handleAttach(row);
+                        void handleAttach(row);
                       }}
                       disabled={busy === row._id || !row.internalSourceRef}
                     >

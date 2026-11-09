@@ -34,6 +34,8 @@ export interface PublicSubmission {
   sourceBadge?: string | null;
 }
 
+const SEND_LABEL: Record<"ar" | "en", string> = { ar: "إرسال", en: "Send" };
+
 export function SubmissionCard({ item }: { item: PublicSubmission }) {
   const { t, tField, tOption, lang } = useLang();
   const category = getCategory(item.category);
@@ -52,24 +54,25 @@ export function SubmissionCard({ item }: { item: PublicSubmission }) {
   // الطلب يصل إلى لوحة التحكم مع بيانات صاحب الإعلان ليربط الطالب به مباشرة.
   const canRequest = !isSold;
   // 🎯 نص زر الطلب بحسب نوع الإعلان — كما يظهر للزائر في كل قسم.
-  const askLabel =
-    lang === "ar"
-      ? item.category === "real_estate"
-        ? "اضغط هنا لطلب العقار"
-        : item.category === "emarket"
-          ? "اضغط هنا لطلب المنتج"
-          : item.category === "software"
-            ? "اضغط هنا لطلب الخدمة"
-            : item.type === "seeker"
-              ? "اضغط هنا لتوظيف المتقدم"
-              : "اضغط هنا لطلب الوظيفة"
-      : item.category === "real_estate"
-        ? "Request this property"
-        : item.category === "emarket"
-          ? "Request this product"
-          : item.category === "software"
-            ? "Request this service"
-            : "Request this job";
+  const ASK_LABELS: Record<"ar" | "en", Record<string, string>> = {
+    ar: {
+      real_estate: "اضغط هنا لطلب العقار",
+      emarket: "اضغط هنا لطلب المنتج",
+      software: "اضغط هنا لطلب الخدمة",
+      seeker: "اضغط هنا لتوظيف المتقدم",
+      job: "اضغط هنا لطلب الوظيفة",
+    },
+    en: {
+      real_estate: "Request this property",
+      emarket: "Request this product",
+      software: "Request this service",
+      seeker: "Hire this candidate",
+      job: "Request this job",
+    },
+  };
+  const jobKind = item.type === "seeker" ? "seeker" : "job";
+  const askKind = ASK_LABELS[lang][item.category] ? item.category : jobKind;
+  const askLabel = ASK_LABELS[lang][askKind] ?? ASK_LABELS[lang].job;
 
   async function submitAsk() {
     setAskState("sending");
@@ -303,7 +306,7 @@ export function SubmissionCard({ item }: { item: PublicSubmission }) {
               disabled={askState === "sending" || askName.trim().length < 2 || askPhone.replace(/\D/g, "").length < 7}
               className="rounded-lg bg-gold-500 px-3 py-1.5 text-[11px] font-black text-ink-950 disabled:opacity-50"
             >
-              {askState === "sending" ? "…" : lang === "ar" ? "إرسال" : "Send"}
+              {askState === "sending" ? "…" : SEND_LABEL[lang]}
             </button>
             {askState === "error" && (
               <span className="text-[11px] text-red-400">

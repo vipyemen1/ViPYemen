@@ -19,6 +19,8 @@ export interface PublicOffer {
   createdAt: number;
 }
 
+const OFFER_SEND_LABEL: Record<"ar" | "en", string> = { ar: "إرسال", en: "Send" };
+
 export function OfferCard({ offer }: { offer: PublicOffer }) {
   const { t, lang } = useLang();
   const requestOffer = useMutation(api.requests.createForOffer);
@@ -169,7 +171,7 @@ export function OfferCard({ offer }: { offer: PublicOffer }) {
                 disabled={state === "sending" || name.trim().length < 2 || phone.replace(/\D/g, "").length < 7}
                 className="rounded-lg bg-gold-500 px-3 py-1.5 text-[11px] font-black text-ink-950 disabled:opacity-50"
               >
-                {state === "sending" ? "…" : lang === "ar" ? "إرسال" : "Send"}
+                {state === "sending" ? "…" : OFFER_SEND_LABEL[lang]}
               </button>
               {state === "error" && (
                 <span className="text-[11px] text-red-400">

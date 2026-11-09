@@ -29,8 +29,17 @@ const DRAFT_MIN_AGE_MS = 60 * 60 * 1000;
 const pkg = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8"));
 const currentTag = `v${pkg.version}`;
 
+/**
+ * بيئة تنفيذ ثابتة: PATH مقيّد بمجلدات النظام القياسية فقط حتى لا يمكن
+ * لمسار قابل للكتابة (مثل node_modules/.bin) أن يحل محل أداة gh.
+ */
+const SAFE_PATH = "/usr/local/bin:/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin";
 function gh(args) {
-  return execFileSync("gh", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  return execFileSync("gh", args, {
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+    env: { ...process.env, PATH: SAFE_PATH },
+  });
 }
 
 let releases = [];

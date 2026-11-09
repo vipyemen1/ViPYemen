@@ -61,7 +61,7 @@ export function FreePlanUsageCard({ token }: { token: string }) {
   }
 
   useEffect(() => {
-    load();
+    void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
