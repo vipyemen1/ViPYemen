@@ -16,7 +16,7 @@
  * يحتاج `gh` مع مصادقة (يتولّد تلقائياً داخل GitHub Actions).
  */
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -30,16 +30,12 @@ const pkg = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8"));
 const currentTag = `v${pkg.version}`;
 
 /**
- * بيئة تنفيذ ثابتة: PATH مقيّد بمجلدات النظام القياسية فقط حتى لا يمكن
- * لمسار قابل للكتابة (مثل node_modules/.bin) أن يحل محل أداة gh.
+ * مسار gh مطلق ومحدد مسبقاً: لا نعتمد على PATH القابل للتلاعب (مجلدات
+ * قابلة للكتابة مثل node_modules/.bin) عند استدعاء أداة تنفّذ حذفاً.
  */
-const SAFE_PATH = "/usr/local/bin:/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin";
+const GH_BIN = ["/usr/local/bin/gh", "/usr/bin/gh", "/opt/homebrew/bin/gh"].find((p) => existsSync(p)) ?? "gh";
 function gh(args) {
-  return execFileSync("gh", args, {
-    encoding: "utf8",
-    maxBuffer: 64 * 1024 * 1024,
-    env: { ...process.env, PATH: SAFE_PATH },
-  });
+  return execFileSync(GH_BIN, args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
 }
 
 let releases = [];

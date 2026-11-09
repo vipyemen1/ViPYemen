@@ -46,9 +46,18 @@ const call = async (method, payload) => {
 
 const tamperHit = (text) => TAMPER_PATTERNS.some((re) => re.test(String(text ?? "")));
 
+/**
+ * تنظيف أي نص قادم من خارج السكربت قبل طباعته في السجل: إزالة محارف
+ * التحكم والأسطر الجديدة يمنع حقن سطر سجل مزيّف (log injection) في تقرير CI.
+ */
+const safeLog = (value) =>
+  String(value ?? "")
+    .replaceAll(/[\u0000-\u001f\u007f]/g, " ")
+    .slice(0, 200);
+
 const me = await call("getMe");
 if (!me.ok) {
-  console.log(`::error::تعذّر الاتصال ببوت تيليجرام (getMe) — ${me.description ?? "HTTP"}`);
+  console.log(`::error::تعذّر الاتصال ببوت تيليجرام (getMe) — ${safeLog(me.description ?? "HTTP")}`);
   process.exit(1);
 }
 const desc = await call("getMyDescription");

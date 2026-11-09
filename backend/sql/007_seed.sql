@@ -50,11 +50,14 @@ INSERT INTO public.settings (key, value) VALUES
   ('maintenance_mode', 'false');
 
 -- =============================================================================
--- INITIAL ADMIN USER (password: Ali711780999*$#@)
--- Password hash generated with pgcrypto
+-- INITIAL ADMIN USER
+-- ⚠️ لا تُكتب كلمة مرور في المستودع إطلاقاً: أي كلمة مرور هنا تصبح عامة
+--    ومكشوفة لمن يقرأ الشيفرة. يُنشأ الحساب بكلمة مرور عشوائية غير معروفة
+--    (must_change_password = true)، وتُضبط كلمة المرور الحقيقية من لوحة
+--    الإدارة أو من رابط استعادة كلمة المرور بعد التثبيت.
 -- =============================================================================
 
 INSERT INTO public.users (email, name, password_hash, role, must_change_password) VALUES
-  ('vipservicesyemen@gmail.com', 'المهندس علي درهم الدحان', crypt('Ali711780999*$#@', gen_salt('bf')), 'admin', true);
+  ('vipservicesyemen@gmail.com', 'المهندس علي درهم الدحان', crypt(encode(gen_random_bytes(32), 'hex'), gen_salt('bf')), 'admin', true);
 
 SELECT 'Seed data inserted successfully' as status;

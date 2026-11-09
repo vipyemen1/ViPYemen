@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { dirname, isAbsolute, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -9,9 +9,15 @@ const defaultFile = resolve(__dirname, "..", "store-listing.json");
 // التطبيق/سير النشر يقرأ القائمة فقط من جذر المشروع.
 
 // مسار آمن مطلَق داخل جذر المشروع فقط — لا يُسمح بانكماش مسار /../.
-const safeFile = resolve(__dirname, "..");
-const fileResolved = resolve(process.argv[2] !== undefined ? resolve(__dirname, "..", process.argv[2]) : defaultFile);
-if (!fileResolved.startsWith(safeFile + "/")) {
+const projectRoot = resolve(__dirname, "..");
+const fileResolved = resolve(
+  projectRoot,
+  process.argv[2] !== undefined ? process.argv[2] : defaultFile
+);
+// التحقق بالمسار النسبي لا بمجرد البادئة: "/root-evil" لا يبدأ بـ "/root/"
+// لكن resolve() قد يقبل ".." وروابط رمزية؛ relative() يمنع الخروج عن الجذر.
+const relToRoot = relative(projectRoot, fileResolved);
+if (relToRoot.startsWith("..") || isAbsolute(relToRoot)) {
   console.error("✘ مسار القائمة خارج جذر المشروع ليس مسموحاً.");
   process.exit(1);
 }
