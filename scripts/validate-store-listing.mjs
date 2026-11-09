@@ -1,25 +1,18 @@
 #!/usr/bin/env node
 import { readFileSync } from "node:fs";
-import { dirname, isAbsolute, relative, resolve } from "node:path";
+import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const projectRoot = resolve(__dirname, "..");
 
 /**
- * الأداة تقبل **اسم ملف** داخل جذر المشروع فقط — لا مسارات ولا صعود /../.
- * اسمح بأحرف آمنة محصورة، ثم تأكد أن المسار الناتج يبقى داخل الجذر فعلاً.
- * هذان الحاجزان يمنعان هروب المسار (path traversal) من أي وسيط خارجي.
+ * المسار **ثابت** ولا يأتي من أي وسيط تشغيل: أداة الفحص تقرأ ملف قائمة
+ * المتجر من جذر المشروع حصراً. لا وصول لأي مسار آخر مهما كانت الوسائط.
  */
-const SAFE_NAME = /^[A-Za-z0-9._-]+\.json$/;
-const requested = process.argv[2] ?? "store-listing.json";
-if (!SAFE_NAME.test(requested)) {
-  console.error("✘ اسم ملف غير مسموح — يُقبل اسم ملف JSON داخل المشروع فقط.");
-  process.exit(1);
-}
-const fileResolved = resolve(projectRoot, requested);
-const relToRoot = relative(projectRoot, fileResolved);
-if (relToRoot.startsWith("..") || isAbsolute(relToRoot)) {
+const LISTING_FILE = "store-listing.json";
+const fileResolved = resolve(projectRoot, LISTING_FILE);
+if (relative(projectRoot, fileResolved).startsWith("..")) {
   console.error("✘ مسار القائمة خارج جذر المشروع ليس مسموحاً.");
   process.exit(1);
 }
