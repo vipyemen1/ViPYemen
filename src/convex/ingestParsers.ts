@@ -330,3 +330,109 @@ export function parseAlaqaryaOffer(html: string, url: string): IngestedItem | nu
     sourceUrl: url,
   };
 }
+
+// ────────────────────────────────────────────────────────────────────────
+// 📇 استخراج بيانات جهة النشر من الإعلان الأصلي
+// ────────────────────────────────────────────────────────────────────────
+
+/** بيانات جهة النشر كما تُستخرج من نص الإعلان الأصلي. */
+export type PublisherContact = {
+  name?: string;
+  address?: string;
+  /** أرقام بصيغة دولية رقمية (9677XXXXXXXX) — جاهزة لواتساب و`tel:` */
+  phones: string[];
+  whatsapp?: string;
+  email?: string;
+};
+
+const ARABIC_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+
+/** يحوّل الأرقام العربية/الفارسية إلى لاتينية قبل أي مطابقة. */
+export function latinDigits(input: string): string {
+  let out = "";
+  for (const ch of input) {
+    const i = ARABIC_DIGITS.indexOf(ch);
+    out += i >= 0 ? String(i) : ch;
+  }
+  return out;
+}
+
+/**
+ * يوحّد رقم الهاتف إلى صيغة دولية رقمية بلا رموز (9677XXXXXXXX).
+ * يقبل: 7XXXXXXXX · 07XXXXXXXX · 9677XXXXXXXX · 00967 7XXXXXXXX.
+ */
+export function normalizeYemenPhone(raw: string): string | undefined {
+  const d = latinDigits(String(raw ?? "")).replace(/\D/g, "");
+  if (d.length === 9 && /^7[013789]/.test(d)) return `967${d}`;
+  if (d.length === 10 && /^07[013789]/.test(d)) return `967${d.slice(1)}`;
+  if (d.length === 12 && d.startsWith("967")) return d;
+  if (d.length === 14 && d.startsWith("00967")) return d.slice(2);
+  if (d.length === 13 && d.startsWith("00967")) return d.slice(2);
+  return undefined;
+}
+
+/**
+ * يستخرج من نص الإعلان الأصلي: اسم الجهة/المتجر، العنوان، كل أرقام
+ * الهاتف، رقم الواتساب (من رابط wa.me أو من ذكر «واتساب»)، والبريد.
+ * كل الأنماط محدودة الطول (لا رجوع خلفي) كي لا تستهلك المعالج.
+ */
+export function extractPublisherContact(
+  text: string,
+  hints?: { company?: string; address?: string }
+): PublisherContact {
+  const src = latinDigits(String(text ?? "")).slice(0, 12_000);
+  const phones: string[] = [];
+  const add = (value?: string) => {
+    if (value && !phones.includes(value) && phones.length < 4) phones.push(value);
+  };
+
+  // 1) روابط واتساب المباشرة — أعلى ثقة، وتحدد رقم الواتساب صراحةً.
+  let whatsapp: string | undefined;
+  for (const m of src.matchAll(/(?:wa\.me\/|whatsapp\.com\/send\?phone=)(\+?\d{7,15})/gi)) {
+    const n = normalizeYemenPhone(m[1]);
+    if (n) {
+      add(n);
+      whatsapp = whatsapp ?? n;
+    }
+  }
+
+  // 2) أرقام يمنية مكتوبة في نص الإعلان (بفواصل أو مسافات).
+  for (const m of src.matchAll(/(?:\+?967[\s-]?|00967[\s-]?|0)?7[013789][\s-]?\d{3}[\s-]?\d{4}/g)) {
+    add(normalizeYemenPhone(m[0]));
+  }
+
+  // 3) صيغ دولية صريحة (+967… أو +20… أو +966…) مع مسافات داخلية.
+  for (const m of src.matchAll(/\+\d[\d\s-]{8,18}\d/g)) {
+    const digits = m[0].replace(/\D/g, "");
+    if (digits.length >= 10 && digits.length <= 15) add(digits);
+  }
+
+  const email = /[A-Za-z0-9._%+-]{2,64}@[A-Za-z0-9-]{2,32}(?:\.[A-Za-z0-9-]{2,16}){1,3}/.exec(src)?.[0];
+  // الاسم الصريح المسبوق بوسم (الجهة/المتجر/الشركة…) موثوق دائماً.
+  const labelledName = /(?:الجهة|المتجر|الشركة|المؤسسة|المكتب|المعلن|صاحب الإعلان)\s*[:：\-–]\s*([^\n|،,]{3,50})/.exec(src)?.[1]?.trim();
+  // اسم متجر/شركة مكتوب بلا نقطتين: يُقبل فقط إذا وُجد رقم أو بريد فعلي
+  // (وإلا لالتقطنا عبارات عشوائية مثل «شركة براتب مجزٍ» في إعلان وظيفة).
+  const hasContact = phones.length > 0 || Boolean(email);
+  const looseName = hasContact
+    ? /(?:^|\n)\s*(?:[^\n]{0,30}?)(?:متجر|معرض|مؤسسة|شركة|مكتب)\s+([^\n|،,]{3,40})/.exec(src)?.[1]?.trim()
+    : undefined;
+  const name = (hints?.company ?? "").trim() || labelledName || looseName;
+  const address =
+    (hints?.address ?? "").trim() ||
+    /(?:العنوان|الموقع|المنطقة)\s*[:：\-–]\s*([^\n|]{3,70})/.exec(src)?.[1]?.trim();
+
+  // رقم مذكور مباشرةً بعد كلمة «واتساب» هو رقم الواتساب المعتمد.
+  if (!whatsapp) {
+    const near = /(?:واتساب|واتس|whatsapp)[^\d\n]{0,15}(\+?\d[\d\s-]{7,18})/i.exec(src)?.[1];
+    whatsapp = normalizeYemenPhone(near ?? "");
+  }
+  // إن ذُكر الواتساب بلا رقم محدد فكل أرقامه تُعدّ واتساب.
+  if (!whatsapp && phones[0] && /واتساب|واتس|whatsapp/i.test(src)) whatsapp = phones[0];
+
+  return { name, address, phones, whatsapp, email };
+}
+
+/** هل استُخرجت أي بيانات تواصل فعلية؟ (لتحديد إن كانت جهة النشر معروفة) */
+export function hasPublisherContact(contact: PublisherContact): boolean {
+  return Boolean(contact.name || contact.address || contact.phones.length || contact.email);
+}

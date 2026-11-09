@@ -64,6 +64,23 @@ for (const { file, name } of PROJECTIONS) {
   }
 }
 
+// ── 1.ب) بيانات جهة النشر وحالة التوثيق داخلية أيضاً — لا تُسقَط عامّاً ──
+// (`publisher` = اسم المتجر/الشركة وأرقامه وبريده، `verification` = ملف
+// التأكيد ومن تواصل ومتى). كلاهما للوحة التحكم فقط، ووجودهما في أي قائمة
+// إسقاط عامة يُعدّ خرقاً مباشراً لخصوصية الناشر.
+const PRIVATE_PUBLISHER_FIELDS = ["publisher", "verification", "evidenceUrl"];
+for (const { file, name } of PROJECTIONS) {
+  const src = read(file);
+  const match = src.match(new RegExp(`const ${name} = \\[([\\s\\S]*?)\\] as const;`));
+  if (!match) continue;
+  const leaked = PRIVATE_PUBLISHER_FIELDS.filter((field) => match[1].includes(`"${field}"`));
+  if (leaked.length > 0) {
+    errors.push(`${file}: قائمة ${name} العامة تُسرّب بيانات جهة النشر: ${leaked.join(", ")}`);
+  } else {
+    notes.push(`✔ ${name} لا تُسرّب بيانات جهة النشر أو التوثيق`);
+  }
+}
+
 // ── 2) الاستعلامات العامة تمرّ عبر دالة الإسقاط ────────────────────────
 const PUBLIC_QUERY_CHECKS = [
   { file: "src/convex/submissions.ts", query: "listPublished", projector: "publicView" },

@@ -14,6 +14,50 @@ import { makeReceiptNo } from "./contracts";
 import { computeExpiry, isExpired } from "./platformExpiry";
 import { publicSourceBadge } from "./sources";
 
+/**
+ * 📇 لقطة بيانات جهة النشر لإعلان العميل — تُبنى تلقائياً لحظة النشر
+ * (الاسم، العنوان، الأرقام، الواتساب، البريد) وتُعرض للإدارة في مركز
+ * الإعلانات والعروض لتوثيق الإعلان والتحقق من وجود المنتج/الخدمة فعلاً.
+ * لا تُضاف إن كانت موجودة مسبقاً (لا نطمس بيانات مستخرجة أو مصحّحة).
+ */
+function autoPublisherPatch(
+  row: {
+    fullName?: string;
+    phone?: string;
+    email?: string;
+    address?: string;
+    sourceUrl?: string;
+    internalSourceRef?: string;
+    publisher?: unknown;
+    verification?: unknown;
+  },
+  at: number,
+  by: string
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  if (!row.publisher) {
+    const phones = row.phone ? [normalizePhone(row.phone)].filter((p) => p.replace(/\D/g, "").length >= 7) : [];
+    out.publisher = {
+      name: row.fullName,
+      address: row.address,
+      phones: phones.length ? phones : undefined,
+      whatsapp: phones[0],
+      email: row.email,
+      capturedFrom: row.internalSourceRef ? "source_ad" : "client_form",
+      capturedAt: at,
+      evidenceUrl: row.sourceUrl,
+    };
+  }
+  if (!row.verification) {
+    out.verification = {
+      state: "pending",
+      attempts: 0,
+      history: [{ at, action: "published", by }],
+    };
+  }
+  return out;
+}
+
 /** التوثيق الإلكتروني والالتزام المالي الذي يكمله العميل مع تقديم الطلب/العرض. */
 type SubmissionCertification = {
   amount: number;
@@ -652,6 +696,7 @@ export const reviewAndUpdate = mutation({
     if (publish) {
       doc.status = "published";
       doc.publishedAt = existing.publishedAt ?? now;
+      Object.assign(doc, autoPublisherPatch(existing, now, admin.name));
     }
     await ctx.db.patch(id, doc);
 
@@ -722,7 +767,10 @@ export const setStatus = mutation({
       updatedAt: now,
       adminNote: note !== undefined ? note : existing.adminNote,
     };
-    if (status === "published") patch.publishedAt = existing.publishedAt ?? now;
+    if (status === "published") {
+      patch.publishedAt = existing.publishedAt ?? now;
+      Object.assign(patch, autoPublisherPatch(existing, now, admin.name));
+    }
     if (status === "sold") patch.soldAt = existing.soldAt ?? now;
     if (status === "archived" && existing.soldAt) patch.soldAt = undefined;
     await ctx.db.patch(id, patch);

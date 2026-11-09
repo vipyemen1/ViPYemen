@@ -57,6 +57,7 @@ import type * as supabaseSink from "../supabaseSink.js";
 import type * as telegramBot from "../telegramBot.js";
 import type * as usageMetrics from "../usageMetrics.js";
 import type * as users from "../users.js";
+import type * as verification from "../verification.js";
 import type * as whatsapp from "../whatsapp.js";
 import type * as whatsappBody from "../whatsappBody.js";
 import type * as youtube from "../youtube.js";
@@ -117,6 +118,7 @@ declare const fullApi: ApiFromModules<{
   telegramBot: typeof telegramBot;
   usageMetrics: typeof usageMetrics;
   users: typeof users;
+  verification: typeof verification;
   whatsapp: typeof whatsapp;
   whatsappBody: typeof whatsappBody;
   youtube: typeof youtube;

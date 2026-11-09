@@ -13,10 +13,14 @@
  * يخرج أي حقل داخلي (internalSourceRef/sourceUrl) إلى أي واجهة.
  */
 import { mutation, query } from "./_generated/server";
+import { internal } from "./_generated/api";
 import type { QueryCtx } from "./_generated/server";
 import { ConvexError, v } from "convex/values";
+import type { Id } from "./_generated/dataModel";
 import { requireAdmin } from "./auth";
-import { cleanText } from "./ingestParsers";
+import { cleanText, normalizeYemenPhone } from "./ingestParsers";
+import { computeExpiry, DAY_MS } from "./platformExpiry";
+import { pushVerificationHistory, VERIFY_POLICY } from "./verification";
 
 const SECTION_KEYS = ["jobs", "real_estate", "emarket", "software", "offers"] as const;
 
@@ -41,10 +45,102 @@ function locationOf(fields: unknown): string | undefined {
   return undefined;
 }
 
+type PublisherSource = {
+  fullName?: string;
+  phone?: string;
+  email?: string;
+  address?: string;
+  sourceUrl?: string;
+  publisher?: {
+    name?: string;
+    address?: string;
+    phones?: string[];
+    whatsapp?: string;
+    email?: string;
+    capturedFrom?: string;
+    capturedAt?: number;
+    evidenceUrl?: string;
+  };
+  verification?: {
+    state: string;
+    attempts?: number;
+    lastContactAt?: number;
+    confirmedAt?: number;
+    confirmedBy?: string;
+    method?: string;
+    note?: string;
+    nextCheckAt?: number;
+    graceUntil?: number;
+    history?: unknown[];
+  };
+};
+
+/** يجمع بيانات الناشر الكاملة: ما استُخرج آلياً + ما في سجل الإعلان نفسه. */
+function contactOf(row: PublisherSource, location?: string): PublisherContactRow {
+  const p = row.publisher;
+  const fromDoc = row.phone ? [normalizeYemenPhone(row.phone) ?? row.phone.replace(/\D/g, "")] : [];
+  const phones = [...new Set([...(p?.phones ?? []), ...fromDoc].filter(Boolean))].slice(0, 4);
+  return {
+    name: (p?.name ?? "").trim() || row.fullName?.trim() || "غير معروف",
+    phones,
+    whatsapp: p?.whatsapp ?? phones[0],
+    email: p?.email ?? row.email,
+    address: p?.address ?? row.address,
+    location,
+    capturedFrom: p?.capturedFrom,
+    capturedAt: p?.capturedAt,
+    evidenceUrl: p?.evidenceUrl ?? row.sourceUrl,
+  };
+}
+
+/** خلاصة التوثيق مع قيم افتراضية واضحة للإعلانات التي لم تُوثَّق بعد. */
+function verificationOf(row: PublisherSource): VerificationRow {
+  const v = row.verification;
+  return {
+    state: v?.state ?? "pending",
+    attempts: v?.attempts ?? 0,
+    lastContactAt: v?.lastContactAt,
+    confirmedAt: v?.confirmedAt,
+    confirmedBy: v?.confirmedBy,
+    method: v?.method,
+    note: v?.note,
+    nextCheckAt: v?.nextCheckAt,
+    graceUntil: v?.graceUntil,
+    history: ((v?.history ?? []) as VerificationRow["history"]).slice(-6),
+  };
+}
+
 /** أعلى رقم مسموح به لأي قائمة في هذه اللوحة (حماية حجم الاستجابة). */
 const MAX_LISTINGS = 220;
 const MAX_PUBLISHERS = 90;
 const MAX_REQUESTS_PER_LISTING = 6;
+
+/** بيانات التواصل الكاملة لجهة النشر كما وردت في الإعلان الأصلي. */
+type PublisherContactRow = {
+  name: string;
+  phones: string[];
+  whatsapp?: string;
+  email?: string;
+  address?: string;
+  location?: string;
+  capturedFrom?: string;
+  capturedAt?: number;
+  evidenceUrl?: string;
+};
+
+/** خلاصة توثيق الإعلان المعروضة للإدارة (حالة + آخر تأكيد + موعد المراجعة). */
+type VerificationRow = {
+  state: string;
+  attempts: number;
+  lastContactAt?: number;
+  confirmedAt?: number;
+  confirmedBy?: string;
+  method?: string;
+  note?: string;
+  nextCheckAt?: number;
+  graceUntil?: number;
+  history: Array<{ at?: number; action?: string; by?: string; note?: string }>;
+};
 
 type PublisherBucket = {
   phone: string;
@@ -65,6 +161,8 @@ export const board = query({
     token: v.string(),
     category: v.optional(v.string()),
     search: v.optional(v.string()),
+    /** all | pending | confirmed | unavailable */
+    verification: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     await requireAdmin(ctx, args.token);
@@ -135,6 +233,8 @@ export const board = query({
       liveUntil?: number;
       archived?: boolean;
       publisher: PublisherBucket;
+      contact: PublisherContactRow;
+      verification: VerificationRow;
       requestsTotal: number;
       requestsNew: number;
       requests: Array<{
@@ -155,12 +255,13 @@ export const board = query({
       if (!SECTION_KEYS.includes(s.category as (typeof SECTION_KEYS)[number])) continue;
       if (s.category !== "offers") seenSections.add(s.category);
       const list = requestsBySubmission.get(s._id) ?? [];
+      const contact = contactOf(s, locationOf(s.fields));
       const pub = bucket({
-        phone: s.phone,
-        name: s.fullName,
-        email: s.email,
-        address: s.address,
-        location: locationOf(s.fields),
+        phone: contact.phones[0] ?? s.phone,
+        name: contact.name,
+        email: contact.email,
+        address: contact.address,
+        location: contact.location,
         activity: s.category,
         section: s.category,
       });
@@ -183,6 +284,8 @@ export const board = query({
         publishedAt: s.publishedAt,
         liveUntil: s.platformExpiresAt,
         publisher: pub,
+        contact,
+        verification: verificationOf(s),
         requestsTotal: list.length,
         requestsNew: list.filter((r) => r.status === "new").length,
         requests: list.slice(0, MAX_REQUESTS_PER_LISTING).map((r) => ({
@@ -200,10 +303,12 @@ export const board = query({
 
     for (const o of offers) {
       const list = requestsByOffer.get(o._id) ?? [];
+      const contact = contactOf(o);
+      const named = Boolean(o.publisher?.name);
       const pub = bucket({
-        phone: PLATFORM_PUBLISHER.phone,
-        name: PLATFORM_PUBLISHER.name,
-        email: PLATFORM_PUBLISHER.email,
+        phone: contact.phones[0] ?? PLATFORM_PUBLISHER.phone,
+        name: named ? contact.name : PLATFORM_PUBLISHER.name,
+        email: contact.email ?? PLATFORM_PUBLISHER.email,
         activity: PLATFORM_PUBLISHER.activity,
         section: "offers",
       });
@@ -225,6 +330,8 @@ export const board = query({
         createdAt: o.createdAt,
         liveUntil: o.platformExpiresAt,
         publisher: pub,
+        contact,
+        verification: verificationOf(o),
         requestsTotal: list.length,
         requestsNew: list.filter((r) => r.status === "new").length,
         requests: list.slice(0, MAX_REQUESTS_PER_LISTING).map((r) => ({
@@ -246,10 +353,28 @@ export const board = query({
     if (args.category && args.category !== "all") {
       filtered = filtered.filter((r) => r.category === args.category);
     }
+    if (args.verification && args.verification !== "all") {
+      const state = args.verification;
+      filtered = filtered.filter((r) => {
+        if (state === "pending") return ["pending", "contacted"].includes(r.verification.state);
+        if (state === "confirmed") return r.verification.state === "confirmed";
+        if (state === "unavailable") return ["unavailable", "expired"].includes(r.verification.state);
+        return true;
+      });
+    }
     if (q) {
       filtered = filtered.filter(
         (r) =>
-          [r.title, r.publisher.name, r.publisher.phone, r.publisher.address ?? "", r.publisher.location ?? ""]
+          [
+            r.title,
+            r.publisher.name,
+            r.contact.name,
+            r.publisher.phone,
+            r.contact.phones.join(" "),
+            r.contact.email ?? "",
+            r.publisher.address ?? "",
+            r.publisher.location ?? "",
+          ]
             .join(" ")
             .toLowerCase()
             .includes(q) ||
@@ -275,6 +400,10 @@ export const board = query({
         requests: rows.reduce((n, r) => n + r.requestsTotal, 0),
         newRequests: rows.reduce((n, r) => n + r.requestsNew, 0),
         pendingPublishers: publisherList.filter((p) => p.newRequests > 0).length,
+        verified: rows.filter((r) => r.verification.state === "confirmed").length,
+        needVerification: rows.filter((r) => ["pending", "contacted"].includes(r.verification.state)).length,
+        recheck: rows.filter((r) => r.verification.state === "recheck").length,
+        unavailable: rows.filter((r) => ["unavailable", "expired"].includes(r.verification.state)).length,
         sections: [...SECTION_KEYS].filter((s) => s === "offers" || seenSections.has(s)),
       },
       publishers: publisherList,
@@ -410,6 +539,300 @@ export const replyToCustomer = mutation({
       ].slice(-40),
     });
     return { ok: true };
+  },
+});
+
+/** يحوّل نص أرقام (مفصولة بفاصلة/شرطة) إلى قائمة أرقام موحّدة. */
+function parsePhoneList(raw?: string): string[] {
+  const out: string[] = [];
+  for (const part of (raw ?? "").split(/[,،/\n;]+/)) {
+    const digits = part.replace(/[^\d+]/g, "");
+    if (digits.replace(/\D/g, "").length < 7) continue;
+    const normalized = normalizeYemenPhone(digits) ?? digits;
+    if (!out.includes(normalized) && out.length < 4) out.push(normalized);
+  }
+  return out;
+}
+
+/**
+ * 📇 حفظ/تصحيح بيانات جهة النشر كاملة (الاسم، العنوان، كل الأرقام،
+ * الواتساب، البريد) لأي إعلان أو عرض، مع تسجيل التصحيح في سجل التوثيق.
+ * للإعلانات يُحدّث أيضاً **لقطة الطلبات المفتوحة** كي لا يُوجَّه عميل إلى
+ * رقم قديم بعد التصحيح.
+ */
+export const savePublisher = mutation({
+  args: {
+    token: v.string(),
+    kind: v.string(),
+    id: v.string(),
+    name: v.optional(v.string()),
+    /** قائمة أرقام مفصولة بفواصل — تُوحّد وتُنظّف هنا */
+    phones: v.optional(v.string()),
+    whatsapp: v.optional(v.string()),
+    email: v.optional(v.string()),
+    address: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const user = await requireAdmin(ctx, args.token);
+    const now = Date.now();
+    const actor = user.name || "الإدارة";
+
+    const name = args.name !== undefined ? cleanText(args.name, 80) : undefined;
+    const address = args.address !== undefined ? cleanText(args.address, 160) : undefined;
+    const email = args.email !== undefined ? cleanText(args.email, 120) : undefined;
+    const list = parsePhoneList(args.phones);
+    const whatsapp = normalizeYemenPhone(args.whatsapp ?? "") ?? list[0];
+
+    if (args.kind === "offer") {
+      const doc = await ctx.db.get(args.id as Id<"offers">);
+      if (!doc) throw new ConvexError("العرض غير موجود");
+      const prev = doc.verification;
+      await ctx.db.patch(doc._id, {
+        publisher: {
+          name: name || doc.publisher?.name,
+          address: address ?? doc.publisher?.address,
+          phones: list.length ? list : doc.publisher?.phones,
+          whatsapp: whatsapp ?? doc.publisher?.whatsapp,
+          email: email ?? doc.publisher?.email,
+          capturedFrom: "admin_edit",
+          capturedAt: now,
+          evidenceUrl: doc.publisher?.evidenceUrl ?? doc.sourceUrl,
+        },
+        verification: {
+          state: prev?.state ?? "pending",
+          attempts: prev?.attempts ?? 0,
+          lastContactAt: prev?.lastContactAt,
+          confirmedAt: prev?.confirmedAt,
+          confirmedBy: prev?.confirmedBy,
+          method: prev?.method,
+          note: prev?.note,
+          nextCheckAt: prev?.nextCheckAt,
+          graceUntil: prev?.graceUntil,
+          history: pushVerificationHistory(prev?.history, {
+            at: now,
+            action: "publisher_corrected",
+            by: actor,
+            note: "حُدّثت بيانات جهة النشر من مركز الإعلانات والعروض.",
+          }),
+        },
+      } as never);
+      return { ok: true, updatedRequests: 0 };
+    }
+
+    const doc = await ctx.db.get(args.id as Id<"submissions">);
+    if (!doc) throw new ConvexError("الإعلان غير موجود");
+    if (!name && !address && !email && list.length === 0) {
+      throw new ConvexError("أدخل بيانات جهة النشر أولاً");
+    }
+    const prev = doc.verification;
+    const patch: Record<string, unknown> = {
+      updatedAt: now,
+      ...(name ? { fullName: name } : {}),
+      ...(list.length ? { phone: list[0] } : {}),
+      ...(email !== undefined ? { email: email || undefined } : {}),
+      ...(address !== undefined ? { address: address || undefined } : {}),
+      publisher: {
+        name: name || doc.publisher?.name || doc.fullName,
+        address: address ?? doc.publisher?.address ?? doc.address,
+        phones: list.length ? list : doc.publisher?.phones,
+        whatsapp: whatsapp ?? doc.publisher?.whatsapp,
+        email: email ?? doc.publisher?.email,
+        capturedFrom: "admin_edit",
+        capturedAt: now,
+        evidenceUrl: doc.publisher?.evidenceUrl ?? doc.sourceUrl,
+      },
+      verification: {
+        state: prev?.state ?? "pending",
+        attempts: prev?.attempts ?? 0,
+        lastContactAt: prev?.lastContactAt,
+        confirmedAt: prev?.confirmedAt,
+        confirmedBy: prev?.confirmedBy,
+        method: prev?.method,
+        note: prev?.note,
+        nextCheckAt: prev?.nextCheckAt,
+        graceUntil: prev?.graceUntil,
+        history: pushVerificationHistory(prev?.history, {
+          at: now,
+          action: "publisher_corrected",
+          by: actor,
+          note: "حُدّثت بيانات جهة النشر من مركز الإعلانات والعروض.",
+        }),
+      },
+    };
+    await ctx.db.patch(doc._id, patch);
+
+    const open = await ctx.db
+      .query("contactRequests")
+      .withIndex("by_submission", (q) => q.eq("submissionId", doc._id))
+      .order("desc")
+      .take(60);
+    let patched = 0;
+    for (const r of open) {
+      if (r.status === "closed" || r.status === "declined") continue;
+      await ctx.db.patch(r._id, {
+        ...(name ? { advertiserName: name } : {}),
+        ...(list.length ? { advertiserPhone: list[0] } : {}),
+        ...(email !== undefined ? { advertiserEmail: email || undefined } : {}),
+        ...(address !== undefined ? { advertiserAddress: address || undefined } : {}),
+        updatedAt: now,
+        notes: [
+          ...(r.notes ?? []),
+          {
+            at: now,
+            by: actor,
+            text: "تم تصحيح بيانات الناشر في هذا الطلب من مركز الإعلانات والعروض.",
+          },
+        ].slice(-40),
+      });
+      patched += 1;
+    }
+
+    return { ok: true, updatedRequests: patched };
+  },
+});
+
+/**
+ * ✅ تسجيل نتيجة التواصل مع جهة النشر — يبني ملف التوثيق الذي يجعل الإعلان
+ * «حقيقياً ومؤكداً» أو يخفيه فوراً:
+ *   contact      → تم التواصل، بانتظار التأكيد.
+ *   confirm      → أكّد الناشر أن الإعلان قائم والمنتج متوفر، مع وسيلة التأكيد.
+ *   unavailable  → أكّد انتهاءه/نفاد المنتج ⇒ يُوقف فوراً عن واجهة المنصة.
+ *   reopen       → إعادة فتح التوثيق بعد إخفاء، مع مهلة جديدة.
+ */
+export const recordVerification = mutation({
+  args: {
+    token: v.string(),
+    kind: v.string(),
+    id: v.string(),
+    action: v.string(),
+    method: v.optional(v.string()),
+    note: v.optional(v.string()),
+    /** مدة إعادة التأكيد بالأيام عند confirm */
+    days: v.optional(v.number()),
+  },
+  handler: async (ctx, args) => {
+    const user = await requireAdmin(ctx, args.token);
+    const now = Date.now();
+    const actor = user.name || "الإدارة";
+    const note = args.note !== undefined ? cleanText(args.note, 300) : undefined;
+    const method = args.method ?? "whatsapp";
+
+    const doc =
+      args.kind === "offer"
+        ? await ctx.db.get(args.id as Id<"offers">)
+        : await ctx.db.get(args.id as Id<"submissions">);
+    if (!doc) throw new ConvexError("العنصر غير موجود");
+
+    const prev = doc.verification;
+    const base = {
+      attempts: prev?.attempts ?? 0,
+      lastContactAt: prev?.lastContactAt,
+      confirmedAt: prev?.confirmedAt,
+      confirmedBy: prev?.confirmedBy,
+      method: prev?.method,
+      note: prev?.note,
+      nextCheckAt: prev?.nextCheckAt,
+      graceUntil: prev?.graceUntil,
+      history: prev?.history,
+    };
+    const visibleDays = (doc as { platformVisibleDays?: number }).platformVisibleDays;
+    const patch: Record<string, unknown> = {};
+
+    if (args.action === "contact") {
+      patch.verification = {
+        ...base,
+        state: "contacted",
+        attempts: base.attempts + 1,
+        lastContactAt: now,
+        method,
+        note: note ?? base.note,
+        history: pushVerificationHistory(base.history, {
+          at: now,
+          action: "contacted",
+          by: actor,
+          method,
+          note: note ?? "تم التواصل مع جهة النشر بانتظار تأكيد توفّر الإعلان.",
+        }),
+      };
+    } else if (args.action === "confirm") {
+      const days = Math.min(Math.max(Math.round(args.days ?? VERIFY_POLICY.recheckDays), 3), 180);
+      patch.verification = {
+        ...base,
+        state: "confirmed",
+        attempts: base.attempts + 1,
+        lastContactAt: now,
+        confirmedAt: now,
+        confirmedBy: actor,
+        method,
+        note: note ?? base.note,
+        nextCheckAt: now + days * DAY_MS,
+        graceUntil: undefined,
+        history: pushVerificationHistory(base.history, {
+          at: now,
+          action: "confirmed",
+          by: actor,
+          method,
+          note: note ?? `أكّدت جهة النشر أن الإعلان قائم والمنتج/العرض متوفر — إعادة التأكيد بعد ${days} يوماً.`,
+        }),
+      };
+      // إعادة إظهاره على واجهات المنصة بالمدة المعتمدة لذلك الإعلان.
+      patch.platformExpiresAt = computeExpiry(visibleDays === undefined ? 30 : visibleDays, now);
+    } else if (args.action === "unavailable") {
+      patch.verification = {
+        ...base,
+        state: "unavailable",
+        attempts: base.attempts + 1,
+        lastContactAt: now,
+        method,
+        note: note ?? base.note,
+        nextCheckAt: undefined,
+        history: pushVerificationHistory(base.history, {
+          at: now,
+          action: "unavailable",
+          by: actor,
+          method,
+          note: note ?? "أكّدت جهة النشر انتهاء الإعلان/نفاد المنتج ⇒ أُوقف عن واجهات المنصة.",
+        }),
+      };
+      patch.platformExpiresAt = now;
+    } else if (args.action === "reopen") {
+      const grace = 7 * DAY_MS;
+      patch.verification = {
+        ...base,
+        state: "pending",
+        nextCheckAt: undefined,
+        graceUntil: now + grace,
+        history: pushVerificationHistory(base.history, {
+          at: now,
+          action: "reopened",
+          by: actor,
+          note: note ?? "أُعيد فتح التوثيق، ومُنح الإعلان مهلة جديدة للتحقق.",
+        }),
+      };
+      patch.platformExpiresAt = now + grace;
+    } else {
+      throw new ConvexError("إجراء توثيق غير معروف");
+    }
+
+    if (args.kind !== "offer") patch.updatedAt = now;
+    await ctx.db.patch(doc._id, patch);
+    return { ok: true, state: (patch.verification as { state?: string })?.state };
+  },
+});
+
+/**
+ * تشغيل فحص التوثيق فوراً من داخل المركز (نفس محرك الكرون اليومي):
+ * ترحيل الإعلانات القديمة، إخفاء غير الموثّق، وطلب إعادة تأكيد ما انتهى
+ * موعده. زر «فحص التوثيق الآن» يستدعي هذه الدالة.
+ */
+export const runVerificationSweep = mutation({
+  args: { token: v.string() },
+  handler: async (
+    ctx,
+    args
+  ): Promise<{ initialized: number; hidden: number; recheck: number; contacted: number; at: number }> => {
+    await requireAdmin(ctx, args.token);
+    return await ctx.runMutation(internal.verification.enforceDue, {});
   },
 });
 

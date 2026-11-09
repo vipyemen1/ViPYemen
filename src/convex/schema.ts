@@ -92,6 +92,51 @@ export default defineSchema({
     reviewedBy: v.optional(v.string()),
     reviewCount: v.optional(v.number()),
     phoneVerified: v.boolean(),
+    // ────────────────────────────────────────────────────────────────
+    // 📇 بيانات جهة النشر الأصلية — داخلية بالكامل (لا تخرج لأي واجهة عامة)
+    // تُستخرج تلقائياً من الإعلان الأصلي عند النسخ الآلي، أو من استمارة
+    // العميل عند النشر، وتُعرض للإدارة في مركز الإعلانات والعروض لتوثيق
+    // الإعلان والتواصل الفعلي مع صاحبه.
+    // ────────────────────────────────────────────────────────────────
+    publisher: v.optional(
+      v.object({
+        /** اسم الجهة/المتجر/الشركة كما ورد في الإعلان الأصلي */
+        name: v.optional(v.string()),
+        address: v.optional(v.string()),
+        /** كل أرقام التواصل المكتشفة (هاتف/واتساب) بصيغة دولية رقمية */
+        phones: v.optional(v.array(v.string())),
+        whatsapp: v.optional(v.string()),
+        email: v.optional(v.string()),
+        /** source_ad | client_form | admin_edit | platform */
+        capturedFrom: v.optional(v.string()),
+        capturedAt: v.optional(v.number()),
+        /** رابط الإعلان الأصلي كدليل (داخلي) */
+        evidenceUrl: v.optional(v.string()),
+      })
+    ),
+    /**
+     * ✅ توثيق حقيقي للإعلان: هل جهة النشر موجودة فعلاً؟ وهل المنتج/العرض
+     * متوفر؟ لا يُعدّ الإعلان موثّقاً إلا بحالة `confirmed` مع اسم من أكّد
+     * ووسيلة التأكيد. حالة `expired` تُخفيه آلياً من واجهات المنصة.
+     */
+    verification: v.optional(
+      v.object({
+        /** pending | contacted | confirmed | unavailable | expired | recheck */
+        state: v.string(),
+        attempts: v.optional(v.number()),
+        lastContactAt: v.optional(v.number()),
+        confirmedAt: v.optional(v.number()),
+        confirmedBy: v.optional(v.string()),
+        /** whatsapp | call | email | visit | source_reply */
+        method: v.optional(v.string()),
+        note: v.optional(v.string()),
+        /** موعد إعادة التأكيد الدوري (ضمان عدم بقاء إعلان ميت) */
+        nextCheckAt: v.optional(v.number()),
+        /** نهاية مهلة التوثيق الأولى (للإعلانات القديمة عند تفعيل الآلية) */
+        graceUntil: v.optional(v.number()),
+        history: v.optional(v.array(v.any())),
+      })
+    ),
     soldAt: v.optional(v.number()),
     publishedAt: v.optional(v.number()),
     publishedTo: v.optional(v.array(v.string())),
@@ -149,6 +194,7 @@ export default defineSchema({
     .index("by_source", ["sourceId"])
     .index("by_externalKey", ["externalKey"])
     .index("by_contentKey", ["contentKey"])
+    .index("by_verification", ["verification.state"])
     .index("by_phone", ["phone"]),
 
   /**
@@ -235,6 +281,34 @@ export default defineSchema({
     discountPercent: v.optional(v.number()),
     isFeatured: v.boolean(),
     status: v.string(),
+    /** 📇 بيانات جهة النشر الأصلية للعرض (داخلية — اللوحة فقط) */
+    publisher: v.optional(
+      v.object({
+        name: v.optional(v.string()),
+        address: v.optional(v.string()),
+        phones: v.optional(v.array(v.string())),
+        whatsapp: v.optional(v.string()),
+        email: v.optional(v.string()),
+        capturedFrom: v.optional(v.string()),
+        capturedAt: v.optional(v.number()),
+        evidenceUrl: v.optional(v.string()),
+      })
+    ),
+    /** ✅ توثيق العرض لدى جهة النشر (نفس آلية الإعلانات) */
+    verification: v.optional(
+      v.object({
+        state: v.string(),
+        attempts: v.optional(v.number()),
+        lastContactAt: v.optional(v.number()),
+        confirmedAt: v.optional(v.number()),
+        confirmedBy: v.optional(v.string()),
+        method: v.optional(v.string()),
+        note: v.optional(v.string()),
+        nextCheckAt: v.optional(v.number()),
+        graceUntil: v.optional(v.number()),
+        history: v.optional(v.array(v.any())),
+      })
+    ),
     /** ⏳ مدة ظهور العرض على واجهة المنصة فقط (أيام) — 0 = دائم */
     platformVisibleDays: v.optional(v.number()),
     /** وقت انتهاء الظهور على واجهة المنصة (يُحذف آلياً بعده) */
@@ -246,7 +320,9 @@ export default defineSchema({
     sourceId: v.optional(v.id("sources")),
     sourceUrl: v.optional(v.string()),
     createdAt: v.number(),
-  }).index("by_status", ["status"]),
+  })
+    .index("by_status", ["status"])
+    .index("by_verification", ["verification.state"]),
 
   /**
    * 🗂️ سجل المصادر الإدارية (Internal Sources Registry)

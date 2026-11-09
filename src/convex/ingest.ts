@@ -49,6 +49,7 @@ import {
   parsePropertyListing,
   parseSitemapLocs,
   parseYemenHr,
+  extractPublisherContact,
   type IngestedItem,
 } from "./ingestParsers";
 import {
@@ -565,11 +566,37 @@ export const upsertItems = internalMutation({
         continue;
       }
 
+      // 📇 بيانات جهة النشر تُستخرج من نص الإعلان الأصلي (العنوان/الوصف/
+      // العنوان الجغرافي): اسم المتجر أو الشركة، العنوان، الأرقام، الواتساب،
+      // البريد — وتُحفظ داخلية للإدارة لاستخدامها في التوثيق الفعلي.
+      const contact = extractPublisherContact(
+        [item.title, item.description, item.address, item.company].filter(Boolean).join("\n"),
+        { company: item.company, address: item.address }
+      );
+
       if (existing) {
         // ما زال قائماً في مصدره → تمديد الظهور وإرجاعه للواجهة إن كان أُخفي.
         await ctx.db.patch(existing._id, {
           sourceSyncedAt: args.now,
           updatedAt: args.now,
+          // إكمال بيانات الناشر الناقصة فقط — لا نطمس ما صحّحته الإدارة.
+          ...(existing.publisher
+            ? {}
+            : {
+                publisher: {
+                  name: contact.name,
+                  address: contact.address,
+                  phones: contact.phones.length ? contact.phones : undefined,
+                  whatsapp: contact.whatsapp,
+                  email: contact.email,
+                  capturedFrom: "source_ad",
+                  capturedAt: args.now,
+                  evidenceUrl: item.sourceUrl,
+                },
+              }),
+          ...(existing.verification
+            ? {}
+            : { verification: { state: "pending", attempts: 0 } }),
           platformVisibleDays: VISIBLE_DAYS_WHILE_LISTED,
           platformExpiresAt: computeExpiry(VISIBLE_DAYS_WHILE_LISTED, args.now),
           ...(existing.status === "archived" || existing.status === "sold"
@@ -600,6 +627,21 @@ export const upsertItems = internalMutation({
         currency: item.currency,
         fields,
         phoneVerified: false,
+        publisher: {
+          name: contact.name,
+          address: contact.address,
+          phones: contact.phones.length ? contact.phones : undefined,
+          whatsapp: contact.whatsapp,
+          email: contact.email,
+          capturedFrom: "source_ad",
+          capturedAt: args.now,
+          evidenceUrl: item.sourceUrl,
+        },
+        verification: {
+          state: "pending",
+          attempts: 0,
+          history: [{ at: args.now, action: "ingested", by: "محرك النسخ الآلي" }],
+        },
         publishedAt: args.now,
         platformVisibleDays: VISIBLE_DAYS_WHILE_LISTED,
         platformExpiresAt: computeExpiry(VISIBLE_DAYS_WHILE_LISTED, args.now),
