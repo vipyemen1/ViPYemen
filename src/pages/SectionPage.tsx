@@ -6,6 +6,7 @@ import { ArrowLeft, ListFilter, PenLine } from "lucide-react";
 import { SubmissionForm } from "@/components/SubmissionForm";
 import { SubmissionCard, type PublicSubmission } from "@/components/SubmissionCard";
 import { LiveNotices } from "@/components/LiveNotices";
+import { TrustedSources } from "@/components/TrustedSources";
 import { EmptyState, Spinner } from "@/components/ui";
 import type { CategoryConfig } from "@/lib/categories";
 import { useLang } from "@/lib/i18n";
@@ -155,6 +156,9 @@ export function SectionPage({ category }: { category: CategoryConfig }) {
           </>
         )}
       </div>
+
+      {/* 🏅 جهات ومتاجر موثوقة — تظهر في القسم التابع لها فقط */}
+      <TrustedSources categoryKey={category.key} />
     </div>
   );
 }

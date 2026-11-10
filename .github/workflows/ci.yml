@@ -24,5 +24,9 @@ jobs:
       - name: Source anonymity guard
         run: npm run guard:anonymity
 
+      # 🏅 دليل الجهات الموثوقة — يمنع تكرار أي جهة أو بيان تواصل غير صالح
+      - name: Trusted sources guard
+        run: npm run sources:check
+
       - name: Build
         run: npm run build

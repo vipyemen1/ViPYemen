@@ -54,7 +54,7 @@ export function OfferCard({ offer }: { offer: PublicOffer }) {
 
   return (
     <Card
-      className={`card-surface-hover overflow-hidden ${
+      className={`card-surface-hover flex h-full flex-col overflow-hidden ${
         offer.isFeatured ? "border-gold-500/50 shadow-[0_8px_40px_-12px_rgba(212,175,55,0.3)]" : ""
       }`}
     >
@@ -67,13 +67,15 @@ export function OfferCard({ offer }: { offer: PublicOffer }) {
             decoding="async"
             width={640}
             height={352}
-            className="h-44 w-full object-cover"
+            className="aspect-[16/9] w-full object-cover"
           />
         </a>
       )}
-      <div className="p-5">
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="text-base font-extrabold text-cream">{offer.title}</h3>
+      <div className="flex flex-1 flex-col p-5">
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="line-clamp-2 min-w-0 text-base font-extrabold leading-snug text-cream">
+            {offer.title}
+          </h3>
           {offer.isFeatured && (
             <Badge className="shrink-0 border-gold-500/40 bg-gold-500/15 text-gold-300">
               <Crown className="h-3 w-3" />
@@ -102,7 +104,7 @@ export function OfferCard({ offer }: { offer: PublicOffer }) {
             )}
           </div>
         )}
-        <div className="mt-4 flex flex-wrap items-stretch gap-2">
+        <div className="mt-auto flex flex-wrap items-stretch gap-2 pt-4">
           {offer.videoUrl && (
             <a
               href={offer.videoUrl}

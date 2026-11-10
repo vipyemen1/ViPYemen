@@ -99,14 +99,20 @@ export function SubmissionCard({ item }: { item: PublicSubmission }) {
   }
 
   return (
-    <Card className={`card-surface-hover relative overflow-hidden p-5 ${isSold ? "opacity-80" : ""}`}>
+    <Card
+      className={`card-surface-hover relative flex h-full flex-col overflow-hidden p-5 ${
+        isSold ? "opacity-80" : ""
+      }`}
+    >
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-gold-500/30 bg-gold-500/10 text-gold-300">
             <TypeIcon className="h-5 w-5" />
           </div>
-          <div>
-            <h3 className="text-sm font-extrabold leading-snug text-cream">{item.title}</h3>
+          <div className="min-w-0">
+            <h3 className="line-clamp-2 break-words text-sm font-extrabold leading-snug text-cream">
+              {item.title}
+            </h3>
             <div className="mt-1 flex flex-wrap items-center gap-1.5">
               <Badge className="border-ink-600/60 bg-ink-800/60 text-ink-200">{tField(item.category, item.type, "label")}</Badge>
               {/* الحالة الحية على الواجهة: شاغرة / تم التوظيف · متاح / تم البيع */}
@@ -215,7 +221,7 @@ export function SubmissionCard({ item }: { item: PublicSubmission }) {
         </div>
       )}
 
-      <div className="mt-4 space-y-2 border-t border-ink-700/50 pt-3">
+      <div className="mt-auto space-y-2 border-t border-ink-700/50 pt-3">
         <div className="flex flex-wrap items-center gap-2 text-xs text-ink-300">
           <span className="font-bold text-cream">{item.fullName}</span>
           {item.phoneVerified && (
