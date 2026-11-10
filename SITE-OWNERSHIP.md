@@ -55,10 +55,6 @@
 | لينكدإن | https://www.linkedin.com/in/ali-aldahan-57b5a2231 |
 | يوتيوب | https://www.youtube.com/@vipyemen1 |
 | واتساب (المجتمع) | https://chat.whatsapp.com/FWq6W6zHbDF8kgWlGHSMqb |
-| Beacons | https://beacons.ai/vipyemen |
-| AllMyLinks | https://allmylinks.com/vipyemen |
-| Linkfly | https://linkfly.to/Vipyemen |
-| Taplink | https://taplink.cc/vipservicesyemen |
 
 > المصدر الوحيد للحقيقة لهذه الروابط داخل الكود هو `src/lib/socialLinks.ts`؛
 > أي رابط يُعدّل هناك ينعكس تلقائياً على الفوتر وصفحة القنوات والإعدادات.

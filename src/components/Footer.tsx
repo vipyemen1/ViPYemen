@@ -33,7 +33,6 @@ import {
   FACEBOOK_PAGE_URL,
   INSTAGRAM_URL,
   LINKEDIN_URL,
-  LINKTREES,
   TELEGRAM_BOT_URL,
   TELEGRAM_CHANNEL_URL,
   TIKTOK_URL,
@@ -111,10 +110,6 @@ const SOCIALS = [
   { icon: LinkedInIcon, href: LINKEDIN_URL, brand: "#0A66C2", labelAr: "لينكدإن", labelEn: "LinkedIn" },
 ];
 
-// صفحات الربط — من المصدر الواحد socialLinks.ts (الروابط المحدَّثة
-// beacons.ai/vipyemen · linkfly.to/Vipyemen · taplink.cc/vipservicesyemen ·
-// allmylinks.com/vipyemen) فلا تختلف عن الباك اند ولا عن الإعدادات.
-
 const SECTION_LINKS = [
   { to: "/jobs", ar: "قسم التوظيف", en: "Jobs Section" },
   { to: "/real-estate", ar: "قسم التسويق العقاري", en: "Real Estate Section" },
@@ -150,19 +145,6 @@ export function Footer() {
                   className="h-[18px] w-[18px] transition-transform duration-200 group-hover:scale-110"
                   style={{ color: s.brand }}
                 />
-              </a>
-            ))}
-          </div>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {LINKTREES.map((l) => (
-              <a
-                key={l.label}
-                href={l.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="chip !text-gold-300/90 transition-colors hover:!border-gold-500/60 hover:!text-gold-200"
-              >
-                {l.label}
               </a>
             ))}
           </div>

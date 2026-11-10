@@ -52,10 +52,6 @@ const SOCIAL_FIELDS = [
   { key: "linkedin", label: "لينكدإن" },
   { key: "youtube", label: "يوتيوب" },
   { key: "telegram", label: "قناة واتساب / تيليجرام" },
-  { key: "beacons", label: "Beacons" },
-  { key: "linkfly", label: "Linkfly" },
-  { key: "taplink", label: "Taplink" },
-  { key: "allmylinks", label: "AllMyLinks" },
 ];
 
 export function AdminSettings({ token }: { token: string }) {
