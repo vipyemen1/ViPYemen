@@ -21,6 +21,8 @@ const PropertyPage = lazy(() =>
 const ComparePage = lazy(() =>
   import("./pages/ComparePage").then((m) => ({ default: m.ComparePage }))
 );
+const JobPage = lazy(() => import("./pages/JobPage").then((m) => ({ default: m.JobPage })));
+const OfferPage = lazy(() => import("./pages/OfferPage").then((m) => ({ default: m.OfferPage })));
 const SoftwarePage = lazy(() =>
   import("./pages/SoftwarePage").then((m) => ({ default: m.SoftwarePage }))
 );
@@ -214,6 +216,8 @@ export default function App() {
               <Route path="/real-estate" element={<RealEstatePage />} />
               <Route path="/property/:id" element={<PropertyPage />} />
               <Route path="/compare" element={<ComparePage />} />
+              <Route path="/job/:id" element={<JobPage />} />
+              <Route path="/offer/:id" element={<OfferPage />} />
               <Route path="/emarket" element={<EMarketPage />} />
               <Route path="/software" element={<SoftwarePage />} />
               <Route path="/offers" element={<OffersPage />} />

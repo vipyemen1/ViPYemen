@@ -1,10 +1,11 @@
+import { Link } from "react-router-dom";
 import { LogoMark } from "@/components/Logo";
 import { motion } from "framer-motion";
 import { Crown, MessageCircle, PlayCircle, BadgePercent, ShieldCheck } from "lucide-react";
 import { api } from "../convex/_generated/api";
 import { OfferCard, type PublicOffer } from "@/components/OfferCard";
 import { Badge, EmptyState, Spinner } from "@/components/ui";
-import { PLATFORM_WHATSAPP_DISPLAY, PLATFORM_WHATSAPP_LINK, whatsappLink } from "@/lib/utils";
+import { PLATFORM_WHATSAPP_DISPLAY, PLATFORM_WHATSAPP_LINK } from "@/lib/utils";
 import { useLang } from "@/lib/i18n";
 import { useSnapshotQuery } from "@/lib/snapshot";
 
@@ -116,18 +117,10 @@ export function OffersPage() {
                       )}
                     </div>
                     <div className="mt-6 flex flex-wrap gap-3">
-                      <a
-                        href={whatsappLink(
-                          "00967711780999",
-                          `${t("requestOffer")} "${featured.title}" — ViP Yemen`
-                        )}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn-gold"
-                      >
+                      <Link to={`/offer/${featured._id}`} className="btn-gold">
                         <MessageCircle className="h-4 w-4" />
                         {t("requestOffer")}
-                      </a>
+                      </Link>
                       {featured.videoUrl && (
                         <a
                           href={featured.videoUrl}

@@ -7,6 +7,7 @@ import { ArrowLeft, ListFilter, PenLine, Scale, X } from "lucide-react";
 import { SubmissionForm } from "@/components/SubmissionForm";
 import { SubmissionCard, type PublicSubmission } from "@/components/SubmissionCard";
 import { RealEstateCard } from "@/components/RealEstateCard";
+import { JobCard } from "@/components/JobCard";
 import { LiveNotices } from "@/components/LiveNotices";
 import { TrustedSources } from "@/components/TrustedSources";
 import { EmptyState, Spinner } from "@/components/ui";
@@ -329,6 +330,8 @@ export function SectionPage({ category }: { category: CategoryConfig }) {
                 {items.map((item) =>
                   isRealEstate ? (
                     <RealEstateCard key={item._id} item={item} />
+                  ) : category.key === "jobs" ? (
+                    <JobCard key={item._id} item={item} />
                   ) : (
                     <SubmissionCard key={item._id} item={item} />
                   )
