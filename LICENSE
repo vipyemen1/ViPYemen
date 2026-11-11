@@ -1,0 +1,38 @@
+ViP Yemen — Proprietary Software License
+© 2026 ViP Yemen — All Rights Reserved.
+
+Owner: المهندس علي درهم الدحان — Delta Stars (Sanaa, Republic of Yemen)
+Contact: vipservicesyemen@gmail.com · WhatsApp +967 711 780 999
+
+This repository and everything in it — the ViP Yemen platform, its web
+application, the native Android and iOS applications, the Convex/Supabase
+backends, the visual identity (name, gold seal logo, colors, typography),
+the copy, the database schema and all source code, documentation, store
+graphics and build artifacts — are the exclusive property of the Owner and
+are protected by copyright and applicable intellectual-property laws.
+
+1. NO LICENSE IS GRANTED. No permission is given to copy, reproduce, modify,
+   translate, merge, publish, distribute, sublicense, sell, rent, host,
+   mirror, scrape, decompile, disassemble, reverse-engineer, extract assets
+   from, or create derivative works of this software or any part of it.
+
+2. ACCESS IS BY PERMISSION ONLY. Any access granted to contributors,
+   contractors or partners is limited, revocable and confidential. It does
+   not transfer ownership or any license rights.
+
+3. BRAND AND CONTENT. The ViP Yemen name, logo and all listing content may
+   not be used to imply endorsement, partnership or affiliation without a
+   prior written agreement signed by the Owner.
+
+4. THIRD-PARTY COMPONENTS remain under their own licenses (see
+   `node_modules` package metadata and `THIRD-PARTY-NOTICES.md` if present).
+   Nothing in this license restricts rights granted by those licenses.
+
+5. NO WARRANTY. The software is provided "AS IS", without warranty of any
+   kind. The Owner is not liable for any damages arising from its use.
+
+6. ENFORCEMENT. Unauthorized use, cloning or redistribution is a violation of
+   this license and may be pursued under Yemeni law and international
+   copyright treaties. To report a violation: vipservicesyemen@gmail.com.
+
+Written permission requests must be sent to the Owner at the contact above.
