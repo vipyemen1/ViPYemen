@@ -1,10 +1,12 @@
 import { useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../convex/_generated/api";
 import { useSnapshotQuery } from "@/lib/snapshot";
 import { motion } from "framer-motion";
-import { ArrowLeft, ListFilter, PenLine } from "lucide-react";
+import { ArrowLeft, ListFilter, PenLine, Scale, X } from "lucide-react";
 import { SubmissionForm } from "@/components/SubmissionForm";
 import { SubmissionCard, type PublicSubmission } from "@/components/SubmissionCard";
+import { RealEstateCard } from "@/components/RealEstateCard";
 import { LiveNotices } from "@/components/LiveNotices";
 import { TrustedSources } from "@/components/TrustedSources";
 import { EmptyState, Spinner } from "@/components/ui";
@@ -12,9 +14,11 @@ import type { CategoryConfig } from "@/lib/categories";
 import { useLang } from "@/lib/i18n";
 import { useSeo } from "@/lib/seo";
 import { cn } from "@/lib/utils";
+import { numericField, purposeOf } from "@/lib/property";
+import { clearList, useStoredIds } from "@/lib/propertyLists";
 
 export function SectionPage({ category }: { category: CategoryConfig }) {
-  const { t, tCat, tField } = useLang();
+  const { t, tCat, tField, lang } = useLang();
   // 🔎 عنوان ووصف فريد لكل قسم — يجعل محرّكات البحث تفهرس كل صفحة على حدة
   const sectionLabel = category.label;
   useSeo({
@@ -24,15 +28,86 @@ export function SectionPage({ category }: { category: CategoryConfig }) {
   const published = useSnapshotQuery("subm.all." + category.key, api.submissions.listPublished, {
     category: category.key,
   });
-  const [typeFilter, setTypeFilter] = useState<string>("all");
+  const isRealEstate = category.key === "real_estate";
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [stateType, setStateType] = useState<string>("all");
   const [showForm, setShowForm] = useState(false);
+  const compareIds = useStoredIds("compare");
+
+  // 🏠 فلاتر العقارات محفوظة في الرابط نفسه (?type=rent&district=…&min=…) —
+  // رابط قابل للمشاركة، والرجوع من صفحة العقار يعيد نفس الفلاتر والتمرير.
+  const typeFilter = isRealEstate ? searchParams.get("type") ?? "all" : stateType;
+  const purposeFilter = isRealEstate ? searchParams.get("purpose") ?? "all" : "all";
+  const districtFilter = isRealEstate ? searchParams.get("district") ?? "" : "";
+  const propertyTypeFilter = isRealEstate ? searchParams.get("ptype") ?? "all" : "all";
+  const minPrice = isRealEstate ? searchParams.get("min") ?? "" : "";
+  const maxPrice = isRealEstate ? searchParams.get("max") ?? "" : "";
+  const minArea = isRealEstate ? searchParams.get("area") ?? "" : "";
+
+  function setType(value: string) {
+    if (!isRealEstate) {
+      setStateType(value);
+      return;
+    }
+    setParam("type", value);
+  }
+
+  function setParam(key: string, value: string) {
+    const next = new URLSearchParams(searchParams);
+    if (!value || value === "all") next.delete(key);
+    else next.set(key, value);
+    setSearchParams(next, { replace: true });
+  }
+
+  function clearFilters() {
+    setSearchParams(new URLSearchParams(), { replace: true });
+  }
+
+  const hasFilters =
+    (isRealEstate && [typeFilter, purposeFilter, propertyTypeFilter].some((v) => v !== "all")) ||
+    Boolean(districtFilter || minPrice || maxPrice || minArea);
 
   const items = useMemo(() => {
     if (!published) return [];
-    const rows = published as unknown as PublicSubmission[];
-    if (typeFilter === "all") return rows;
-    return rows.filter((r) => r.type === typeFilter);
-  }, [published, typeFilter]);
+    let rows = published as unknown as PublicSubmission[];
+    if (typeFilter !== "all") rows = rows.filter((r) => r.type === typeFilter);
+    if (!isRealEstate) return rows;
+    if (purposeFilter !== "all") rows = rows.filter((r) => purposeOf(r) === purposeFilter);
+    if (districtFilter.trim()) {
+      const q = districtFilter.trim().toLowerCase();
+      rows = rows.filter((r) =>
+        `${r.fields?.district ?? ""} ${r.address ?? ""}`.toLowerCase().includes(q)
+      );
+    }
+    if (propertyTypeFilter !== "all") {
+      rows = rows.filter((r) => r.fields?.propertyType === propertyTypeFilter);
+    }
+    if (minPrice || maxPrice) {
+      const min = Number(minPrice.replace(/\D/g, ""));
+      const max = Number(maxPrice.replace(/\D/g, ""));
+      rows = rows.filter((r) => {
+        if (r.price === undefined) return false;
+        if (minPrice && min && r.price < min) return false;
+        if (maxPrice && max && r.price > max) return false;
+        return true;
+      });
+    }
+    if (minArea) {
+      const min = Number(minArea.replace(/\D/g, ""));
+      rows = rows.filter((r) => (numericField(r, "area") ?? 0) >= min);
+    }
+    return rows;
+  }, [
+    published,
+    typeFilter,
+    isRealEstate,
+    purposeFilter,
+    districtFilter,
+    propertyTypeFilter,
+    minPrice,
+    maxPrice,
+    minArea,
+  ]);
 
   return (
     <div className="animate-fade-up">
@@ -101,33 +176,144 @@ export function SectionPage({ category }: { category: CategoryConfig }) {
                 </span>
               </h2>
               <div className="flex flex-wrap gap-2">
-                <button
-                  onClick={() => setTypeFilter("all")}
-                  className={cn(
-                    "rounded-lg px-3 py-1.5 text-xs font-bold transition-colors",
-                    typeFilter === "all"
-                      ? "bg-gold-500 text-ink-950"
-                      : "border border-ink-600/60 text-ink-300 hover:border-gold-500/50"
-                  )}
-                >
-                  {t("all")}
-                </button>
-                {category.types.map((tp) => (
-                  <button
-                    key={tp.value}
-                    onClick={() => setTypeFilter(tp.value)}
-                    className={cn(
-                      "rounded-lg px-3 py-1.5 text-xs font-bold transition-colors",
-                      typeFilter === tp.value
-                        ? "bg-gold-500 text-ink-950"
-                        : "border border-ink-600/60 text-ink-300 hover:border-gold-500/50"
-                    )}
-                  >
-                    {tField(category.key, tp.value, "label")}
-                  </button>
-                ))}
+                {isRealEstate ? (
+                  <>
+                    {[
+                      { value: "all", ar: "الكل", en: "All" },
+                      { value: "sale", ar: "للبيع", en: "For sale" },
+                      { value: "rent", ar: "للإيجار", en: "For rent" },
+                      { value: "installment", ar: "تقسيط", en: "Installment" },
+                    ].map((p) => (
+                      <button
+                        key={p.value}
+                        onClick={() => setParam("purpose", p.value)}
+                        className={cn(
+                          "rounded-lg px-3 py-1.5 text-xs font-bold transition-colors",
+                          purposeFilter === p.value
+                            ? "bg-gold-500 text-ink-950"
+                            : "border border-ink-600/60 text-ink-300 hover:border-gold-500/50"
+                        )}
+                      >
+                        {lang === "ar" ? p.ar : p.en}
+                      </button>
+                    ))}
+                  </>
+                ) : (
+                  <>
+                    <button
+                      onClick={() => setType("all")}
+                      className={cn(
+                        "rounded-lg px-3 py-1.5 text-xs font-bold transition-colors",
+                        typeFilter === "all"
+                          ? "bg-gold-500 text-ink-950"
+                          : "border border-ink-600/60 text-ink-300 hover:border-gold-500/50"
+                      )}
+                    >
+                      {t("all")}
+                    </button>
+                    {category.types.map((tp) => (
+                      <button
+                        key={tp.value}
+                        onClick={() => setType(tp.value)}
+                        className={cn(
+                          "rounded-lg px-3 py-1.5 text-xs font-bold transition-colors",
+                          typeFilter === tp.value
+                            ? "bg-gold-500 text-ink-950"
+                            : "border border-ink-600/60 text-ink-300 hover:border-gold-500/50"
+                        )}
+                      >
+                        {tField(category.key, tp.value, "label")}
+                      </button>
+                    ))}
+                  </>
+                )}
               </div>
             </div>
+
+            {isRealEstate && (
+              <div className="mb-6 rounded-2xl border border-ink-700/50 bg-ink-900/40 p-4">
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+                  <label className="block text-[10px] font-bold text-ink-400">
+                    {lang === "ar" ? "نوع الإعلان" : "Listing type"}
+                    <select
+                      value={typeFilter}
+                      onChange={(e) => setParam("type", e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-ink-600/60 bg-ink-950/70 px-2.5 py-2 text-xs font-semibold text-cream outline-none focus:border-gold-500/60"
+                    >
+                      <option value="all">{lang === "ar" ? "الكل" : "All"}</option>
+                      {category.types.map((tp) => (
+                        <option key={tp.value} value={tp.value}>
+                          {tField(category.key, tp.value, "label")}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="block text-[10px] font-bold text-ink-400">
+                    {lang === "ar" ? "نوع العقار" : "Property type"}
+                    <select
+                      value={propertyTypeFilter}
+                      onChange={(e) => setParam("ptype", e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-ink-600/60 bg-ink-950/70 px-2.5 py-2 text-xs font-semibold text-cream outline-none focus:border-gold-500/60"
+                    >
+                      <option value="all">{lang === "ar" ? "الكل" : "All"}</option>
+                      {["أرض", "منزل", "عمارة", "فيلا", "شقة", "محل تجاري", "مزرعة"].map((v) => (
+                        <option key={v} value={v}>
+                          {v}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="block text-[10px] font-bold text-ink-400">
+                    {lang === "ar" ? "الحي / المنطقة" : "District"}
+                    <input
+                      value={districtFilter}
+                      onChange={(e) => setParam("district", e.target.value)}
+                      placeholder={lang === "ar" ? "مثال: حدة" : "e.g. Hadda"}
+                      className="mt-1 w-full rounded-lg border border-ink-600/60 bg-ink-950/70 px-2.5 py-2 text-xs font-semibold text-cream outline-none placeholder:text-ink-500 focus:border-gold-500/60"
+                    />
+                  </label>
+                  <label className="block text-[10px] font-bold text-ink-400">
+                    {lang === "ar" ? "أقل مساحة (م²)" : "Min area (m²)"}
+                    <input
+                      value={minArea}
+                      onChange={(e) => setParam("area", e.target.value.replace(/\D/g, ""))}
+                      inputMode="numeric"
+                      placeholder="100"
+                      className="mt-1 w-full rounded-lg border border-ink-600/60 bg-ink-950/70 px-2.5 py-2 text-xs font-semibold text-cream outline-none placeholder:text-ink-500 focus:border-gold-500/60"
+                    />
+                  </label>
+                  <label className="block text-[10px] font-bold text-ink-400">
+                    {lang === "ar" ? "السعر من" : "Price from"}
+                    <input
+                      value={minPrice}
+                      onChange={(e) => setParam("min", e.target.value.replace(/\D/g, ""))}
+                      inputMode="numeric"
+                      placeholder="0"
+                      className="mt-1 w-full rounded-lg border border-ink-600/60 bg-ink-950/70 px-2.5 py-2 text-xs font-semibold text-cream outline-none placeholder:text-ink-500 focus:border-gold-500/60"
+                    />
+                  </label>
+                  <label className="block text-[10px] font-bold text-ink-400">
+                    {lang === "ar" ? "السعر إلى" : "Price to"}
+                    <input
+                      value={maxPrice}
+                      onChange={(e) => setParam("max", e.target.value.replace(/\D/g, ""))}
+                      inputMode="numeric"
+                      placeholder="∞"
+                      className="mt-1 w-full rounded-lg border border-ink-600/60 bg-ink-950/70 px-2.5 py-2 text-xs font-semibold text-cream outline-none placeholder:text-ink-500 focus:border-gold-500/60"
+                    />
+                  </label>
+                </div>
+                {hasFilters && (
+                  <button
+                    type="button"
+                    onClick={clearFilters}
+                    className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-ink-600/60 px-3 py-1.5 text-[11px] font-bold text-ink-300 hover:border-rose-400/50 hover:text-rose-300"
+                  >
+                    <X className="h-3.5 w-3.5" /> {lang === "ar" ? "مسح الفلاتر" : "Clear filters"}
+                  </button>
+                )}
+              </div>
+            )}
 
             {!published ? (
               <div className="flex justify-center py-16 text-gold-400">
@@ -140,9 +326,13 @@ export function SectionPage({ category }: { category: CategoryConfig }) {
               />
             ) : (
               <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                {items.map((item) => (
-                  <SubmissionCard key={item._id} item={item} />
-                ))}
+                {items.map((item) =>
+                  isRealEstate ? (
+                    <RealEstateCard key={item._id} item={item} />
+                  ) : (
+                    <SubmissionCard key={item._id} item={item} />
+                  )
+                )}
               </div>
             )}
 
@@ -156,6 +346,26 @@ export function SectionPage({ category }: { category: CategoryConfig }) {
           </>
         )}
       </div>
+
+      {/* شريط المقارنة العائم — يظهر بعد اختيار عقار واحد على الأقل */}
+      {isRealEstate && compareIds.length > 0 && !showForm && (
+        <div className="fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-2xl border border-gold-500/40 bg-ink-950/95 px-3 py-2 shadow-2xl backdrop-blur">
+          <span className="whitespace-nowrap text-xs font-extrabold text-cream">
+            {compareIds.length} {lang === "ar" ? "للمقارنة" : "to compare"}
+          </span>
+          <Link to="/compare" className="btn-gold !px-3 !py-2 text-[11px]">
+            <Scale className="h-3.5 w-3.5" /> {lang === "ar" ? "قارن الآن" : "Compare"}
+          </Link>
+          <button
+            type="button"
+            onClick={() => clearList("compare")}
+            aria-label={lang === "ar" ? "مسح المقارنة" : "Clear compare"}
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-ink-600/60 text-ink-300 hover:text-rose-300"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
 
       {/* 🏅 جهات ومتاجر موثوقة — تظهر في القسم التابع لها فقط */}
       <TrustedSources categoryKey={category.key} />

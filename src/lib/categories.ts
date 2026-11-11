@@ -214,10 +214,28 @@ export const CATEGORIES: CategoryConfig[] = [
             placeholder: "مثال: حي شميلة — صنعاء",
           },
           {
+            name: "rooms",
+            label: "عدد الغرف",
+            type: "text",
+            placeholder: "مثال: 4",
+          },
+          {
+            name: "floors",
+            label: "عدد الطوابق",
+            type: "text",
+            placeholder: "مثال: 2",
+          },
+          {
+            name: "bathrooms",
+            label: "عدد الحمامات",
+            type: "text",
+            placeholder: "مثال: 3",
+          },
+          {
             name: "purpose",
             label: "الغرض",
             type: "select",
-            options: ["بيع", "إيجار", "بيع أو إيجار"],
+            options: ["بيع", "إيجار", "تقسيط", "بيع أو إيجار"],
           },
           {
             name: "documents",

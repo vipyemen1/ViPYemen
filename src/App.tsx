@@ -1,5 +1,5 @@
 import { Component, Suspense, lazy, useEffect, useState, type ReactNode } from "react";
-import { BrowserRouter, Routes, Route, Link, useLocation, useNavigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Link, useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { useLang } from "./lib/i18n";
 import { Analytics } from "@vercel/analytics/react";
 import { AppLayout } from "./components/AppLayout";
@@ -15,6 +15,12 @@ const RealEstatePage = lazy(() =>
   import("./pages/RealEstatePage").then((m) => ({ default: m.RealEstatePage }))
 );
 const EMarketPage = lazy(() => import("./pages/EMarketPage").then((m) => ({ default: m.EMarketPage })));
+const PropertyPage = lazy(() =>
+  import("./pages/PropertyPage").then((m) => ({ default: m.PropertyPage }))
+);
+const ComparePage = lazy(() =>
+  import("./pages/ComparePage").then((m) => ({ default: m.ComparePage }))
+);
 const SoftwarePage = lazy(() =>
   import("./pages/SoftwarePage").then((m) => ({ default: m.SoftwarePage }))
 );
@@ -98,9 +104,12 @@ function ErrorBoundary({ children }: { children: ReactNode }) {
 
 function ScrollToTop() {
   const { pathname } = useLocation();
+  const navigationType = useNavigationType();
   useEffect(() => {
+    // الرجوع من صفحة تفاصيل (POP) يجب أن يحافظ على موضع التمرير والفلاتر.
+    if (navigationType === "POP") return;
     window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
-  }, [pathname]);
+  }, [pathname, navigationType]);
   return null;
 }
 
@@ -203,6 +212,8 @@ export default function App() {
               <Route path="/" element={<Landing />} />
               <Route path="/jobs" element={<JobsPage />} />
               <Route path="/real-estate" element={<RealEstatePage />} />
+              <Route path="/property/:id" element={<PropertyPage />} />
+              <Route path="/compare" element={<ComparePage />} />
               <Route path="/emarket" element={<EMarketPage />} />
               <Route path="/software" element={<SoftwarePage />} />
               <Route path="/offers" element={<OffersPage />} />
