@@ -30,19 +30,33 @@ export const ratingSubmitRef = makeFunctionReference<"mutation", RatingInput, Ra
 
 const CLIENT_KEY = "vip:rating-client:v1";
 
+/** معرّف عشوائي آمن (UUID أو بايتات من مولّد المتصفح) — ليس سراً. */
+function randomClientId(): string {
+  try {
+    const c = globalThis.crypto;
+    if (c && typeof c.randomUUID === "function") return c.randomUUID();
+    if (c && typeof c.getRandomValues === "function") {
+      const bytes = new Uint8Array(16);
+      c.getRandomValues(bytes);
+      return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+    }
+    return `anon-${Date.now().toString(36)}-${(performance.now() * 1000).toFixed(0)}`;
+  } catch {
+    // متصفح قديم بلا Web Crypto: معرّف وقتّي فريد بما يكفي لمنع التكرار المحلي.
+    return `anon-${Date.now().toString(36)}-${(performance.now() * 1000).toFixed(0)}`;
+  }
+}
+
 /** معرّف متصفح عشوائي (ليس سراً) لمنع تكرار التقييم بلا حساب. */
 export function ratingClientId(): string {
   try {
     const existing = window.localStorage.getItem(CLIENT_KEY);
     if (existing && existing.length >= 8) return existing;
-    const id =
-      typeof crypto !== "undefined" && "randomUUID" in crypto
-        ? crypto.randomUUID()
-        : `anon-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const id = randomClientId();
     window.localStorage.setItem(CLIENT_KEY, id);
     return id;
   } catch {
-    return `anon-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    return randomClientId();
   }
 }
 
