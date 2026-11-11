@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { useMutation } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import {
   ArrowRight,
   BadgeCheck,
@@ -38,6 +38,8 @@ import {
   purposeOf,
 } from "@/lib/property";
 import { useStoredIds, toggleList } from "@/lib/propertyLists";
+import { RatingForm, RatingStars } from "@/components/Rating";
+import { ratingsSummaryRef } from "@/lib/ratings";
 
 function requestChannel(): string {
   try {
@@ -78,6 +80,10 @@ export function PropertyPage() {
   const [orderError, setOrderError] = useState("");
   const createRequest = useMutation(api.requests.create);
   const favorites = useStoredIds("favorites");
+  const rating = useQuery(ratingsSummaryRef, {
+    subjectType: "submission",
+    subjectId: id ?? "",
+  });
 
   const images = useMemo(() => {
     if (!item) return [];
@@ -335,6 +341,10 @@ export function PropertyPage() {
               )}
             </section>
 
+            <div className="mt-4">
+              <RatingForm subjectType="submission" subjectId={item._id} />
+            </div>
+
             {/* المعلن */}
             <section className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gold-500/25 bg-gold-500/5 p-5">
               <div>
@@ -380,6 +390,9 @@ export function PropertyPage() {
               )}
 
               <h1 className="mt-3 text-lg font-extrabold leading-snug text-cream">{item.title}</h1>
+              <div className="mt-2">
+                <RatingStars summary={rating} />
+              </div>
               {district && (
                 <p className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-ink-300">
                   <MapPin className="h-3.5 w-3.5 text-gold-500/80" /> {district}

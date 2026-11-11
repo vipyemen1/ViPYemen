@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { useMutation } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import {
   ArrowRight,
   BadgePercent,
@@ -21,6 +21,8 @@ import { useLang } from "@/lib/i18n";
 import { useSeo } from "@/lib/seo";
 import { PLATFORM_WHATSAPP_LINK } from "@/lib/utils";
 import { formatCountdown, useCountdown } from "@/lib/useCountdown";
+import { RatingForm, RatingStars } from "@/components/Rating";
+import { ratingsSummaryRef } from "@/lib/ratings";
 
 function channel(): string {
   try {
@@ -54,6 +56,7 @@ export function OfferPage() {
   const [shared, setShared] = useState(false);
   const createRequest = useMutation(api.requests.createForOffer);
   const { remaining, expired } = useCountdown(offer?.platformExpiresAt);
+  const rating = useQuery(ratingsSummaryRef, { subjectType: "offer", subjectId: id ?? "" });
 
   if (!offers && !offer) {
     return (
@@ -164,8 +167,15 @@ export function OfferPage() {
 
           <section className="mt-5 rounded-2xl border border-ink-700/50 bg-ink-900/40 p-5">
             <h1 className="text-xl font-black leading-snug text-cream">{offer.title}</h1>
+            <div className="mt-2">
+              <RatingStars summary={rating} />
+            </div>
             <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-ink-200">{offer.description}</p>
           </section>
+
+          <div className="mt-4">
+            <RatingForm subjectType="offer" subjectId={offer._id} />
+          </div>
 
           {offer.platformExpiresAt && (
             <div className={`mt-4 flex items-center gap-2 rounded-2xl border p-4 text-sm font-bold ${expired ? "border-ink-600/50 bg-ink-900/40 text-ink-300" : "border-amber-500/30 bg-amber-500/10 text-amber-200"}`}>

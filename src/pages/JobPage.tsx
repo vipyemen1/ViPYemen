@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { useMutation } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import {
   ArrowRight,
   Briefcase,
@@ -22,6 +22,8 @@ import { EmptyState, Spinner } from "@/components/ui";
 import { useLang } from "@/lib/i18n";
 import { useSeo } from "@/lib/seo";
 import { PLATFORM_WHATSAPP_LINK, whatsappLink, timeAgo } from "@/lib/utils";
+import { RatingForm, RatingStars } from "@/components/Rating";
+import { ratingsSummaryRef } from "@/lib/ratings";
 
 function channel(): string {
   try {
@@ -53,6 +55,7 @@ export function JobPage() {
   const [error, setError] = useState("");
   const [shared, setShared] = useState(false);
   const createRequest = useMutation(api.requests.create);
+  const rating = useQuery(ratingsSummaryRef, { subjectType: "submission", subjectId: id ?? "" });
 
   if (!published && !item) {
     return (
@@ -164,6 +167,9 @@ export function JobPage() {
                 </div>
                 <div>
                   <h1 className="text-xl font-black leading-snug text-cream">{item.title}</h1>
+                  <div className="mt-1.5">
+                    <RatingStars summary={rating} compact />
+                  </div>
                   <p className="mt-1 text-xs font-semibold text-ink-300">
                     {company}
                     {location ? ` · ${location}` : ""}
@@ -225,6 +231,10 @@ export function JobPage() {
               <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-ink-200">{item.fields.qualifications}</p>
             </section>
           )}
+
+          <div className="mt-4">
+            <RatingForm subjectType="submission" subjectId={item._id} />
+          </div>
 
           <div className="mt-4 flex flex-wrap items-center gap-3 text-xs text-ink-400">
             <span className="flex items-center gap-1"><Briefcase className="h-3.5 w-3.5" /> {employer ? (ar ? "وظيفة معروضة" : "Job offer") : ar ? "باحث عن عمل" : "Job seeker"}</span>

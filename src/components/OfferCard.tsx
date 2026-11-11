@@ -4,6 +4,8 @@ import { Badge, Card } from "./ui";
 import { useLang } from "@/lib/i18n";
 import { formatCountdown, useCountdown } from "@/lib/useCountdown";
 import { useState } from "react";
+import { RatingStars } from "./Rating";
+import type { RatingSummary } from "@/lib/ratings";
 
 export interface PublicOffer {
   _id: string;
@@ -21,7 +23,7 @@ export interface PublicOffer {
 }
 
 /** 🏷️ كرت عرض مختصر — للتفاصيل والطلب انتقل إلى صفحة العرض. */
-export function OfferCard({ offer }: { offer: PublicOffer }) {
+export function OfferCard({ offer, rating }: { offer: PublicOffer; rating?: RatingSummary }) {
   const { lang } = useLang();
   const ar = lang === "ar";
   const [imgFailed, setImgFailed] = useState(false);
@@ -86,6 +88,9 @@ export function OfferCard({ offer }: { offer: PublicOffer }) {
           {offer.title}
         </Link>
         <p className="mt-1.5 line-clamp-2 text-[12px] leading-relaxed text-ink-300">{offer.description}</p>
+        <div className="mt-2">
+          <RatingStars summary={rating} compact />
+        </div>
 
         {offer.offerPrice !== undefined && (
           <div className="mt-3 flex flex-wrap items-baseline gap-2">

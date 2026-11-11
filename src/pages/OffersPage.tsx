@@ -1,5 +1,9 @@
+import { useMemo } from "react";
 import { Link } from "react-router-dom";
+import { useQuery } from "convex/react";
 import { LogoMark } from "@/components/Logo";
+import { RatingStars } from "@/components/Rating";
+import { ratingsSummariesRef } from "@/lib/ratings";
 import { motion } from "framer-motion";
 import { Crown, MessageCircle, PlayCircle, BadgePercent, ShieldCheck } from "lucide-react";
 import { api } from "../convex/_generated/api";
@@ -15,6 +19,11 @@ export function OffersPage() {
   const rows = (offers ?? []) as unknown as PublicOffer[];
   const featured = rows.find((o) => o.isFeatured) ?? rows[0];
   const rest = rows.filter((o) => o._id !== featured?._id);
+  const ratingSubjects = useMemo(
+    () => rows.map((o) => ({ subjectType: "offer", subjectId: o._id })),
+    [rows]
+  );
+  const ratingMap = useQuery(ratingsSummariesRef, { subjects: ratingSubjects });
 
   return (
     <div className="animate-fade-up">
@@ -101,6 +110,9 @@ export function OffersPage() {
                     <p className="mt-3 max-w-xl text-sm leading-relaxed text-ink-200">
                       {featured.description}
                     </p>
+                    <div className="mt-2">
+                      <RatingStars summary={ratingMap?.[`offer:${featured._id}`]} />
+                    </div>
                     <div className="mt-5 flex flex-wrap items-center gap-4">
                       {featured.offerPrice !== undefined && (
                         <div className="flex items-baseline gap-2.5">
@@ -156,7 +168,7 @@ export function OffersPage() {
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: i * 0.07, duration: 0.45 }}
                   >
-                    <OfferCard offer={offer} />
+                    <OfferCard offer={offer} rating={ratingMap?.[`offer:${offer._id}`]} />
                   </motion.div>
                 ))}
               </div>

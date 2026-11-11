@@ -23,12 +23,14 @@ import {
   purposeOf,
 } from "@/lib/property";
 import { useStoredIds, toggleList, MAX_COMPARE } from "@/lib/propertyLists";
+import { RatingStars } from "./Rating";
+import type { RatingSummary } from "@/lib/ratings";
 
 /**
  * 🏠 كرت العقار المختصر — للتصفح فقط.
  * لا يحتوي أي زر تواصل أو طلب؛ النقر على الصورة/العنوان يفتح صفحة التفاصيل.
  */
-export function RealEstateCard({ item }: { item: PublicSubmission }) {
+export function RealEstateCard({ item, rating }: { item: PublicSubmission; rating?: RatingSummary }) {
   const { lang } = useLang();
   const ar = lang === "ar";
   const [imgFailed, setImgFailed] = useState(false);
@@ -167,6 +169,10 @@ export function RealEstateCard({ item }: { item: PublicSubmission }) {
               <Layers className="h-3 w-3" /> {ar ? "التفاصيل في صفحة العقار" : "Details on the property page"}
             </span>
           )}
+        </div>
+
+        <div className="mt-2">
+          <RatingStars summary={rating} compact />
         </div>
 
         <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-3 text-[11px] font-semibold text-ink-400">

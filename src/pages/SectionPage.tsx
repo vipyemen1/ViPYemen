@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { useQuery } from "convex/react";
 import { api } from "../convex/_generated/api";
+import { ratingsSummariesRef } from "@/lib/ratings";
 import { useSnapshotQuery } from "@/lib/snapshot";
 import { motion } from "framer-motion";
 import { ArrowLeft, ListFilter, PenLine, Scale, X } from "lucide-react";
@@ -109,6 +111,12 @@ export function SectionPage({ category }: { category: CategoryConfig }) {
     maxPrice,
     minArea,
   ]);
+
+  const ratingSubjects = useMemo(
+    () => items.map((i) => ({ subjectType: "submission", subjectId: i._id })),
+    [items]
+  );
+  const ratingMap = useQuery(ratingsSummariesRef, { subjects: ratingSubjects });
 
   return (
     <div className="animate-fade-up">
@@ -329,9 +337,17 @@ export function SectionPage({ category }: { category: CategoryConfig }) {
               <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                 {items.map((item) =>
                   isRealEstate ? (
-                    <RealEstateCard key={item._id} item={item} />
+                    <RealEstateCard
+                      key={item._id}
+                      item={item}
+                      rating={ratingMap?.[`submission:${item._id}`]}
+                    />
                   ) : category.key === "jobs" ? (
-                    <JobCard key={item._id} item={item} />
+                    <JobCard
+                      key={item._id}
+                      item={item}
+                      rating={ratingMap?.[`submission:${item._id}`]}
+                    />
                   ) : (
                     <SubmissionCard key={item._id} item={item} />
                   )

@@ -4,6 +4,8 @@ import type { PublicSubmission } from "./SubmissionCard";
 import { Card } from "./ui";
 import { useLang } from "@/lib/i18n";
 import { timeAgo } from "@/lib/utils";
+import { RatingStars } from "./Rating";
+import type { RatingSummary } from "@/lib/ratings";
 
 function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -11,7 +13,7 @@ function initials(name: string): string {
   return (parts[0][0] + (parts[1]?.[0] ?? "")).toUpperCase();
 }
 
-export function JobCard({ item }: { item: PublicSubmission }) {
+export function JobCard({ item, rating }: { item: PublicSubmission; rating?: RatingSummary }) {
   const { lang } = useLang();
   const ar = lang === "ar";
   const employer = item.type === "employer";
@@ -75,6 +77,10 @@ export function JobCard({ item }: { item: PublicSubmission }) {
             {ar ? "بدون خبرة" : "No experience"}
           </span>
         )}
+      </div>
+
+      <div className="mt-2">
+        <RatingStars summary={rating} compact />
       </div>
 
       <div className="mt-auto flex items-center justify-between gap-2 border-t border-ink-700/50 pt-3">
