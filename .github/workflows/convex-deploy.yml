@@ -1,0 +1,47 @@
+name: Deploy Convex functions
+
+# ينشر دوال Convex ومخطط قاعدة البيانات عند أي تغيير في src/convex،
+# باستخدام سرّ المستودع CONVEX_DEPLOY_KEY (لا يُطبع أبداً).
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/convex/**"
+      - ".github/workflows/convex-deploy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: convex-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: convex deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Deploy functions and schema
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY || secrets.VITE_CONVEX_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${CONVEX_DEPLOY_KEY:-}" ]]; then
+            echo "::error::CONVEX_DEPLOY_KEY غير مضبوط في أسرار المستودع — تعذّر نشر الدوال."
+            exit 1
+          fi
+          # تنظيف اللصق (مسافات/أسطر/علامات اقتباس) كما في سير المزامنة
+          CONVEX_DEPLOY_KEY="$(printf '%s' "$CONVEX_DEPLOY_KEY" | tr -d '[:space:]' | tr -d "\"'\\`")"
+          export CONVEX_DEPLOY_KEY
+          ./node_modules/.bin/convex deploy --yes

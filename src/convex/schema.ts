@@ -432,6 +432,24 @@ export default defineSchema({
     .index("by_updated", ["updatedAt"]),
 
   /**
+   * ⭐ تقييمات النجوم — بلا أي نص حر إطلاقاً.
+   * كل تقييم: 1..5 نجوم + خيار جاهز واحد فقط (excellent/veryGood/good/acceptable)،
+   * ويُربط بمفتاح تقييم مجزّأ (هاتف أو معرّف متصفح) لمنع التكرار وتحديد المعدل.
+   */
+  ratings: defineTable({
+    /** submission | offer */
+    subjectType: v.string(),
+    subjectId: v.string(),
+    stars: v.number(),
+    preset: v.string(),
+    /** تجزئة الهاتف أو معرّف مجهول — لا يُخزَّن الهاتف نفسه هنا */
+    raterKey: v.string(),
+    createdAt: v.number(),
+  })
+    .index("by_subject", ["subjectType", "subjectId"])
+    .index("by_rater", ["raterKey", "createdAt"]),
+
+  /**
    * 🔐 الخزنة — الوثائق ومفاتيح التوقيع والأسرار (للإدارة فقط).
    * Secure vault for signing keys, credentials, and secrets.
    * All access is admin-gated through src/convex/secureDocs.ts.
