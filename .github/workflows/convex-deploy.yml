@@ -42,6 +42,8 @@ jobs:
             exit 1
           fi
           # تنظيف اللصق (مسافات/أسطر/علامات اقتباس) كما في سير المزامنة
-          CONVEX_DEPLOY_KEY="$(printf '%s' "$CONVEX_DEPLOY_KEY" | tr -d '[:space:]' | tr -d "\"'\\`")"
+          CONVEX_DEPLOY_KEY="${CONVEX_DEPLOY_KEY//[[:space:]]/}"
+          CONVEX_DEPLOY_KEY="${CONVEX_DEPLOY_KEY//\"/}"
+          CONVEX_DEPLOY_KEY="${CONVEX_DEPLOY_KEY//\'/}"
           export CONVEX_DEPLOY_KEY
           ./node_modules/.bin/convex deploy --yes
