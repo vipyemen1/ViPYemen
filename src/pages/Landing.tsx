@@ -296,7 +296,7 @@ export function Landing() {
       <section id="coverage" className="container-app py-16">
         <SectionHeading
           icon={Globe2}
-          title={lang === "ar" ? "نخدم اليمن والسعودية ومصر — ونفتح أبوابنا لكل العالم" : "Serving Yemen, Saudi Arabia and Egypt — open to the world"}
+          title={lang === "ar" ? "نعمل في اليمن والسعودية ومصر — ونفتح أبوابنا لكل العالم" : "Working in Yemen, Saudi Arabia and Egypt — open to the world"}
           subtitle={
             lang === "ar"
               ? "توظيف وعقارات وتسويق إلكتروني وخدمات برمجية بمراجعة إدارية، وتوجيه مباشر إلى جهة النشر في بلدك."
