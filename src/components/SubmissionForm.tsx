@@ -49,6 +49,7 @@ export function SubmissionForm({ category }: { category: CategoryConfig }) {
   const generateUploadUrl = useMutation(api.storage.generateUploadUrl);
 
   const typeConfig = useMemo(() => getType(category, typeValue), [category, typeValue]);
+  const isMarketSeller = category.key === "emarket" && typeValue === "seller";
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -74,6 +75,7 @@ export function SubmissionForm({ category }: { category: CategoryConfig }) {
   const [certSignature, setCertSignature] = useState("");
   const [certFingerprint, setCertFingerprint] = useState<FingerprintResult | null>(null);
   const [certConsent, setCertConsent] = useState(false);
+  const [marketConsent, setMarketConsent] = useState(false);
   const [certError, setCertError] = useState("");
   const [receiptNo, setReceiptNo] = useState<string | null>(null);
   // 🔁 العميل السابق: يُكشف عند التحقق من رقم الهاتف وعند الإرسال
@@ -245,6 +247,33 @@ export function SubmissionForm({ category }: { category: CategoryConfig }) {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
+    if (isMarketSeller) {
+      if (!(Number(price) > 0)) {
+        setError("السعر مطلوب ويجب أن يكون أكبر من صفر لكل منتج معروض.");
+        return;
+      }
+      if (description.trim().length < 30) {
+        setError("وصف المنتج مطلوب (30 حرفاً على الأقل): المواصفات، الحالة، الملحقات.");
+        return;
+      }
+      const requiredFields: [string, string][] = [
+        ["productType", "نوع المنتج"],
+        ["condition", "حالة المنتج"],
+        ["warranty", "الضمان"],
+        ["delivery", "التوصيل / التسليم"],
+        ["returnPolicy", "سياسة الإرجاع"],
+        ["sellerType", "صفة البائع"],
+      ];
+      const missing = requiredFields.find(([key]) => !(fields[key] ?? "").trim());
+      if (missing) {
+        setError(`حقل «${missing[1]}» مطلوب لإتمام نشر المنتج.`);
+        return;
+      }
+      if (!marketConsent) {
+        setError("يلزم الإقرار بصحة البيانات والامتثال لسياسة المنصة قبل النشر.");
+        return;
+      }
+    }
     setBusy(true);
     const certResult = buildCertification();
     if (certResult.error) {
@@ -263,7 +292,7 @@ export function SubmissionForm({ category }: { category: CategoryConfig }) {
       address,
       price: price ? Number(price) : undefined,
       currency,
-      fields,
+      fields: isMarketSeller ? { ...fields, complianceAccepted: marketConsent ? "1" : "0" } : fields,
       attachments,
       otpCode: otpCode.trim() || undefined,
       certification: certResult.cert,
@@ -489,13 +518,14 @@ export function SubmissionForm({ category }: { category: CategoryConfig }) {
           <Input value={address} onChange={(e) => setAddress(e.target.value)} placeholder={t("addressPlaceholder")} required />
         </div>
         <div>
-          <Label>{t("priceOptional")}</Label>
+          <Label>{isMarketSeller ? (lang === "ar" ? "السعر *" : "Price *") : t("priceOptional")}</Label>
           <div className="flex gap-2">
             <Input
               value={price}
               onChange={(e) => setPrice(e.target.value)}
               type="number"
-              min="0"
+              min={isMarketSeller ? "1" : "0"}
+              required={isMarketSeller}
               placeholder="0"
               dir="ltr"
               className="text-left"
@@ -507,6 +537,29 @@ export function SubmissionForm({ category }: { category: CategoryConfig }) {
             </Select>
           </div>
         </div>
+        {isMarketSeller && (
+          <div className="rounded-xl border border-gold-500/30 bg-gold-500/5 p-3">
+            <p className="text-xs font-extrabold text-gold-200">
+              {lang === "ar" ? "الإفصاح والامتثال الإلزامي" : "Mandatory disclosure & compliance"}
+            </p>
+            <p className="mt-1 text-[11px] leading-relaxed text-ink-300">
+              {lang === "ar"
+                ? "لا تُنشر منتجات مجهولة أو مضللة. يجب توثيق رقم الهاتف، وذكر السعر والحالة والضمان والتوصيل وسياسة الإرجاع بدقة، وأن تكون الصور والبيانات مملوكة لك أو مصرّحاً باستخدامها."
+                : "Anonymous or misleading products are not published. Verify your phone, state price, condition, warranty, delivery and return policy accurately, and only upload media you own or are authorized to use."}
+            </p>
+            <label className="mt-2 flex items-start gap-2 text-[11px] font-semibold leading-relaxed text-ink-200">
+              <input
+                type="checkbox"
+                checked={marketConsent}
+                onChange={(e) => setMarketConsent(e.target.checked)}
+                className="mt-0.5 h-4 w-4 accent-[#d4af37]"
+              />
+              {lang === "ar"
+                ? "أقرّ بأن جميع بيانات المنتج والسعر والصور صحيحة، وأتحمل مسؤولية الإعلان، وألتزم بسياسة المنصة وقوانين حماية المستهلك."
+                : "I confirm the product, price and media are accurate, I am responsible for this listing, and I comply with platform policy and consumer-protection law."}
+            </label>
+          </div>
+        )}
         <div>
           <Label>{t("phoneVerify")}</Label>
           <div className="flex gap-2">

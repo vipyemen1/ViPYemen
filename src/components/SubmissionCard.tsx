@@ -125,6 +125,11 @@ export function SubmissionCard({ item }: { item: PublicSubmission }) {
                   {item.sourceBadge}
                 </Badge>
               )}
+              {category.key === "emarket" && item.phoneVerified && (
+                <Badge className="border-emerald-500/40 bg-emerald-500/10 text-[10px] text-emerald-300">
+                  {lang === "ar" ? "بائع موثّق" : "Verified seller"}
+                </Badge>
+              )}
               {category.key === "emarket" && (
                 <Badge className="border-amber-500/30 bg-amber-500/10 text-amber-300">
                   {item.fields?.productType ? tOption(item.fields.productType) : t("optGoods")}

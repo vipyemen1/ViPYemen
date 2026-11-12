@@ -83,6 +83,56 @@ function assertValidCertification(c: SubmissionCertification | undefined): void 
     throw new ConvexError("تأكيد البصمة الإلكترونية مطلوب لإتمام التوثيق");
 }
 
+/**
+ * 🛡️ بوابة نشر منتجات التسويق الإلكتروني: هوية بائع موثّقة + سعر + وصف +
+ * إفصاح كامل. تُستدعى عند النشر من المراجعة أو تغيير الحالة، فلا يمكن
+ * تجاوزها من أي مسار إداري.
+ */
+function assertMarketplaceReady(
+  row: { fullName?: string; phone?: string; phoneVerified?: boolean; price?: number; description?: string; fields?: any },
+  patch: Record<string, any>
+): void {
+  const name = String(patch.fullName ?? row.fullName ?? "").trim();
+  const phone = String(patch.phone ?? row.phone ?? "").trim();
+  if (name.length < 3 || !phone) {
+    throw new ConvexError("لا يمكن نشر منتج بلا اسم وهاتف بائع واضحين");
+  }
+  if (!row.phoneVerified) {
+    throw new ConvexError("وثّق رقم هاتف البائع عبر OTP أولاً — لا تُنشر منتجات بأرقام غير موثّقة");
+  }
+  if (
+    patch.phone &&
+    normalizePhone(String(patch.phone)) !== normalizePhone(String(row.phone ?? ""))
+  ) {
+    throw new ConvexError("رقم البائع تغيّر — أعد توثيق الرقم الجديد عبر OTP قبل النشر");
+  }
+  const price = Number(patch.price ?? row.price);
+  if (!(price > 0)) {
+    throw new ConvexError("لا يمكن نشر منتج بلا سعر صريح أكبر من صفر");
+  }
+  const description = String(patch.description ?? row.description ?? "").trim();
+  if (description.length < 30) {
+    throw new ConvexError("وصف المنتج غير كافٍ — 30 حرفاً على الأقل مع المواصفات والحالة");
+  }
+  const f = { ...(row.fields ?? {}), ...(patch.fields ?? {}) };
+  const required: [string, string][] = [
+    ["productType", "نوع المنتج"],
+    ["condition", "حالة المنتج"],
+    ["warranty", "الضمان"],
+    ["delivery", "التوصيل / التسليم"],
+    ["returnPolicy", "سياسة الإرجاع"],
+    ["sellerType", "صفة البائع"],
+  ];
+  for (const [key, label] of required) {
+    if (typeof f[key] !== "string" || !f[key].trim()) {
+      throw new ConvexError(`حقل «${label}» مطلوب قبل نشر المنتج`);
+    }
+  }
+  if (f.complianceAccepted !== "1") {
+    throw new ConvexError("الإقرار بصحة البيانات والامتثال مطلوب قبل نشر المنتج");
+  }
+}
+
 const CATEGORIES = ["jobs", "real_estate", "emarket", "software"];
 const TYPES = ["owner", "seeker", "buyer", "seller", "client", "employer"];
 
@@ -108,6 +158,9 @@ function assertValid(args: {
   title: string;
   fullName: string;
   phone: string;
+  description?: string;
+  price?: number;
+  fields?: any;
   attachments?: { name: string; storageId: string; kind: string }[];
 }) {
   if (!CATEGORIES.includes(args.category)) throw new ConvexError("قسم غير صالح");
@@ -122,6 +175,33 @@ function assertValid(args: {
     throw new ConvexError(`الاسم طويل جداً (الحد الأقصى ${MAX_NAME_LENGTH} حرف)`);
   if (!isValidYemeniPhone(args.phone))
     throw new ConvexError("رقم الهاتف غير صحيح — أدخل رقم يمني صحيح (7xxxxxxxx)");
+
+  // 🛡️ التسويق الإلكتروني: لا منتج بلا سعر صريح ووصف وإفصاح كامل.
+  if (args.category === "emarket" && args.type === "seller") {
+    if (!(Number(args.price) > 0)) {
+      throw new ConvexError("السعر مطلوب ويجب أن يكون رقماً أكبر من صفر لكل منتج معروض");
+    }
+    if (!args.description || args.description.trim().length < 30) {
+      throw new ConvexError("وصف المنتج مطلوب (30 حرفاً على الأقل): المواصفات والحالة والملحقات");
+    }
+    const f = args.fields ?? {};
+    const required: [string, string][] = [
+      ["productType", "نوع المنتج"],
+      ["condition", "حالة المنتج"],
+      ["warranty", "الضمان"],
+      ["delivery", "التوصيل / التسليم"],
+      ["returnPolicy", "سياسة الإرجاع"],
+      ["sellerType", "صفة البائع"],
+    ];
+    for (const [key, label] of required) {
+      if (typeof f[key] !== "string" || !f[key].trim()) {
+        throw new ConvexError(`حقل «${label}» مطلوب لإتمام نشر المنتج`);
+      }
+    }
+    if (f.complianceAccepted !== "1") {
+      throw new ConvexError("يلزم الإقرار بصحة البيانات والامتثال لسياسة المنصة قبل النشر");
+    }
+  }
   // File limits: max 3 files, max 5MB each
   if (args.attachments && args.attachments.length > MAX_FILES) {
     throw new ConvexError(`الحد الأقصى ${MAX_FILES} ملفات فقط. للملفات الكبيرة تواصل عبر واتساب: 00967711780999`);
@@ -686,6 +766,11 @@ export const reviewAndUpdate = mutation({
       reviewCount: (existing.reviewCount ?? 0) + 1,
     };
     const publish = publishMode === "auto";
+    // 📵 تغيير رقم جهة النشر يُسقط التوثيق السابق: لا يُعتد برقم قديم موثّق
+    // لإعلان جديد برقم مختلف. تُعاد المطابقة عبر OTP قبل أي نشر.
+    if (typeof clean.phone === "string" && clean.phone !== existing.phone) {
+      doc.phoneVerified = false;
+    }
     // 🛡️ سياسة منع الإعلانات المجهولة: لا يُنشر إعلان وظيفة إلا بهوية
     // جهة نشر مكتملة (اسم + هاتف) ورقم موثّق فعلياً عبر OTP.
     if (publish && existing.category === "jobs") {
@@ -694,9 +779,12 @@ export const reviewAndUpdate = mutation({
       if (jobName.length < 3 || !jobPhone) {
         throw new ConvexError("لا يمكن نشر وظيفة بلا اسم وهاتف جهة نشر واضحين");
       }
-      if (!existing.phoneVerified) {
+      if (!existing.phoneVerified || (clean.phone && clean.phone !== existing.phone)) {
         throw new ConvexError("وثّق رقم جهة النشر عبر OTP أولاً — لا تُنشر إعلانات وظائف مجهولة");
       }
+    }
+    if (publish && existing.category === "emarket") {
+      assertMarketplaceReady(existing, patch);
     }
     if (platformVisibleDays !== undefined) {
       if (!Number.isFinite(platformVisibleDays) || platformVisibleDays < 0 || platformVisibleDays > 365) {
@@ -787,6 +875,9 @@ export const setStatus = mutation({
         if (!existing.phoneVerified) {
           throw new ConvexError("وثّق رقم جهة النشر عبر OTP أولاً — لا تُنشر إعلانات وظائف مجهولة");
         }
+      }
+      if (existing.category === "emarket") {
+        assertMarketplaceReady(existing, {});
       }
       patch.publishedAt = existing.publishedAt ?? now;
       Object.assign(patch, autoPublisherPatch(existing, now, admin.name));
