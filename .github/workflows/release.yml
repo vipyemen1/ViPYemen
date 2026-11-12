@@ -569,10 +569,32 @@ jobs:
   # When disabled (default) nothing changes: the unsigned IPA built by
   # build-ios stays the release artifact, so missing Apple credentials can
   # never break a release. See SECRETS-SETUP.md for the one-time setup.
+  apple-signing-check:
+    name: Check Apple signing secrets
+    runs-on: ubuntu-latest
+    outputs:
+      enabled: ${{ steps.check.outputs.enabled }}
+    steps:
+      - id: check
+        env:
+          CERT_B64: ${{ secrets.APPLE_CERTIFICATE_B64 }}
+          CERT_PASS: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          PROFILE_B64: ${{ secrets.APPLE_PROVISIONING_PROFILE_B64 }}
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          if [ -n "$CERT_B64" ] && [ -n "$CERT_PASS" ] && [ -n "$PROFILE_B64" ] && [ -n "$TEAM_ID" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+            echo "✔ Apple signing secrets present"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::أسرار Apple غير مكتملة (APPLE_CERTIFICATE_B64 / APPLE_CERTIFICATE_PASSWORD / APPLE_PROVISIONING_PROFILE_B64 / APPLE_TEAM_ID) — يُتخطّى التوقيع وتبقى حزمة IPA غير الموقعة أصلاً في الإصدار."
+          fi
+
   build-ios-signed:
     name: Build SIGNED iOS (App Store Connect)
-    needs: [prepare-release]
-    if: github.ref_type == 'tag' && vars.APPLE_SIGNING_ENABLED == 'true'
+    needs: [prepare-release, apple-signing-check]
+    if: github.ref_type == 'tag' && needs.apple-signing-check.outputs.enabled == 'true'
     runs-on: macos-15
     permissions:
       contents: write
