@@ -204,6 +204,39 @@ export default defineSchema({
    * ويُدار بالكامل من لوحة التحكم: حالة، ملاحظات، وربط الطالب بالمعلن.
    * لا يُرسَل أي سجل منها إلى أي واجهة عامة — قراءتها كلها عبر requireAdmin.
    */
+  /**
+   * 💼 طلبات التوظيف — سجل دائم لكل متقدم مربوط بإعلان الوظيفة وجهة النشر.
+   * يُحفظ باسم الوظيفة وبيانات صاحب العمل كلقطة وقت التقديم، فلا يضيع
+   * الترابط إذا عُدّل الإعلان أو أُرشف. لا يُقرأ علناً إطلاقاً.
+   */
+  jobApplications: defineTable({
+    jobId: v.id("submissions"),
+    jobTitle: v.string(),
+    /** لقطة جهة النشر — لا تُنشر علناً هنا؛ تُعرض للإدارة وللربط */
+    employerName: v.string(),
+    employerPhone: v.string(),
+    employerEmail: v.optional(v.string()),
+    applicantName: v.string(),
+    applicantPhone: v.string(),
+    applicantEmail: v.optional(v.string()),
+    city: v.optional(v.string()),
+    profession: v.optional(v.string()),
+    experience: v.optional(v.string()),
+    coverNote: v.optional(v.string()),
+    cvUrl: v.optional(v.string()),
+    channel: v.optional(v.string()),
+    /** موافقة صريحة على مشاركة البيانات مع جهة النشر */
+    consent: v.boolean(),
+    /** new | reviewed | shortlisted | rejected | hired | linked */
+    status: v.string(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+    history: v.optional(v.array(v.any())),
+  })
+    .index("by_job", ["jobId"])
+    .index("by_created", ["createdAt"])
+    .index("by_status", ["status"]),
+
   contactRequests: defineTable({
     /**
      * الإعلان المطلوب — اختياري لأن العروض الترويجية (جدول offers) لها

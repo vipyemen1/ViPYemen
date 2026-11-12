@@ -51,10 +51,16 @@ export function JobPage() {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [note, setNote] = useState("");
+  const [email, setEmail] = useState("");
+  const [city, setCity] = useState("");
+  const [experience, setExperience] = useState("");
+  const [cvUrl, setCvUrl] = useState("");
+  const [consent, setConsent] = useState(false);
   const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
   const [error, setError] = useState("");
   const [shared, setShared] = useState(false);
   const createRequest = useMutation(api.requests.create);
+  const applyToJob = useMutation(api.jobApplications.submit);
   const rating = useQuery(ratingsSummaryRef, { subjectType: "submission", subjectId: id ?? "" });
 
   if (!published && !item) {
@@ -120,18 +126,38 @@ export function JobPage() {
       setError(ar ? "يرجى إدخال رقم هاتف صحيح." : "Please enter a valid phone.");
       return;
     }
+    if (employer && !consent) {
+      setError(ar ? "يلزم الموافقة على مشاركة بياناتك مع جهة النشر." : "Please consent to sharing your data with the employer.");
+      return;
+    }
     setError("");
     setState("sending");
     try {
-      await createRequest({
-        submissionId: item!._id as never,
-        name: name.trim(),
-        phone: phone.trim(),
-        note: note.trim() || undefined,
-        channel: channel(),
-      });
+      if (employer) {
+        await applyToJob({
+          jobId: item!._id as never,
+          name: name.trim(),
+          phone: phone.trim(),
+          email: email.trim() || undefined,
+          city: city.trim() || undefined,
+          experience: experience.trim() || undefined,
+          coverNote: note.trim() || undefined,
+          cvUrl: cvUrl.trim() || undefined,
+          consent,
+          channel: channel(),
+        });
+      } else {
+        await createRequest({
+          submissionId: item!._id as never,
+          name: name.trim(),
+          phone: phone.trim(),
+          note: note.trim() || undefined,
+          channel: channel(),
+        });
+      }
       setState("done");
-    } catch {
+    } catch (err: any) {
+      setError(err?.message ?? (ar ? "تعذّر الإرسال. حاول مجدداً." : "Could not send. Try again."));
       setState("error");
     }
   }
@@ -253,10 +279,22 @@ export function JobPage() {
                 ? "قدّم بدون سيرة ذاتية الآن، أو أرسل سيرتك PDF عبر واتساب فريق VIP Yemen."
                 : "Apply without a CV now, or send your PDF CV via the ViP Yemen WhatsApp."}
             </p>
-            <button type="button" onClick={() => setOpen(true)} className="btn-gold mt-4 w-full">
+            <button
+              type="button"
+              onClick={() => setOpen(true)}
+              disabled={employer && !item.phoneVerified}
+              className="btn-gold mt-4 w-full disabled:cursor-not-allowed disabled:opacity-50"
+            >
               <Send className="h-4 w-4" />
               {employer ? (ar ? "التقديم بدون سيرة ذاتية" : "Apply without CV") : ar ? "اطلب توظيفه الآن" : "Request to hire"}
             </button>
+            {employer && !item.phoneVerified && (
+              <p className="mt-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-2 text-[10px] font-bold leading-relaxed text-amber-200">
+                {ar
+                  ? "هذا الإعلان قيد توثيق جهة النشر — لا يُستقبل التقديم عليه حتى اعتماد رقم صاحب العمل. هذا جزء من سياسة منع الإعلانات المجهولة."
+                  : "This employer is pending verification. Applications open after the employer's phone is verified — part of our no-anonymous-ads policy."}
+              </p>
+            )}
             <a
               href={employer ? cvWa : advertiserWa ?? platformWa}
               target="_blank"
@@ -270,6 +308,29 @@ export function JobPage() {
             </a>
             <p className="mt-3 text-center text-[10px] leading-relaxed text-ink-400">
               {ar ? "كل طلب يُسجَّل لدى إدارة المنصة ويُتابَع حتى الرد." : "Every application is recorded and followed up by the team."}
+            </p>
+          </div>
+
+          <div className="mt-3 rounded-2xl border border-ink-700/50 bg-ink-900/40 p-4">
+            <p className="text-[10px] font-bold uppercase tracking-wide text-ink-400">
+              {ar ? "جهة النشر" : "Publisher"}
+            </p>
+            <div className="mt-2 flex items-center justify-between gap-2">
+              <p className="text-sm font-extrabold text-cream">{company}</p>
+              <span
+                className={
+                  item.phoneVerified
+                    ? "chip !border-emerald-500/40 !bg-emerald-500/10 !text-emerald-300"
+                    : "chip !border-amber-500/40 !bg-amber-500/10 !text-amber-300"
+                }
+              >
+                {item.phoneVerified ? (ar ? "موثّق" : "Verified") : ar ? "قيد التوثيق" : "Pending"}
+              </span>
+            </div>
+            <p className="mt-2 text-[10px] leading-relaxed text-ink-400">
+              {ar
+                ? "كل إعلان يُراجع بشرياً، ويُحفظ اسم جهة النشر ورقمها. لا تُنشر إعلانات مجهولة الهوية."
+                : "Every listing is reviewed and the publisher's name and phone are recorded. Anonymous ads are not published."}
             </p>
           </div>
         </aside>
@@ -286,7 +347,12 @@ export function JobPage() {
 
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-gold-500/25 bg-ink-950/95 px-4 py-3 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center gap-2">
-          <button type="button" onClick={() => setOpen(true)} className="btn-gold flex-1">
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            disabled={employer && !item.phoneVerified}
+            className="btn-gold flex-1 disabled:cursor-not-allowed disabled:opacity-50"
+          >
             <Send className="h-4 w-4" />
             {employer ? (ar ? "قدّم الآن — بدون سيرة" : "Apply now — no CV") : ar ? "اطلب توظيفه الآن" : "Request to hire"}
           </button>
@@ -341,10 +407,40 @@ export function JobPage() {
                   {ar ? "رقم الهاتف / واتساب" : "Phone / WhatsApp"} *
                   <input value={phone} onChange={(e) => setPhone(e.target.value)} dir="ltr" inputMode="tel" className="mt-1 w-full rounded-xl border border-ink-600/60 bg-ink-900/70 px-3 py-2.5 text-left text-sm text-cream outline-none focus:border-gold-500/60" placeholder="7XXXXXXXX" />
                 </label>
+                {employer && (
+                  <>
+                    <label className="mt-3 block text-xs font-bold text-ink-300">
+                      {ar ? "البريد الإلكتروني (اختياري)" : "Email (optional)"}
+                      <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" dir="ltr" className="mt-1 w-full rounded-xl border border-ink-600/60 bg-ink-900/70 px-3 py-2.5 text-left text-sm text-cream outline-none focus:border-gold-500/60" />
+                    </label>
+                    <div className="mt-3 grid grid-cols-2 gap-2">
+                      <label className="block text-xs font-bold text-ink-300">
+                        {ar ? "المدينة" : "City"}
+                        <input value={city} onChange={(e) => setCity(e.target.value)} className="mt-1 w-full rounded-xl border border-ink-600/60 bg-ink-900/70 px-3 py-2.5 text-sm text-cream outline-none focus:border-gold-500/60" />
+                      </label>
+                      <label className="block text-xs font-bold text-ink-300">
+                        {ar ? "الخبرة" : "Experience"}
+                        <input value={experience} onChange={(e) => setExperience(e.target.value)} placeholder={ar ? "مثال: 3 سنوات" : "e.g. 3 years"} className="mt-1 w-full rounded-xl border border-ink-600/60 bg-ink-900/70 px-3 py-2.5 text-sm text-cream outline-none focus:border-gold-500/60" />
+                      </label>
+                    </div>
+                    <label className="mt-3 block text-xs font-bold text-ink-300">
+                      {ar ? "رابط السيرة الذاتية (اختياري)" : "CV link (optional)"}
+                      <input value={cvUrl} onChange={(e) => setCvUrl(e.target.value)} dir="ltr" placeholder="https://…" className="mt-1 w-full rounded-xl border border-ink-600/60 bg-ink-900/70 px-3 py-2.5 text-left text-sm text-cream outline-none focus:border-gold-500/60" />
+                    </label>
+                  </>
+                )}
                 <label className="mt-3 block text-xs font-bold text-ink-300">
-                  {ar ? "نبذة قصيرة (اختياري)" : "Short note (optional)"}
-                  <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} className="mt-1 w-full resize-none rounded-xl border border-ink-600/60 bg-ink-900/70 px-3 py-2.5 text-sm text-cream outline-none focus:border-gold-500/60" />
+                  {employer ? (ar ? "نبذة / رسالة التقديم (اختياري)" : "Cover note (optional)") : ar ? "نبذة قصيرة (اختياري)" : "Short note (optional)"}
+                  <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} className="mt-1 w-full resize-none rounded-xl border border-ink-600/60 bg-ink-900/70 px-3 py-2.5 text-sm text-cream outline-none focus:border-gold-500/60" />
                 </label>
+                {employer && (
+                  <label className="mt-3 flex items-start gap-2 text-[11px] font-semibold leading-relaxed text-ink-300">
+                    <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#d4af37]" />
+                    {ar
+                      ? "أوافق على مشاركة اسمي ورقمي وبيانات تقديمي مع جهة النشر لمتابعة هذه الوظيفة."
+                      : "I agree to share my name, phone and application details with the employer for this job."}
+                  </label>
+                )}
                 {error && <p className="mt-2 text-xs font-bold text-rose-300">{error}</p>}
                 {state === "error" && <p className="mt-2 text-xs font-bold text-rose-300">{ar ? "تعذّر الإرسال. حاول مجدداً." : "Could not send. Try again."}</p>}
                 <button type="button" onClick={submit} disabled={state === "sending"} className="btn-gold mt-4 w-full disabled:opacity-60">

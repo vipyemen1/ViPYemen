@@ -686,6 +686,18 @@ export const reviewAndUpdate = mutation({
       reviewCount: (existing.reviewCount ?? 0) + 1,
     };
     const publish = publishMode === "auto";
+    // 🛡️ سياسة منع الإعلانات المجهولة: لا يُنشر إعلان وظيفة إلا بهوية
+    // جهة نشر مكتملة (اسم + هاتف) ورقم موثّق فعلياً عبر OTP.
+    if (publish && existing.category === "jobs") {
+      const jobName = (patch.fullName ?? existing.fullName ?? "").trim();
+      const jobPhone = (patch.phone ?? existing.phone ?? "").trim();
+      if (jobName.length < 3 || !jobPhone) {
+        throw new ConvexError("لا يمكن نشر وظيفة بلا اسم وهاتف جهة نشر واضحين");
+      }
+      if (!existing.phoneVerified) {
+        throw new ConvexError("وثّق رقم جهة النشر عبر OTP أولاً — لا تُنشر إعلانات وظائف مجهولة");
+      }
+    }
     if (platformVisibleDays !== undefined) {
       if (!Number.isFinite(platformVisibleDays) || platformVisibleDays < 0 || platformVisibleDays > 365) {
         throw new ConvexError("مدة الظهور يجب أن تكون بين 0 (دائم) و 365 يوماً");
@@ -768,6 +780,14 @@ export const setStatus = mutation({
       adminNote: note !== undefined ? note : existing.adminNote,
     };
     if (status === "published") {
+      if (existing.category === "jobs") {
+        if (!existing.fullName?.trim() || !existing.phone?.trim()) {
+          throw new ConvexError("لا يمكن نشر وظيفة بلا اسم وهاتف جهة نشر واضحين");
+        }
+        if (!existing.phoneVerified) {
+          throw new ConvexError("وثّق رقم جهة النشر عبر OTP أولاً — لا تُنشر إعلانات وظائف مجهولة");
+        }
+      }
       patch.publishedAt = existing.publishedAt ?? now;
       Object.assign(patch, autoPublisherPatch(existing, now, admin.name));
     }

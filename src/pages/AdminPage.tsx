@@ -54,11 +54,13 @@ import { TeamAccessCard } from "@/components/admin/TeamAccessCard";
 import { AdminSources } from "@/components/admin/AdminSources";
 import { AdminRequests } from "@/components/admin/AdminRequests";
 import { AdminPromotions } from "@/components/admin/AdminPromotions";
+import { AdminJobApplications } from "@/components/admin/AdminJobApplications";
 
 export type AdminTab =
   | "overview"
   | "control"
   | "jobs"
+  | "applications"
   | "real_estate"
   | "emarket"
   | "software"
@@ -85,6 +87,7 @@ function getTabs(lang: "ar" | "en", pendingRequests = 0) {
     { key: "overview" as AdminTab, label: t.overview, icon: LayoutDashboard },
     { key: "control" as AdminTab, label: t.control, icon: Gauge },
     { key: "jobs" as AdminTab, label: t.jobs, icon: Briefcase, category: "jobs" },
+    { key: "applications" as AdminTab, label: "طلبات التوظيف", icon: Inbox },
     { key: "real_estate" as AdminTab, label: t.real_estate, icon: Home, category: "real_estate" },
     { key: "emarket" as AdminTab, label: t.emarket, icon: ShoppingBag, category: "emarket" },
     { key: "software" as AdminTab, label: t.software, icon: Code2, category: "software" },
@@ -366,6 +369,7 @@ export function AdminPage() {
             {tab === "overview" && <AdminOverview token={token} setTab={goToTab} />}
             {tab === "control" && <AdminControl token={token} />}
             {tab === "jobs" && <AdminSubmissions token={token} category="jobs" />}
+            {tab === "applications" && <AdminJobApplications token={token} />}
             {tab === "real_estate" && <AdminSubmissions token={token} category="real_estate" />}
             {tab === "emarket" && <AdminSubmissions token={token} category="emarket" />}
             {tab === "software" && <AdminSubmissions token={token} category="software" />}

@@ -37,6 +37,7 @@ import type * as ingest from "../ingest.js";
 import type * as ingestCatalog from "../ingestCatalog.js";
 import type * as ingestParsers from "../ingestParsers.js";
 import type * as internal_ from "../internal.js";
+import type * as jobApplications from "../jobApplications.js";
 import type * as matching from "../matching.js";
 import type * as notifications from "../notifications.js";
 import type * as offers from "../offers.js";
@@ -98,6 +99,7 @@ declare const fullApi: ApiFromModules<{
   ingestCatalog: typeof ingestCatalog;
   ingestParsers: typeof ingestParsers;
   internal: typeof internal_;
+  jobApplications: typeof jobApplications;
   matching: typeof matching;
   notifications: typeof notifications;
   offers: typeof offers;
