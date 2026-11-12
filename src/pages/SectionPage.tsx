@@ -32,6 +32,7 @@ export function SectionPage({ category }: { category: CategoryConfig }) {
     category: category.key,
   });
   const isRealEstate = category.key === "real_estate";
+  const isJobs = category.key === "jobs";
   const [searchParams, setSearchParams] = useSearchParams();
   const [stateType, setStateType] = useState<string>("all");
   const [showForm, setShowForm] = useState(false);
@@ -46,6 +47,9 @@ export function SectionPage({ category }: { category: CategoryConfig }) {
   const minPrice = isRealEstate ? searchParams.get("min") ?? "" : "";
   const maxPrice = isRealEstate ? searchParams.get("max") ?? "" : "";
   const minArea = isRealEstate ? searchParams.get("area") ?? "" : "";
+  const jobWork = isJobs ? searchParams.get("jwork") ?? "" : "";
+  const jobField = isJobs ? searchParams.get("field") ?? "" : "";
+  const jobNoExp = isJobs && searchParams.get("noexp") === "1";
 
   function setType(value: string) {
     if (!isRealEstate) {
@@ -68,12 +72,25 @@ export function SectionPage({ category }: { category: CategoryConfig }) {
 
   const hasFilters =
     (isRealEstate && [typeFilter, purposeFilter, propertyTypeFilter].some((v) => v !== "all")) ||
-    Boolean(districtFilter || minPrice || maxPrice || minArea);
+    Boolean(districtFilter || minPrice || maxPrice || minArea) ||
+    Boolean(jobWork || jobField || jobNoExp);
 
   const items = useMemo(() => {
     if (!published) return [];
     let rows = published as unknown as PublicSubmission[];
     if (typeFilter !== "all") rows = rows.filter((r) => r.type === typeFilter);
+    if (isJobs) {
+      if (jobWork) rows = rows.filter((r) => (r.fields?.workType ?? "") === jobWork);
+      if (jobField.trim()) {
+        const q = jobField.trim().toLowerCase();
+        rows = rows.filter((r) => (r.fields?.profession ?? "").toLowerCase().includes(q));
+      }
+      if (jobNoExp) {
+        rows = rows.filter((r) =>
+          /بدون|لا خبرة|0\s*سن|fresh/i.test(r.fields?.experience ?? "")
+        );
+      }
+    }
     if (!isRealEstate) return rows;
     if (purposeFilter !== "all") rows = rows.filter((r) => purposeOf(r) === purposeFilter);
     if (districtFilter.trim()) {
@@ -110,6 +127,10 @@ export function SectionPage({ category }: { category: CategoryConfig }) {
     minPrice,
     maxPrice,
     minArea,
+    isJobs,
+    jobWork,
+    jobField,
+    jobNoExp,
   ]);
 
   const ratingSubjects = useMemo(
@@ -321,6 +342,53 @@ export function SectionPage({ category }: { category: CategoryConfig }) {
                     <X className="h-3.5 w-3.5" /> {lang === "ar" ? "مسح الفلاتر" : "Clear filters"}
                   </button>
                 )}
+              </div>
+            )}
+
+            {isJobs && (
+              <div className="mb-6 rounded-2xl border border-ink-700/50 bg-ink-900/40 p-4">
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <label className="block text-[10px] font-bold text-ink-400">
+                    {lang === "ar" ? "نوع العمل" : "Work type"}
+                    <select
+                      value={jobWork}
+                      onChange={(e) => setParam("jwork", e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-ink-600/60 bg-ink-950/70 px-2.5 py-2 text-xs font-semibold text-cream outline-none focus:border-gold-500/60"
+                    >
+                      <option value="">{lang === "ar" ? "الكل" : "All"}</option>
+                      {["دوام كامل", "دوام جزئي", "عن بُعد", "مؤقت / موسمي"].map((v) => (
+                        <option key={v} value={v}>{v}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="block text-[10px] font-bold text-ink-400">
+                    {lang === "ar" ? "المجال / المهنة" : "Field"}
+                    <input
+                      value={jobField}
+                      onChange={(e) => setParam("field", e.target.value)}
+                      placeholder={lang === "ar" ? "مثال: محاسب" : "e.g. accountant"}
+                      className="mt-1 w-full rounded-lg border border-ink-600/60 bg-ink-950/70 px-2.5 py-2 text-xs font-semibold text-cream outline-none placeholder:text-ink-500 focus:border-gold-500/60"
+                    />
+                  </label>
+                  <label className="flex items-end gap-2 pb-2 text-xs font-bold text-ink-300">
+                    <input
+                      type="checkbox"
+                      checked={jobNoExp}
+                      onChange={(e) => setParam("noexp", e.target.checked ? "1" : "")}
+                      className="h-4 w-4 accent-[#d4af37]"
+                    />
+                    {lang === "ar" ? "بدون خبرة فقط" : "No experience only"}
+                  </label>
+                  {hasFilters && (
+                    <button
+                      type="button"
+                      onClick={clearFilters}
+                      className="mt-auto inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-ink-600/60 px-3 text-[11px] font-bold text-ink-300 hover:border-rose-400/50 hover:text-rose-300"
+                    >
+                      <X className="h-3.5 w-3.5" /> {lang === "ar" ? "مسح الفلاتر" : "Clear filters"}
+                    </button>
+                  )}
+                </div>
               </div>
             )}
 

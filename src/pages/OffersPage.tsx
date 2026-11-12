@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "convex/react";
 import { LogoMark } from "@/components/Logo";
 import { RatingStars } from "@/components/Rating";
@@ -14,9 +14,28 @@ import { useLang } from "@/lib/i18n";
 import { useSnapshotQuery } from "@/lib/snapshot";
 
 export function OffersPage() {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const offers = useSnapshotQuery("offers.published", api.offers.listPublished);
-  const rows = (offers ?? []) as unknown as PublicOffer[];
+  const allRows = (offers ?? []) as unknown as PublicOffer[];
+  const [searchParams, setSearchParams] = useSearchParams();
+  const sort = searchParams.get("sort") ?? "all";
+  const rows = useMemo(() => {
+    const now = Date.now();
+    if (sort === "today") {
+      const start = new Date();
+      start.setHours(0, 0, 0, 0);
+      return allRows.filter((o) => o.createdAt >= start.getTime());
+    }
+    if (sort === "discount") {
+      return [...allRows].sort((a, b) => (b.discountPercent ?? 0) - (a.discountPercent ?? 0));
+    }
+    if (sort === "ending") {
+      return allRows
+        .filter((o) => o.platformExpiresAt && o.platformExpiresAt > now)
+        .sort((a, b) => (a.platformExpiresAt ?? 0) - (b.platformExpiresAt ?? 0));
+    }
+    return allRows;
+  }, [allRows, sort]);
   const featured = rows.find((o) => o.isFeatured) ?? rows[0];
   const rest = rows.filter((o) => o._id !== featured?._id);
   const ratingSubjects = useMemo(
@@ -64,12 +83,42 @@ export function OffersPage() {
       </section>
 
       <section className="container-app py-12">
+        <div className="mb-6 flex flex-wrap gap-2">
+          {[
+            { value: "all", ar: "الكل", en: "All" },
+            { value: "today", ar: "اليوم", en: "Today" },
+            { value: "discount", ar: "أعلى خصم", en: "Highest discount" },
+            { value: "ending", ar: "ينتهي قريباً", en: "Ending soon" },
+          ].map((f) => (
+            <button
+              key={f.value}
+              type="button"
+              onClick={() => {
+                const next = new URLSearchParams(searchParams);
+                if (f.value === "all") next.delete("sort");
+                else next.set("sort", f.value);
+                setSearchParams(next, { replace: true });
+              }}
+              className={
+                sort === f.value
+                  ? "rounded-lg bg-gold-500 px-3 py-1.5 text-xs font-bold text-ink-950"
+                  : "rounded-lg border border-ink-600/60 px-3 py-1.5 text-xs font-bold text-ink-300 hover:border-gold-500/50"
+              }
+            >
+              {lang === "ar" ? f.ar : f.en}
+            </button>
+          ))}
+        </div>
+
         {!offers ? (
           <div className="flex justify-center py-16 text-gold-400">
             <Spinner className="h-8 w-8" />
           </div>
         ) : rows.length === 0 ? (
-          <EmptyState title={t("noOffers")} hint={t("noOffersHint")} />
+          <EmptyState
+            title={t("noOffers")}
+            hint={sort === "all" ? t("noOffersHint") : "لا توجد عروض مطابقة لهذا الفلتر — اختر «الكل»."}
+          />
         ) : (
           <>
             {featured && (

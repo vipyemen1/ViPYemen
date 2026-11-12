@@ -18,6 +18,7 @@ import { mutation, query } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
 import { v } from "convex/values";
 import { ConvexError } from "convex/values";
+import { enforceRateLimit } from "./rateLimit";
 import type { Id } from "./_generated/dataModel";
 import { requireAdmin } from "./auth";
 import { cleanText } from "./ingestParsers";
@@ -78,6 +79,7 @@ export async function registerContactRequest(
   if (name.length < 2) throw new ConvexError("الاسم قصير جداً");
   if (phone.replace(/\D/g, "").length < 7) throw new ConvexError("رقم التواصل غير صالح");
   const note = input.note ? cleanText(input.note, 400) : undefined;
+  await enforceRateLimit(ctx, "contact_request", phone, 8, 3600_000);
 
   // منع التكرار: نفس الرقم على نفس الإعلان خلال ٣٠ دقيقة → طلب واحد فقط.
   const recent = await ctx.db
@@ -143,6 +145,7 @@ export async function registerOfferRequest(
   if (name.length < 2) throw new ConvexError("الاسم قصير جداً");
   if (phone.replace(/\D/g, "").length < 7) throw new ConvexError("رقم التواصل غير صالح");
   const note = input.note ? cleanText(input.note, 400) : undefined;
+  await enforceRateLimit(ctx, "offer_request", phone, 8, 3600_000);
   const now = Date.now();
 
   const recent = await ctx.db

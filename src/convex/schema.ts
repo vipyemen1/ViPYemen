@@ -432,6 +432,17 @@ export default defineSchema({
     .index("by_updated", ["updatedAt"]),
 
   /**
+   * 🚦 حدود المعدل — نافذة زمنية ثابتة لكل مفتاح (هاتف مجزّأ/إجراء).
+   * تمنع إغراق الطلبات والتقييمات من رقم واحد، وتُنظّف تلقائياً بالكتابة فوقها.
+   */
+  rateLimits: defineTable({
+    key: v.string(),
+    count: v.number(),
+    windowStart: v.number(),
+    updatedAt: v.number(),
+  }).index("by_key", ["key"]),
+
+  /**
    * ⭐ تقييمات النجوم — بلا أي نص حر إطلاقاً.
    * كل تقييم: 1..5 نجوم + خيار جاهز واحد فقط (excellent/veryGood/good/acceptable)،
    * ويُربط بمفتاح تقييم مجزّأ (هاتف أو معرّف متصفح) لمنع التكرار وتحديد المعدل.
