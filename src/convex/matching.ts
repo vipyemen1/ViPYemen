@@ -500,6 +500,70 @@ function pairsWithServices(rows: Matchable[], services: Matchable[], opts: { lim
   return pairs.slice(0, opts.limit ?? 30);
 }
 
+/**
+ * 🎯 نسبة توافق عامة بين وظيفة منشورة وملف مرشح يدخله الزائر.
+ * لا تعيد أي بيانات متقدمين أو هواتف — النتيجة والأسباب فقط.
+ */
+export const scoreForJob = query({
+  args: {
+    jobId: v.id("submissions"),
+    profession: v.string(),
+    experience: v.optional(v.string()),
+    city: v.optional(v.string()),
+    expectedSalary: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const job = await ctx.db.get(args.jobId);
+    if (!job || job.category !== "jobs" || job.status !== "published") {
+      return null;
+    }
+    const now = Date.now();
+    const demand: Matchable = {
+      id: job._id,
+      category: "jobs",
+      type: job.type,
+      title: job.title,
+      description: job.description,
+      fields: (job.fields ?? {}) as Record<string, unknown>,
+      price: job.price,
+      currency: job.currency,
+      address: job.address,
+      fullName: job.fullName,
+      phone: job.phone,
+      phoneVerified: job.phoneVerified,
+      status: job.status,
+      createdAt: job.createdAt,
+    };
+    const supply: Matchable = {
+      id: "candidate",
+      category: "jobs",
+      type: "seeker",
+      title: args.profession,
+      description: "",
+      fields: {
+        profession: args.profession,
+        experience: args.experience ?? "",
+        district: args.city ?? "",
+        expectedSalary: args.expectedSalary ?? "",
+      },
+      address: args.city,
+      fullName: "",
+      phone: "",
+      phoneVerified: false,
+      status: "published",
+      createdAt: now,
+    };
+    const result = scorePair("jobs", demand, supply);
+    return {
+      score: result.score,
+      reasons: result.reasons.slice(0, 5),
+      dimensions: result.dimensions
+        .filter((d) => d.value !== null)
+        .map((d) => ({ label: d.label, value: Math.round((d.value ?? 0) * 100) })),
+    };
+  },
+});
+
 /** لوحة التوافق: أفضل الأزواج المطابقة حالياً بين كل العروض والطلبات. */
 export const listMatches = query({
   args: {

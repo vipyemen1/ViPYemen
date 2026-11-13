@@ -26,6 +26,68 @@ import { RatingForm, RatingStars } from "@/components/Rating";
 import { TranslateBlock } from "@/components/TranslateBlock";
 import { ratingsSummaryRef } from "@/lib/ratings";
 
+/** 🎯 حاسبة التوافق العامة — لا تكشف أي بيانات متقدمين. */
+function JobMatchCard({ item, ar }: { item: any; ar: boolean }) {
+  const [profession, setProfession] = useState<string>(item.fields?.profession ?? "");
+  const [experience, setExperience] = useState("");
+  const [city, setCity] = useState(item.address ?? "");
+  const [salary, setSalary] = useState("");
+  const [ready, setReady] = useState(false);
+  const result = useQuery(
+    api.matching.scoreForJob,
+    ready && profession.trim()
+      ? {
+          jobId: item._id as never,
+          profession: profession.trim(),
+          experience: experience.trim() || undefined,
+          city: city.trim() || undefined,
+          expectedSalary: salary.trim() || undefined,
+        }
+      : "skip"
+  );
+
+  return (
+    <section className="mt-4 rounded-2xl border border-sky-500/25 bg-sky-500/5 p-5">
+      <h2 className="text-base font-extrabold text-cream">
+        {ar ? "هل تناسبك هذه الوظيفة؟" : "How well do you fit?"}
+      </h2>
+      <p className="mt-1 text-[11px] leading-relaxed text-ink-400">
+        {ar
+          ? "أدخل تخصصك وخبرتك لحساب نسبة توافق تقديرية مع متطلبات الوظيفة. لا تُحفظ بياناتك."
+          : "Enter your field and experience for an estimated match score. Nothing is stored."}
+      </p>
+      <div className="mt-3 grid gap-2 sm:grid-cols-2">
+        <input value={profession} onChange={(e) => setProfession(e.target.value)} placeholder={ar ? "تخصصك" : "Your field"} className="h-9 rounded-lg border border-ink-700 bg-ink-900 px-3 text-xs text-cream outline-none focus:border-sky-500/60" />
+        <input value={experience} onChange={(e) => setExperience(e.target.value)} placeholder={ar ? "سنوات الخبرة" : "Years of experience"} className="h-9 rounded-lg border border-ink-700 bg-ink-900 px-3 text-xs text-cream outline-none focus:border-sky-500/60" />
+        <input value={city} onChange={(e) => setCity(e.target.value)} placeholder={ar ? "مدينتك" : "Your city"} className="h-9 rounded-lg border border-ink-700 bg-ink-900 px-3 text-xs text-cream outline-none focus:border-sky-500/60" />
+        <input value={salary} onChange={(e) => setSalary(e.target.value)} placeholder={ar ? "راتبك المتوقع" : "Expected salary"} className="h-9 rounded-lg border border-ink-700 bg-ink-900 px-3 text-xs text-cream outline-none focus:border-sky-500/60" />
+      </div>
+      <button type="button" onClick={() => setReady(true)} disabled={!profession.trim()} className="mt-2 rounded-lg bg-sky-500 px-3 py-1.5 text-[11px] font-black text-ink-950 disabled:opacity-50">
+        {ar ? "احسب نسبة التوافق" : "Calculate match"}
+      </button>
+      {result && (
+        <div className="mt-3 rounded-xl border border-sky-500/20 bg-ink-950/50 p-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold text-ink-300">{ar ? "نسبة التوافق" : "Match score"}</span>
+            <span className="text-2xl font-black text-sky-300">{result.score}%</span>
+          </div>
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-ink-800">
+            <div className="h-full rounded-full bg-sky-400" style={{ width: `${result.score}%` }} />
+          </div>
+          {result.reasons.length > 0 && (
+            <ul className="mt-2 space-y-1 text-[10px] leading-relaxed text-ink-300">
+              {result.reasons.map((r: string, i: number) => <li key={i}>• {r}</li>)}
+            </ul>
+          )}
+          <p className="mt-2 text-[9px] text-ink-500">
+            {ar ? "تقدير آلي — القرار النهائي لصاحب العمل." : "Automated estimate — the employer decides."}
+          </p>
+        </div>
+      )}
+    </section>
+  );
+}
+
 function channel(): string {
   try {
     const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
@@ -235,6 +297,8 @@ export function JobPage() {
               </dl>
             )}
           </div>
+
+          {employer && <JobMatchCard item={item} ar={ar} />}
 
           {item.description && (
             <section className="mt-4 rounded-2xl border border-ink-700/50 bg-ink-900/40 p-5">

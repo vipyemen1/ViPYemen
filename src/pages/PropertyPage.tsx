@@ -40,6 +40,7 @@ import {
 import { useStoredIds, toggleList } from "@/lib/propertyLists";
 import { RatingForm, RatingStars } from "@/components/Rating";
 import { TranslateBlock } from "@/components/TranslateBlock";
+import { PropertyMap } from "@/components/PropertyMap";
 import { ratingsSummaryRef } from "@/lib/ratings";
 
 function requestChannel(): string {
@@ -322,6 +323,13 @@ export function PropertyPage() {
                 <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-ink-200">{item.description}</p>
               </section>
             )}
+
+            <PropertyMap
+              latitude={item.fields?.latitude}
+              longitude={item.fields?.longitude}
+              label={item.title}
+              lang={lang}
+            />
 
             {/* المواصفات */}
             <section className="mt-4 rounded-2xl border border-ink-700/50 bg-ink-900/40 p-5">

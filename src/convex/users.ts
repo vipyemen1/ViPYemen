@@ -507,6 +507,7 @@ export const loginMaterial = internalQuery({
             name: user.name,
             email: user.email,
             mustChangePassword: user.mustChangePassword ?? false,
+            twoFactorEnabled: user.twoFactorEnabled === true,
             passwordSalt: user.passwordSalt,
             passwordHash: user.passwordHash,
           }
@@ -564,7 +565,9 @@ export const login = mutation({
 export const loginAction = action({
   args: { email: v.string(), password: v.string() },
   handler: async (ctx, { email, password }): Promise<{
-    token: string;
+    token?: string;
+    challenge?: string;
+    twoFactorRequired?: boolean;
     name: string;
     email: string;
     mustChangePassword: boolean;
@@ -602,6 +605,21 @@ export const loginAction = action({
     if (hash !== material.user.passwordHash) {
       await ctx.runMutation(internal.users.noteFailedLogin, { email: normalized });
       throw new ConvexError("البريد الإلكتروني أو كلمة المرور غير صحيحة");
+    }
+
+    // 🔐 إذا كان 2FA مفعّلاً: لا جلسة قبل رمز التطبيق. تحدي مؤقت فقط.
+    if (material.user.twoFactorEnabled) {
+      const { challenge } = await ctx.runMutation(internal.twoFactor.createChallenge, {
+        userId: material.user.id,
+        email: material.user.email,
+      });
+      return {
+        twoFactorRequired: true,
+        challenge,
+        name: material.user.name,
+        email: material.user.email,
+        mustChangePassword: material.user.mustChangePassword,
+      };
     }
 
     return await ctx.runMutation(internal.users.finishLogin, {

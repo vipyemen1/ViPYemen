@@ -246,6 +246,18 @@ export const CATEGORIES: CategoryConfig[] = [
             placeholder: "مثال: حي شميلة — صنعاء",
           },
           {
+            name: "latitude",
+            label: "خط العرض (اختياري — لإظهار الخريطة)",
+            type: "text",
+            placeholder: "مثال: 15.3694",
+          },
+          {
+            name: "longitude",
+            label: "خط الطول (اختياري — لإظهار الخريطة)",
+            type: "text",
+            placeholder: "مثال: 44.1910",
+          },
+          {
             name: "rooms",
             label: "عدد الغرف",
             type: "text",

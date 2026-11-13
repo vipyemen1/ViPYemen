@@ -9,6 +9,11 @@
 | `contact-requests.md` | طلبات العملاء والربط |
 | `job-applications.md` | **التوظيف الموثّق: التقديم والربط ومنع الإعلانات المجهولة** |
 | `emarket-policy.md` | **سياسة التسويق الإلكتروني: التوثيق والإفصاح والامتثال** |
+| `two-factor.md` | **2FA TOTP للإدارة** |
+| `email-verification.md` | **تأكيد البريد الإلكتروني** |
+| `publishing-studio.md` | **استوديو النشر اليدوي وقيوده** |
+| `matching.md` | **محرك التوافق والربط** |
+| `capacity.md` | السعة والاستمرارية |
 | `APP-SECURITY.md` | أمن التطبيق والجلسات |
 | `SIGNING-AND-OWNERSHIP.md` | التوقيع والملكية |
 | `IOS-APPSTORE-GUIDE.md` | متطلبات App Store |

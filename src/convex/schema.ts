@@ -25,8 +25,22 @@ export default defineSchema({
     role: v.string(),
     mustChangePassword: v.boolean(),
     lastLoginAt: v.optional(v.number()),
+    /** 🔐 TOTP — السر يبقى خادمياً، ولا يُرسل للعميل بعد التفعيل. */
+    twoFactorSecret: v.optional(v.string()),
+    twoFactorEnabled: v.optional(v.boolean()),
     createdAt: v.number(),
   }).index("by_email", ["email"]),
+
+  /** جلسة تحدي مؤقتة بعد كلمة المرور الصحيحة وقبل رمز 2FA. */
+  twoFactorChallenges: defineTable({
+    tokenHash: v.string(),
+    userId: v.id("users"),
+    email: v.string(),
+    expiresAt: v.number(),
+    used: v.boolean(),
+    attempts: v.optional(v.number()),
+    createdAt: v.number(),
+  }).index("by_token", ["tokenHash"]),
 
   loginAttempts: defineTable({
     email: v.string(),
@@ -92,6 +106,8 @@ export default defineSchema({
     reviewedBy: v.optional(v.string()),
     reviewCount: v.optional(v.number()),
     phoneVerified: v.boolean(),
+    /** ✅ بريد مؤكد عبر رابط أُرسل إلى صاحبه (اختياري). */
+    emailVerified: v.optional(v.boolean()),
     // ────────────────────────────────────────────────────────────────
     // 📇 بيانات جهة النشر الأصلية — داخلية بالكامل (لا تخرج لأي واجهة عامة)
     // تُستخرج تلقائياً من الإعلان الأصلي عند النسخ الآلي، أو من استمارة
@@ -204,6 +220,19 @@ export default defineSchema({
    * ويُدار بالكامل من لوحة التحكم: حالة، ملاحظات، وربط الطالب بالمعلن.
    * لا يُرسَل أي سجل منها إلى أي واجهة عامة — قراءتها كلها عبر requireAdmin.
    */
+  /**
+   * ✉️ روابط تأكيد البريد الإلكتروني — تُرسل عبر مزوّد البريد المهيأ،
+   * وتُستهلك مرة واحدة. لا تُخزَّن الرسالة نفسها، فقط تجزئة الرابط.
+   */
+  emailVerifications: defineTable({
+    tokenHash: v.string(),
+    email: v.string(),
+    submissionId: v.id("submissions"),
+    expiresAt: v.number(),
+    used: v.boolean(),
+    createdAt: v.number(),
+  }).index("by_token", ["tokenHash"]),
+
   /**
    * 📬 رسائل «تواصل معنا» العامة — تُحفظ للإدارة وتُنشئ إشعاراً فورياً.
    * لا استعلام عام يعيدها؛ قراءتها من لوحة التحكم فقط.

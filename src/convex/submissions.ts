@@ -5,6 +5,7 @@ import {
   isValidYemeniPhone,
   normalizePhone,
   randomCode,
+  randomToken,
   requireAdmin,
   sha256Hex,
 } from "./auth";
@@ -426,9 +427,30 @@ export const submit = mutation({
       fields: args.fields ?? {},
       attachments: args.attachments,
       phoneVerified,
+      emailVerified: false,
       createdAt: now,
       updatedAt: now,
     });
+
+    // ✉️ إرسال رابط تأكيد للبريد إن وُجد — لا يُفشل النشر إذا لم يكن
+    // مزوّد البريد مهيأ، بل يبقى بالإمكان تأكيده لاحقاً من الإدارة.
+    if (args.email?.trim()) {
+      const rawToken = randomToken();
+      await ctx.db.insert("emailVerifications", {
+        tokenHash: await sha256Hex(rawToken),
+        email: args.email.trim().toLowerCase(),
+        submissionId: id,
+        expiresAt: now + 48 * 3600_000,
+        used: false,
+        createdAt: now,
+      });
+      const link = `https://vi-p-yemen.vercel.app/verify-email?token=${encodeURIComponent(rawToken)}`;
+      await ctx.scheduler.runAfter(0, api.email.sendEmail, {
+        to: args.email.trim(),
+        subject: "تأكيد بريدك — ViP Yemen",
+        html: `<p>مرحباً ${args.fullName},</p><p>لتأكيد بريدك الإلكتروني على ViP Yemen اضغط الرابط:</p><p><a href="${link}">${link}</a></p><p>ينتهي الرابط خلال 48 ساعة.</p>`,
+      });
+    }
 
     // 🔏 ترابط قسم تقديم الطلب مع التوثيق الإلكتروني: عقد موقّع بالبصمة
     // يُنشأ فوراً ومرتبطاً بالطلب نفسه، فيظل الالتزام المالي موثّقاً لدى الإدارة.
@@ -920,6 +942,25 @@ export const reviewAndUpdate = mutation({
       });
     }
     return { ok: true, published: publish, reviewedAt: now };
+  },
+});
+
+/** ✉️ تأكيد البريد عبر رابط لمرة واحدة (عام — لا يعيد بيانات). */
+export const verifyEmail = mutation({
+  args: { token: v.string() },
+  handler: async (ctx, { token }) => {
+    if (!token || token.length < 20) throw new ConvexError("رابط التأكيد غير صالح");
+    const tokenHash = await sha256Hex(token);
+    const row = await ctx.db
+      .query("emailVerifications")
+      .withIndex("by_token", (q) => q.eq("tokenHash", tokenHash))
+      .first();
+    if (!row) throw new ConvexError("رابط التأكيد غير صالح أو مستخدم");
+    if (row.used) throw new ConvexError("تم استخدام رابط التأكيد مسبقاً");
+    if (row.expiresAt < Date.now()) throw new ConvexError("انتهت صلاحية رابط التأكيد — أعد إرساله");
+    await ctx.db.patch(row.submissionId, { emailVerified: true });
+    await ctx.db.patch(row._id, { used: true });
+    return { ok: true as const, email: row.email };
   },
 });
 

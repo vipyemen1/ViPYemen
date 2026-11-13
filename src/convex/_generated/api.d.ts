@@ -56,6 +56,7 @@ import type * as storage from "../storage.js";
 import type * as submissions from "../submissions.js";
 import type * as supabaseSink from "../supabaseSink.js";
 import type * as telegramBot from "../telegramBot.js";
+import type * as twoFactor from "../twoFactor.js";
 import type * as usageMetrics from "../usageMetrics.js";
 import type * as users from "../users.js";
 import type * as verification from "../verification.js";
@@ -118,6 +119,7 @@ declare const fullApi: ApiFromModules<{
   submissions: typeof submissions;
   supabaseSink: typeof supabaseSink;
   telegramBot: typeof telegramBot;
+  twoFactor: typeof twoFactor;
   usageMetrics: typeof usageMetrics;
   users: typeof users;
   verification: typeof verification;

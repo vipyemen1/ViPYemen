@@ -21,6 +21,9 @@ import {
   Search,
   Send,
   Server,
+  KeyRound,
+  ShieldCheck,
+  Copy,
   SlidersHorizontal,
   Star,
   Target,
@@ -107,6 +110,7 @@ export function AdminControl({ token }: { token: string }) {
         ))}
       </div>
 
+      <TwoFactorCard token={token} />
       {section === "analytics" && <ControlAnalytics token={token} />}
       {section === "automation" && <ControlAutomation token={token} />}
       {section === "matching" && <ControlMatching token={token} />}
@@ -114,6 +118,120 @@ export function AdminControl({ token }: { token: string }) {
       {section === "archive" && <ControlArchive token={token} />}
       {section === "ratings" && <ControlRatings token={token} />}
       {section === "returning" && <ControlReturningClients token={token} />}
+    </div>
+  );
+}
+
+/* ─────────────────────────── 0. 2FA TOTP ─────────────────────────── */
+
+function TwoFactorCard({ token }: { token: string }) {
+  const status = useQuery(api.twoFactor.status, { token });
+  const begin = useMutation(api.twoFactor.begin);
+  const enable = useMutation(api.twoFactor.enable);
+  const disable = useMutation(api.twoFactor.disable);
+  const [secret, setSecret] = useState("");
+  const [otpauth, setOtpauth] = useState("");
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [copied, setCopied] = useState(false);
+  const [done, setDone] = useState("");
+
+  async function start() {
+    setBusy(true); setError(""); setDone("");
+    try {
+      const res = await begin({ token });
+      setSecret(res.secret);
+      setOtpauth(res.otpauth);
+    } catch (err: any) {
+      setError(err?.message ?? "تعذّر بدء الإعداد");
+    } finally { setBusy(false); }
+  }
+
+  async function confirm() {
+    setBusy(true); setError(""); setDone("");
+    try {
+      await enable({ token, code });
+      setDone("تم تفعيل المصادقة الثنائية بنجاح");
+      setSecret(""); setOtpauth(""); setCode("");
+    } catch (err: any) {
+      setError(err?.message ?? "رمز غير صحيح");
+    } finally { setBusy(false); }
+  }
+
+  async function stop() {
+    setBusy(true); setError(""); setDone("");
+    try {
+      await disable({ token, code });
+      setDone("تم تعطيل المصادقة الثنائية");
+      setCode("");
+    } catch (err: any) {
+      setError(err?.message ?? "رمز غير صحيح");
+    } finally { setBusy(false); }
+  }
+
+  async function copySecret() {
+    try {
+      await navigator.clipboard.writeText(secret);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch { /* ignore */ }
+  }
+
+  if (!status) return null;
+
+  return (
+    <div className="card-surface p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h3 className="inline-flex items-center gap-2 text-sm font-extrabold text-cream">
+            <ShieldCheck className="h-4 w-4 text-gold-400" /> المصادقة الثنائية (2FA TOTP)
+          </h3>
+          <p className="mt-1 max-w-2xl text-[11px] leading-relaxed text-ink-400">
+            طبقة حماية ثانية لحساب الإدارة عبر تطبيق مصادقة. بعد التفعيل لن يعمل الدخول بكلمة المرور وحدها.
+          </p>
+        </div>
+        <span className={`rounded-full border px-2.5 py-1 text-[10px] font-bold ${status.enabled ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300" : "border-amber-500/40 bg-amber-500/10 text-amber-300"}`}>
+          {status.enabled ? "مفعّلة" : "غير مفعّلة"}
+        </span>
+      </div>
+
+      {done && <p className="mt-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-2 text-[11px] font-bold text-emerald-300">{done}</p>}
+      {error && <p className="mt-3 rounded-lg border border-rose-500/30 bg-rose-500/10 p-2 text-[11px] font-bold text-rose-300">{error}</p>}
+
+      {!status.enabled && !secret && (
+        <Button type="button" variant="ghost" className="mt-3 !py-2 text-xs" loading={busy} onClick={start}>
+          <KeyRound className="h-4 w-4" /> بدء إعداد 2FA
+        </Button>
+      )}
+
+      {!status.enabled && secret && (
+        <div className="mt-3 space-y-3 rounded-xl border border-gold-500/25 bg-gold-500/5 p-3">
+          <p className="text-[11px] font-bold text-gold-200">أضف هذا السر إلى تطبيق المصادقة ثم أدخل الرمز:</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <code dir="ltr" className="rounded-lg bg-ink-950 px-2 py-1 text-[11px] tracking-wider text-cream">{secret}</code>
+            <button type="button" onClick={copySecret} className="inline-flex items-center gap-1 rounded-lg border border-ink-600 px-2 py-1 text-[10px] font-bold text-ink-200">
+              {copied ? <CheckCircle2 className="h-3 w-3" /> : <Copy className="h-3 w-3" />} {copied ? "تم النسخ" : "نسخ"}
+            </button>
+            <a href={otpauth} className="text-[10px] font-bold text-sky-300 underline">فتح في تطبيق المصادقة</a>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Input value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} dir="ltr" inputMode="numeric" placeholder="000000" className="w-32 text-center tracking-widest" />
+            <Button type="button" variant="gold" className="!py-2 text-xs" loading={busy} onClick={confirm}>
+              <ShieldCheck className="h-4 w-4" /> تفعيل
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {status.enabled && (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <Input value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} dir="ltr" inputMode="numeric" placeholder="رمز التعطيل 000000" className="w-44 text-center tracking-widest" />
+          <Button type="button" variant="ghost" className="!py-2 text-xs" loading={busy} onClick={stop}>
+            تعطيل 2FA (يتطلب رمزاً)
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

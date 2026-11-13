@@ -22,6 +22,7 @@ import { Badge, Button, EmptyState, Input, Modal, Select, Spinner, Textarea } fr
 import { getCategory, getType, getStatusLabel, TYPE_ICONS } from "@/lib/categories";
 import { formatDateTime, whatsappLink, cn } from "@/lib/utils";
 import { PlatformDurationSelect } from "./PlatformDurationSelect";
+import { PublishStudio } from "./PublishStudio";
 
 const STATUS_FILTERS = [
   { value: "all", label: "الكل" },
@@ -44,6 +45,7 @@ export function AdminSubmissions({
   const [typeFilter, setTypeFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [editing, setEditing] = useState<any>(null);
+  const [studio, setStudio] = useState<any>(null);
 
   const rows = useQuery(api.submissions.listAll, {
     token,
@@ -202,6 +204,13 @@ export function AdminSubmissions({
                       واتساب
                     </a>
                     <button
+                      onClick={() => setStudio(row)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-sky-500/40 bg-sky-500/10 px-2.5 py-1.5 text-[11px] font-bold text-sky-300 hover:bg-sky-500/20"
+                    >
+                      <Send className="h-3.5 w-3.5" />
+                      استوديو النشر
+                    </button>
+                    <button
                       onClick={() => setEditing(row)}
                       className="inline-flex items-center gap-1 rounded-lg border border-ink-600/60 px-2.5 py-1.5 text-[11px] font-bold text-ink-200 hover:border-gold-500/50 hover:text-gold-300"
                     >
@@ -345,6 +354,8 @@ export function AdminSubmissions({
           })}
         </div>
       )}
+
+      {studio && <PublishStudio item={studio} onClose={() => setStudio(null)} />}
 
       {editing && (
         <EditModal
