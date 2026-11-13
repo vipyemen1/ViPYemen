@@ -136,6 +136,7 @@ function TwoFactorCard({ token }: { token: string }) {
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
   const [done, setDone] = useState("");
+  const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
 
   async function start() {
     setBusy(true); setError(""); setDone("");
@@ -151,8 +152,9 @@ function TwoFactorCard({ token }: { token: string }) {
   async function confirm() {
     setBusy(true); setError(""); setDone("");
     try {
-      await enable({ token, code });
-      setDone("تم تفعيل المصادقة الثنائية بنجاح");
+      const res = await enable({ token, code });
+      setRecoveryCodes(res.recoveryCodes ?? []);
+      setDone("تم تفعيل المصادقة الثنائية — احفظ رموز الاسترداد الآن");
       setSecret(""); setOtpauth(""); setCode("");
     } catch (err: any) {
       setError(err?.message ?? "رمز غير صحيح");
@@ -164,6 +166,7 @@ function TwoFactorCard({ token }: { token: string }) {
     try {
       await disable({ token, code });
       setDone("تم تعطيل المصادقة الثنائية");
+      setRecoveryCodes([]);
       setCode("");
     } catch (err: any) {
       setError(err?.message ?? "رمز غير صحيح");
@@ -221,6 +224,28 @@ function TwoFactorCard({ token }: { token: string }) {
               <ShieldCheck className="h-4 w-4" /> تفعيل
             </Button>
           </div>
+        </div>
+      )}
+
+      {recoveryCodes.length > 0 && (
+        <div className="mt-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3">
+          <p className="text-[11px] font-black text-amber-200">
+            رموز الاسترداد — تُعرض مرة واحدة فقط. اطبعها أو احفظها في مكان آمن خارج الهاتف.
+          </p>
+          <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+            {recoveryCodes.map((rc) => (
+              <code key={rc} dir="ltr" className="rounded-lg bg-ink-950 px-2 py-1 text-center text-[11px] tracking-wider text-cream">{rc}</code>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={async () => {
+              try { await navigator.clipboard.writeText(recoveryCodes.join("\n")); setDone("تم نسخ رموز الاسترداد"); } catch { /* ignore */ }
+            }}
+            className="mt-2 rounded-lg border border-amber-500/40 px-2 py-1 text-[10px] font-bold text-amber-200"
+          >
+            نسخ كل الرموز
+          </button>
         </div>
       )}
 

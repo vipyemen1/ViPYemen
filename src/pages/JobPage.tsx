@@ -382,7 +382,9 @@ export function JobPage() {
               {ar ? "جهة النشر" : "Publisher"}
             </p>
             <div className="mt-2 flex items-center justify-between gap-2">
-              <p className="text-sm font-extrabold text-cream">{company}</p>
+              <Link to={`/profile/${item._id}`} className="text-sm font-extrabold text-cream hover:text-gold-300 hover:underline">
+                {company}
+              </Link>
               <span
                 className={
                   item.phoneVerified

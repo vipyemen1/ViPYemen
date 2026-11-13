@@ -392,7 +392,7 @@ export function AuthPage() {
                     <Label>رمز التحقق الثنائي *</Label>
                     <Input
                       value={twoFactorCode}
-                      onChange={(e) => setTwoFactorCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                      onChange={(e) => setTwoFactorCode(e.target.value.replace(/[^A-Za-z0-9-]/g, "").slice(0, 12))}
                       dir="ltr"
                       inputMode="numeric"
                       autoComplete="one-time-code"

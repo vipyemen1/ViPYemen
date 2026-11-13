@@ -130,8 +130,16 @@ export const enable = mutation({
     if (!(await verifyTotp(user.twoFactorSecret, code))) {
       throw new ConvexError("رمز التحقق غير صحيح — تأكد من رمز التطبيق الحالي");
     }
-    await ctx.db.patch(user._id, { twoFactorEnabled: true });
-    return { ok: true as const };
+    // 🔑 رموز استرداد لمرة واحدة — تُعرض مرة واحدة وتُخزَّن مجزّأة فقط.
+    const recoveryCodes = Array.from({ length: 8 }, () =>
+      randomToken().replace(/[^A-Za-z0-9]/g, "").slice(0, 8).toUpperCase()
+    );
+    const hashes = await Promise.all(recoveryCodes.map((code) => sha256Hex(code)));
+    await ctx.db.patch(user._id, {
+      twoFactorEnabled: true,
+      twoFactorRecoveryHashes: hashes,
+    });
+    return { ok: true as const, recoveryCodes };
   },
 });
 
@@ -144,7 +152,11 @@ export const disable = mutation({
     if (!(await verifyTotp(user.twoFactorSecret, code))) {
       throw new ConvexError("رمز التحقق غير صحيح");
     }
-    await ctx.db.patch(user._id, { twoFactorEnabled: false, twoFactorSecret: undefined });
+    await ctx.db.patch(user._id, {
+      twoFactorEnabled: false,
+      twoFactorSecret: undefined,
+      twoFactorRecoveryHashes: undefined,
+    });
     return { ok: true as const };
   },
 });
@@ -203,6 +215,28 @@ export const consumeChallenge = internalMutation({
   },
 });
 
+export const userMaterial = internalQuery({
+  args: { userId: v.id("users") },
+  handler: async (ctx, { userId }) => {
+    const user = await ctx.db.get(userId);
+    return user
+      ? {
+          twoFactorRecoveryHashes: user.twoFactorRecoveryHashes ?? [],
+        }
+      : null;
+  },
+});
+
+export const consumeRecoveryCode = internalMutation({
+  args: { userId: v.id("users"), hash: v.string() },
+  handler: async (ctx, { userId, hash }) => {
+    const user = await ctx.db.get(userId);
+    if (!user) throw new ConvexError("الحساب غير موجود");
+    const remaining = (user.twoFactorRecoveryHashes ?? []).filter((h) => h !== hash);
+    await ctx.db.patch(userId, { twoFactorRecoveryHashes: remaining });
+  },
+});
+
 export const noteFailedChallenge = internalMutation({
   args: { id: v.id("twoFactorChallenges") },
   handler: async (ctx, { id }) => {
@@ -234,9 +268,29 @@ export const verifyLogin = action({
     if ((material.attempts ?? 0) >= 5) {
       throw new ConvexError("محاولات كثيرة — أعد تسجيل الدخول لطلب جلسة تحقق جديدة");
     }
-    if (!(await verifyTotp(material.secret, code))) {
+    const totpOk = await verifyTotp(material.secret, code);
+    // 🔑 رمز استرداد بديل: يُقبل مرة واحدة ويُحذف من الحساب فوراً.
+    let recoveryOk = false;
+    if (!totpOk) {
+      const normalized = code.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+      if (normalized.length >= 6) {
+        const user = await ctx.runQuery(internal.twoFactor.userMaterial, {
+          userId: material.userId,
+        });
+        const hashes = (user?.twoFactorRecoveryHashes ?? []) as string[];
+        const hash = await sha256Hex(normalized);
+        if (hashes.includes(hash)) {
+          recoveryOk = true;
+          await ctx.runMutation(internal.twoFactor.consumeRecoveryCode, {
+            userId: material.userId,
+            hash,
+          });
+        }
+      }
+    }
+    if (!totpOk && !recoveryOk) {
       await ctx.runMutation(internal.twoFactor.noteFailedChallenge, { id: material.id });
-      throw new ConvexError("رمز التحقق غير صحيح");
+      throw new ConvexError("رمز التحقق أو الاسترداد غير صحيح");
     }
     await ctx.runMutation(internal.twoFactor.consumeChallenge, { id: material.id });
     return await ctx.runMutation(internal.users.finishLogin, {

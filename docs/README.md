@@ -14,6 +14,7 @@
 | `publishing-studio.md` | **استوديو النشر اليدوي وقيوده** |
 | `matching.md` | **محرك التوافق والربط** |
 | `capacity.md` | السعة والاستمرارية |
+| `load-testing.md` | **اختبار الحمل ونتائجه** |
 | `APP-SECURITY.md` | أمن التطبيق والجلسات |
 | `SIGNING-AND-OWNERSHIP.md` | التوقيع والملكية |
 | `IOS-APPSTORE-GUIDE.md` | متطلبات App Store |

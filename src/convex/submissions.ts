@@ -432,6 +432,41 @@ export const submit = mutation({
       updatedAt: now,
     });
 
+    // 👤/🏢 إنشاء ملف عام تلقائياً لإعلانات الوظائف (بلا بيانات تواصل).
+    if (args.category === "jobs") {
+      const f = args.fields ?? {};
+      if (args.type === "seeker") {
+        await ctx.db.insert("jobSeekerProfiles", {
+          submissionId: id,
+          fullName: args.fullName.trim(),
+          profession: f.profession,
+          city: args.address?.trim(),
+          experience: f.experience,
+          skills: f.skills,
+          certificates: f.certificates,
+          portfolioUrl: f.portfolioUrl,
+          videoUrl: f.videoUrl,
+          cvUrl: f.cvUrl,
+          availability: f.availability,
+          createdAt: now,
+          updatedAt: now,
+        });
+      } else if (args.type === "employer") {
+        await ctx.db.insert("employerProfiles", {
+          submissionId: id,
+          companyName: f.company || args.fullName.trim(),
+          about: f.about,
+          website: f.website,
+          logoUrl: f.logoUrl,
+          employees: f.employees,
+          city: args.address?.trim(),
+          verified: false,
+          createdAt: now,
+          updatedAt: now,
+        });
+      }
+    }
+
     // ✉️ إرسال رابط تأكيد للبريد إن وُجد — لا يُفشل النشر إذا لم يكن
     // مزوّد البريد مهيأ، بل يبقى بالإمكان تأكيده لاحقاً من الإدارة.
     if (args.email?.trim()) {
@@ -624,6 +659,7 @@ const PUBLIC_FIELDS = [
   "fields",
   "attachments",
   "phoneVerified",
+  "emailVerified",
   "soldAt",
   "publishedAt",
   "publishedTo",
@@ -645,6 +681,12 @@ function publicView(row: Record<string, unknown>): Record<string, unknown> {
     row as { showSourceBadge?: boolean; internalSourceRef?: string }
   );
   if (badge) out.sourceBadge = badge;
+  // 🔒 خصوصية التوظيف: لا يُنشر هاتف/بريد جهة النشر أو الباحث للعامة.
+  // التواصل يمر عبر طلب على المنصة، وبيانات التواصل تظهر للإدارة فقط.
+  if (row.category === "jobs") {
+    delete out.phone;
+    delete out.email;
+  }
   return out;
 }
 
@@ -670,6 +712,55 @@ export const listPublished = query({
     // ⏳ انتهاء المدة يظهر فوراً على الواجهة (لا ننتظر دورة الأرشفة).
     rows = rows.filter((r) => !isExpired(r.platformExpiresAt));
     return Promise.all(rows.map(async (r) => publicView(await resolveAttachmentUrls(ctx, r))));
+  },
+});
+
+/** 👤/🏢 ملف عام آمن — بلا هاتف/بريد، ولا يظهر إلا لإعلان وظيفة منشور. */
+export const getJobProfile = query({
+  args: { id: v.id("submissions") },
+  handler: async (ctx, { id }) => {
+    const sub = await ctx.db.get(id);
+    if (!sub || sub.category !== "jobs" || sub.status !== "published") return null;
+    if (sub.type === "seeker") {
+      const profile = await ctx.db
+        .query("jobSeekerProfiles")
+        .withIndex("by_submission", (q) => q.eq("submissionId", id))
+        .first();
+      if (!profile) return null;
+      return {
+        kind: "seeker" as const,
+        title: sub.title,
+        fullName: profile.fullName,
+        profession: profile.profession,
+        city: profile.city,
+        experience: profile.experience,
+        skills: profile.skills,
+        certificates: profile.certificates,
+        portfolioUrl: profile.portfolioUrl,
+        videoUrl: profile.videoUrl,
+        cvUrl: profile.cvUrl,
+        availability: profile.availability,
+        publishedAt: sub.publishedAt,
+      };
+    }
+    const profile = await ctx.db
+      .query("employerProfiles")
+      .withIndex("by_submission", (q) => q.eq("submissionId", id))
+      .first();
+    if (!profile) return null;
+    return {
+      kind: "employer" as const,
+      title: sub.title,
+      companyName: profile.companyName,
+      about: profile.about,
+      website: profile.website,
+      logoUrl: profile.logoUrl,
+      employees: profile.employees,
+      city: profile.city,
+      verified: profile.verified,
+      phoneVerified: sub.phoneVerified,
+      publishedAt: sub.publishedAt,
+    };
   },
 });
 
@@ -946,6 +1037,95 @@ export const reviewAndUpdate = mutation({
 });
 
 /** ✉️ تأكيد البريد عبر رابط لمرة واحدة (عام — لا يعيد بيانات). */
+/** 📣 تسجيل نشر يدوي في سجل خادمي دائم. */
+export const logPublication = mutation({
+  args: {
+    token: v.string(),
+    id: v.id("submissions"),
+    platform: v.string(),
+    text: v.string(),
+    postUrl: v.optional(v.string()),
+    mode: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const admin = await requireAdmin(ctx, args.token);
+    const row = await ctx.db.get(args.id);
+    if (!row) throw new ConvexError("الإعلان غير موجود");
+    // 🛡️ حدود يومية إرشادية مفروضة برمجياً لحماية الحسابات من الحظر.
+    const dailyLimit: Record<string, number> = {
+      facebook: 5,
+      instagram: 3,
+      tiktok: 3,
+      whatsapp: 2,
+      telegram: 2,
+    };
+    const limit = dailyLimit[args.platform];
+    if (limit) {
+      const since = Date.now() - 86400_000;
+      const recent = await ctx.db
+        .query("publicationLogs")
+        .withIndex("by_created", (q) => q.gte("createdAt", since))
+        .take(200);
+      const used = recent.filter((r) => r.platform === args.platform).length;
+      if (used >= limit) {
+        throw new ConvexError("وصلت للحد الأقصى اليومي لهذه المنصة لحماية الحساب من الحظر");
+      }
+    }
+    await ctx.db.insert("publicationLogs", {
+      submissionId: args.id,
+      platform: args.platform.slice(0, 40),
+      text: args.text.slice(0, 4000),
+      postUrl: args.postUrl?.trim().slice(0, 500) || undefined,
+      mode: args.mode === "api" ? "api" : "manual",
+      createdBy: admin.name,
+      createdAt: Date.now(),
+    });
+    return { ok: true as const };
+  },
+});
+
+export const listPublications = query({
+  args: { token: v.string(), id: v.optional(v.id("submissions")) },
+  handler: async (ctx, args) => {
+    await requireAdmin(ctx, args.token);
+    if (args.id) {
+      return await ctx.db
+        .query("publicationLogs")
+        .withIndex("by_submission", (q) => q.eq("submissionId", args.id!))
+        .order("desc")
+        .take(50);
+    }
+    return await ctx.db.query("publicationLogs").withIndex("by_created").order("desc").take(100);
+  },
+});
+
+export const resendEmailVerification = mutation({
+  args: { token: v.string(), id: v.id("submissions") },
+  handler: async (ctx, { token, id }) => {
+    await requireAdmin(ctx, token);
+    const row = await ctx.db.get(id);
+    if (!row?.email?.trim()) throw new ConvexError("لا يوجد بريد إلكتروني لهذا الإعلان");
+    if (row.emailVerified) throw new ConvexError("البريد موثّق مسبقاً");
+    const rawToken = randomToken();
+    const now = Date.now();
+    await ctx.db.insert("emailVerifications", {
+      tokenHash: await sha256Hex(rawToken),
+      email: row.email.trim().toLowerCase(),
+      submissionId: id,
+      expiresAt: now + 48 * 3600_000,
+      used: false,
+      createdAt: now,
+    });
+    const link = `https://vi-p-yemen.vercel.app/verify-email?token=${encodeURIComponent(rawToken)}`;
+    await ctx.scheduler.runAfter(0, api.email.sendEmail, {
+      to: row.email.trim(),
+      subject: "إعادة إرسال: تأكيد بريدك — ViP Yemen",
+      html: `<p>لتأكيد بريدك على ViP Yemen اضغط الرابط:</p><p><a href="${link}">${link}</a></p><p>ينتهي الرابط خلال 48 ساعة.</p>`,
+    });
+    return { ok: true as const };
+  },
+});
+
 export const verifyEmail = mutation({
   args: { token: v.string() },
   handler: async (ctx, { token }) => {

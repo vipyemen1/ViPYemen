@@ -28,6 +28,8 @@ export default defineSchema({
     /** 🔐 TOTP — السر يبقى خادمياً، ولا يُرسل للعميل بعد التفعيل. */
     twoFactorSecret: v.optional(v.string()),
     twoFactorEnabled: v.optional(v.boolean()),
+    /** رموز استرداد مجزّأة — تُستهلك مرة واحدة عند فقدان تطبيق المصادقة. */
+    twoFactorRecoveryHashes: v.optional(v.array(v.string())),
     createdAt: v.number(),
   }).index("by_email", ["email"]),
 
@@ -221,6 +223,21 @@ export default defineSchema({
    * لا يُرسَل أي سجل منها إلى أي واجهة عامة — قراءتها كلها عبر requireAdmin.
    */
   /**
+   * 📣 سجل النشر اليدوي/API — دائم وخادمي، وليس localStorage.
+   */
+  publicationLogs: defineTable({
+    submissionId: v.id("submissions"),
+    platform: v.string(),
+    text: v.string(),
+    postUrl: v.optional(v.string()),
+    mode: v.string(),
+    createdBy: v.string(),
+    createdAt: v.number(),
+  })
+    .index("by_submission", ["submissionId"])
+    .index("by_created", ["createdAt"]),
+
+  /**
    * ✉️ روابط تأكيد البريد الإلكتروني — تُرسل عبر مزوّد البريد المهيأ،
    * وتُستهلك مرة واحدة. لا تُخزَّن الرسالة نفسها، فقط تجزئة الرابط.
    */
@@ -245,6 +262,40 @@ export default defineSchema({
     status: v.string(),
     createdAt: v.number(),
   }).index("by_created", ["createdAt"]),
+
+  /**
+   * 👤 ملفات الباحثين عن عمل — تُنشأ من إعلان الباحث، وتُعرض علناً
+   * بلا هاتف أو بريد. التواصل يبقى عبر طلب صريح.
+   */
+  jobSeekerProfiles: defineTable({
+    submissionId: v.id("submissions"),
+    fullName: v.string(),
+    profession: v.optional(v.string()),
+    city: v.optional(v.string()),
+    experience: v.optional(v.string()),
+    skills: v.optional(v.string()),
+    certificates: v.optional(v.string()),
+    portfolioUrl: v.optional(v.string()),
+    videoUrl: v.optional(v.string()),
+    cvUrl: v.optional(v.string()),
+    availability: v.optional(v.string()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  }).index("by_submission", ["submissionId"]),
+
+  /** 🏢 ملفات الشركات/أصحاب العمل — بلا بيانات تواصل عامة. */
+  employerProfiles: defineTable({
+    submissionId: v.id("submissions"),
+    companyName: v.string(),
+    about: v.optional(v.string()),
+    website: v.optional(v.string()),
+    logoUrl: v.optional(v.string()),
+    employees: v.optional(v.string()),
+    city: v.optional(v.string()),
+    verified: v.boolean(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  }).index("by_submission", ["submissionId"]),
 
   /**
    * 💼 طلبات التوظيف — سجل دائم لكل متقدم مربوط بإعلان الوظيفة وجهة النشر.

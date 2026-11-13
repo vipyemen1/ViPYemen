@@ -25,6 +25,7 @@ export interface PublicSubmission {
   fields: Record<string, string>;
   attachments: { name: string; kind: string; url: string | null }[];
   phoneVerified: boolean;
+  emailVerified?: boolean;
   publishedAt?: number;
   soldAt?: number;
   createdAt: number;
@@ -236,6 +237,12 @@ export function SubmissionCard({ item }: { item: PublicSubmission }) {
             <span className="flex items-center gap-1 text-[10px] font-bold text-emerald-300">
               <BadgeCheck className="h-3.5 w-3.5" />
               {t("verifiedNumber")}
+            </span>
+          )}
+          {item.emailVerified && (
+            <span className="flex items-center gap-1 text-[10px] font-bold text-sky-300">
+              <BadgeCheck className="h-3.5 w-3.5" />
+              {lang === "ar" ? "بريد موثّق" : "Verified email"}
             </span>
           )}
           {typeConfig.showPhoneOnCard && item.phone && (

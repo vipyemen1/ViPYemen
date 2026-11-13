@@ -59,6 +59,9 @@ const ContractSignPage = lazy(() =>
 const VerifyEmailPage = lazy(() =>
   import("./pages/VerifyEmailPage").then((m) => ({ default: m.VerifyEmailPage }))
 );
+const JobProfilePage = lazy(() =>
+  import("./pages/JobProfilePage").then((m) => ({ default: m.JobProfilePage }))
+);
 
 function RouteFallback() {
   return (
@@ -233,6 +236,7 @@ export default function App() {
               <Route path="/unsubscribe" element={<UnsubscribePage />} />
               <Route path="/contract" element={<ContractSignPage />} />
               <Route path="/verify-email" element={<VerifyEmailPage />} />
+              <Route path="/profile/:id" element={<JobProfilePage />} />
               <Route path="/auth" element={<AuthPage />} />
               <Route path="/admin" element={<AdminPage />} />
               <Route path="*" element={<NotFoundPage />} />

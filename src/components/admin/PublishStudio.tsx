@@ -1,5 +1,7 @@
 import { useMemo, useState } from "react";
+import { useMutation } from "convex/react";
 import { Check, Copy, ExternalLink, Send, X } from "lucide-react";
+import { api } from "../../convex/_generated/api";
 
 /**
  * 📣 استوديو النشر اليدوي — يولّد نصاً لكل منصة، ويسمح بالنسخ واللصق.
@@ -60,7 +62,7 @@ function buildTexts(item: any, url: string): Record<PlatformKey, string> {
   };
 }
 
-export function PublishStudio({ item, onClose }: { item: any; onClose: () => void }) {
+export function PublishStudio({ item, token, onClose }: { item: any; token: string; onClose: () => void }) {
   const url = useMemo(
     () => `${window.location.origin}/${pathOf(item.category)}/${item._id}`,
     [item]
@@ -69,6 +71,8 @@ export function PublishStudio({ item, onClose }: { item: any; onClose: () => voi
   const [texts, setTexts] = useState<Record<PlatformKey, string>>(() => buildTexts(item, url));
   const [copied, setCopied] = useState("");
   const [manualLogged, setManualLogged] = useState(false);
+  const [logError, setLogError] = useState("");
+  const logPublication = useMutation(api.submissions.logPublication);
   const current = PLATFORMS.find((p) => p.key === platform)!;
 
   async function copy(value: string, label: string) {
@@ -81,15 +85,19 @@ export function PublishStudio({ item, onClose }: { item: any; onClose: () => voi
     }
   }
 
-  function logManual() {
+  async function logManual() {
     try {
-      const key = "vip-publish-log";
-      const log = JSON.parse(localStorage.getItem(key) ?? "[]");
-      log.unshift({ at: Date.now(), platform, itemId: item._id, title: item.title, mode: "copy" });
-      localStorage.setItem(key, JSON.stringify(log.slice(0, 200)));
+      await logPublication({
+        token,
+        id: item._id,
+        platform,
+        text: texts[platform],
+        mode: "manual",
+      });
       setManualLogged(true);
-    } catch {
-      setManualLogged(true);
+      setLogError("");
+    } catch (err: any) {
+      setLogError(err?.message ?? "تعذّر تسجيل النشر");
     }
   }
 
@@ -151,15 +159,16 @@ export function PublishStudio({ item, onClose }: { item: any; onClose: () => voi
               <ExternalLink className="h-3.5 w-3.5" /> فتح {current.label}
             </a>
             <button type="button" onClick={logManual} className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-[11px] font-bold text-emerald-300">
-              <Check className="h-3.5 w-3.5" /> {manualLogged ? "سُجّل يدوياً" : "تم النشر يدوياً"}
+              <Check className="h-3.5 w-3.5" /> {manualLogged ? "سُجّل خادمياً" : "تم النشر يدوياً"}
             </button>
           </div>
 
           {manualLogged && (
             <p className="mt-2 text-[10px] font-bold text-emerald-300">
-              سُجّل النشر محلياً في هذا المتصفح. أضف رابط المنشور لاحقاً من سجل النشر عند إتاحته.
+              سُجّل النشر في سجل المنصة الخادمي.
             </p>
           )}
+          {logError && <p className="mt-2 text-[10px] font-bold text-rose-300">{logError}</p>}
           <p className="mt-3 rounded-lg border border-amber-500/20 bg-amber-500/5 p-2 text-[10px] leading-relaxed text-amber-200">
             لا يوجد نشر تلقائي. انسخ النص والصقه داخل تطبيق المنصة بنفسك، والتزم بحدود النشر اليومية لحماية الحساب.
           </p>
