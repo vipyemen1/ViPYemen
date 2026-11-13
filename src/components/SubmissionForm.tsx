@@ -492,23 +492,23 @@ export function SubmissionForm({ category }: { category: CategoryConfig }) {
           <Input value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder={t("fullNamePlaceholder")} required />
         </div>
         <div>
-          <Label>{t("phoneLabel")} *</Label>
+          <Label>{t("phoneLabel")} {email.trim() ? "" : "*"}</Label>
           <Input
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
             placeholder={t("phonePlaceholder")}
             dir="ltr"
             className="text-left"
-            required
+            required={!email.trim()}
           />
         </div>
         <div>
-          <Label>{category.key === "jobs" ? "البريد الإلكتروني الحقيقي *" : "البريد الإلكتروني (اختياري)"}</Label>
+          <Label>{"البريد الإلكتروني "}{phone.trim() ? "(اختياري)" : "*"}</Label>
           <Input
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             type="email"
-            required={category.key === "jobs"}
+            required={!phone.trim()}
             placeholder="name@example.com"
             dir="ltr"
             className="text-left"

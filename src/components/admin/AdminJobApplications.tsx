@@ -91,7 +91,13 @@ export function AdminJobApplications({ token }: { token: string }) {
   }
 
   async function linkEmployer(row: any) {
-    window.open(whatsappLink(row.employerPhone, toEmployerMessage(row)), "_blank", "noopener");
+    if (row.employerPhone) {
+      window.open(whatsappLink(row.employerPhone, toEmployerMessage(row)), "_blank", "noopener");
+    } else if (row.employerEmail) {
+      const subject = encodeURIComponent(`متقدم لوظيفة: ${row.jobTitle}`);
+      const body = encodeURIComponent(toEmployerMessage(row));
+      window.location.href = `mailto:${row.employerEmail}?subject=${subject}&body=${body}`;
+    }
     await act(row, "linked");
   }
 
@@ -221,7 +227,8 @@ export function AdminJobApplications({ token }: { token: string }) {
                   <p className="text-[10px] font-bold text-ink-400">الوظيفة وجهة النشر</p>
                   <p className="mt-1 text-xs font-extrabold text-gold-300">{r.jobTitle}</p>
                   <p className="mt-1 text-[11px] font-semibold text-ink-300">
-                    {r.employerName} · <span dir="ltr">{r.employerPhone}</span>
+                    {r.employerName}
+                    {r.employerPhone ? <> · <span dir="ltr">{r.employerPhone}</span></> : null}
                     {r.employerEmail ? ` · ${r.employerEmail}` : ""}
                   </p>
                 </div>
@@ -242,7 +249,7 @@ export function AdminJobApplications({ token }: { token: string }) {
                   <button
                     type="button"
                     onClick={() => linkEmployer(r)}
-                    disabled={busyId === r._id}
+                    disabled={busyId === r._id || (!r.employerPhone && !r.employerEmail)}
                     className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500/15 px-3 py-1.5 text-[10px] font-bold text-emerald-300 hover:bg-emerald-500/25 disabled:opacity-50"
                   >
                     <MessageCircle className="h-3.5 w-3.5" /> ربط وإرسال لجهة النشر

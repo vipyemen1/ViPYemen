@@ -54,11 +54,10 @@ export const submit = mutation({
     if (!job || job.category !== "jobs" || job.status !== "published") {
       throw new ConvexError("الوظيفة غير متاحة أو لم تعد منشورة");
     }
-    // 🛡️ لا استقبال تقديمات على إعلان بلا بيانات جهة نشر معروفة،
-    // لكن لا يُشترط توثيق OTP لاستقبال التقديم — البيانات الحقيقية تكفي.
-
-    if (!job.fullName?.trim() || !job.phone?.trim()) {
-      throw new ConvexError("جهة النشر غير موثّقة — لا يمكن استقبال التقديم");
+        // 🛡️ لا استقبال تقديمات على إعلان بلا بيانات جهة نشر معروفة؛
+    // يكفي هاتف حقيقي أو بريد إلكتروني حقيقي (أحدهما أو كلاهما).
+    if (!job.fullName?.trim() || (!job.phone?.trim() && !job.email?.trim())) {
+      throw new ConvexError("جهة النشر غير موثّقة — يلزم هاتف أو بريد إلكتروني");
     }
 
     if (!args.consent) {
@@ -94,7 +93,7 @@ export const submit = mutation({
       jobId: args.jobId,
       jobTitle: job.title.slice(0, 140),
       employerName: job.fullName.slice(0, 100),
-      employerPhone: job.phone,
+      employerPhone: job.phone ?? "",
       employerEmail: job.email,
       applicantName: name,
       applicantPhone: phone,
@@ -119,7 +118,7 @@ export const submit = mutation({
         (email ? `البريد: ${email}\n` : "") +
         (args.city ? `المدينة: ${args.city}\n` : "") +
         (args.experience ? `الخبرة: ${args.experience}\n` : "") +
-        `جهة النشر: ${job.fullName} — ${job.phone}\n` +
+        `جهة النشر: ${job.fullName} — ${job.phone || job.email || "—"}\n` +
         `افتح قسم الوظائف في اللوحة للربط والمتابعة.`,
       category: "job_application",
       createdAt: now,

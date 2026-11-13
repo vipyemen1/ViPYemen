@@ -106,12 +106,14 @@ function assertJobReady(
 ): void {
   const name = String(patch.fullName ?? row.fullName ?? "").trim();
   const phone = String(patch.phone ?? row.phone ?? "").trim();
-  if (name.length < 3 || phone.replace(/\D/g, "").length < 7) {
-    throw new ConvexError("بيانات التوظيف غير مكتملة: يلزم اسم واضح ورقم هاتف حقيقي");
+  if (name.length < 3) {
+    throw new ConvexError("بيانات التوظيف غير مكتملة: يلزم اسم واضح");
   }
   const email = String(patch.email ?? row.email ?? "").trim();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
-    throw new ConvexError("بيانات التوظيف غير مكتملة: يلزم بريد إلكتروني حقيقي وصحيح");
+  const phoneValid = phone.replace(/\D/g, "").length >= 7;
+  const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+  if (!phoneValid && !emailValid) {
+    throw new ConvexError("بيانات التوظيف غير مكتملة: يلزم هاتف حقيقي أو بريد إلكتروني حقيقي");
   }
   const address = String(patch.address ?? row.address ?? "").trim();
   if (address.length < 5) {
@@ -138,22 +140,19 @@ function assertJobReady(
 }
 
 function assertMarketplaceReady(
-  row: { fullName?: string; phone?: string; phoneVerified?: boolean; price?: number; description?: string; fields?: any },
+  row: { fullName?: string; phone?: string; email?: string; phoneVerified?: boolean; price?: number; description?: string; fields?: any },
   patch: Record<string, any>
 ): void {
   const name = String(patch.fullName ?? row.fullName ?? "").trim();
+  if (name.length < 3) {
+    throw new ConvexError("لا يمكن نشر منتج بلا اسم بائع واضح");
+  }
   const phone = String(patch.phone ?? row.phone ?? "").trim();
-  if (name.length < 3 || !phone) {
-    throw new ConvexError("لا يمكن نشر منتج بلا اسم وهاتف بائع واضحين");
-  }
-  if (!row.phoneVerified) {
-    throw new ConvexError("وثّق رقم هاتف البائع عبر OTP أولاً — لا تُنشر منتجات بأرقام غير موثّقة");
-  }
-  if (
-    patch.phone &&
-    normalizePhone(String(patch.phone)) !== normalizePhone(String(row.phone ?? ""))
-  ) {
-    throw new ConvexError("رقم البائع تغيّر — أعد توثيق الرقم الجديد عبر OTP قبل النشر");
+  const email = String(patch.email ?? row.email ?? "").trim();
+  const phoneValid = phone.replace(/\D/g, "").length >= 7;
+  const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+  if (!phoneValid && !emailValid) {
+    throw new ConvexError("لا يمكن نشر منتج بلا هاتف حقيقي أو بريد إلكتروني حقيقي للتواصل");
   }
   const price = Number(patch.price ?? row.price);
   if (!(price > 0)) {
@@ -224,15 +223,24 @@ function assertValid(args: {
     throw new ConvexError("الاسم الكامل مطلوب");
   if (args.fullName.length > MAX_NAME_LENGTH)
     throw new ConvexError(`الاسم طويل جداً (الحد الأقصى ${MAX_NAME_LENGTH} حرف)`);
-  if (!isValidYemeniPhone(args.phone))
-    throw new ConvexError("رقم الهاتف غير صحيح — أدخل رقم يمني صحيح (7xxxxxxxx)");
+  // 📞✉️ التواصل: يكفي هاتف حقيقي أو بريد إلكتروني حقيقي (أحدهما أو كلاهما).
+  const phoneValid = Boolean(args.phone && isValidYemeniPhone(args.phone));
+  const emailValid = Boolean(
+    args.email && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(args.email.trim())
+  );
+  if (args.phone?.trim() && !phoneValid) {
+    throw new ConvexError("رقم الهاتف غير صحيح — أدخل رقم يمني صحيح (7xxxxxxxx) أو احذفه واستخدم البريد");
+  }
+  if (args.email?.trim() && !emailValid) {
+    throw new ConvexError("البريد الإلكتروني غير صالح");
+  }
+  if (!phoneValid && !emailValid) {
+    throw new ConvexError("يلزم رقم هاتف حقيقي أو بريد إلكتروني حقيقي — أحدهما يكفي للتواصل");
+  }
 
   // 💼 الوظائف: لا تُرفض لصياغة أو إملاء، بل يجب اكتمال بيانات التواصل والطلب
   // حتى تستطيع الإدارة التحقق والتواصل. تُقبل تلقائياً بعد اكتمالها.
   if (args.category === "jobs") {
-    if (!args.email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(args.email.trim())) {
-      throw new ConvexError("البريد الإلكتروني الحقيقي مطلوب لإعلان الوظيفة");
-    }
     if (!args.address || args.address.trim().length < 5) {
       throw new ConvexError("العنوان الحقيقي مطلوب (المحافظة/المدينة/الحي)");
     }
@@ -399,10 +407,9 @@ export const submit = mutation({
         await ctx.db.patch(match._id, { used: true });
       }
     }
-    // ⚡ الوظائف المكتملة ورقمها موثّق تُقبل وتُنشر تلقائياً بلا انتظار.
-    // غير الموثّقة تبقى «قيد المراجعة» فقط لأن الإدارة تحتاج التأكد من الرقم،
-    // لا لأن الصياغة أو التفاصيل ناقصة (وقد تحقّقنا منها أعلاه).
-    const autoPublishJob = args.category === "jobs" && phoneVerified;
+    // ⚡ الوظائف المكتملة تُقبل وتُنشر تلقائياً بلا انتظار — وُجد هاتف أو بريد.
+    // التحقق من اكتمال البيانات تم أعلاه، ولا نرفض بسبب الصياغة أو الإملاء.
+    const autoPublishJob = args.category === "jobs";
     const id = await ctx.db.insert("submissions", {
       category: args.category,
       type: args.type,

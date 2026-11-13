@@ -14,5 +14,6 @@
 | `IOS-APPSTORE-GUIDE.md` | متطلبات App Store |
 | `RELEASE-GUIDE.md` | الإصدارات والحزم |
 | `scaling.md` | التوسع والحدود |
+| `capacity.md` | **السعة والاستمرارية وما هو مثبت فعلاً** |
 | `source-anonymity.md` | إخفاء هوية المصادر |
 | `trusted-sources.md` | المصادر الموثوقة |
