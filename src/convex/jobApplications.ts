@@ -54,13 +54,13 @@ export const submit = mutation({
     if (!job || job.category !== "jobs" || job.status !== "published") {
       throw new ConvexError("الوظيفة غير متاحة أو لم تعد منشورة");
     }
-    // 🛡️ لا استقبال تقديمات على إعلان بلا جهة نشر معروفة.
+    // 🛡️ لا استقبال تقديمات على إعلان بلا بيانات جهة نشر معروفة،
+    // لكن لا يُشترط توثيق OTP لاستقبال التقديم — البيانات الحقيقية تكفي.
+
     if (!job.fullName?.trim() || !job.phone?.trim()) {
       throw new ConvexError("جهة النشر غير موثّقة — لا يمكن استقبال التقديم");
     }
-    if (!job.phoneVerified) {
-      throw new ConvexError("رقم جهة النشر لم يُوثَّق بعد — لا يُستقبل التقديم على إعلان غير موثّق");
-    }
+
     if (!args.consent) {
       throw new ConvexError("يلزم الموافقة على مشاركة بياناتك مع جهة النشر");
     }

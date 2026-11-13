@@ -23,6 +23,7 @@ import { useLang } from "@/lib/i18n";
 import { useSeo } from "@/lib/seo";
 import { PLATFORM_WHATSAPP_LINK, whatsappLink, timeAgo } from "@/lib/utils";
 import { RatingForm, RatingStars } from "@/components/Rating";
+import { TranslateBlock } from "@/components/TranslateBlock";
 import { ratingsSummaryRef } from "@/lib/ratings";
 
 function channel(): string {
@@ -259,6 +260,14 @@ export function JobPage() {
           )}
 
           <div className="mt-4">
+            <TranslateBlock
+              title={item.title}
+              description={item.description ?? ""}
+              extra={[item.fields?.requirements, item.fields?.qualifications].filter(Boolean).join("\n")}
+            />
+          </div>
+
+          <div className="mt-4">
             <RatingForm subjectType="submission" subjectId={item._id} />
           </div>
 
@@ -282,19 +291,12 @@ export function JobPage() {
             <button
               type="button"
               onClick={() => setOpen(true)}
-              disabled={employer && !item.phoneVerified}
-              className="btn-gold mt-4 w-full disabled:cursor-not-allowed disabled:opacity-50"
+              className="btn-gold mt-4 w-full"
             >
               <Send className="h-4 w-4" />
               {employer ? (ar ? "التقديم بدون سيرة ذاتية" : "Apply without CV") : ar ? "اطلب توظيفه الآن" : "Request to hire"}
             </button>
-            {employer && !item.phoneVerified && (
-              <p className="mt-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-2 text-[10px] font-bold leading-relaxed text-amber-200">
-                {ar
-                  ? "هذا الإعلان قيد توثيق جهة النشر — لا يُستقبل التقديم عليه حتى اعتماد رقم صاحب العمل. هذا جزء من سياسة منع الإعلانات المجهولة."
-                  : "This employer is pending verification. Applications open after the employer's phone is verified — part of our no-anonymous-ads policy."}
-              </p>
-            )}
+
             <a
               href={employer ? cvWa : advertiserWa ?? platformWa}
               target="_blank"
@@ -350,8 +352,7 @@ export function JobPage() {
           <button
             type="button"
             onClick={() => setOpen(true)}
-            disabled={employer && !item.phoneVerified}
-            className="btn-gold flex-1 disabled:cursor-not-allowed disabled:opacity-50"
+            className="btn-gold flex-1"
           >
             <Send className="h-4 w-4" />
             {employer ? (ar ? "قدّم الآن — بدون سيرة" : "Apply now — no CV") : ar ? "اطلب توظيفه الآن" : "Request to hire"}

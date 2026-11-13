@@ -205,6 +205,19 @@ export default defineSchema({
    * لا يُرسَل أي سجل منها إلى أي واجهة عامة — قراءتها كلها عبر requireAdmin.
    */
   /**
+   * 📬 رسائل «تواصل معنا» العامة — تُحفظ للإدارة وتُنشئ إشعاراً فورياً.
+   * لا استعلام عام يعيدها؛ قراءتها من لوحة التحكم فقط.
+   */
+  contactMessages: defineTable({
+    name: v.string(),
+    phone: v.string(),
+    message: v.string(),
+    channel: v.optional(v.string()),
+    status: v.string(),
+    createdAt: v.number(),
+  }).index("by_created", ["createdAt"]),
+
+  /**
    * 💼 طلبات التوظيف — سجل دائم لكل متقدم مربوط بإعلان الوظيفة وجهة النشر.
    * يُحفظ باسم الوظيفة وبيانات صاحب العمل كلقطة وقت التقديم، فلا يضيع
    * الترابط إذا عُدّل الإعلان أو أُرشف. لا يُقرأ علناً إطلاقاً.

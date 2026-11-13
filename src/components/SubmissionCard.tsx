@@ -7,6 +7,7 @@ import { getCategory, getType, TYPE_ICONS, PRODUCT_ICONS } from "@/lib/categorie
 import { formatPrice, whatsappLink } from "@/lib/utils";
 import { liveStateClass, liveStateLabel } from "@/lib/liveLabels";
 import { useLang } from "@/lib/i18n";
+import { TranslateBlock } from "./TranslateBlock";
 
 export interface PublicSubmission {
   _id: string;
@@ -225,6 +226,8 @@ export function SubmissionCard({ item }: { item: PublicSubmission }) {
           )}
         </div>
       )}
+
+      <TranslateBlock title={item.title} description={item.description ?? ""} compact />
 
       <div className="mt-auto space-y-2 border-t border-ink-700/50 pt-3">
         <div className="flex flex-wrap items-center gap-2 text-xs text-ink-300">

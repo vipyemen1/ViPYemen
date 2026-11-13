@@ -88,6 +88,55 @@ function assertValidCertification(c: SubmissionCertification | undefined): void 
  * إفصاح كامل. تُستدعى عند النشر من المراجعة أو تغيير الحالة، فلا يمكن
  * تجاوزها من أي مسار إداري.
  */
+/**
+ * ✅ بوابة قبول الوظائف: لا ترفض إلا عند نقص بيانات تواصل/طلب حقيقية.
+ * لا تُشترط صياغة مثالية ولا تُرفض الأخطاء الإملائية.
+ */
+function assertJobReady(
+  row: {
+    type?: string;
+    fullName?: string;
+    phone?: string;
+    email?: string;
+    address?: string;
+    description?: string;
+    fields?: any;
+  },
+  patch: Record<string, any>
+): void {
+  const name = String(patch.fullName ?? row.fullName ?? "").trim();
+  const phone = String(patch.phone ?? row.phone ?? "").trim();
+  if (name.length < 3 || phone.replace(/\D/g, "").length < 7) {
+    throw new ConvexError("بيانات التوظيف غير مكتملة: يلزم اسم واضح ورقم هاتف حقيقي");
+  }
+  const email = String(patch.email ?? row.email ?? "").trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+    throw new ConvexError("بيانات التوظيف غير مكتملة: يلزم بريد إلكتروني حقيقي وصحيح");
+  }
+  const address = String(patch.address ?? row.address ?? "").trim();
+  if (address.length < 5) {
+    throw new ConvexError("بيانات التوظيف غير مكتملة: يلزم عنوان حقيقي ومحدد (المحافظة/المدينة/الحي)");
+  }
+  const description = String(patch.description ?? row.description ?? "").trim();
+  if (description.length < 30) {
+    throw new ConvexError("تفاصيل الوظيفة غير مكتملة: الوصف والمهام مطلوبة (30 حرفاً على الأقل)");
+  }
+  const f = { ...(row.fields ?? {}), ...(patch.fields ?? {}) };
+  const required: [string, string][] = [
+    ["profession", "المهنة / التخصص"],
+    ["workType", "نوع الدوام"],
+    ["experience", "الخبرة المطلوبة"],
+    ["contactMethod", "طريقة التواصل"],
+    [row.type === "employer" ? "salary" : "expectedSalary", "الراتب"],
+  ];
+  if (row.type === "employer") required.push(["company", "اسم المنشأة"]);
+  for (const [key, label] of required) {
+    if (typeof f[key] !== "string" || !f[key].trim()) {
+      throw new ConvexError(`بيانات التوظيف غير مكتملة: حقل «${label}» مطلوب`);
+    }
+  }
+}
+
 function assertMarketplaceReady(
   row: { fullName?: string; phone?: string; phoneVerified?: boolean; price?: number; description?: string; fields?: any },
   patch: Record<string, any>
@@ -160,6 +209,8 @@ function assertValid(args: {
   phone: string;
   description?: string;
   price?: number;
+  email?: string;
+  address?: string;
   fields?: any;
   attachments?: { name: string; storageId: string; kind: string }[];
 }) {
@@ -175,6 +226,34 @@ function assertValid(args: {
     throw new ConvexError(`الاسم طويل جداً (الحد الأقصى ${MAX_NAME_LENGTH} حرف)`);
   if (!isValidYemeniPhone(args.phone))
     throw new ConvexError("رقم الهاتف غير صحيح — أدخل رقم يمني صحيح (7xxxxxxxx)");
+
+  // 💼 الوظائف: لا تُرفض لصياغة أو إملاء، بل يجب اكتمال بيانات التواصل والطلب
+  // حتى تستطيع الإدارة التحقق والتواصل. تُقبل تلقائياً بعد اكتمالها.
+  if (args.category === "jobs") {
+    if (!args.email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(args.email.trim())) {
+      throw new ConvexError("البريد الإلكتروني الحقيقي مطلوب لإعلان الوظيفة");
+    }
+    if (!args.address || args.address.trim().length < 5) {
+      throw new ConvexError("العنوان الحقيقي مطلوب (المحافظة/المدينة/الحي)");
+    }
+    if (!args.description || args.description.trim().length < 30) {
+      throw new ConvexError("تفاصيل الوظيفة مطلوبة: المهام والوصف (30 حرفاً على الأقل)");
+    }
+    const jf = args.fields ?? {};
+    const required: [string, string][] = [
+      ["profession", "المهنة / التخصص"],
+      ["workType", "نوع الدوام"],
+      ["experience", "الخبرة المطلوبة"],
+      ["contactMethod", "طريقة التواصل"],
+      [args.type === "employer" ? "salary" : "expectedSalary", "الراتب"],
+    ];
+    if (args.type === "employer") required.push(["company", "اسم المنشأة"]);
+    for (const [key, label] of required) {
+      if (typeof jf[key] !== "string" || !jf[key].trim()) {
+        throw new ConvexError(`بيانات التوظيف غير مكتملة: حقل «${label}» مطلوب`);
+      }
+    }
+  }
 
   // 🛡️ التسويق الإلكتروني: لا منتج بلا سعر صريح ووصف وإفصاح كامل.
   if (args.category === "emarket" && args.type === "seller") {
@@ -320,10 +399,15 @@ export const submit = mutation({
         await ctx.db.patch(match._id, { used: true });
       }
     }
+    // ⚡ الوظائف المكتملة ورقمها موثّق تُقبل وتُنشر تلقائياً بلا انتظار.
+    // غير الموثّقة تبقى «قيد المراجعة» فقط لأن الإدارة تحتاج التأكد من الرقم،
+    // لا لأن الصياغة أو التفاصيل ناقصة (وقد تحقّقنا منها أعلاه).
+    const autoPublishJob = args.category === "jobs" && phoneVerified;
     const id = await ctx.db.insert("submissions", {
       category: args.category,
       type: args.type,
-      status: "pending",
+      status: autoPublishJob ? "published" : "pending",
+      publishedAt: autoPublishJob ? now : undefined,
       title: sanitize(args.title, MAX_TITLE_LENGTH),
       description: args.description ? sanitize(args.description, MAX_DESC_LENGTH) : undefined,
       fullName: args.fullName.trim(),
@@ -774,14 +858,7 @@ export const reviewAndUpdate = mutation({
     // 🛡️ سياسة منع الإعلانات المجهولة: لا يُنشر إعلان وظيفة إلا بهوية
     // جهة نشر مكتملة (اسم + هاتف) ورقم موثّق فعلياً عبر OTP.
     if (publish && existing.category === "jobs") {
-      const jobName = (patch.fullName ?? existing.fullName ?? "").trim();
-      const jobPhone = (patch.phone ?? existing.phone ?? "").trim();
-      if (jobName.length < 3 || !jobPhone) {
-        throw new ConvexError("لا يمكن نشر وظيفة بلا اسم وهاتف جهة نشر واضحين");
-      }
-      if (!existing.phoneVerified || (clean.phone && clean.phone !== existing.phone)) {
-        throw new ConvexError("وثّق رقم جهة النشر عبر OTP أولاً — لا تُنشر إعلانات وظائف مجهولة");
-      }
+      assertJobReady(existing, patch);
     }
     if (publish && existing.category === "emarket") {
       assertMarketplaceReady(existing, patch);
@@ -869,12 +946,7 @@ export const setStatus = mutation({
     };
     if (status === "published") {
       if (existing.category === "jobs") {
-        if (!existing.fullName?.trim() || !existing.phone?.trim()) {
-          throw new ConvexError("لا يمكن نشر وظيفة بلا اسم وهاتف جهة نشر واضحين");
-        }
-        if (!existing.phoneVerified) {
-          throw new ConvexError("وثّق رقم جهة النشر عبر OTP أولاً — لا تُنشر إعلانات وظائف مجهولة");
-        }
+        assertJobReady(existing, {});
       }
       if (existing.category === "emarket") {
         assertMarketplaceReady(existing, {});

@@ -503,11 +503,12 @@ export function SubmissionForm({ category }: { category: CategoryConfig }) {
           />
         </div>
         <div>
-          <Label>البريد الإلكتروني (اختياري)</Label>
+          <Label>{category.key === "jobs" ? "البريد الإلكتروني الحقيقي *" : "البريد الإلكتروني (اختياري)"}</Label>
           <Input
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             type="email"
+            required={category.key === "jobs"}
             placeholder="name@example.com"
             dir="ltr"
             className="text-left"

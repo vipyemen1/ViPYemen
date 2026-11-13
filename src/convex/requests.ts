@@ -192,6 +192,41 @@ export async function registerOfferRequest(
   return { ok: true as const, id, duplicate: false as const };
 }
 
+/** 📬 رسالة تواصل عامة من تذييل المنصة — تُحفظ وتُنشئ إشعاراً للإدارة. */
+export const contactMessage = mutation({
+  args: {
+    name: v.string(),
+    phone: v.string(),
+    message: v.string(),
+    channel: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const name = cleanText(args.name, 80);
+    const phone = normalizePhone(args.phone);
+    const message = cleanText(args.message, 1200);
+    if (!name || name.length < 2) throw new ConvexError("الاسم قصير جداً");
+    if (phone.replace(/\D/g, "").length < 7) throw new ConvexError("رقم التواصل غير صالح");
+    if (!message || message.length < 5) throw new ConvexError("الرسالة قصيرة جداً");
+    await enforceRateLimit(ctx, "contact_message", phone, 5, 3600_000);
+    const now = Date.now();
+    const id = await ctx.db.insert("contactMessages", {
+      name,
+      phone,
+      message,
+      channel: args.channel ? cleanText(args.channel, 20) : undefined,
+      status: "new",
+      createdAt: now,
+    });
+    await ctx.db.insert("notifications", {
+      title: "📬 رسالة تواصل جديدة",
+      message: `الاسم: ${name}\nالهاتف: ${phone}\nالرسالة: ${message}`,
+      category: "contact_message",
+      createdAt: now,
+    });
+    return { ok: true as const, id };
+  },
+});
+
 /** طلب عرض ترويجي من أي زائر — يُعيد نجاحاً بلا أي بيانات داخلية. */
 export const createForOffer = mutation({
   args: {

@@ -22,6 +22,7 @@ import { useSeo } from "@/lib/seo";
 import { PLATFORM_WHATSAPP_LINK } from "@/lib/utils";
 import { formatCountdown, useCountdown } from "@/lib/useCountdown";
 import { RatingForm, RatingStars } from "@/components/Rating";
+import { TranslateBlock } from "@/components/TranslateBlock";
 import { ratingsSummaryRef } from "@/lib/ratings";
 
 function channel(): string {
@@ -174,6 +175,7 @@ export function OfferPage() {
           </section>
 
           <div className="mt-4">
+            <TranslateBlock title={offer.title} description={offer.description ?? ""} />
             <RatingForm subjectType="offer" subjectId={offer._id} />
           </div>
 

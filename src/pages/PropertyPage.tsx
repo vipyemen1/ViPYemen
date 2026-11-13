@@ -39,6 +39,7 @@ import {
 } from "@/lib/property";
 import { useStoredIds, toggleList } from "@/lib/propertyLists";
 import { RatingForm, RatingStars } from "@/components/Rating";
+import { TranslateBlock } from "@/components/TranslateBlock";
 import { ratingsSummaryRef } from "@/lib/ratings";
 
 function requestChannel(): string {
@@ -342,6 +343,7 @@ export function PropertyPage() {
             </section>
 
             <div className="mt-4">
+              <TranslateBlock title={item.title} description={item.description ?? ""} />
               <RatingForm subjectType="submission" subjectId={item._id} />
             </div>
 

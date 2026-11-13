@@ -1,5 +1,6 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { useQuery } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { api } from "../convex/_generated/api";
 import { LogoMark } from "@/components/Logo";
 import { UpdateBadge } from "./UpdateNotice";
@@ -11,9 +12,11 @@ import {
   ArrowUp,
   Landmark,
   Smartphone,
+  Clock,
   Apple,
 } from "lucide-react";
 import { Logo } from "./Logo";
+import { Loader2, Send } from "lucide-react";
 import { ExitButton } from "./ExitButton";
 import { useLang } from "@/lib/i18n";
 import { PLATFORM_WHATSAPP_LINK, openExternal } from "@/lib/utils";
@@ -42,6 +45,74 @@ import {
 } from "@/lib/socialLinks";
 
 const APKPURE_URL = "https://apkpure.com/vipyemen/com.vip.yemen/download";
+
+/** نموذج تواصل سريع يحفظ الرسالة في لوحة الإدارة وينشئ إشعاراً فورياً. */
+function FooterContactForm() {
+  const { lang } = useLang();
+  const submit = useMutation(api.requests.contactMessage);
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [message, setMessage] = useState("");
+  const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
+  const [error, setError] = useState("");
+  const waText = encodeURIComponent(
+    `${lang === "ar" ? "رسالة من" : "Message from"} ${name}\n${phone}\n${message}`
+  );
+
+  async function send(e: React.FormEvent) {
+    e.preventDefault();
+    if (name.trim().length < 2 || phone.replace(/\D/g, "").length < 7 || message.trim().length < 5) {
+      setError(lang === "ar" ? "أكمل الاسم والهاتف والرسالة." : "Complete name, phone and message.");
+      return;
+    }
+    setError("");
+    setState("sending");
+    try {
+      await submit({ name: name.trim(), phone: phone.trim(), message: message.trim(), channel: "footer" });
+      setState("done");
+      setName("");
+      setPhone("");
+      setMessage("");
+    } catch (err: any) {
+      setError(err?.message ?? (lang === "ar" ? "تعذّر الإرسال" : "Could not send"));
+      setState("error");
+    }
+  }
+
+  return (
+    <form onSubmit={send} className="mt-4 rounded-xl border border-ink-700/70 bg-ink-950/50 p-3">
+      <p className="text-xs font-extrabold text-gold-200">
+        {lang === "ar" ? "تواصل سريع" : "Quick contact"}
+      </p>
+      {state === "done" ? (
+        <div className="mt-2 space-y-2 text-[11px] leading-relaxed text-emerald-200">
+          <p>{lang === "ar" ? "✅ وصلت رسالتك للإدارة وسيتم الرد عليك." : "✅ Message received by our team."}</p>
+          <div className="flex flex-wrap gap-2">
+            <a href={`https://wa.me/967711780999?text=${waText}`} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-[#25d366]/20 px-2 py-1 font-bold text-[#4ade80]">
+              {lang === "ar" ? "إرسال نسخة واتساب" : "Send WhatsApp copy"}
+            </a>
+            <a href={`mailto:vipyemen.bot@outlook.com?subject=ViP%20Yemen&body=${waText}`} className="rounded-lg bg-gold-500/15 px-2 py-1 font-bold text-gold-200">
+              {lang === "ar" ? "نسخة بالبريد" : "Email copy"}
+            </a>
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className="mt-2 grid gap-2">
+            <input value={name} onChange={(e) => setName(e.target.value)} placeholder={lang === "ar" ? "الاسم" : "Name"} className="h-8 rounded-lg border border-ink-700 bg-ink-900 px-2 text-[11px] text-cream outline-none focus:border-gold-500/60" />
+            <input value={phone} onChange={(e) => setPhone(e.target.value)} dir="ltr" inputMode="tel" placeholder={lang === "ar" ? "رقم الجوال" : "Phone"} className="h-8 rounded-lg border border-ink-700 bg-ink-900 px-2 text-left text-[11px] text-cream outline-none focus:border-gold-500/60" />
+            <textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={2} placeholder={lang === "ar" ? "رسالتك" : "Message"} className="resize-none rounded-lg border border-ink-700 bg-ink-900 px-2 py-1.5 text-[11px] text-cream outline-none focus:border-gold-500/60" />
+          </div>
+          {error && <p className="mt-1 text-[10px] font-bold text-rose-300">{error}</p>}
+          <button type="submit" disabled={state === "sending"} className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg bg-gold-500 px-2 py-1.5 text-[11px] font-black text-ink-950 disabled:opacity-60">
+            {state === "sending" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
+            {lang === "ar" ? "إرسال للإدارة" : "Send to admin"}
+          </button>
+        </>
+      )}
+    </form>
+  );
+}
 
 /**
  * Store badges: Android links to APKPure live; iOS waits for the App Store URL
@@ -176,27 +247,48 @@ export function Footer() {
         <div>
           <h3 className="mb-4 text-sm font-black text-gold-200">{t("footerContact")}</h3>
           <ul className="space-y-3 text-sm text-ink-100">
-            <li className="flex items-center gap-2.5">
-              <Phone className="h-4 w-4 shrink-0 text-gold-400" />
-              <a href="tel:00967711780999" className="transition-colors hover:text-gold-300" dir="ltr">
-                00967711780999 / 773597404
+            <li className="flex items-center gap-2.5 rounded-xl border border-[#25d366]/25 bg-[#25d366]/[0.08] px-3 py-2.5">
+              <WhatsAppIcon className="h-4 w-4 shrink-0 text-[#25d366]" />
+              <a
+                href="https://wa.me/967711780999"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-bold text-cream transition-colors hover:text-[#4ade80]"
+                aria-label="WhatsApp: 967711780999"
+              >
+                {lang === "ar" ? "واتساب:" : "WhatsApp:"} <span dir="ltr">711780999</span>
+              </a>
+            </li>
+            <li className="flex items-center gap-2.5 rounded-xl border border-sky-500/25 bg-sky-500/[0.08] px-3 py-2.5">
+              <Phone className="h-4 w-4 shrink-0 text-sky-400" />
+              <a
+                href="tel:+967773597404"
+                className="font-bold text-cream transition-colors hover:text-sky-300"
+                aria-label="Call: 967773597404"
+              >
+                {lang === "ar" ? "اتصال:" : "Call:"} <span dir="ltr">773597404</span>
               </a>
             </li>
             <li className="flex items-center gap-2.5">
               <Mail className="h-4 w-4 shrink-0 text-gold-400" />
               <a
-                href="mailto:vipservicesyemen@gmail.com"
+                href="mailto:vipyemen.bot@outlook.com"
                 className="transition-colors hover:text-gold-300"
                 dir="ltr"
               >
-                vipservicesyemen@gmail.com
+                vipyemen.bot@outlook.com
               </a>
             </li>
             <li className="flex items-center gap-2.5">
               <MapPin className="h-4 w-4 shrink-0 text-gold-400" />
               {t("footerSanaa")}
             </li>
+            <li className="flex items-center gap-2.5 text-xs text-ink-300">
+              <Clock className="h-4 w-4 shrink-0 text-gold-400" />
+              {lang === "ar" ? "السبت – الخميس، 9 صباحاً – 9 مساءً" : "Sat – Thu, 9 AM – 9 PM"}
+            </li>
           </ul>
+          <FooterContactForm />
           <a href={PLATFORM_WHATSAPP_LINK} target="_blank" rel="noopener noreferrer" className="btn-gold mt-5 !py-2.5 text-xs">
             <MessageCircle className="h-4 w-4" />
             {t("footerContactWa")}
