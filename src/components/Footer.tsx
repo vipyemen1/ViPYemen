@@ -91,7 +91,7 @@ function FooterContactForm() {
             <a href={`https://wa.me/967711780999?text=${waText}`} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-[#25d366]/20 px-2 py-1 font-bold text-[#4ade80]">
               {lang === "ar" ? "إرسال نسخة واتساب" : "Send WhatsApp copy"}
             </a>
-            <a href={`mailto:vipyemen.bot@outlook.com?subject=ViP%20Yemen&body=${waText}`} className="rounded-lg bg-gold-500/15 px-2 py-1 font-bold text-gold-200">
+            <a href={`mailto:ViPYemen1@outlook.com?subject=ViP%20Yemen&body=${waText}`} className="rounded-lg bg-gold-500/15 px-2 py-1 font-bold text-gold-200">
               {lang === "ar" ? "نسخة بالبريد" : "Email copy"}
             </a>
           </div>
@@ -272,11 +272,11 @@ export function Footer() {
             <li className="flex items-center gap-2.5">
               <Mail className="h-4 w-4 shrink-0 text-gold-400" />
               <a
-                href="mailto:vipyemen.bot@outlook.com"
+                href="mailto:ViPYemen1@outlook.com"
                 className="transition-colors hover:text-gold-300"
                 dir="ltr"
               >
-                vipyemen.bot@outlook.com
+                ViPYemen1@outlook.com
               </a>
             </li>
             <li className="flex items-center gap-2.5">
