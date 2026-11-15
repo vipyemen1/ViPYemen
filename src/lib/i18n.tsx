@@ -117,6 +117,8 @@ const DICT: Record<string, { ar: string; en: string }> = {
   statHired: { ar: "تم التوظيف", en: "Hired" },
   statSold: { ar: "تم البيع", en: "Sold" },
   statOffers: { ar: "عروض ترويجية", en: "Live offers" },
+  statFromSource: { ar: "المصدر", en: "Source" },
+  statViaPlatform: { ar: "المنصة", en: "Platform" },
   statsLive: { ar: "أرقام حية من قاعدة المنصة", en: "Live platform totals" },
 
   /* ── Why us ── */

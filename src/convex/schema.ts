@@ -186,6 +186,8 @@ export default defineSchema({
       })
     ),
     soldAt: v.optional(v.number()),
+    /** مصدر الإغلاق: source (المصدر الناشر) | platform (عبر ViP Yemen) */
+    closedVia: v.optional(v.string()),
     publishedAt: v.optional(v.number()),
     publishedTo: v.optional(v.array(v.string())),
     lastChannelPush: v.optional(v.number()),

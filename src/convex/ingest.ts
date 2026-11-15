@@ -559,7 +559,12 @@ export const upsertItems = internalMutation({
           platformVisibleDays: VISIBLE_DAYS_WHILE_LISTED,
           platformExpiresAt: computeExpiry(VISIBLE_DAYS_WHILE_LISTED, args.now),
           ...(twin.status === "archived" || twin.status === "sold"
-            ? { status: "published", soldAt: undefined, publishedAt: args.now }
+            ? {
+                status: "published",
+                soldAt: undefined,
+                closedVia: undefined,
+                publishedAt: args.now,
+              }
             : {}),
         });
         seenOnly++;
@@ -600,7 +605,12 @@ export const upsertItems = internalMutation({
           platformVisibleDays: VISIBLE_DAYS_WHILE_LISTED,
           platformExpiresAt: computeExpiry(VISIBLE_DAYS_WHILE_LISTED, args.now),
           ...(existing.status === "archived" || existing.status === "sold"
-            ? { status: "published", soldAt: undefined, publishedAt: args.now }
+            ? {
+                status: "published",
+                soldAt: undefined,
+                closedVia: undefined,
+                publishedAt: args.now,
+              }
             : {}),
         });
         seenOnly++;
@@ -701,6 +711,7 @@ export const markGone = internalMutation({
     await ctx.db.patch(submissionId, {
       status: "sold",
       soldAt: at,
+      closedVia: "source",
       platformVisibleDays: VISIBLE_DAYS_AFTER_GONE,
       platformExpiresAt: computeExpiry(VISIBLE_DAYS_AFTER_GONE, at),
       updatedAt: at,

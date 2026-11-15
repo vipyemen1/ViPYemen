@@ -884,6 +884,19 @@ export const getJobProfile = query({
   },
 });
 
+/** هل أُغلق الإعلان من المصدر أم عبر إدارة ViP Yemen؟ */
+function closedBySource(row: {
+  closedVia?: string;
+  history?: unknown[];
+}): boolean {
+  if (row.closedVia === "source") return true;
+  if (row.closedVia === "platform") return false;
+  // توافق مع السجلات القديمة التي سبقت حقل closedVia.
+  return (row.history ?? []).some(
+    (entry) => (entry as { action?: string } | null)?.action === "auto_gone"
+  );
+}
+
 export const getPublicStats = query({
   args: {},
   handler: async (ctx) => {
@@ -893,6 +906,10 @@ export const getPublicStats = query({
     let sold = 0;
     let hired = 0;
     let jobsOpen = 0;
+    let sourceSold = 0;
+    let platformSold = 0;
+    let sourceHired = 0;
+    let platformHired = 0;
 
     for (const category of CATEGORIES) {
       const rows = await ctx.db
@@ -918,6 +935,15 @@ export const getPublicStats = query({
       const closed = rows.filter((r) => r.status === "sold");
       sold += closed.length;
       soldByCategory[category] = closed.length;
+      for (const row of closed) {
+        const viaSource = closedBySource(row);
+        if (viaSource) sourceSold += 1;
+        else platformSold += 1;
+        if (category === "jobs") {
+          if (viaSource) sourceHired += 1;
+          else platformHired += 1;
+        }
+      }
       if (category === "jobs") hired += closed.length;
     }
 
@@ -935,6 +961,11 @@ export const getPublicStats = query({
       sold,
       hired,
       soldItems: sold - hired,
+      soldItemsByChannel: {
+        source: sourceSold - sourceHired,
+        platform: platformSold - platformHired,
+      },
+      hiredByChannel: { source: sourceHired, platform: platformHired },
       jobsOpen,
       soldByCategory,
       updatedAt: Date.now(),
@@ -1344,9 +1375,14 @@ export const setStatus = mutation({
         assertMarketplaceReady(existing, {});
       }
       patch.publishedAt = existing.publishedAt ?? now;
+      patch.soldAt = undefined;
+      patch.closedVia = undefined;
       Object.assign(patch, autoPublisherPatch(existing, now, admin.name));
     }
-    if (status === "sold") patch.soldAt = existing.soldAt ?? now;
+    if (status === "sold") {
+      patch.soldAt = existing.soldAt ?? now;
+      patch.closedVia = existing.closedVia ?? "platform";
+    }
     if (status === "archived" && existing.soldAt) patch.soldAt = undefined;
     await ctx.db.patch(id, patch);
     if (status === "published") {
