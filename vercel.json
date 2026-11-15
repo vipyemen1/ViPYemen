@@ -19,7 +19,7 @@
       "destination": "/data-deletion.html"
     },
     {
-      "source": "/((?!assets/|icons/|qr/|llms.txt|robots.txt|sitemap.xml|privacy-policy|data-deletion|google[0-9a-f]+\\.html).*)",
+      "source": "/((?!assets/|icons/|qr/|api/|llms.txt|robots.txt|sitemap.xml|privacy-policy|data-deletion|google[0-9a-f]+\\.html).*)",
       "destination": "/index.html"
     }
   ],

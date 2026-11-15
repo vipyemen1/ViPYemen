@@ -58,6 +58,7 @@ import type * as sources from "../sources.js";
 import type * as storage from "../storage.js";
 import type * as storageAssembly from "../storageAssembly.js";
 import type * as submissions from "../submissions.js";
+import type * as supabasePrimary from "../supabasePrimary.js";
 import type * as supabaseSink from "../supabaseSink.js";
 import type * as telegramBot from "../telegramBot.js";
 import type * as twoFactor from "../twoFactor.js";
@@ -125,6 +126,7 @@ declare const fullApi: ApiFromModules<{
   storage: typeof storage;
   storageAssembly: typeof storageAssembly;
   submissions: typeof submissions;
+  supabasePrimary: typeof supabasePrimary;
   supabaseSink: typeof supabaseSink;
   telegramBot: typeof telegramBot;
   twoFactor: typeof twoFactor;

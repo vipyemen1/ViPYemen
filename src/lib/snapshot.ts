@@ -1,5 +1,5 @@
 /**
- * Snapshot cache — the READ side of platform continuity.
+ * Snapshot cache + Supabase-first read path.
  *
  * Convex `useQuery` returns `undefined` forever while the backend is
  * unreachable (it keeps retrying internally). Every important public query
@@ -8,12 +8,11 @@
  * producing — so listings, offers, ads and stats stay on screen with ZERO
  * blank states when the backend (or its hosting) is down.
  *
- * Behavior:
- *  - Live data always wins the instant it arrives (never stale for long).
- *  - First paint is instant from cache (also a performance win).
- *  - Entries expire after 30 days and each snapshot is size-capped so
- *    storage can never bloat on low-end devices.
- *  - Storage failures are swallowed — the app must never crash on cache.
+ * On Vercel, public queries are also served by `/api/public-cache`, which
+ * reads the Supabase public_cache replica server-side. That makes Supabase the
+ * first read source for public listings while Convex remains the transactional
+ * write system; if the endpoint is missing or empty, Convex is used exactly as
+ * before. The service-role key never reaches this file.
  */
 import { useEffect, useState } from "react";
 import { useQuery } from "convex/react";
@@ -22,6 +21,26 @@ import type { FunctionReference } from "convex/server";
 const PREFIX = "vip_snap_v1:";
 const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 const MAX_CHARS = 400_000; // ~400 KB per snapshot guard
+const PRIMARY_TIMEOUT_MS = 3500;
+
+type PrimaryTarget = { kind: "submission" | "offer" | "ad"; category?: string };
+
+function primaryTarget(key: string): PrimaryTarget | null {
+  if (key === "offers.published") return { kind: "offer" };
+  if (key === "ads.active") return { kind: "ad" };
+  const match = /^subm\.[^.]+\.(jobs|real_estate|emarket|software)$/.exec(key);
+  if (match) return { kind: "submission", category: match[1] };
+  return null;
+}
+
+function requestedLimit(args: unknown[]): number | undefined {
+  const first = args[0];
+  if (typeof first !== "object" || first === null) return undefined;
+  const limit = (first as { limit?: unknown }).limit;
+  return typeof limit === "number" && Number.isFinite(limit) && limit > 0
+    ? Math.floor(limit)
+    : undefined;
+}
 
 function loadSnapshot<T>(key: string): T | null {
   try {
@@ -51,7 +70,8 @@ function saveSnapshot(key: string, data: unknown): void {
 
 /**
  * Drop-in replacement for Convex `useQuery` with an offline backup:
- * returns live data when the backend responds, otherwise the last snapshot.
+ * returns Supabase-cached public data when available, live Convex data when
+ * the cache is empty/missing, or the last local snapshot when both are down.
  *
  * `key` must be stable and unique per query + argument shape
  * (e.g. "subm.jobs.l3", "offers.published").
@@ -70,10 +90,63 @@ export function useSnapshotQuery<Query extends FunctionReference<"query">>(
   const [cached] = useState<Query["_returnType"] | undefined>(() =>
     loadSnapshot<Query["_returnType"]>(key)
   );
+  const [primary, setPrimary] = useState<Query["_returnType"] | undefined>(undefined);
+  const [primaryFallbackReady, setPrimaryFallbackReady] = useState(false);
+  const target = primaryTarget(key);
+
+  // Do not flash the replica over a normally-loading Convex query. Only use it
+  // once Convex has been silent long enough to look like an outage, unless the
+  // operator explicitly opted into Supabase-first reads.
+  useEffect(() => {
+    const timer = window.setTimeout(() => setPrimaryFallbackReady(true), 2000);
+    return () => window.clearTimeout(timer);
+  }, [key]);
+
+  useEffect(() => {
+    if (!target) {
+      setPrimary(undefined);
+      return;
+    }
+    let cancelled = false;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), PRIMARY_TIMEOUT_MS);
+    const params = new URLSearchParams({ kind: target.kind });
+    if (target.category) params.set("category", target.category);
+
+    fetch(`/api/public-cache?${params.toString()}`, {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      signal: controller.signal,
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((body: unknown) => {
+        if (cancelled) return;
+        const rows = (body as { rows?: unknown } | null)?.rows;
+        if (!Array.isArray(rows) || rows.length === 0) return;
+        const limit = requestedLimit(args);
+        const selected = limit ? rows.slice(0, limit) : rows;
+        setPrimary(selected as Query["_returnType"]);
+      })
+      .catch(() => {
+        /* endpoint unavailable (Pages/Render or missing env) — Convex wins */
+      })
+      .finally(() => window.clearTimeout(timer));
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+    // `args` is a stable tuple at every call site; key is the cache identity.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
 
   useEffect(() => {
     if (live !== undefined) saveSnapshot(key, live);
   }, [key, live]);
 
-  return live ?? cached;
+  const preferPrimary =
+    (import.meta.env as unknown as Record<string, string | undefined>)
+      .VITE_SUPABASE_PRIMARY === "1";
+  return (preferPrimary ? primary ?? live : live ?? (primaryFallbackReady ? primary : undefined)) ?? cached;
 }

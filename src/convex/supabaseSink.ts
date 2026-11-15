@@ -22,7 +22,7 @@ import { action, internalAction, type ActionCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { MIRROR_SOURCES, PAGE_LIMIT } from "./sinkSource";
 
-type Cfg = { url: string; key: string };
+export type Cfg = { url: string; key: string };
 
 /**
  * 🔧 المعايرة التلقائية: إن ضُبط المفتاح ولم يُضبط الرابط، يُستخرج معرّف
@@ -88,7 +88,7 @@ type Resolved = {
  * خاطئاً أو ميتاً لا تتعطّل الطبقة، بل تنتقل تلقائياً وتُسجّل أي فشل مع
  * اسم المضيف فقط (بلا أي سرّ).
  */
-async function resolve(): Promise<Resolved> {
+export async function resolve(): Promise<Resolved> {
   const key = (
     process.env.SUPABASE_SERVICE_ROLE_KEY ||
     process.env.SUPABASE_SERVICE_ROLE ||
@@ -150,7 +150,7 @@ async function resolve(): Promise<Resolved> {
 }
 
 /** استدعاء REST موحّد — بدون أي طباعة للقيمة أو للترويسة. */
-async function rest(cfg: Cfg, path: string, init: RequestInit): Promise<Response> {
+export async function rest(cfg: Cfg, path: string, init: RequestInit): Promise<Response> {
   return fetch(`${cfg.url}/rest/v1/${path}`, {
     ...init,
     headers: {
