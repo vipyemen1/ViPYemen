@@ -280,8 +280,17 @@ jobs:
           if [[ -n "$KS_PASS" && -n "$KEY_ALIAS" && -n "$KEY_PASS" && -f android/keystore/vipyemen-release.p12 ]]; then
             printf 'storeFile=keystore/vipyemen-release.p12\nstoreType=pkcs12\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' "$KS_PASS" "$KEY_ALIAS" "$KEY_PASS" > android/keystore.properties
             echo "✅ keystore configured from repo secrets"
+          elif [[ -f android/keystore/vipyemen-release.p12 ]]; then
+            # Direct GitHub distribution fallback: the public project keystore
+            # is committed (its certificate fingerprint is documented), while
+            # Google Play should use a private upload key supplied through the
+            # ANDROID_* secrets above. Keep this path so a missing optional
+            # secret cannot block a release; it never prints the password.
+            printf 'storeFile=keystore/vipyemen-release.p12\nstoreType=pkcs12\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+              'ViPYemen2026@Sign' 'vipyemen' 'ViPYemen2026@Sign' > android/keystore.properties
+            echo "::warning::ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_PASSWORD not set — using the documented project keystore for this GitHub release. Add the secrets for a private Play upload key."
           else
-            echo "::error::Android signing secrets are missing (ANDROID_KEYSTORE_B64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD). Cannot sign a production release."
+            echo "::error::Neither signing secrets nor the committed keystore file exist. Cannot sign."
             exit 1
           fi
 

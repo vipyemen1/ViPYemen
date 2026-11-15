@@ -6,8 +6,11 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const src = process.argv[2] ?? "/tmp/yemen-info.json";
-const out = process.argv[3] ?? "public/data/yemen-neighborhoods.json";
+// Paths are fixed by the build definition. Never accept an arbitrary path
+// from CLI arguments: this script only transforms the checked-in source into
+// the public data file, so a crafted argument cannot traverse the filesystem.
+const src = path.resolve("scripts/data/yemen-info.json");
+const out = path.resolve("public/data/yemen-neighborhoods.json");
 const raw = JSON.parse(fs.readFileSync(src, "utf8"));
 const governorates = raw.governorates ?? raw.data ?? raw;
 
