@@ -94,11 +94,14 @@ export default async function handler(req, res) {
   const key =
     env("SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_SERVICE_ROLE", "SUPABASE_SERVICE_KEY") ||
     "";
-  const url =
-    env("SUPABASE_URL", "VITE_SUPABASE_URL", "SUPABASE_PROJECT_URL").replace(/\/+$/, "") ||
-    deriveUrlFromKey(key);
+  const explicitUrl = env("SUPABASE_URL", "VITE_SUPABASE_URL", "SUPABASE_PROJECT_URL")
+    .replace(/\/+$/, "");
+  const derivedUrl = deriveUrlFromKey(key);
+  // A stale SUPABASE_URL in hosting must not disable the replica: probe the
+  // explicit URL first, then the project ref embedded in the service key.
+  const candidates = [...new Set([explicitUrl, derivedUrl].filter((u) => /^https:\/\//.test(u)))];
 
-  if (!key || !/^https:\/\//.test(url)) {
+  if (!key || candidates.length === 0) {
     res.status(503).json({ error: "supabase_not_configured" });
     return;
   }
@@ -121,41 +124,53 @@ export default async function handler(req, res) {
   });
   if (category) params.set("category", `eq.${category}`);
 
-  try {
-    const upstream = await fetch(`${url}/rest/v1/public_cache?${params.toString()}`, {
-      headers: {
-        apikey: key,
-        Authorization: `Bearer ${key}`,
-        Accept: "application/json",
-      },
-      signal: AbortSignal.timeout(6000),
-    });
-
-    if (!upstream.ok) {
-      const detail = (await upstream.text()).slice(0, 200);
-      res.status(502).json({ error: "supabase_read_failed", status: upstream.status, detail });
-      return;
+  const failures = [];
+  for (const url of candidates) {
+    let host = "invalid";
+    try {
+      host = new URL(url).host;
+    } catch {
+      /* keep redacted placeholder */
     }
+    try {
+      const upstream = await fetch(`${url}/rest/v1/public_cache?${params.toString()}`, {
+        headers: {
+          apikey: key,
+          Authorization: `Bearer ${key}`,
+          Accept: "application/json",
+        },
+        signal: AbortSignal.timeout(6000),
+      });
 
-    const rows = await upstream.json();
-    const payloads = Array.isArray(rows)
-      ? rows.map((row) => row?.payload).filter((row) => row && typeof row === "object")
-      : [];
-    let updatedAt = null;
-    for (const row of Array.isArray(rows) ? rows : []) {
-      if (typeof row?.updated_at === "string" && (!updatedAt || row.updated_at > updatedAt)) {
-        updatedAt = row.updated_at;
+      if (!upstream.ok) {
+        const detail = (await upstream.text()).slice(0, 200);
+        failures.push({ host, status: upstream.status, error: detail });
+        continue;
       }
-    }
 
-    const body = { rows: payloads, updatedAt, source: "supabase" };
-    if (redis) await redisSet(redis, redisKey, body);
-    res.setHeader("X-Cache", redis ? "MISS" : "BYPASS");
-    res.status(200).json(body);
-  } catch (error) {
-    res.status(502).json({
-      error: "supabase_unreachable",
-      detail: String(error?.message ?? error).slice(0, 160),
-    });
+      const rows = await upstream.json();
+      const payloads = Array.isArray(rows)
+        ? rows.map((row) => row?.payload).filter((row) => row && typeof row === "object")
+        : [];
+      let updatedAt = null;
+      for (const row of Array.isArray(rows) ? rows : []) {
+        if (typeof row?.updated_at === "string" && (!updatedAt || row.updated_at > updatedAt)) {
+          updatedAt = row.updated_at;
+        }
+      }
+
+      const body = { rows: payloads, updatedAt, source: "supabase", host };
+      if (redis) await redisSet(redis, redisKey, body);
+      res.setHeader("X-Cache", redis ? "MISS" : "BYPASS");
+      res.status(200).json(body);
+      return;
+    } catch (error) {
+      failures.push({ host, error: String(error?.message ?? error).slice(0, 120) });
+    }
   }
+
+  res.status(502).json({
+    error: "supabase_unreachable",
+    detail: failures.slice(0, 3),
+  });
 }
