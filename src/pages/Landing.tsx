@@ -35,7 +35,7 @@ import { HeroIllustration, VerifiedSeal } from "@/components/Illustrations";
 import { Spinner } from "@/components/ui";
 import { SectionHeading } from "@/components/SectionHeading";
 import { useLang } from "@/lib/i18n";
-import { PLATFORM_WHATSAPP_DISPLAY, PLATFORM_WHATSAPP_LINK } from "@/lib/utils";
+import { PLATFORM_WHATSAPP_DISPLAY, PLATFORM_WHATSAPP_LINK, cn } from "@/lib/utils";
 
 export function Landing() {
   const { t, lang } = useLang();
@@ -124,23 +124,41 @@ export function Landing() {
             </div>
           </Reveal>
 
-          <Reveal
-            immediate
-            delay={250}
-            className="mx-auto mt-14 grid max-w-3xl grid-cols-2 gap-3 sm:grid-cols-4"
-          >
-            {[
-              { icon: Users, label: t("statRegistered"), value: stats ? Object.values(stats.counts).reduce<number>((a, b) => a + (Number(b) || 0), 0) : "—" },
-              { icon: ShieldCheck, label: t("statReviewed"), value: "100%" },
-              { icon: Home, label: t("statProperty"), value: stats?.counts.real_estate ?? "—" },
-              { icon: BadgeCheck, label: t("statTrusted"), value: t("statWhatsapp") },
-            ].map((s) => (
-              <div key={s.label} className="card-surface p-4">
-                <s.icon className="mx-auto mb-2 h-5 w-5 text-gold-400" />
-                <p className="text-lg font-black text-cream">{s.value}</p>
-                <p className="mt-0.5 text-[11px] font-semibold text-ink-300">{s.label}</p>
-              </div>
-            ))}
+          <Reveal immediate delay={250} className="mx-auto mt-14 max-w-5xl">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+              {[
+                { icon: Users, label: t("statTotal"), value: stats?.total },
+                { icon: Briefcase, label: t("statJobsOpen"), value: stats?.jobsOpen },
+                { icon: CheckCircle2, label: t("statHired"), value: stats?.hired },
+                { icon: Home, label: t("statProperty"), value: stats?.counts?.real_estate },
+                { icon: BadgeCheck, label: t("statSold"), value: stats?.soldItems, featured: true },
+                { icon: Megaphone, label: t("statOffers"), value: stats?.offers },
+              ].map((s) => (
+                <div
+                  key={s.label}
+                  className={cn(
+                    "card-surface p-4 text-center",
+                    s.featured &&
+                      "relative overflow-hidden border-gold-500/55 bg-gradient-to-b from-gold-500/15 via-ink-900 to-ink-900 shadow-[0_10px_34px_-16px_rgba(212,175,55,0.65)]"
+                  )}
+                >
+                  {s.featured && (
+                    <span className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-l from-transparent via-gold-400 to-transparent" />
+                  )}
+                  <s.icon className={cn("mx-auto mb-2 h-5 w-5", s.featured ? "text-gold-300" : "text-gold-400")} />
+                  <p className={cn("text-xl font-black tabular-nums", s.featured ? "text-gold-200" : "text-cream")}>
+                    {typeof s.value === "number" ? <AnimatedNumber value={s.value} /> : "—"}
+                  </p>
+                  <p className={cn("mt-0.5 text-[11px] font-semibold", s.featured ? "text-gold-300" : "text-ink-300")}>
+                    {s.label}
+                  </p>
+                </div>
+              ))}
+            </div>
+            <p className="mt-4 flex items-center justify-center gap-2 text-[10.5px] font-bold text-ink-400">
+              <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+              {t("statsLive")}
+            </p>
           </Reveal>
         </div>
       </section>
@@ -504,6 +522,35 @@ function NewsletterSection() {
       {err && <p className="mt-3 text-xs font-bold text-rose-300">{err}</p>}
     </div>
   );
+}
+
+/** عدّاد متحرك للأرقام الحية — يحترم تفضيل تقليل الحركة. */
+function AnimatedNumber({ value }: { value: number }) {
+  const [display, setDisplay] = useState(0);
+
+  useEffect(() => {
+    const target = Number.isFinite(value) ? Math.max(0, Math.round(value)) : 0;
+    const reduceMotion =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduceMotion) {
+      setDisplay(target);
+      return;
+    }
+    let frame = 0;
+    const startedAt = performance.now();
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - startedAt) / 850);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setDisplay(Math.round(target * eased));
+      if (progress < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [value]);
+
+  return <>{display.toLocaleString("en-US")}</>;
 }
 
 function PenLineIcon(props: React.SVGProps<SVGSVGElement>) {

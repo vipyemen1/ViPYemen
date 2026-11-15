@@ -888,18 +888,57 @@ export const getPublicStats = query({
   args: {},
   handler: async (ctx) => {
     const counts: Record<string, number> = {};
+    const soldByCategory: Record<string, number> = {};
+    let published = 0;
+    let sold = 0;
+    let hired = 0;
+    let jobsOpen = 0;
+
     for (const category of CATEGORIES) {
       const rows = await ctx.db
         .query("submissions")
         .withIndex("by_category_status", (q) => q.eq("category", category))
         .collect();
-      counts[category] = rows.filter(
+
+      // الأرقام الحية: ما هو معروض الآن على واجهة المنصة.
+      const visible = rows.filter(
         (r) =>
           (r.status === "published" || r.status === "sold") && !isExpired(r.platformExpiresAt)
-      ).length;
+      );
+      counts[category] = visible.length;
+
+      const open = rows.filter(
+        (r) => r.status === "published" && !isExpired(r.platformExpiresAt)
+      );
+      published += open.length;
+      if (category === "jobs") jobsOpen = open.length;
+
+      // عدّاد المبيعات والتوظيف: كل عملية أُغلقت فعلياً بحالة sold،
+      // حتى لو انتهت مدة ظهورها على الواجهة لاحقاً.
+      const closed = rows.filter((r) => r.status === "sold");
+      sold += closed.length;
+      soldByCategory[category] = closed.length;
+      if (category === "jobs") hired += closed.length;
     }
-    const offers = await ctx.db.query("offers").withIndex("by_status", (q) => q.eq("status", "published")).collect();
-    return { counts, offers: offers.length };
+
+    const offers = await ctx.db
+      .query("offers")
+      .withIndex("by_status", (q) => q.eq("status", "published"))
+      .collect();
+    const liveOffers = offers.filter((offer) => !isExpired(offer.platformExpiresAt)).length;
+
+    return {
+      counts,
+      offers: liveOffers,
+      published,
+      total: published + sold,
+      sold,
+      hired,
+      soldItems: sold - hired,
+      jobsOpen,
+      soldByCategory,
+      updatedAt: Date.now(),
+    };
   },
 });
 

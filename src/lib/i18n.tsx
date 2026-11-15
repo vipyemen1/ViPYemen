@@ -112,6 +112,12 @@ const DICT: Record<string, { ar: string; en: string }> = {
   statProperty: { ar: "عقار مُسوَّق", en: "Listed property" },
   statTrusted: { ar: "تواصل موثوق", en: "Trusted contact" },
   statWhatsapp: { ar: "واتساب", en: "WhatsApp" },
+  statTotal: { ar: "إجمالي الإعلانات", en: "Total listings" },
+  statJobsOpen: { ar: "وظائف شاغرة", en: "Open jobs" },
+  statHired: { ar: "تم التوظيف", en: "Hired" },
+  statSold: { ar: "تم البيع", en: "Sold" },
+  statOffers: { ar: "عروض ترويجية", en: "Live offers" },
+  statsLive: { ar: "أرقام حية من قاعدة المنصة", en: "Live platform totals" },
 
   /* ── Why us ── */
   whyReason1: { ar: "مراجعة إدارية وتدقيق لكل طلب قبل النشر — ضمان الحقوق للجميع", en: "Admin review & verification for every request — guaranteeing rights for all" },
