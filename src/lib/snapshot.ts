@@ -98,6 +98,7 @@ export function useSnapshotQuery<Query extends FunctionReference<"query">>(
   // once Convex has been silent long enough to look like an outage, unless the
   // operator explicitly opted into Supabase-first reads.
   useEffect(() => {
+    setPrimaryFallbackReady(false);
     const timer = window.setTimeout(() => setPrimaryFallbackReady(true), 2000);
     return () => window.clearTimeout(timer);
   }, [key]);
@@ -107,6 +108,7 @@ export function useSnapshotQuery<Query extends FunctionReference<"query">>(
       setPrimary(undefined);
       return;
     }
+    setPrimary(undefined);
     let cancelled = false;
     const controller = new AbortController();
     const timer = window.setTimeout(() => controller.abort(), PRIMARY_TIMEOUT_MS);

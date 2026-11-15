@@ -32,10 +32,17 @@
 > الأولوية دائماً لمتغير البيئة هنا؛ وما تُحفظ في اللوحة احتياط سريع
 > يعمل فوراً. الأبعد: أضف نفس القيمة في GitHub Secrets وSupabase.
 
-## SUPABASE (Secondary Backend — Storage, Search, Analytics)
+## SUPABASE (Public read replica + event archive)
 - `VITE_SUPABASE_URL` — Project URL (e.g., `https://xxx.supabase.co`)
 - `VITE_SUPABASE_ANON_KEY` — Public anon key (safe for client)
 - `SUPABASE_SERVICE_ROLE_KEY` — Admin key (server-side only)
+- `VITE_SUPABASE_PRIMARY` — اختياري: `1` يجعل نسخة Supabase العامة هي
+  المصدر الأول للقراءة بدل انتظار تعذّر/تباطؤ Convex. الافتراضي هو
+  **failover** آمن: Convex أولاً، ثم Supabase، ثم لقطة المتصفح.
+- `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` — اختياريان لتفعيل
+  كاش Redis حقيقي على `/api/public-cache` (يُقبل بديل Vercel KV:
+  `KV_REST_API_URL` + `KV_REST_API_TOKEN`). بدونهما يبقى كاش Vercel Edge
+  و`stale-while-revalidate` فعّالين.
 
 ## AI ENGINE
 - `VITE_GEMINI_KEY` — Google Gemini API key for assistant
@@ -70,19 +77,26 @@
 - `SUPABASE_SERVICE_ROLE_KEY` — مفتاح الخدمة (server-side فقط، يتجاوز RLS)
   (يُقبل أيضاً `SUPABASE_SERVICE_ROLE`)
 
-> 🧭 **التوزيع المعتمد (النسخة الآمنة):**
-> • **Convex = مصدر الحقيقة الوحيد** لكل البيانات الحيّة: الطلبات، العروض،
->   الإعلانات، العقود، المستخدمون، الجلسات، القنوات — ولا يتغيّر مسار كتابة
->   واحد منها.
-> • **Supabase = مستودع الأرشيف للسجلات التجميعية** التي تنمو بلا سقف:
->   `emailLog` · `archiveLog` · `channelPauseLog` · `loginAttempts` ·
->   `platformUsage` — فتخرج من حصة التخزين 0.5GB المجانية في Convex إلى
->   قاعدة بيانات مجانية أخرى، مع بقاء الأرشيف كاملاً وقابلة للاستعلام.
-> • المخطط في `supabase/migrations/20261025120000_event_warehouse.sql`
->   (جداول `event_warehouse` + `mirror_cursor`) — RLS مفعّل بلا سياسة،
->   وصلاحيات `anon`/`authenticated` مُلغاة: الخدمة وحدها تكتب وتقرأ.
-> • المزامنة: cron كل 30 دقيقة (`supabaseSink.drain`) — upsert idempotent،
->   نقاط تقدّم لكل جدول، حجب المفاتيح الحسّاسة وقصّ النصوص قبل الإرسال.
+> 🧭 **التوزيع المعتمد (v6.16.0):**
+> • **Convex = مصدر الحقيقة للمعاملات والكتابة** (OTP، المراجعة، المحادثة،
+>   الصلاحيات). لا يتغيّر مسار كتابة واحد.
+> • **Supabase = مصدر القراءة العامة + أرشيف الأحداث**: جدول
+>   `public.public_cache` يحمل نفس مخرجات الاستعلامات العامة (بلا هواتف
+>   وظائف/ملاحظات إدارة/مصادر داخلية)، ويُحدَّث كل 5 دقائق وعند
+>   `supabasePrimary.ensurePublicCache` الأولي.
+> • **قراءة أولى مستقلة:** `/api/public-cache` على Vercel يقرأ Supabase
+>   بمفتاح الخدمة من الخادم؛ لا يصل المفتاح للمتصفح. عند تعذّر Convex
+>   تستخدم الواجهة هذا المصدر تلقائياً بعد مهلة قصيرة، ثم لقطة المتصفح.
+> • **كاش Redis حقيقي اختياري** فوق الـ endpoint عند ضبط Upstash/KV، مع
+>   كاش Edge/CDN افتراضي.
+> • **أرشيف الأحداث:** `emailLog` · `archiveLog` · `channelPauseLog` ·
+>   `loginAttempts` · `platformUsage` في `event_warehouse` عبر cron كل
+>   5 دقائق (`supabaseSink.drain`) — upsert idempotent ونقاط تقدّم.
+> • المخططات: `20261025120000_event_warehouse.sql` و
+>   `20261115000000_public_cache.sql`. RLS مفعّل؛ `public_cache` للقراءة
+>   العامة فقط، وبقية الأرشيف للخدمة وحدها.
+> • **ترحيلات CI:** Supabase CLI v3 يستخدم `db push --remote --yes`،
+>   و`gen types --remote` — لا `db push` محلياً.
 > • **المعايرة التلقائية:** بلا المفتاحين يسجّل الأكشن «غير مضبوط» ولا يفعل
 >   شيئاً (لا خطأ، لا تأثير على التطبيق). للفحص:
 >   `POST https://<deployment>.convex.cloud/api/action`

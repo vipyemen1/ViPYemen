@@ -143,8 +143,8 @@ export default async function handler(req, res) {
       });
 
       if (!upstream.ok) {
-        const detail = (await upstream.text()).slice(0, 200);
-        failures.push({ host, status: upstream.status, error: detail });
+        await upstream.text();
+        failures.push({ host, status: upstream.status });
         continue;
       }
 
@@ -164,13 +164,13 @@ export default async function handler(req, res) {
       res.setHeader("X-Cache", redis ? "MISS" : "BYPASS");
       res.status(200).json(body);
       return;
-    } catch (error) {
-      failures.push({ host, error: String(error?.message ?? error).slice(0, 120) });
+    } catch {
+      failures.push({ host });
     }
   }
 
   res.status(502).json({
     error: "supabase_unreachable",
-    detail: failures.slice(0, 3),
+    hosts: failures.slice(0, 3).map((failure) => failure.host),
   });
 }
