@@ -37,7 +37,7 @@ const OFFICIAL_MIRRORS: Mirror[] = [
   { label: "Render", url: "https://vipyemen.onrender.com", tag: "mirror", free: true },
   {
     label: "GitHub Pages",
-    url: "https://vipyemen1.github.io/ViPYemen-/",
+    url: "https://vipyemen1.github.io/ViPYemen/",
     tag: "mirror",
     free: true,
   },

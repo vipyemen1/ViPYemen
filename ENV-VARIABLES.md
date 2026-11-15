@@ -10,7 +10,7 @@
 - `VITE_APP_NAME` — `VIP Yemen`
 - `VITE_BRAND_NAME` — `VIP Yemen`
 - `VITE_GITHUB_ORG` — `vipyemen1`
-- `VITE_GITHUB_REPO` — `vipyemen1/ViPYemen-`
+- `VITE_GITHUB_REPO` — `vipyemen1/ViPYemen`
 - `VITE_SUPABASE_PRIMARY` — `0` (failover) أو `1` (قراءة Supabase أولاً)
 
 ## CONVEX (Primary Backend)

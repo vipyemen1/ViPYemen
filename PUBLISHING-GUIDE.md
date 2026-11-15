@@ -331,8 +331,8 @@ capacitor-app/*.keystore
 - **الهاتف:** 773597404
 
 ### للمطورين:
-- **GitHub:** https://github.com/vipyemen1/ViPYemen-
-- **Issues:** https://github.com/vipyemen1/ViPYemen-/issues
+- **GitHub:** https://github.com/vipyemen1/ViPYemen
+- **Issues:** https://github.com/vipyemen1/ViPYemen/issues
 
 ---
 

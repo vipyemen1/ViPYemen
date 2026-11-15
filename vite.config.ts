@@ -62,7 +62,7 @@ export default defineConfig(({ mode }) => ({
         lang: "ar",
         dir: "rtl",
         // مسارات نسبية: تعمل على النطاق الجذري وعلى GitHub Pages تحت
-        // /ViPYemen-/ بلا أي تغيير — التطبيق المثبَّت يفتح الصفحة نفسها.
+        // /ViPYemen/ بلا أي تغيير — التطبيق المثبَّت يفتح الصفحة نفسها.
         start_url: ".",
         scope: ".",
         display: "standalone",

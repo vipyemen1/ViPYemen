@@ -30,7 +30,7 @@ additional_redirect_urls = [
   "https://vipyemen.com",
   "https://vipyemen.com/**",
   "https://www.vipyemen.com/**",
-  "https://vipyemen1.github.io/ViPYemen-/",
+  "https://vipyemen1.github.io/ViPYemen/",
   "https://vi-p-yemen.vercel.app",
   "http://localhost:5173"
 ]

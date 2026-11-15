@@ -41,7 +41,7 @@ jobs:
 
           pulse "Render"       "https://vipyemen.onrender.com"
           pulse "Vercel"       "https://vi-p-yemen.vercel.app"
-          pulse "GitHub Pages" "https://${GITHUB_REPOSITORY_OWNER}.github.io/ViPYemen-/"
+          pulse "GitHub Pages" "https://${GITHUB_REPOSITORY_OWNER}.github.io/ViPYemen/"
           pulse "Convex backend" "https://necessary-whale-126.convex.cloud"
           pulse "Convex HTTP"  "https://necessary-whale-126.convex.site/ping"
 

@@ -42,11 +42,11 @@ const ORIGIN = (
 const SITE = process.env.VITE_BRAND_NAME || "ViP Yemen";
 
 // كل عنوان عام قديم/ثابت يُعاد كتابته إلى أصل البناء الحالي. هذا يجعل
-// صفحات GitHub Pages تحت /ViPYemen-/ صحيحة، ويُبقي Vercel على النطاق النهائي.
+// صفحات GitHub Pages تحت /ViPYemen/ صحيحة، ويُبقي Vercel على النطاق النهائي.
 const KNOWN_ORIGINS = [
   "https://www.vipyemen.com",
   "https://vipyemen.com",
-  "https://vipyemen1.github.io/ViPYemen-",
+  "https://vipyemen1.github.io/ViPYemen",
   "https://vi-p-yemen.vercel.app",
 ];
 function withOrigin(value) {

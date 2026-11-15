@@ -27,7 +27,7 @@ workflows:
       android_signing:
         - keystore_reference
       vars:
-        VITE_SITE_URL: https://vipyemen1.github.io/ViPYemen-/
+        VITE_SITE_URL: https://vipyemen1.github.io/ViPYemen/
         VITE_APP_NAME: VIP Yemen
         VITE_BRAND_NAME: VIP Yemen
         VITE_CONVEX_URL: https://necessary-whale-126.convex.cloud
@@ -171,7 +171,7 @@ workflows:
       xcode: latest
       cocoapods: default
       vars:
-        VITE_SITE_URL: https://vipyemen1.github.io/ViPYemen-/
+        VITE_SITE_URL: https://vipyemen1.github.io/ViPYemen/
         VITE_APP_NAME: VIP Yemen
         VITE_BRAND_NAME: VIP Yemen
         VITE_CONVEX_URL: https://necessary-whale-126.convex.cloud
@@ -250,7 +250,7 @@ workflows:
         distribution_type: app_store
         bundle_identifier: com.vip.yemen
       vars:
-        VITE_SITE_URL: https://vipyemen1.github.io/ViPYemen-/
+        VITE_SITE_URL: https://vipyemen1.github.io/ViPYemen/
         VITE_APP_NAME: VIP Yemen
         VITE_BRAND_NAME: VIP Yemen
         VITE_CONVEX_URL: https://necessary-whale-126.convex.cloud

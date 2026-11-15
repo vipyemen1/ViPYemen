@@ -23,7 +23,7 @@ import { useLang } from "@/lib/i18n";
 
 const REPO =
   (import.meta.env.VITE_GITHUB_REPO as string | undefined)?.trim() ||
-  "vipyemen1/ViPYemen-";
+  "vipyemen1/ViPYemen";
 const LATEST_API = `https://api.github.com/repos/${REPO}/releases/latest`;
 const CHECK_KEY = "vip_update_check_v1";
 const DISMISS_KEY = "vip_update_dismissed_v1";

@@ -198,7 +198,7 @@ function ExitFarewell() {
   return <FarewellScreen />;
 }
 
-// GitHub Pages serves this repo under /ViPYemen-/ (base set in the Pages
+// GitHub Pages serves this repo under /ViPYemen/ (base set in the Pages
 // workflow build), while the main site is hosted at the domain root. Vite's
 // BASE_URL reflects the build base, so routing adapts automatically to both.
 const ROUTER_BASENAME =

@@ -38,11 +38,11 @@
 | الموقع الأساسي | https://vipyemen.com |
 | مرآة Vercel | https://vi-p-yemen.vercel.app |
 | مرآة Render | https://vipyemen.onrender.com |
-| مرآة GitHub Pages | https://vipyemen1.github.io/ViPYemen-/ |
+| مرآة GitHub Pages | https://vipyemen1.github.io/ViPYemen/ |
 | الواجهة الخلفية (Convex) | https://necessary-whale-126.convex.cloud |
 | واجهة HTTP العامة | https://necessary-whale-126.convex.site |
-| المستودع الرسمي | https://github.com/vipyemen1/ViPYemen- |
-| الإصدارات الرسمية | https://github.com/vipyemen1/ViPYemen-/releases |
+| المستودع الرسمي | https://github.com/vipyemen1/ViPYemen |
+| الإصدارات الرسمية | https://github.com/vipyemen1/ViPYemen/releases |
 | بوت تيليجرام | @vipyemen_bot · القناة @vipyemen77 |
 
 ### الروابط الاجتماعية الرسمية

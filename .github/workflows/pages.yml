@@ -25,7 +25,7 @@ jobs:
       # GitHub Pages is the canonical public host for this repository. Derive
       # the owner at build time so the site keeps working before and after the
       # account rename, without hardcoding a username.
-      VITE_SITE_URL: "https://${{ github.repository_owner }}.github.io/ViPYemen-/"
+      VITE_SITE_URL: "https://${{ github.repository_owner }}.github.io/ViPYemen/"
       VITE_FINAL_DOMAIN: "https://vipyemen.com"
       VITE_APP_NAME: "VIP Yemen"
       VITE_BRAND_NAME: "VIP Yemen"
@@ -96,10 +96,10 @@ jobs:
           [[ -n "$TG_TOKEN_SECRET" ]] && ./node_modules/.bin/convex env set TELEGRAM_BOT_TOKEN --prod -- "$TG_TOKEN_SECRET" >/dev/null 2>&1 && echo "TELEGRAM_BOT_TOKEN synced (prod)" || true
           [[ -n "$TG_CHAT_SECRET" ]] && ./node_modules/.bin/convex env set TELEGRAM_CHAT_ID --prod -- "$TG_CHAT_SECRET" >/dev/null 2>&1 && echo "TELEGRAM_CHAT_ID synced (prod)" || true
 
-      # GitHub Pages serves this repo under /ViPYemen-/, so the Pages build
+      # GitHub Pages serves this repo under /ViPYemen/, so the Pages build
       # must use that base for assets to resolve. The main site (Vercel /
       # vipyemen.com) keeps the default root base — only this build is
-      # re-based for the /ViPYemen-/ subpath.
+      # re-based for the /ViPYemen/ subpath.
       # Bake the app version into the bundle from package.json so the in-app
       # update notifier can compare the running build against the latest
       # published release on every platform (including this Pages mirror).
@@ -110,7 +110,7 @@ jobs:
           echo "app version: $VERSION"
 
       - name: Build (Pages base)
-        run: ./node_modules/.bin/tsc -b && ./node_modules/.bin/vite build --base=/ViPYemen-/
+        run: ./node_modules/.bin/tsc -b && ./node_modules/.bin/vite build --base=/ViPYemen/
         env:
           VITE_APP_VERSION: ${{ env.VITE_APP_VERSION }}
           VITE_CONVEX_URL: ${{ steps.convex.outputs.url }}
