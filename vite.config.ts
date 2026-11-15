@@ -12,7 +12,13 @@ import { VitePWA } from "vite-plugin-pwa";
 // released version even if package.json drifts; locally package.json wins.
 const APP_VERSION = process.env.VITE_APP_VERSION || JSON.parse(fs.readFileSync(new URL("./package.json", import.meta.url), "utf8")).version;
 
+// GitHub Pages serves this repository under a subpath. Keep the build base
+// and the offline navigation fallback in sync so deep links still open from
+// the service worker when the mirror is installed as a PWA.
+const BASE_PATH = (process.env.VITE_BASE_PATH || "/").replace(/\/?$/, "/");
+
 export default defineConfig(({ mode }) => ({
+  base: BASE_PATH,
   resolve: {
     alias: {
       "@": path.resolve(path.dirname(fileURLToPath(import.meta.url)), "src"),
@@ -78,7 +84,7 @@ export default defineConfig(({ mode }) => ({
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,woff2,woff,ttf,svg,png,ico}"],
-        navigateFallback: "/index.html",
+        navigateFallback: `${BASE_PATH}index.html`,
         cleanupOutdatedCaches: true,
         // Versioned cacheId → every release gets a distinct cache name
         // (vip-yemen-<version>-precache-…), so a new deployment can never

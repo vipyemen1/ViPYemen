@@ -26,6 +26,7 @@ jobs:
       # the owner at build time so the site keeps working before and after the
       # account rename, without hardcoding a username.
       VITE_SITE_URL: "https://${{ github.repository_owner }}.github.io/ViPYemen/"
+      VITE_BASE_PATH: "/ViPYemen/"
       VITE_FINAL_DOMAIN: "https://vipyemen.com"
       VITE_APP_NAME: "VIP Yemen"
       VITE_BRAND_NAME: "VIP Yemen"
@@ -110,7 +111,7 @@ jobs:
           echo "app version: $VERSION"
 
       - name: Build (Pages base)
-        run: ./node_modules/.bin/tsc -b && ./node_modules/.bin/vite build --base=/ViPYemen/
+        run: ./node_modules/.bin/tsc -b && ./node_modules/.bin/vite build
         env:
           VITE_APP_VERSION: ${{ env.VITE_APP_VERSION }}
           VITE_CONVEX_URL: ${{ steps.convex.outputs.url }}
