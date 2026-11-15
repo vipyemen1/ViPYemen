@@ -60,7 +60,7 @@ export function Navbar() {
           <Logo />
         </Link>
 
-        <nav className="hidden items-center gap-1 lg:flex" aria-label={t("navAriaLabel")}>
+        <nav className="hidden items-center gap-1 xl:flex" aria-label={t("navAriaLabel")}>
           {LINKS.map((l) => (
             <NavLink
               key={l.to}
@@ -81,10 +81,10 @@ export function Navbar() {
 
         <div className="flex items-center gap-2">
           <LanguageToggle />
-          <Link to="/assistant" className="btn-ghost hidden !px-3.5 !py-2 text-xs md:inline-flex">
+          <Link to="/assistant" className="btn-ghost hidden !px-3.5 !py-2 text-xs xl:inline-flex">
             {t("assistant")}
           </Link>
-          <Link to="/admin" className="btn-gold hidden !px-4 !py-2 text-xs md:inline-flex">
+          <Link to="/admin" className="btn-gold hidden !px-4 !py-2 text-xs xl:inline-flex">
             <LayoutDashboard className="h-4 w-4" />
             {t("dashboard")}
           </Link>
@@ -92,7 +92,7 @@ export function Navbar() {
             <button
               onClick={handleLogout}
               title={t("logout")}
-              className="hidden items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs font-bold text-rose-300 transition-colors hover:bg-rose-500/20 md:inline-flex"
+              className="hidden items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs font-bold text-rose-300 transition-colors hover:bg-rose-500/20 xl:inline-flex"
             >
               <LogOut className="h-3.5 w-3.5" />
               {t("logout")}
@@ -102,13 +102,13 @@ export function Navbar() {
             onClick={exitApp}
             title={t("exitAppTitle")}
             aria-label={t("exitAppTitle")}
-            className="hidden items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs font-bold text-rose-300 transition-colors hover:bg-rose-500/20 md:inline-flex"
+            className="hidden items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs font-bold text-rose-300 transition-colors hover:bg-rose-500/20 xl:inline-flex"
           >
             <Power className="h-3.5 w-3.5" />
             {t("exit")}
           </button>
           <button
-            className="rounded-lg border border-ink-600/70 p-2 text-cream lg:hidden"
+            className="rounded-lg border border-ink-600/70 p-2 text-cream xl:hidden"
             onClick={() => setOpen((o) => !o)}
             aria-label={open ? t("menuClose") : t("menuOpen")}
           >
@@ -118,7 +118,7 @@ export function Navbar() {
       </div>
 
       {open && (
-        <div className="border-t border-ink-700/50 bg-ink-950/98 lg:hidden">            <nav className="container-app flex flex-col gap-1 py-3" aria-label={t("navMobileAria")}>
+        <div className="border-t border-ink-700/50 bg-ink-950/98 xl:hidden">            <nav className="container-app flex flex-col gap-1 py-3" aria-label={t("navMobileAria")}>
             {LINKS.map((l) => (
               <NavLink
                 key={l.to}

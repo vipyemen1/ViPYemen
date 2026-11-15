@@ -33,6 +33,7 @@ import { compressImage } from "@/lib/imageUtils";
 import { liveText } from "@/lib/liveLabels";
 import { useLang } from "@/lib/i18n";
 import { isNativeApp, takeNativePhoto } from "@/lib/native";
+import { composeAddress, districtsOf, YEMEN_GOVERNORATES } from "@/lib/yemenLocations";
 
 interface Attachment {
   name: string;
@@ -57,6 +58,10 @@ export function SubmissionForm({ category }: { category: CategoryConfig }) {
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [address, setAddress] = useState("");
+  // 🇾🇪 عنوان بنيوي للوظائف: محافظة ← مديرية ← حي/شارع (قوائم رسمية)
+  const [governorate, setGovernorate] = useState("");
+  const [district, setDistrict] = useState("");
+  const [neighborhood, setNeighborhood] = useState("");
   const [price, setPrice] = useState("");
   const [currency, setCurrency] = useState("yer");
   const [fields, setFields] = useState<Record<string, string>>({});
@@ -247,6 +252,27 @@ export function SubmissionForm({ category }: { category: CategoryConfig }) {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
+    const isJob = category.key === "jobs";
+    if (isJob) {
+      const localPhone = phone.replace(/\D/g, "").replace(/^00967/, "").replace(/^967/, "");
+      const phoneValid = /^7[0-9]{8}$/.test(localPhone);
+      if (!phoneValid) {
+        setError("رقم هاتف يمني حقيقي مطلوب للنشر (7xxxxxxxx) — للتواصل والتحقق.");
+        return;
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) {
+        setError("بريد إلكتروني حقيقي مطلوب للنشر — يصل إليه رابط التأكيد.");
+        return;
+      }
+      if (!governorate || !district || !neighborhood.trim()) {
+        setError("حدّد المحافظة والمديرية والحي/الشارع بدقة قبل النشر.");
+        return;
+      }
+      if (description.trim().length < 30) {
+        setError("تفاصيل الطلب مطلوبة: اكتب المهام والوصف (30 حرفاً على الأقل).");
+        return;
+      }
+    }
     if (isMarketSeller) {
       if (!(Number(price) > 0)) {
         setError("السعر مطلوب ويجب أن يكون أكبر من صفر لكل منتج معروض.");
@@ -281,6 +307,9 @@ export function SubmissionForm({ category }: { category: CategoryConfig }) {
       setBusy(false);
       return;
     }
+    const finalAddress = isJob
+      ? composeAddress(governorate, district, neighborhood)
+      : address;
     const payload = {
       category: category.key,
       type: typeValue,
@@ -289,10 +318,14 @@ export function SubmissionForm({ category }: { category: CategoryConfig }) {
       fullName,
       phone,
       email: email.trim() || undefined,
-      address,
+      address: finalAddress,
       price: price ? Number(price) : undefined,
       currency,
-      fields: isMarketSeller ? { ...fields, complianceAccepted: marketConsent ? "1" : "0" } : fields,
+      fields: isJob
+        ? { ...fields, governorate, district, neighborhood: neighborhood.trim() }
+        : isMarketSeller
+          ? { ...fields, complianceAccepted: marketConsent ? "1" : "0" }
+          : fields,
       attachments,
       otpCode: otpCode.trim() || undefined,
       certification: certResult.cert,
@@ -393,7 +426,7 @@ export function SubmissionForm({ category }: { category: CategoryConfig }) {
             {liveText("returningReactivated", lang)} — «{reactivatedTitle}»
           </p>
         )}
-        <Button type="button" onClick={() => { setDone(false); setQueuedOffline(false); setOtpState(null); setOtpCode(""); setAttachments([]); setReceiptNo(null); }}>
+        <Button type="button" onClick={() => { setDone(false); setQueuedOffline(false); setOtpState(null); setOtpCode(""); setAttachments([]); setReceiptNo(null); setGovernorate(""); setDistrict(""); setNeighborhood(""); }}>
           {t("submitAnother")}
         </Button>
       </div>
@@ -492,32 +525,91 @@ export function SubmissionForm({ category }: { category: CategoryConfig }) {
           <Input value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder={t("fullNamePlaceholder")} required />
         </div>
         <div>
-          <Label>{t("phoneLabel")} {email.trim() ? "" : "*"}</Label>
+          <Label>
+            {t("phoneLabel")} {category.key === "jobs" || !email.trim() ? "*" : "(اختياري)"}
+          </Label>
           <Input
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            placeholder={t("phonePlaceholder")}
+            placeholder="7XXXXXXXX"
             dir="ltr"
             className="text-left"
-            required={!email.trim()}
+            inputMode="tel"
+            required={category.key === "jobs" || !email.trim()}
           />
+          {category.key === "jobs" && (
+            <p className="mt-1 text-[10px] text-ink-400">رقم يمني حقيقي — يلزمه تحقق OTP.</p>
+          )}
         </div>
         <div>
-          <Label>{"البريد الإلكتروني "}{phone.trim() ? "(اختياري)" : "*"}</Label>
+          <Label>
+            {"البريد الإلكتروني "}{category.key === "jobs" || !phone.trim() ? "*" : "(اختياري)"}
+          </Label>
           <Input
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             type="email"
-            required={!phone.trim()}
+            required={category.key === "jobs" || !phone.trim()}
             placeholder="name@example.com"
             dir="ltr"
             className="text-left"
           />
+          {category.key === "jobs" && (
+            <p className="mt-1 text-[10px] text-ink-400">بريد حقيقي — يصل إليه رابط تأكيد قبل اعتماد «موثوق».</p>
+          )}
         </div>
-        <div>
-          <Label>{t("addressLabel")} *</Label>
-          <Input value={address} onChange={(e) => setAddress(e.target.value)} placeholder={t("addressPlaceholder")} required />
-        </div>
+        {category.key === "jobs" ? (
+          <div className="sm:col-span-2 space-y-3 rounded-xl border border-gold-500/20 bg-gold-500/[0.03] p-3">
+            <p className="text-xs font-black text-gold-200">العنوان الحقيقي — محافظة / مديرية / حي</p>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div>
+                <Label>المحافظة *</Label>
+                <Select
+                  value={governorate}
+                  onChange={(e) => {
+                    setGovernorate(e.target.value);
+                    setDistrict("");
+                  }}
+                  required
+                >
+                  <option value="">اختر المحافظة</option>
+                  {YEMEN_GOVERNORATES.map((g) => (
+                    <option key={g} value={g}>{g}</option>
+                  ))}
+                </Select>
+              </div>
+              <div>
+                <Label>المديرية *</Label>
+                <Select
+                  value={district}
+                  onChange={(e) => setDistrict(e.target.value)}
+                  required
+                  disabled={!governorate}
+                >
+                  <option value="">اختر المديرية</option>
+                  {districtsOf(governorate).map((d) => (
+                    <option key={d} value={d}>{d}</option>
+                  ))}
+                </Select>
+              </div>
+              <div>
+                <Label>الحي / الشارع *</Label>
+                <Input
+                  value={neighborhood}
+                  onChange={(e) => setNeighborhood(e.target.value)}
+                  placeholder="مثال: حي شميلة"
+                  required
+                />
+              </div>
+            </div>
+            <p className="text-[10px] text-ink-400">قائمة المحافظات والمديريات محدثة من التقسيم الإداري اليمني (22 محافظة / 335 مديرية).</p>
+          </div>
+        ) : (
+          <div>
+            <Label>{t("addressLabel")} *</Label>
+            <Input value={address} onChange={(e) => setAddress(e.target.value)} placeholder={t("addressPlaceholder")} required />
+          </div>
+        )}
         <div>
           <Label>{isMarketSeller ? (lang === "ar" ? "السعر *" : "Price *") : t("priceOptional")}</Label>
           <div className="flex gap-2">
@@ -642,6 +734,8 @@ export function SubmissionForm({ category }: { category: CategoryConfig }) {
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           placeholder={tField(category.key, typeValue, "descPlaceholder")}
+          required={category.key === "jobs"}
+          minLength={category.key === "jobs" ? 30 : undefined}
         />
       </div>
 

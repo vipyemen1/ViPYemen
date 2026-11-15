@@ -91,6 +91,22 @@ export function AdminSubmissions({
     await deleteMut({ token, id });
   }
 
+  async function rejectWithReason(row: any) {
+    const reason = window.prompt(
+      "سبب الرفض الواضح (يُسجّل في سجل الإعلان ويُبلّغ به المعلن):",
+      row.jobReview?.missing?.length ? `بيانات ناقصة: ${row.jobReview.missing.join("، ")}` : ""
+    );
+    if (!reason?.trim()) return;
+    await act(row._id, "rejected", reason.trim());
+  }
+
+  async function requestMissingField(row: any) {
+    const missing: string[] = row.jobReview?.missing ?? [];
+    if (!missing.length) return;
+    const note = `طلب تعديل — الحقل الناقص: ${missing[0]}. يرجى استكماله ثم إعادة الإرسال.`;
+    await act(row._id, "pending", note);
+  }
+
   return (
     <div className="space-y-4">
       {/* Filters */}
@@ -162,10 +178,33 @@ export function AdminSubmissions({
                       <div className="flex flex-wrap items-center gap-2">
                         <h3 className="truncate text-sm font-extrabold text-cream">{row.title}</h3>
                         <Badge className={st.className}>{st.label}</Badge>
+                        {row.jobReview && (
+                          <Badge
+                            className={
+                              row.jobReview.key === "trusted"
+                                ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+                                : row.jobReview.key === "complete"
+                                  ? "border-gold-500/40 bg-gold-500/10 text-gold-200"
+                                  : row.jobReview.key === "incomplete"
+                                    ? "border-amber-500/40 bg-amber-500/10 text-amber-300"
+                                    : row.jobReview.key === "untrusted"
+                                      ? "border-rose-500/40 bg-rose-500/10 text-rose-300"
+                                      : "border-sky-500/40 bg-sky-500/10 text-sky-300"
+                            }
+                          >
+                            {row.jobReview.label}
+                          </Badge>
+                        )}
                         {row.phoneVerified && (
                           <Badge className="border-emerald-500/40 bg-emerald-500/10 text-emerald-300">
                             <BadgeCheck className="h-3 w-3" />
                             رقم موثق
+                          </Badge>
+                        )}
+                        {row.emailVerified && (
+                          <Badge className="border-emerald-500/40 bg-emerald-500/10 text-emerald-300">
+                            <BadgeCheck className="h-3 w-3" />
+                            بريد موثّق
                           </Badge>
                         )}
                         {row.reviewedAt && (
@@ -191,6 +230,11 @@ export function AdminSubmissions({
                         {row.fullName} · <span dir="ltr">{row.phone}</span>
                         {row.address ? ` · ${row.address}` : ""} · {cat.shortLabel} · {typeCfg.label}
                       </p>
+                      {row.jobReview?.missing?.length > 0 && (
+                        <p className="mt-1 text-[10px] font-bold text-amber-300">
+                          نواقص: {row.jobReview.missing.join(" · ")}
+                        </p>
+                      )}
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -247,9 +291,20 @@ export function AdminSubmissions({
                         </button>
                       </>
                     )}
+                    {row.jobReview?.missing?.length > 0 && (
+                      <button
+                        onClick={() => requestMissingField(row)}
+                        disabled={busyId === row._id}
+                        className="inline-flex items-center gap-1 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-[11px] font-bold text-amber-300 hover:bg-amber-500/20 disabled:opacity-50"
+                        title="طلب تعديل الحقل الناقص"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                        طلب تعديل
+                      </button>
+                    )}
                     {row.status !== "rejected" && row.status !== "archived" && (
                       <button
-                        onClick={() => act(row._id, "rejected", "مرفوض من الإدارة")}
+                        onClick={() => rejectWithReason(row)}
                         disabled={busyId === row._id}
                         className="inline-flex items-center gap-1 rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1.5 text-[11px] font-bold text-rose-300 hover:bg-rose-500/20 disabled:opacity-50"
                       >

@@ -31,6 +31,7 @@ import { PLATFORM_WHATSAPP_LINK, whatsappLink, timeAgo } from "@/lib/utils";
 import {
   amountText,
   coverImage,
+  locationOf,
   normalizeDigits,
   numericField,
   pricePerM2,
@@ -41,6 +42,7 @@ import { useStoredIds, toggleList } from "@/lib/propertyLists";
 import { RatingForm, RatingStars } from "@/components/Rating";
 import { TranslateBlock } from "@/components/TranslateBlock";
 import { PropertyMap } from "@/components/PropertyMap";
+import { ScrollableDialog } from "@/components/ScrollableDialog";
 import { ratingsSummaryRef } from "@/lib/ratings";
 
 function requestChannel(): string {
@@ -131,7 +133,7 @@ export function PropertyPage() {
   const floors = numericField(item, "floors");
   const baths = numericField(item, "bathrooms");
   const perM2 = pricePerM2(item);
-  const district = item.fields?.district || item.address || "";
+  const district = locationOf(item);
   const isOwner = item.type === "owner";
   const isSaved = favorites.includes(item._id);
   const shareUrl = typeof window !== "undefined" ? window.location.href : "";
@@ -155,7 +157,7 @@ export function PropertyPage() {
   ].filter((r): r is { label: string; value: string } => Boolean(r));
 
   const similar = rows
-    .filter((r) => r._id !== item._id && district && (r.fields?.district || r.address || "").includes(district))
+    .filter((r) => r._id !== item._id && district && locationOf(r).includes(district))
     .slice(0, 3);
 
   async function share() {
@@ -182,6 +184,12 @@ export function PropertyPage() {
     } catch {
       setCopied(null);
     }
+  }
+
+  function closeOrder() {
+    setOrderOpen(false);
+    setOrderState("idle");
+    setOrderError("");
   }
 
   async function submitOrder() {
@@ -316,6 +324,56 @@ export function PropertyPage() {
               </div>
             )}
 
+            {/* 📱 معلومات العقار الأساسية أولاً على الجوال — قبل الوصف والمواصفات */}
+            <section className="mt-4 rounded-2xl border border-gold-500/25 bg-gradient-to-b from-ink-900 to-ink-950 p-5 lg:hidden">
+              <div className="flex items-start justify-between gap-2">
+                <span
+                  className={`rounded-full border px-2.5 py-1 text-[11px] font-black ${
+                    sold
+                      ? "border-ink-500/40 bg-ink-800 text-ink-300"
+                      : "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
+                  }`}
+                >
+                  {sold ? (ar ? "تم البيع" : "Sold") : ar ? "متاح" : "Available"}
+                </span>
+                <span className="text-[11px] font-bold text-ink-400">{purposeLabel(purpose, lang)}</span>
+              </div>
+              <h1 className="mt-3 text-xl font-black leading-snug text-cream">{item.title}</h1>
+              <div className="mt-2"><RatingStars summary={rating} /></div>
+              <p className="mt-3 text-2xl font-black text-gold-300">
+                {item.price ? amountText(item.price, item.currency, lang) : ar ? "السعر عند التواصل" : "Price on request"}
+              </p>
+              {district && (
+                <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-ink-300">
+                  <MapPin className="h-3.5 w-3.5 text-gold-500/80" /> {district}
+                </p>
+              )}
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {area && <span className="chip">{area.toLocaleString("en-US")} {ar ? "م²" : "m²"}</span>}
+                {rooms && <span className="chip">{rooms} {ar ? "غرف" : "rooms"}</span>}
+                {floors && <span className="chip">{floors} {ar ? "طوابق" : "floors"}</span>}
+                {baths && <span className="chip">{baths} {ar ? "حمامات" : "baths"}</span>}
+              </div>
+              <button
+                type="button"
+                onClick={() => setOrderOpen(true)}
+                disabled={sold}
+                className="btn-gold mt-4 w-full disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Send className="h-4 w-4" />
+                {sold ? (ar ? "تم البيع" : "Sold") : ar ? "اطلب العقار عبر VIP Yemen" : "Order property via VIP Yemen"}
+              </button>
+              <a
+                href={advertiserWa ?? platformWa}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm font-extrabold text-emerald-300"
+              >
+                <MessageCircle className="h-4 w-4" />
+                {advertiserWa ? (ar ? "تواصل مع المعلن عبر واتساب" : "Chat advertiser on WhatsApp") : ar ? "تواصل مع فريق VIP Yemen عبر واتساب" : "Chat VIP Yemen team on WhatsApp"}
+              </a>
+            </section>
+
             {/* الوصف */}
             {item.description && (
               <section className="mt-6 rounded-2xl border border-ink-700/50 bg-ink-900/40 p-5">
@@ -381,7 +439,7 @@ export function PropertyPage() {
           </div>
 
           {/* بطاقة الطلب */}
-          <aside className="lg:sticky lg:top-24 lg:self-start">
+          <aside className="hidden lg:sticky lg:top-24 lg:block lg:self-start">
             <div className="rounded-2xl border border-gold-500/25 bg-gradient-to-b from-ink-900 to-ink-950 p-5 shadow-xl">
               <div className="flex items-start justify-between gap-2">
                 <span className={`rounded-full border px-2.5 py-1 text-[11px] font-black ${sold ? "border-ink-500/40 bg-ink-800 text-ink-300" : "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"}`}>
@@ -500,31 +558,14 @@ export function PropertyPage() {
         </div>
       </div>
 
-      {/* نافذة الطلب */}
-      {orderOpen && (
-        <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/70 p-4 sm:items-center" role="dialog" aria-modal="true">
-          <div className="w-full max-w-md rounded-2xl border border-gold-500/25 bg-ink-950 p-5 shadow-2xl">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h2 className="text-base font-extrabold text-cream">
-                  {ar ? "طلب العقار عبر VIP Yemen" : "Order via ViP Yemen"}
-                </h2>
-                <p className="mt-1 text-xs text-ink-400">{item.title}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setOrderOpen(false);
-                  setOrderState("idle");
-                  setOrderError("");
-                }}
-                aria-label={ar ? "إغلاق" : "Close"}
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-ink-600/60 text-ink-300"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
+      {/* نافذة الطلب — Portal يمنع خروجها عن الشاشة في أي موضع تمرير */}
+      <ScrollableDialog
+        open={orderOpen}
+        onClose={closeOrder}
+        title={ar ? "طلب العقار عبر VIP Yemen" : "Order via ViP Yemen"}
+        subtitle={item.title}
+        closeLabel={ar ? "إغلاق" : "Close"}
+      >
             {orderState === "done" ? (
               <div className="mt-5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-center">
                 <CheckCircle2 className="mx-auto h-8 w-8 text-emerald-300" />
@@ -601,9 +642,7 @@ export function PropertyPage() {
                 </button>
               </>
             )}
-          </div>
-        </div>
-      )}
+      </ScrollableDialog>
 
       {/* تكبير الصورة */}
       {zoom && images.length > 0 && (

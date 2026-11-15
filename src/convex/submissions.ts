@@ -90,6 +90,64 @@ function assertValidCertification(c: SubmissionCertification | undefined): void 
  * تجاوزها من أي مسار إداري.
  */
 /**
+ * ✅ قائمة النواقص الحقيقية فقط: هاتف وبريد وعنوان وتفاصيل الطلب.
+ * الصياغة والأخطاء الإملائية لا تُحسب نقصاً ولا تمنع القبول.
+ */
+function jobMissingDetails(row: {
+  type?: string;
+  fullName?: string;
+  phone?: string;
+  email?: string;
+  address?: string;
+  description?: string;
+  fields?: any;
+}): string[] {
+  const missing: string[] = [];
+  if (String(row.fullName ?? "").trim().length < 3) missing.push("الاسم الكامل");
+  if (!isValidYemeniPhone(String(row.phone ?? "").trim())) missing.push("رقم هاتف يمني حقيقي");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(row.email ?? "").trim()))
+    missing.push("بريد إلكتروني حقيقي");
+  if (String(row.address ?? "").trim().length < 5) missing.push("عنوان محدد (محافظة/مديرية/حي)");
+  if (String(row.description ?? "").trim().length < 30) missing.push("تفاصيل الطلب والوصف");
+  const f = row.fields ?? {};
+  const required: [string, string][] = [
+    ["profession", "المسمى الوظيفي / التخصص"],
+    ["workType", "نوع الدوام"],
+    ["experience", "الخبرة المطلوبة"],
+    ["contactMethod", "طريقة التواصل"],
+    [row.type === "employer" ? "salary" : "expectedSalary", "الراتب"],
+  ];
+  if (row.type === "employer") required.push(["company", "اسم المنشأة"]);
+  for (const [key, label] of required) {
+    if (typeof f[key] !== "string" || !f[key].trim()) missing.push(label);
+  }
+  return missing;
+}
+
+/** الحالة الخمسية التي تراها الإدارة لكل إعلان وظيفة. */
+function jobReviewOf(row: any): {
+  key: "in_review" | "complete" | "incomplete" | "trusted" | "untrusted";
+  label: string;
+  missing: string[];
+} | null {
+  if (row.category !== "jobs") return null;
+  const missing = jobMissingDetails(row);
+  if (row.status === "rejected") {
+    return { key: "untrusted", label: "غير موثوق", missing };
+  }
+  if (row.phoneVerified && row.emailVerified) {
+    return { key: "trusted", label: "موثوق", missing };
+  }
+  if (missing.length > 0) {
+    return { key: "incomplete", label: "ناقص البيانات", missing };
+  }
+  if (row.status === "pending") {
+    return { key: "in_review", label: "قيد المراجعة", missing };
+  }
+  return { key: "complete", label: "مكتمل البيانات", missing };
+}
+
+/**
  * ✅ بوابة قبول الوظائف: لا ترفض إلا عند نقص بيانات تواصل/طلب حقيقية.
  * لا تُشترط صياغة مثالية ولا تُرفض الأخطاء الإملائية.
  */
@@ -105,38 +163,16 @@ function assertJobReady(
   },
   patch: Record<string, any>
 ): void {
-  const name = String(patch.fullName ?? row.fullName ?? "").trim();
-  const phone = String(patch.phone ?? row.phone ?? "").trim();
-  if (name.length < 3) {
-    throw new ConvexError("بيانات التوظيف غير مكتملة: يلزم اسم واضح");
-  }
-  const email = String(patch.email ?? row.email ?? "").trim();
-  const phoneValid = phone.replace(/\D/g, "").length >= 7;
-  const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
-  if (!phoneValid && !emailValid) {
-    throw new ConvexError("بيانات التوظيف غير مكتملة: يلزم هاتف حقيقي أو بريد إلكتروني حقيقي");
-  }
-  const address = String(patch.address ?? row.address ?? "").trim();
-  if (address.length < 5) {
-    throw new ConvexError("بيانات التوظيف غير مكتملة: يلزم عنوان حقيقي ومحدد (المحافظة/المدينة/الحي)");
-  }
-  const description = String(patch.description ?? row.description ?? "").trim();
-  if (description.length < 30) {
-    throw new ConvexError("تفاصيل الوظيفة غير مكتملة: الوصف والمهام مطلوبة (30 حرفاً على الأقل)");
-  }
-  const f = { ...(row.fields ?? {}), ...(patch.fields ?? {}) };
-  const required: [string, string][] = [
-    ["profession", "المهنة / التخصص"],
-    ["workType", "نوع الدوام"],
-    ["experience", "الخبرة المطلوبة"],
-    ["contactMethod", "طريقة التواصل"],
-    [row.type === "employer" ? "salary" : "expectedSalary", "الراتب"],
-  ];
-  if (row.type === "employer") required.push(["company", "اسم المنشأة"]);
-  for (const [key, label] of required) {
-    if (typeof f[key] !== "string" || !f[key].trim()) {
-      throw new ConvexError(`بيانات التوظيف غير مكتملة: حقل «${label}» مطلوب`);
-    }
+  const merged = {
+    ...row,
+    ...patch,
+    fields: { ...(row.fields ?? {}), ...(patch.fields ?? {}) },
+  };
+  const missing = jobMissingDetails(merged);
+  if (missing.length > 0) {
+    throw new ConvexError(
+      `بيانات التوظيف غير مكتملة — يلزم: ${missing.join("، ")}. لا يُرفض الإعلان لأخطاء الصياغة أو الإملاء.`
+    );
   }
 }
 
@@ -242,13 +278,30 @@ function assertValid(args: {
   // 💼 الوظائف: لا تُرفض لصياغة أو إملاء، بل يجب اكتمال بيانات التواصل والطلب
   // حتى تستطيع الإدارة التحقق والتواصل. تُقبل تلقائياً بعد اكتمالها.
   if (args.category === "jobs") {
+    // 📞✉️ الوظائف تتطلب هاتفاً وبريداً معاً — لا أحدهما فقط — حتى تستطيع
+    // الإدارة التحقق والتواصل بموثوقية، مع إمكانية إرسال رابط تأكيد البريد.
+    if (!phoneValid) {
+      throw new ConvexError("بيانات التوظيف غير مكتملة: يلزم رقم هاتف يمني حقيقي للتحقق");
+    }
+    if (!emailValid) {
+      throw new ConvexError("بيانات التوظيف غير مكتملة: يلزم بريد إلكتروني حقيقي للتحقق");
+    }
     if (!args.address || args.address.trim().length < 5) {
-      throw new ConvexError("العنوان الحقيقي مطلوب (المحافظة/المدينة/الحي)");
+      throw new ConvexError("العنوان الحقيقي مطلوب (المحافظة/المديرية/الحي)");
     }
     if (!args.description || args.description.trim().length < 30) {
       throw new ConvexError("تفاصيل الوظيفة مطلوبة: المهام والوصف (30 حرفاً على الأقل)");
     }
     const jf = args.fields ?? {};
+    for (const [key, label] of [
+      ["governorate", "المحافظة"],
+      ["district", "المديرية"],
+      ["neighborhood", "الحي / الشارع"],
+    ] as [string, string][]) {
+      if (typeof jf[key] !== "string" || !jf[key].trim()) {
+        throw new ConvexError(`العنوان الحقيقي غير مكتمل: حقل «${label}» مطلوب`);
+      }
+    }
     const required: [string, string][] = [
       ["profession", "المهنة / التخصص"],
       ["workType", "نوع الدوام"],
@@ -408,8 +461,8 @@ export const submit = mutation({
         await ctx.db.patch(match._id, { used: true });
       }
     }
-    // ⚡ الوظائف المكتملة تُقبل وتُنشر تلقائياً بلا انتظار — وُجد هاتف أو بريد.
-    // التحقق من اكتمال البيانات تم أعلاه، ولا نرفض بسبب الصياغة أو الإملاء.
+    // ⚡ الوظائف المكتملة تُقبل وتُنشر تلقائياً بلا انتظار — هاتف وبريد
+    // وعنوان وتفاصيل كاملة. التحقق تم أعلاه، ولا نرفض بسبب الصياغة أو الإملاء.
     const autoPublishJob = args.category === "jobs";
     const id = await ctx.db.insert("submissions", {
       category: args.category,
@@ -815,7 +868,12 @@ export const listAll = query({
       delete copy.original;
       return copy;
     });
-    return Promise.all(stripped.map((r) => resolveAttachmentUrls(ctx, r as any)));
+    return Promise.all(
+      stripped.map(async (r) => {
+        const resolved = await resolveAttachmentUrls(ctx, r as any);
+        return { ...resolved, jobReview: jobReviewOf(r) };
+      })
+    );
   },
 });
 

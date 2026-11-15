@@ -6,6 +6,7 @@ import { useLang } from "@/lib/i18n";
 import { timeAgo } from "@/lib/utils";
 import { RatingStars } from "./Rating";
 import type { RatingSummary } from "@/lib/ratings";
+import { TranslateBlock } from "./TranslateBlock";
 
 function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -59,6 +60,15 @@ export function JobCard({ item, rating }: { item: PublicSubmission; rating?: Rat
       {item.description && (
         <p className="mt-2 line-clamp-2 text-[13px] leading-relaxed text-ink-300">{item.description}</p>
       )}
+
+      <TranslateBlock
+        title={item.title}
+        description={item.description ?? ""}
+        extra={[item.fields?.requirements, item.fields?.qualifications, item.fields?.skills]
+          .filter(Boolean)
+          .join("\n")}
+        compact
+      />
 
       <div className="mt-3 flex flex-wrap gap-1.5">
         {profession && <span className="chip">{profession}</span>}

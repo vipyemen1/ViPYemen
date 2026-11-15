@@ -49,8 +49,14 @@ export function fileKindOf(mime: string): string {
 }
 
 export function whatsappLink(phone: string, text: string): string {
-  const number = phone.replace(/[^0-9]/g, "");
-  const waNumber = number.startsWith("967") ? number : "967" + number.replace(/^0/, "");
+  let number = phone.replace(/[^0-9]/g, "");
+  // 00967… / 0967… كانت تُنتج 9670967… — أزل صفر البادئة قبل إضافة رمز اليمن.
+  if (number.startsWith("00")) number = number.slice(2);
+  let waNumber: string;
+  if (number.startsWith("967")) waNumber = number;
+  else if (number.startsWith("0")) waNumber = `967${number.replace(/^0+/, "")}`;
+  else if (number.length >= 11) waNumber = number; // رقم دولي بدون + (مثل 966…)
+  else waNumber = `967${number}`;
   return `https://wa.me/${waNumber}?text=${encodeURIComponent(text)}`;
 }
 

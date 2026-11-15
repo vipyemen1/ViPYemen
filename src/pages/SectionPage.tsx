@@ -17,7 +17,7 @@ import type { CategoryConfig } from "@/lib/categories";
 import { useLang } from "@/lib/i18n";
 import { useSeo } from "@/lib/seo";
 import { cn } from "@/lib/utils";
-import { numericField, purposeOf } from "@/lib/property";
+import { locationOf, matchesPurpose, numericField } from "@/lib/property";
 import { clearList, useStoredIds } from "@/lib/propertyLists";
 
 export function SectionPage({ category }: { category: CategoryConfig }) {
@@ -92,12 +92,10 @@ export function SectionPage({ category }: { category: CategoryConfig }) {
       }
     }
     if (!isRealEstate) return rows;
-    if (purposeFilter !== "all") rows = rows.filter((r) => purposeOf(r) === purposeFilter);
+    if (purposeFilter !== "all") rows = rows.filter((r) => matchesPurpose(r, purposeFilter));
     if (districtFilter.trim()) {
       const q = districtFilter.trim().toLowerCase();
-      rows = rows.filter((r) =>
-        `${r.fields?.district ?? ""} ${r.address ?? ""}`.toLowerCase().includes(q)
-      );
+      rows = rows.filter((r) => locationOf(r).toLowerCase().includes(q));
     }
     if (propertyTypeFilter !== "all") {
       rows = rows.filter((r) => r.fields?.propertyType === propertyTypeFilter);
@@ -397,10 +395,33 @@ export function SectionPage({ category }: { category: CategoryConfig }) {
                 <Spinner className="h-8 w-8" />
               </div>
             ) : items.length === 0 ? (
-              <EmptyState
-                title={t("noPosts")}
-                hint={t("noPostsHint")}
-              />
+              <div className="rounded-2xl border border-ink-700/50 bg-ink-900/40 px-4 py-10">
+                <EmptyState
+                  title={
+                    hasFilters
+                      ? lang === "ar"
+                        ? "لا توجد نتائج مطابقة للفلاتر"
+                        : "No listings match these filters"
+                      : t("noPosts")
+                  }
+                  hint={
+                    hasFilters
+                      ? lang === "ar"
+                        ? "جرّب توسيع البحث أو امسح الفلاتر لعرض كل المنشورات."
+                        : "Try broadening your search or clear the filters to see all listings."
+                      : t("noPostsHint")
+                  }
+                />
+                {hasFilters && (
+                  <button
+                    type="button"
+                    onClick={clearFilters}
+                    className="btn-ghost mx-auto mt-2 flex"
+                  >
+                    <X className="h-4 w-4" /> {lang === "ar" ? "مسح الفلاتر" : "Clear filters"}
+                  </button>
+                )}
+              </div>
             ) : (
               <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                 {items.map((item) =>

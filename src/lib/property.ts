@@ -23,6 +23,11 @@ export function numericField(item: PublicSubmission, name: string): number | nul
   return Number.isFinite(n) && n > 0 ? n : null;
 }
 
+/** الحي/المدينة: يدعم حقول الإدخال اليدوي وحقل location في الإعلانات المستوردة. */
+export function locationOf(item: PublicSubmission): string {
+  return item.fields?.district || item.fields?.location || item.address || "";
+}
+
 /** أول صورة متاحة: مرفق داخلي ثم صورة المصدر الخارجية. */
 export function coverImage(item: PublicSubmission): string | undefined {
   const attachment = item.attachments?.find(
@@ -33,12 +38,41 @@ export function coverImage(item: PublicSubmission): string | undefined {
 
 export type PurposeKey = "sale" | "rent" | "installment" | null;
 
+const RENT_RE = /(?:للإيجار|للايجار|إيجار|ايجار|rent(?:al)?)/i;
+const SALE_RE = /(?:للبيع|بيع|sale|sell)/i;
+const INSTALLMENT_RE = /(?:تقسيط|اقساط|أقساط|installment)/i;
+
+/**
+ * كثير من الإعلانات المستوردة لا تحتوي حقل `purpose`؛ نستنتج الغرض من العنوان
+ * والوصف بدل إخفاء الإعلان من الفلتر. هذا ما كان يجعل «للإيجار» صفراً.
+ */
+function purposeText(item: PublicSubmission): string {
+  return [
+    item.fields?.purpose,
+    item.fields?.listingType,
+    item.fields?.listingPurpose,
+    item.title,
+    item.description,
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
 export function purposeOf(item: PublicSubmission): PurposeKey {
-  const p = item.fields?.purpose ?? "";
-  if (p.includes("تقسيط")) return "installment";
-  if (p.includes("إيجار") || p.includes("ايجار")) return "rent";
-  if (p.includes("بيع")) return "sale";
+  const text = purposeText(item);
+  if (INSTALLMENT_RE.test(text)) return "installment";
+  if (RENT_RE.test(text)) return "rent";
+  if (SALE_RE.test(text)) return "sale";
   return null;
+}
+
+/** مطابقة الفلتر — الإعلان الذي يحمل «بيع أو إيجار» يظهر في الفلترين. */
+export function matchesPurpose(item: PublicSubmission, key: string): boolean {
+  const text = purposeText(item);
+  if (key === "rent") return RENT_RE.test(text);
+  if (key === "sale") return SALE_RE.test(text);
+  if (key === "installment") return INSTALLMENT_RE.test(text);
+  return true;
 }
 
 export function purposeLabel(key: PurposeKey, lang: "ar" | "en"): string {

@@ -91,14 +91,31 @@ export function Landing() {
             <p className="mx-auto mt-6 max-w-2xl text-sm leading-relaxed text-ink-300 sm:text-base">
               {t("heroSub")}
             </p>
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+            <div className="mx-auto mt-8 grid max-w-2xl grid-cols-2 gap-2.5 sm:grid-cols-4">
+              {[
+                { to: "/jobs", icon: Briefcase, ar: "أبحث عن وظيفة", en: "Find a job" },
+                { to: "/real-estate", icon: Home, ar: "أبحث عن عقار", en: "Find a property" },
+                { to: "/emarket", icon: ShoppingBag, ar: "أتصفح المنتجات", en: "Browse products" },
+                { to: "/software", icon: Code2, ar: "أطلب خدمة برمجية", en: "Request software" },
+              ].map((goal) => (
+                <Link
+                  key={goal.to}
+                  to={goal.to}
+                  className="flex items-center justify-center gap-2 rounded-xl border border-gold-500/30 bg-ink-900/60 px-3 py-3 text-[12px] font-black text-cream transition-colors hover:border-gold-500/60 hover:bg-gold-500/10 hover:text-gold-200"
+                >
+                  <goal.icon className="h-4 w-4 shrink-0 text-gold-400" />
+                  {lang === "ar" ? goal.ar : goal.en}
+                </Link>
+              ))}
+            </div>
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-3">
               <Link to="/jobs" className="btn-gold">
-                <Briefcase className="h-4 w-4" />
-                {t("ctaJobs")}
+                <PenLineIcon className="h-4 w-4" />
+                {lang === "ar" ? "انشر إعلانك" : "Post your listing"}
               </Link>
-              <Link to="/emarket" className="btn-ghost">
-                <ShoppingBag className="h-4 w-4" />
-                {t("ctaMarket")}
+              <Link to="/offers" className="btn-ghost">
+                <Crown className="h-4 w-4" />
+                {lang === "ar" ? "تصفح العروض" : "Browse offers"}
               </Link>
             </div>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-2 text-[11px] font-black text-gold-300/90">

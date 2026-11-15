@@ -11,7 +11,6 @@ import {
   Send,
   Share2,
   ShoppingBag,
-  X,
 } from "lucide-react";
 import { api } from "../convex/_generated/api";
 import { useSnapshotQuery } from "@/lib/snapshot";
@@ -22,6 +21,7 @@ import { useSeo } from "@/lib/seo";
 import { PLATFORM_WHATSAPP_LINK } from "@/lib/utils";
 import { formatCountdown, useCountdown } from "@/lib/useCountdown";
 import { RatingForm, RatingStars } from "@/components/Rating";
+import { ScrollableDialog } from "@/components/ScrollableDialog";
 import { TranslateBlock } from "@/components/TranslateBlock";
 import { ratingsSummaryRef } from "@/lib/ratings";
 
@@ -92,6 +92,12 @@ export function OfferPage() {
     ar ? `أريد طلب العرض «${offer.title}» — ViP Yemen` : `I want to order "${offer.title}" — ViP Yemen`
   )}`;
   const related = rows.filter((o) => o._id !== offer._id).slice(0, 3);
+
+  function closeOrder() {
+    setOpen(false);
+    setState("idle");
+    setError("");
+  }
 
   async function submit() {
     if (name.trim().length < 2) {
@@ -271,24 +277,13 @@ export function OfferPage() {
         </div>
       </div>
 
-      {open && (
-        <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/70 p-4 sm:items-center" role="dialog" aria-modal="true">
-          <div className="w-full max-w-md rounded-2xl border border-gold-500/25 bg-ink-950 p-5 shadow-2xl">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h2 className="text-base font-extrabold text-cream">{ar ? "طلب العرض" : "Order offer"}</h2>
-                <p className="mt-1 text-xs text-ink-400">{offer.title}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => { setOpen(false); setState("idle"); setError(""); }}
-                aria-label={ar ? "إغلاق" : "Close"}
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-ink-600/60 text-ink-300"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
+      <ScrollableDialog
+        open={open}
+        onClose={closeOrder}
+        title={ar ? "طلب العرض" : "Order offer"}
+        subtitle={offer.title}
+        closeLabel={ar ? "إغلاق" : "Close"}
+      >
             {state === "done" ? (
               <div className="mt-5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-center">
                 <CheckCircle2 className="mx-auto h-8 w-8 text-emerald-300" />
@@ -320,9 +315,7 @@ export function OfferPage() {
                 </button>
               </>
             )}
-          </div>
-        </div>
-      )}
+      </ScrollableDialog>
     </div>
   );
 }

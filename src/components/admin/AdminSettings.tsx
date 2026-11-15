@@ -183,7 +183,7 @@ export function AdminSettings({ token }: { token: string }) {
               أمان الحساب
             </h3>
             <p className="text-xs leading-relaxed text-ink-300">
-              بريد الإدارة: <b className="text-cream" dir="ltr">vipservicesyemen@gmail.com</b>
+              بريد الإدارة: <b className="text-cream" dir="ltr">ViPYemen1@outlook.com</b>
             </p>
             <div className="mt-4 flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-[11px] leading-relaxed text-amber-200">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />

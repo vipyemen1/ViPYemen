@@ -75,7 +75,7 @@ const DICT: Record<string, { ar: string; en: string }> = {
 
   /* ── Latest / Listings ── */
   latestTitle: { ar: "أحدث المنشورات المعتمدة", en: "Latest approved listings" },
-  browseAll: { ar: "تصفح الكل", en: "Browse all" },
+  browseAll: { ar: "تصفح الوظائف", en: "Browse jobs" },
 
   /* ── Ads ── */
   adsTitle: { ar: "الإعلانات الترويجية", en: "Promotional Ads" },
@@ -494,6 +494,7 @@ const DICT: Record<string, { ar: string; en: string }> = {
   typeEmployer: { ar: "أنا صاحب منشأة / أعلن عن وظيفة", en: "Employer / Post a job" },
   typeOwner: { ar: "أنا مالك عقار — أريد البيع / التأجير", en: "Property owner — Sell / Rent" },
   typeBuyer: { ar: "أبحث عن عقار", en: "Property seeker" },
+  typeProductBuyer: { ar: "أبحث عن منتج", en: "Product seeker" },
   typeSeller: { ar: "أعرض منتجاً للبيع", en: "Sell a product" },
   typeClient: { ar: "أطلب خدمة برمجية", en: "Request software service" },
 
@@ -711,7 +712,7 @@ const CATEGORY_T: Record<
     seller_brand: DICT.fieldBrand,
     seller_brandPlaceholder: DICT.fieldBrandPlaceholder,
     seller_condition: DICT.fieldCondition,
-    buyer_label: DICT.typeBuyer,
+    buyer_label: DICT.typeProductBuyer,
     buyer_titleLabel: DICT.fieldProductWanted,
     buyer_titlePlaceholder: DICT.fieldProductWantedPlaceholder,
     buyer_descLabel: DICT.fieldRequestDetailsEmarket,

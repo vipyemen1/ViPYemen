@@ -228,7 +228,14 @@ export function SubmissionCard({ item }: { item: PublicSubmission }) {
         </div>
       )}
 
-      <TranslateBlock title={item.title} description={item.description ?? ""} compact />
+      <TranslateBlock
+        title={item.title}
+        description={item.description ?? ""}
+        extra={[item.fields?.requirements, item.fields?.qualifications, item.fields?.skills]
+          .filter(Boolean)
+          .join("\n")}
+        compact
+      />
 
       <div className="mt-auto space-y-2 border-t border-ink-700/50 pt-3">
         <div className="flex flex-wrap items-center gap-2 text-xs text-ink-300">

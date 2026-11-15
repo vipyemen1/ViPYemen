@@ -17,6 +17,7 @@ import { cn, timeAgo } from "@/lib/utils";
 import {
   amountText,
   coverImage,
+  locationOf,
   numericField,
   pricePerM2,
   purposeLabel,
@@ -25,6 +26,7 @@ import {
 import { useStoredIds, toggleList, MAX_COMPARE } from "@/lib/propertyLists";
 import { RatingStars } from "./Rating";
 import type { RatingSummary } from "@/lib/ratings";
+import { TranslateBlock } from "./TranslateBlock";
 
 /**
  * 🏠 كرت العقار المختصر — للتصفح فقط.
@@ -47,7 +49,7 @@ export function RealEstateCard({ item, rating }: { item: PublicSubmission; ratin
   const floors = numericField(item, "floors");
   const baths = numericField(item, "bathrooms");
   const perM2 = pricePerM2(item);
-  const district = item.fields?.district || item.address || "";
+  const district = locationOf(item);
   const typeLabel = item.fields?.propertyType || "";
 
   const purposeTone =
@@ -174,6 +176,8 @@ export function RealEstateCard({ item, rating }: { item: PublicSubmission; ratin
         <div className="mt-2">
           <RatingStars summary={rating} compact />
         </div>
+
+        <TranslateBlock title={item.title} description={item.description ?? ""} compact />
 
         <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-3 text-[11px] font-semibold text-ink-400">
           {item.phoneVerified ? (

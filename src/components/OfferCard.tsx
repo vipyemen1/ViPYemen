@@ -6,6 +6,7 @@ import { formatCountdown, useCountdown } from "@/lib/useCountdown";
 import { useState } from "react";
 import { RatingStars } from "./Rating";
 import type { RatingSummary } from "@/lib/ratings";
+import { TranslateBlock } from "./TranslateBlock";
 
 export interface PublicOffer {
   _id: string;
@@ -88,6 +89,7 @@ export function OfferCard({ offer, rating }: { offer: PublicOffer; rating?: Rati
           {offer.title}
         </Link>
         <p className="mt-1.5 line-clamp-2 text-[12px] leading-relaxed text-ink-300">{offer.description}</p>
+        <TranslateBlock title={offer.title} description={offer.description} compact />
         <div className="mt-2">
           <RatingStars summary={rating} compact />
         </div>
