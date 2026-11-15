@@ -13,6 +13,12 @@
  */
 import { CONVEX_URL } from "./convex";
 
+/** Public origin baked into the current build (Pages uses its repository path). */
+const BUILT_SITE_URL = (
+  (import.meta.env.VITE_SITE_URL as string | undefined)?.trim() ||
+  "https://vipyemen.com"
+).replace(/\/+$/, "");
+
 export interface Mirror {
   /** اسم المزود كما يظهر للمستخدم */
   label: string;
@@ -26,7 +32,7 @@ export interface Mirror {
 
 /** المرايا الرسمية — تُنشر آلياً من المستودع. */
 const OFFICIAL_MIRRORS: Mirror[] = [
-  { label: "VIP Yemen", url: "https://vipyemen.com", tag: "primary", free: true },
+  { label: "VIP Yemen", url: `${BUILT_SITE_URL}/`, tag: "primary", free: true },
   { label: "Vercel", url: "https://vi-p-yemen.vercel.app", tag: "mirror", free: true },
   { label: "Render", url: "https://vipyemen.onrender.com", tag: "mirror", free: true },
   {

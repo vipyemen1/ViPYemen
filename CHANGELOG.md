@@ -4,6 +4,20 @@
 
 ---
 
+## v6.17.0 — GitHub Pages الديناميكية + Codemagic موثوق + إصدار 6.17.0
+
+- **GitHub Pages باسم المستودع الديناميكي:** بناء Pages يشتق `VITE_SITE_URL`
+  من `github.repository_owner`، ويُعيد كتابة canonical وOpen Graph وsitemap
+  وrobots وllms إلى مسار `/ViPYemen-/` الصحيح قبل النشر — دون كسر Vercel.
+- **Codemagic:** استبدال فكّ `CM_KEYSTORE` الخاطئ بدعم `CM_KEYSTORE_PATH`
+  الرسمي من Code signing identity، وإضافة مسار احتياطي لـ
+  `ANDROID_KEYSTORE_B64`، وإزالة كلمة مرور التوقيع الثابتة من الملف.
+- **iOS:** إزالة خطوات CocoaPods غير الصحيحة؛ المشروع يستخدم
+  `App.xcodeproj` وSwift Package Manager، فأصبح البناء يستخدم المشروع مباشرة.
+- **إصدار:** رفع الإصدار إلى `6.17.0` و`versionCode 6170000` وتحديث قائمة
+  المتجر، مع الحفاظ على نفس الحزم والتوقيع الرسمي.
+- **تحقق:** `npm run build` والفحوص الأمنية وفحص المتجر قبل إنشاء الإصدار.
+
 ---
 
 ## v6.16.0 — طبقة القراءة الوطنية: Supabase مستقلة + failover فعلي

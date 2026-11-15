@@ -34,8 +34,26 @@ if (!existsSync(indexPath)) {
 }
 
 /** النطاق الأساسي المعتمد للحواسات القانونية (canonical). */
-const ORIGIN = (process.env.VITE_SITE_URL || "https://vipyemen.com").replace(/\/+$/, "");
+const ORIGIN = (
+  process.env.VITE_SITE_URL ||
+  process.env.VITE_FINAL_DOMAIN ||
+  "https://vipyemen.com"
+).replace(/\/+$/, "");
 const SITE = process.env.VITE_BRAND_NAME || "ViP Yemen";
+
+// كل عنوان عام قديم/ثابت يُعاد كتابته إلى أصل البناء الحالي. هذا يجعل
+// صفحات GitHub Pages تحت /ViPYemen-/ صحيحة، ويُبقي Vercel على النطاق النهائي.
+const KNOWN_ORIGINS = [
+  "https://www.vipyemen.com",
+  "https://vipyemen.com",
+  "https://vipyemen-com.github.io/ViPYemen-",
+  "https://vi-p-yemen.vercel.app",
+];
+function withOrigin(value) {
+  let out = value;
+  for (const old of KNOWN_ORIGINS) out = out.split(old).join(ORIGIN);
+  return out;
+}
 
 const COUNTRIES = "اليمن والسعودية ومصر والخليج";
 
@@ -176,7 +194,7 @@ function withFullCsp(html) {
     : html.replace("</head>", `    ${tag}\n  </head>`);
 }
 
-const shell = withFullCsp(readFileSync(indexPath, "utf8"));
+const shell = withOrigin(withFullCsp(readFileSync(indexPath, "utf8")));
 
 function escapeAttr(value) {
   return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
@@ -271,7 +289,7 @@ for (const route of ROUTES.filter((r) => r.copy)) {
   const dir = resolve(dist, route.path);
   mkdirSync(dir, { recursive: true });
   // داخل مجلد فرعي: ورقة الأنماط المشتركة تُطلب بـ ../ لأن الملف في الجذر.
-  const copied = withFullCsp(readFileSync(src, "utf8")).replaceAll(
+  const copied = withOrigin(withFullCsp(readFileSync(src, "utf8"))).replaceAll(
     'href="store-page.css"',
     'href="../store-page.css"'
   );
@@ -291,6 +309,20 @@ for (const route of ROUTES) {
 
 // SPA fallback لأي مسار غير معروف (GitHub Pages يخدم 404.html تلقائياً).
 writeFileSync(resolve(dist, "404.html"), shell);
+
+// ملفات الزحف والملفات الثابتة المنسوخة تحمل أيضاً أصل البناء الصحيح.
+for (const file of [
+  "sitemap.xml",
+  "robots.txt",
+  "llms.txt",
+  "data-deletion.html",
+  "privacy-policy.html",
+]) {
+  const target = resolve(dist, file);
+  if (existsSync(target)) {
+    writeFileSync(target, withOrigin(readFileSync(target, "utf8")));
+  }
+}
 
 // النسخة الجذرية تحصل أيضاً على وسوم اللغة البديلة (بدون تغيير عنوانها).
 const rootIndex = resolve(dist, "index.html");

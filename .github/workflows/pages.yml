@@ -21,6 +21,16 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      # GitHub Pages is the canonical public host for this repository. Derive
+      # the owner at build time so the site keeps working before and after the
+      # account rename, without hardcoding a username.
+      VITE_SITE_URL: "https://${{ github.repository_owner }}.github.io/ViPYemen-/"
+      VITE_FINAL_DOMAIN: "https://vipyemen.com"
+      VITE_APP_NAME: "VIP Yemen"
+      VITE_BRAND_NAME: "VIP Yemen"
+      VITE_GITHUB_ORG: "${{ github.repository_owner }}"
+      VITE_GITHUB_REPO: "${{ github.repository }}"
     steps:
       - name: Checkout
         uses: actions/checkout@v7

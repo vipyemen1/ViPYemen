@@ -25,6 +25,21 @@ const SITE_ORIGIN = (
   (import.meta.env.VITE_FINAL_DOMAIN as string | undefined) ||
   "https://vipyemen.com"
 ).replace(/\/+$/, "");
+const SITE_BASE_PATH = (() => {
+  try {
+    return new URL(SITE_ORIGIN).pathname.replace(/\/+$/, "");
+  } catch {
+    return "";
+  }
+})();
+
+/** Keep a GitHub Pages base path from being duplicated in canonical URLs. */
+function sitePath(pathname: string): string {
+  if (SITE_BASE_PATH && pathname.startsWith(SITE_BASE_PATH)) {
+    return pathname.slice(SITE_BASE_PATH.length) || "/";
+  }
+  return pathname;
+}
 
 function upsertMeta(selector: string, attrs: Record<string, string>, content: string) {
   if (typeof document === "undefined") return;
@@ -51,7 +66,10 @@ function upsertLink(rel: string, href: string) {
 /** يطبّق وسوم SEO الحالية على الصفحة فوراً (آمن في أي بيئة). */
 export function applySeo({ title, description, path, image }: SeoInput): void {
   if (typeof document === "undefined") return;
-  const url = typeof window === "undefined" ? "" : SITE_ORIGIN + (path ?? window.location.pathname);
+  const url =
+    typeof window === "undefined"
+      ? ""
+      : SITE_ORIGIN + (path ?? sitePath(window.location.pathname));
   const fullTitle = title.includes(SITE_NAME) ? title : `${title} — ${SITE_NAME}`;
 
   document.title = fullTitle;

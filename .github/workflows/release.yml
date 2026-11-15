@@ -270,9 +270,9 @@ jobs:
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          # Signing credentials: prefer repo Secrets when available, otherwise
-          # fall back to the committed keystore + its documented credentials
-          # (PASSWORD and ALIAS are public in KEYSTORE-README.md).
+          # Signing credentials must come from repository Secrets. The
+          # committed keystore is only a certificate container; its passwords
+          # are deliberately never stored in the repository.
           if [[ -n "$KS_B64" ]]; then
             echo "$KS_B64" | base64 -d > android/keystore/vipyemen-release.p12
             echo "✅ restored keystore from ANDROID_KEYSTORE_B64 secret"
@@ -280,12 +280,8 @@ jobs:
           if [[ -n "$KS_PASS" && -n "$KEY_ALIAS" && -n "$KEY_PASS" && -f android/keystore/vipyemen-release.p12 ]]; then
             printf 'storeFile=keystore/vipyemen-release.p12\nstoreType=pkcs12\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' "$KS_PASS" "$KEY_ALIAS" "$KEY_PASS" > android/keystore.properties
             echo "✅ keystore configured from repo secrets"
-          elif [[ -f android/keystore/vipyemen-release.p12 ]]; then
-            printf 'storeFile=keystore/vipyemen-release.p12\nstoreType=pkcs12\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
-              'ViPYemen2026@Sign' 'vipyemen' 'ViPYemen2026@Sign' > android/keystore.properties
-            echo "::warning::Signing secrets not set — using committed keystore (credentials are public in KEYSTORE-README.md). Add ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD as repo Secrets for production signing."
           else
-            echo "::error::Neither signing secrets nor the committed keystore file exist. Cannot sign."
+            echo "::error::Android signing secrets are missing (ANDROID_KEYSTORE_B64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD). Cannot sign a production release."
             exit 1
           fi
 

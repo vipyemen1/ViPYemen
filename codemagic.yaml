@@ -1,33 +1,43 @@
-# Codemagic CI/CD — ViP Yemen mobile builds (خط بناء احتياطي إضافي)
+# Codemagic CI/CD — VIP Yemen mobile builds
 # Docs: https://docs.codemagic.io/yaml-basic-configuration/yaml-getting-started/
 #
-# هذا الملف هو خط بناء ثانوي (احتياطي) إلى جانب .github/workflows/release.yml.
-# يشغَّل تلقائياً عند كل دفع إلى main بعد إنشاء Webhook في إعدادات التطبيق
-# على Codemagic، ويمكن تشغيله يدوياً من زر "Start new build".
+# This pipeline is intentionally self-contained and repository-driven. It does
+# not depend on a manually pasted YAML in the Codemagic UI: the file below is
+# the source of truth for both Android and iOS.
 #
-# 🔏 التوقيع: نفس مفتاح الإصدار الرسمي (بصمة SHA-256
-#    FDAE0D2593F79646DD077C2352D1682CBE9FCC3D27172A6D8EF9153EA765F48B)
-#    فيقرأ android/keystore.properties المكتوب في خطوة "Configure release
-#    signing" أسفله — فلا تتغيّر بصمة الشهادة، فيثبت الإصدار الجديد فوق
-#    القديم دون حذفه.
+# Android signing:
+#   Upload the release keystore in Codemagic → Code signing identities, name it
+#   `keystore_reference`, and include it through `android_signing` below.
+#   Codemagic then exposes:
+#     CM_KEYSTORE_PATH, CM_KEYSTORE_PASSWORD, CM_KEY_ALIAS, CM_KEY_PASSWORD
 #
-# 🔑 اختياري: يمكن ضبط ANDROID_KEYSTORE_B64 / ANDROID_KEYSTORE_PASSWORD /
-#    ANDROID_KEY_ALIAS / ANDROID_KEY_PASSWORD في مجموعة متغيّرات Codemagic
-#    (uncomment `groups` أدناه) لاستخدام مفتاح رفع خاص بمتجر Google Play.
-#    وإن لم تُضبط، يُبنى بالمفتاح المُودَع في المستودع (نفس سلوك release.yml).
+# Alternative (GitHub-style): set ANDROID_KEYSTORE_B64 together with
+# ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_ALIAS / ANDROID_KEY_PASSWORD in a
+# Codemagic variable group. The script below supports both paths.
+#
+# Never put a keystore password in this file or in the repository.
 
 workflows:
-  # ── Android APK + AAB ────────────────────────────────────────────────
   android-release:
     name: Android Release (APK + AAB)
-    max_build_duration: 60
+    max_build_duration: 90
     environment:
-      # قيم موثّقة رسمياً فقط: node (default|latest|current|lts|version)
-      # وjava (default|17|21). Gradle 8.14 + AGP 8.x يتطلبان JDK 17.
-      node: lts
+      node: 22
       java: 17
-      # groups:
-      #   - android_signing   # أنشئ المجموعة في Codemagic وأضف مفاتيح التوقيع
+      android_signing:
+        - keystore_reference
+      vars:
+        VITE_SITE_URL: https://vipyemen-com.github.io/ViPYemen-/
+        VITE_APP_NAME: VIP Yemen
+        VITE_BRAND_NAME: VIP Yemen
+        VITE_CONVEX_URL: https://necessary-whale-126.convex.cloud
+        VITE_CONVEX_SITE_URL: https://necessary-whale-126.convex.site
+        PACKAGE_NAME: com.vip.yemen
+      cache:
+        cache_paths:
+          - $HOME/.gradle/caches
+          - $HOME/.gradle/wrapper
+          - $HOME/.npm
     triggering:
       events:
         - push
@@ -39,51 +49,101 @@ workflows:
     scripts:
       - name: Install dependencies
         script: npm ci --ignore-scripts
+
       - name: Generate icons
         script: npm run icons
+
+      - name: Typecheck
+        script: npm run typecheck
+
       - name: Build web assets
         script: npm run build
+
       - name: Sync Capacitor Android
         script: npx cap sync android
+
       - name: Configure release signing
         script: |
-          set -e
-          # المُفضَّل: مفاتيح من متغيّرات Codemagic (مفتاح رفع Play الخاص).
-          if [ -n "${ANDROID_KEYSTORE_B64:-}" ]; then
-            printf '%s' "$ANDROID_KEYSTORE_B64" | base64 --decode > android/keystore/vipyemen-release.p12
-            echo "✅ restored keystore from ANDROID_KEYSTORE_B64"
-          fi
-          if [ -f android/keystore/vipyemen-release.p12 ]; then
-            printf 'storeFile=keystore/vipyemen-release.p12\nstoreType=pkcs12\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
-              "${ANDROID_KEYSTORE_PASSWORD:-ViPYemen2026@Sign}" \
-              "${ANDROID_KEY_ALIAS:-vipyemen}" \
-              "${ANDROID_KEY_PASSWORD:-ViPYemen2026@Sign}" \
-              > android/keystore.properties
-            echo "✅ android/keystore.properties written (release signing active)"
+          set -euo pipefail
+
+          KS_PATH="${CM_KEYSTORE_PATH:-}"
+          STORE_TYPE=""
+          KS_PASS="${CM_KEYSTORE_PASSWORD:-}"
+          KEY_ALIAS="${CM_KEY_ALIAS:-}"
+          KEY_PASS="${CM_KEY_PASSWORD:-}"
+
+          if [ -n "$KS_PATH" ]; then
+            case "$KS_PATH" in
+              *.p12|*.pfx) STORE_TYPE="pkcs12" ;;
+              *.jks|*.keystore) STORE_TYPE="jks" ;;
+              *) STORE_TYPE="pkcs12" ;;
+            esac
+            echo "Using Codemagic android_signing identity: $(basename "$KS_PATH")"
+          elif [ -n "${ANDROID_KEYSTORE_B64:-}" ]; then
+            KS_PATH="$CM_BUILD_DIR/android/keystore/vipyemen-release.p12"
+            mkdir -p "$(dirname "$KS_PATH")"
+            printf '%s' "$ANDROID_KEYSTORE_B64" | base64 --decode > "$KS_PATH"
+            STORE_TYPE="pkcs12"
+            echo "Using ANDROID_KEYSTORE_B64"
           else
-            echo "❌ keystore file missing — refusing to build an unsigned release."
+            # Last-resort repository keystore. It is only accepted when the
+            # signing passwords are supplied by the environment; no password
+            # is hardcoded in this file.
+            KS_PATH="$CM_BUILD_DIR/android/keystore/vipyemen-release.p12"
+            STORE_TYPE="pkcs12"
+            echo "No Codemagic identity or ANDROID_KEYSTORE_B64; checking repository keystore."
+          fi
+
+          if [ ! -f "$KS_PATH" ]; then
+            echo "❌ Keystore not found: $KS_PATH"
+            echo "Upload the keystore in Codemagic → Code signing identities and reference it as keystore_reference,"
+            echo "or set ANDROID_KEYSTORE_B64 in a Codemagic variable group."
             exit 1
           fi
+
+          if [ -z "$KS_PASS" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASS" ]; then
+            echo "❌ Android signing credentials are incomplete."
+            echo "Required: CM_KEYSTORE_PASSWORD / CM_KEY_ALIAS / CM_KEY_PASSWORD,"
+            echo "or ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_ALIAS / ANDROID_KEY_PASSWORD."
+            exit 1
+          fi
+
+          printf 'storeFile=%s\nstoreType=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+            "$KS_PATH" "$STORE_TYPE" "$KS_PASS" "$KEY_ALIAS" "$KEY_PASS" \
+            > "$CM_BUILD_DIR/android/keystore.properties"
+          echo "✅ android/keystore.properties written (release signing active)"
+
       - name: Build signed APK + AAB
         script: |
-          set -e
-          cd android
+          set -euo pipefail
+          cd "$CM_BUILD_DIR/android"
           chmod +x gradlew
-          # رقم الإصدار يُشتق من package.json بنفس معادلة release.yml
-          # (MAJOR*1000000 + MINOR*10000 + PATCH) — Google Play يشترط رقماً تصاعدياً.
           VERSION=$(node -p "require('../package.json').version")
           CODE=$(node -p "const [a,b,c]=require('../package.json').version.split('.').map(Number); a*1000000+b*10000+c")
-          echo "Building ViP Yemen $VERSION (versionCode $CODE)"
+          echo "Building VIP Yemen $VERSION (versionCode $CODE)"
           ./gradlew assembleRelease bundleRelease --no-daemon \
             "-PappVersionName=$VERSION" \
             "-PappVersionCode=$CODE"
+
       - name: Assert APK is signed with the official key
         script: |
-          set -e
-          cd android
-          APK=app/build/outputs/apk/release/app-release.apk
-          if [ ! -f "$APK" ]; then echo "❌ release APK not found"; exit 1; fi
-          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | tail -1)
+          set -euo pipefail
+          cd "$CM_BUILD_DIR/android"
+          APK="app/build/outputs/apk/release/app-release.apk"
+          if [ ! -f "$APK" ]; then
+            echo "❌ release APK not found: $APK"
+            exit 1
+          fi
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [ -z "$SDK_ROOT" ]; then
+            echo "❌ Android SDK path is unavailable."
+            exit 1
+          fi
+          APKSIGNER=$(find "$SDK_ROOT/build-tools" -name apksigner -type f 2>/dev/null | sort -V | tail -1)
+          if [ -z "$APKSIGNER" ]; then
+            echo "❌ apksigner not found under $SDK_ROOT/build-tools"
+            exit 1
+          fi
           FP=$("$APKSIGNER" verify --print-certs "$APK" | grep -i "SHA-256 digest" | head -1 | awk '{print $NF}' | tr -d ':' | tr '[:lower:]' '[:upper:]')
           EXPECTED="FDAE0D2593F79646DD077C2352D1682CBE9FCC3D27172A6D8EF9153EA765F48B"
           echo "APK SHA-256: $FP"
@@ -92,23 +152,33 @@ workflows:
             exit 1
           fi
           echo "✅ Official signature verified — upgrade installs over previous versions."
+
     artifacts:
       - android/app/build/outputs/apk/release/app-release.apk
       - android/app/build/outputs/bundle/release/app-release.aab
       - android/app/build/outputs/mapping/release/mapping.txt
+
     publishing:
       email:
         recipients:
           - ViPYemen1@outlook.com
 
-  # ── iOS Archive ──────────────────────────────────────────────────────
-  ios-release:
-    name: iOS Release (Archive)
-    max_build_duration: 60
+  ios-unsigned-release:
+    name: iOS Release (unsigned IPA)
+    max_build_duration: 90
     environment:
-      node: lts
+      node: 22
       xcode: latest
       cocoapods: default
+      vars:
+        VITE_SITE_URL: https://vipyemen-com.github.io/ViPYemen-/
+        VITE_APP_NAME: VIP Yemen
+        VITE_BRAND_NAME: VIP Yemen
+        VITE_CONVEX_URL: https://necessary-whale-126.convex.cloud
+        VITE_CONVEX_SITE_URL: https://necessary-whale-126.convex.site
+      cache:
+        cache_paths:
+          - $HOME/.npm
     triggering:
       events:
         - push
@@ -120,22 +190,22 @@ workflows:
     scripts:
       - name: Install dependencies
         script: npm ci --ignore-scripts
+
       - name: Generate icons
         script: npm run icons
+
       - name: Build web assets
         script: npm run build
+
       - name: Sync Capacitor iOS
         script: npx cap sync ios
-      - name: Install CocoaPods dependencies
-        script: |
-          cd ios/App
-          pod install --repo-update
-      - name: Build iOS Archive (unsigned)
+
+      - name: Build iOS app (unsigned)
         script: |
           set -o pipefail
           cd ios/App
           xcodebuild \
-            -workspace App.xcworkspace \
+            -project App.xcodeproj \
             -scheme App \
             -configuration Release \
             -sdk iphoneos \
@@ -143,9 +213,10 @@ workflows:
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             build | tee build.log | tail -20
+
       - name: Package IPA
         script: |
-          set -e
+          set -euo pipefail
           mkdir -p release/ios/Payload
           APP_PATH=$(find ios/App/build/Build/Products -type d -name 'App.app' | head -1)
           if [ -z "$APP_PATH" ]; then
@@ -154,9 +225,68 @@ workflows:
           fi
           cp -R "$APP_PATH" release/ios/Payload/
           cd release/ios && zip -qry vip-yemen-ios.ipa Payload
-          echo "✅ IPA packaged"
+          echo "✅ IPA packaged (unsigned; suitable for re-signing or local testing)"
+
     artifacts:
       - release/ios/*.ipa
+
+    publishing:
+      email:
+        recipients:
+          - ViPYemen1@outlook.com
+
+  # Manual-only workflow for App Store distribution. Enable it after adding the
+  # iOS signing identity and App Store Connect integration in Codemagic.
+  # Keeping it manual prevents a missing Apple certificate from breaking every
+  # push while still providing the complete automated path.
+  ios-signed-release:
+    name: iOS Release (signed, App Store)
+    max_build_duration: 90
+    environment:
+      node: 22
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.vip.yemen
+      vars:
+        VITE_SITE_URL: https://vipyemen-com.github.io/ViPYemen-/
+        VITE_APP_NAME: VIP Yemen
+        VITE_BRAND_NAME: VIP Yemen
+        VITE_CONVEX_URL: https://necessary-whale-126.convex.cloud
+        VITE_CONVEX_SITE_URL: https://necessary-whale-126.convex.site
+      cache:
+        cache_paths:
+          - $HOME/.npm
+          - $HOME/Library/Caches/CocoaPods
+    scripts:
+      - name: Install dependencies
+        script: npm ci --ignore-scripts
+
+      - name: Generate icons
+        script: npm run icons
+
+      - name: Build web assets
+        script: npm run build
+
+      - name: Sync Capacitor iOS
+        script: npx cap sync ios
+
+      - name: Build signed App Store IPA
+        script: |
+          set -o pipefail
+          cd ios/App
+          VERSION=$(node -p "require('../../package.json').version")
+          CODE=$(node -p "const [a,b,c]=require('../../package.json').version.split('.').map(Number); a*1000000+b*10000+c")
+          xcode-project use-profiles
+          xcode-project build-ipa \
+            --project App.xcodeproj \
+            --scheme App \
+            --archive-xcargs "MARKETING_VERSION=$VERSION CURRENT_PROJECT_VERSION=$CODE"
+
+    artifacts:
+      - build/ios/ipa/*.ipa
+
     publishing:
       email:
         recipients:
