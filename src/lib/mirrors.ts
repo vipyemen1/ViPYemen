@@ -26,11 +26,12 @@ export interface Mirror {
 
 /** المرايا الرسمية — تُنشر آلياً من المستودع. */
 const OFFICIAL_MIRRORS: Mirror[] = [
-  { label: "Vercel", url: "https://vi-p-yemen.vercel.app", tag: "primary", free: true },
+  { label: "VIP Yemen", url: "https://vipyemen.com", tag: "primary", free: true },
+  { label: "Vercel", url: "https://vi-p-yemen.vercel.app", tag: "mirror", free: true },
   { label: "Render", url: "https://vipyemen.onrender.com", tag: "mirror", free: true },
   {
     label: "GitHub Pages",
-    url: "https://deltastars-com.github.io/ViPYemen-/",
+    url: "https://vipyemen-com.github.io/ViPYemen-/",
     tag: "mirror",
     free: true,
   },

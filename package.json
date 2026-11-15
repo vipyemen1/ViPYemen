@@ -4,6 +4,14 @@
   "version": "6.16.0",
   "type": "module",
   "description": "ViP Yemen — منصة التوظيف والتسويق العقاري والإلكتروني والخدمات البرمجية",
+  "homepage": ".",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/vipyemen-com/ViPYemen-.git"
+  },
+  "bugs": {
+    "url": "https://github.com/vipyemen-com/ViPYemen-/issues"
+  },
   "scripts": {
     "postinstall": "node scripts/postinstall-build.mjs",
     "dev": "vite",
@@ -63,7 +71,7 @@
     "serialize-javascript": "^7.1.2",
     "fast-uri": "^3.1.8"
   },
-  "author": "Delta Stars — Eng. Ali Al-Dahan",
+  "author": "Saqr Mohamed — VIP Yemen",
   "license": "SEE LICENSE IN LICENSE",
-  "copyright": "© 2026 ViP Yemen — Delta Stars. All rights reserved."
+  "copyright": "© 2026 VIP Yemen — All Rights Reserved — Owned by Saqr Mohamed."
 }

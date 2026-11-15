@@ -398,4 +398,4 @@ src/
 
 ---
 
-© 2026 ViP Yemen — المهندس علي درهم الدحان · صنعاء · اليمن
+© 2026 VIP Yemen — All Rights Reserved — Owned by Saqr Mohamed · Sanaa · Yemen

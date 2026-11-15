@@ -30,7 +30,7 @@ import { telegramConfigForAction, type TelegramRuntimeConfig } from "./channelKe
 
 export type ChannelKind = "submission" | "ad" | "offer";
 
-const PLATFORM_BASE = "https://vi-p-yemen.vercel.app";
+const PLATFORM_BASE = "https://vipyemen.com";
 const PLATFORM_PHONE_DISPLAY = "00967711780999";
 const PLATFORM_PHONE_LINK = "https://wa.me/967711780999";
 

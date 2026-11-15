@@ -34,8 +34,8 @@ if (!existsSync(indexPath)) {
 }
 
 /** النطاق الأساسي المعتمد للحواسات القانونية (canonical). */
-const ORIGIN = "https://vi-p-yemen.vercel.app";
-const SITE = "ViP Yemen";
+const ORIGIN = (process.env.VITE_SITE_URL || "https://vipyemen.com").replace(/\/+$/, "");
+const SITE = process.env.VITE_BRAND_NAME || "ViP Yemen";
 
 const COUNTRIES = "اليمن والسعودية ومصر والخليج";
 
@@ -157,7 +157,7 @@ const FULL_CSP = [
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data: blob: https:",
   "media-src 'self' blob: https:",
-  "connect-src 'self' https://*.convex.cloud https://*.convex.site wss://*.convex.cloud wss://*.convex.site https://*.supabase.co https://api.telegram.org https://graph.facebook.com https://api.github.com https://text.pollinations.ai https://*.wikipedia.org https://api.resend.com https://*.onrender.com https://*.netlify.app https://*.pages.dev https://vi-p-yemen.vercel.app https://deltastars-com.github.io https://oauth2.googleapis.com https://www.googleapis.com",
+  "connect-src 'self' https://*.convex.cloud https://*.convex.site wss://*.convex.cloud wss://*.convex.site https://*.supabase.co https://api.telegram.org https://graph.facebook.com https://api.github.com https://text.pollinations.ai https://*.wikipedia.org https://api.resend.com https://*.onrender.com https://*.netlify.app https://*.pages.dev https://vipyemen.com https://www.vipyemen.com https://vipyemen-com.github.io https://vi-p-yemen.vercel.app https://oauth2.googleapis.com https://www.googleapis.com",
   "worker-src 'self' blob:",
   "manifest-src 'self'",
   "object-src 'none'",

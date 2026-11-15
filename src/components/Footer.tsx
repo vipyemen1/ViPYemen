@@ -312,7 +312,7 @@ export function Footer() {
       <div className="border-t border-ink-700/50 py-4">
         <div className="container-app flex flex-col items-center justify-between gap-4 text-xs text-ink-400 lg:flex-row">
           <p className="text-center text-cream/70 lg:text-left">
-            © 2026 ViP Yemen — {t("footerAllRights")} · {lang === "ar" ? "المهندس علي درهم الدحان" : "Eng. Ali Al-Dahan"}
+            © 2026 VIP Yemen — {t("footerAllRights")} · {lang === "ar" ? "المالك: صقر محمد" : "Owned by Saqr Mohamed"}
           </p>
 
           {/* Quick direct contact — call + WhatsApp */}

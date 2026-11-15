@@ -4,6 +4,15 @@
 # Actual values are set in Vercel, GitHub Secrets, Supabase, and Convex Dashboard.
 # NEVER commit actual secrets to the repository.
 
+## SITE IDENTITY (public build)
+- `VITE_SITE_URL` — `https://vipyemen.com` (canonical origin used by SEO/route pages)
+- `VITE_FINAL_DOMAIN` — `https://vipyemen.com`
+- `VITE_APP_NAME` — `VIP Yemen`
+- `VITE_BRAND_NAME` — `VIP Yemen`
+- `VITE_GITHUB_ORG` — `vipyemen-com`
+- `VITE_GITHUB_REPO` — `vipyemen-com/ViPYemen-`
+- `VITE_SUPABASE_PRIMARY` — `0` (failover) أو `1` (قراءة Supabase أولاً)
+
 ## CONVEX (Primary Backend)
 - `VITE_CONVEX_URL` — Backend URL (e.g., `https://xxx.convex.cloud`)
   ⚠️ يجب أن يكون رابط **`.convex.cloud`** (عنوان العميل). إن أُعطي رابط

@@ -195,7 +195,7 @@ export function AdminOffers({ token }: { token: string }) {
                               buildWhatsAppChannelMessage(
                                 offer.title,
                                 price,
-                                `https://vi-p-yemen.vercel.app/offers`
+                                `https://vipyemen.com/offers`
                               )
                             );
                           }}

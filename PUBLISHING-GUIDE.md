@@ -225,7 +225,7 @@ ViP Yemen هي منصة يمنية شاملة متعددة الخدمات تهد
 - الهاتف: 773597404
 
 © 2026 ViP Yemen. جميع الحقوق محفوظة.
-المهندس علي درهم الدحان
+Saqr Mohamed
 ```
 
 ---
@@ -331,8 +331,8 @@ capacitor-app/*.keystore
 - **الهاتف:** 773597404
 
 ### للمطورين:
-- **GitHub:** https://github.com/deltastars/vip-yemen
-- **Issues:** https://github.com/deltastars/vip-yemen/issues
+- **GitHub:** https://github.com/vipyemen-com/ViPYemen-
+- **Issues:** https://github.com/vipyemen-com/ViPYemen-/issues
 
 ---
 
@@ -346,4 +346,4 @@ capacitor-app/*.keystore
 ---
 
 **جميع الحقوق محفوظة © 2026 ViP Yemen**
-**المهندس علي درهم الدحان**
+**Saqr Mohamed**

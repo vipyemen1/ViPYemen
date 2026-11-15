@@ -19,7 +19,12 @@ type SeoInput = {
   image?: string;
 };
 
-const SITE_NAME = "ViP Yemen";
+const SITE_NAME = "VIP Yemen";
+const SITE_ORIGIN = (
+  (import.meta.env.VITE_SITE_URL as string | undefined) ||
+  (import.meta.env.VITE_FINAL_DOMAIN as string | undefined) ||
+  "https://vipyemen.com"
+).replace(/\/+$/, "");
 
 function upsertMeta(selector: string, attrs: Record<string, string>, content: string) {
   if (typeof document === "undefined") return;
@@ -46,7 +51,7 @@ function upsertLink(rel: string, href: string) {
 /** يطبّق وسوم SEO الحالية على الصفحة فوراً (آمن في أي بيئة). */
 export function applySeo({ title, description, path, image }: SeoInput): void {
   if (typeof document === "undefined") return;
-  const url = typeof window === "undefined" ? "" : window.location.origin + (path ?? window.location.pathname);
+  const url = typeof window === "undefined" ? "" : SITE_ORIGIN + (path ?? window.location.pathname);
   const fullTitle = title.includes(SITE_NAME) ? title : `${title} — ${SITE_NAME}`;
 
   document.title = fullTitle;

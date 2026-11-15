@@ -11,8 +11,8 @@
 
 | العنصر | البيان |
 |---|---|
-| الاسم التجاري / العلامة | **ViP Yemen** (ويُكتب أيضاً: VIP Yemen · vipservicesyemen) |
-| المالك والمطوّر | **المهندس علي درهم الدحان** — Delta Stars |
+| الاسم التجاري / العلامة | **VIP Yemen** (vipyemen.com · vipyemen-com) |
+| المالك | **Saqr Mohamed** — VIP Yemen |
 | الصفة | مالك المنصة، مالك حقوق الملكية الفكرية، المسؤول عن النشر |
 | البريد الرسمي | ViPYemen1@outlook.com |
 | الواتساب/الهاتف الرسمي | +967 711 780 999 |
@@ -35,13 +35,14 @@
 
 | النوع | العنوان |
 |---|---|
-| الموقع الأساسي (Vercel) | https://vi-p-yemen.vercel.app |
+| الموقع الأساسي | https://vipyemen.com |
+| مرآة Vercel | https://vi-p-yemen.vercel.app |
 | مرآة Render | https://vipyemen.onrender.com |
-| مرآة GitHub Pages | https://deltastars-com.github.io/ViPYemen-/ |
+| مرآة GitHub Pages | https://vipyemen-com.github.io/ViPYemen-/ |
 | الواجهة الخلفية (Convex) | https://necessary-whale-126.convex.cloud |
 | واجهة HTTP العامة | https://necessary-whale-126.convex.site |
-| المستودع الرسمي | https://github.com/deltastars-com/ViPYemen- |
-| الإصدارات الرسمية | https://github.com/deltastars-com/ViPYemen-/releases |
+| المستودع الرسمي | https://github.com/vipyemen-com/ViPYemen- |
+| الإصدارات الرسمية | https://github.com/vipyemen-com/ViPYemen-/releases |
 | بوت تيليجرام | @vipyemen_bot · القناة @vipyemen77 |
 
 ### الروابط الاجتماعية الرسمية
@@ -154,7 +155,7 @@ node scripts/verify-icons.mjs <مرجع> <مجلد>   # إثبات تطابق ا
    في `index.html` أو سجل TXT.
 3. **Google Play / App Store** — حساب المطوّر مسجّل بالبريد الرسمي أعلاه،
    والحزمة موقّعة بالمفتاح الموثّق في القسم 4.
-4. **GitHub** — المستودع تحت ملكية الحساب/المنظمة `deltastars-com`، وسجل
+4. **GitHub** — المستودع تحت ملكية الحساب/المنظمة `vipyemen-com`، وسجل
    الإصدارات (`Releases`) يحتوي كل حزمة معتمدة بأسمائها وتواريخها.
 
 > أي جهة تحتاج إثباتاً رسمياً إضافياً (خطاب ملكية موقّع) تتواصل على البريد
@@ -180,5 +181,5 @@ node scripts/verify-icons.mjs <مرجع> <مجلد>   # إثبات تطابق ا
 |---|---|---|
 | 1.0 | 2026-10-17 | إصدار أولي موثّق: الملكية، النطاقات، الأصول والبصمات، التطبيقات، الترخيص، الإبلاغ |
 
-**الجهة المُصدِرة:** إدارة ViP Yemen — المهندس علي درهم الدحان.
+**الجهة المُصدِرة:** إدارة VIP Yemen — المالك: Saqr Mohamed.
 **النطاق:** المنصة (الموقع/PWA) + تطبيقات Android و iOS + قنوات التواصل الرسمية.

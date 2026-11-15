@@ -5,7 +5,7 @@ import { internal } from "./_generated/api";
 import { randomToken, sha256Hex } from "./auth";
 
 const LINK_TTL_MS = 30 * 24 * 60 * 60 * 1000;
-const PUBLIC_BASE = "https://vi-p-yemen.vercel.app/messages?token=";
+const PUBLIC_BASE = "https://vipyemen.com/messages?token=";
 
 type MatchLike = {
   _id?: string;

@@ -3,7 +3,7 @@
 import http from "k6/http";
 import { check, sleep } from "k6";
 
-const BASE = __ENV.BASE_URL || "https://vi-p-yemen.vercel.app";
+const BASE = __ENV.BASE_URL || "https://vipyemen.com";
 
 export const options = {
   stages: [

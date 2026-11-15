@@ -91,7 +91,7 @@ xcrun altool --upload-app -f ios/build/export/App.ipa \
 |---|---|
 | أيقونة 1024×1024 بدون شفافية | ✅ `AppIcon-512@2x.png` |
 | LaunchScreen storyboard | ✅ |
-| سياسة خصوصية URL | ✅ `https://vi-p-yemen.vercel.app/privacy-policy` |
+| سياسة خصوصية URL | ✅ `https://vipyemen.com/privacy-policy` |
 | Privacy Manifest (May 2024) | ✅ `PrivacyInfo.xcprivacy` |
 | وصف أذونات Usage Descriptions | ✅ كاميرا/صور/ميكروفون/Face ID بالعربية والإنجليزية |
 | ITSAppUsesNonExemptEncryption | ✅ `false` (HTTPS فقط → لا يحتاج تصدير فرنسي) |
@@ -107,7 +107,7 @@ xcrun altool --upload-app -f ios/build/export/App.ipa \
 - **العنوان الفرعي**: توظيف · عقار · تسويق · برمجيات
 - **الأقسام**: Business / Productivity
 - **الكلمات المفتاحية** (100 حرف): `وظائف,عقارات,تسويق,برمجة,اليمن,employment,real estate,marketing,software,Yemen`
-- **رابط الدعم**: `https://vi-p-yemen.vercel.app` · **رابط الخصوصية**: `https://vi-p-yemen.vercel.app/privacy-policy`
+- **رابط الدعم**: `https://vipyemen.com` · **رابط الخصوصية**: `https://vipyemen.com/privacy-policy`
 
 ---
 

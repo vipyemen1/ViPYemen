@@ -29,14 +29,14 @@
 1. افتح <https://developers.facebook.com/apps/1142667409976840/> ← في الأعلى **الإجراءات المطلوبة**
    ← اضغط سطر **تجديد صلاحية الوصول إلى البيانات** (المعرّف `2118214879088750`).
 2. في **إعدادات التطبيق ← أساسي** تأكد من العناوين التالية (كلها تعمل الآن في منصتك):
-   - **Privacy Policy URL** → `https://vi-p-yemen.vercel.app/privacy-policy`
-   - **Terms of Service URL** → `https://vi-p-yemen.vercel.app/terms`
-   - **Data Deletion Instructions URL** → `https://vi-p-yemen.vercel.app/data-deletion` *(صفحة أنشئت لهذا الشرط بالتحديد)*
-     — وإن رفض الرفع الرابط، جُرّب النسخة الصريحة `https://vi-p-yemen.vercel.app/data-deletion.html`
+   - **Privacy Policy URL** → `https://vipyemen.com/privacy-policy`
+   - **Terms of Service URL** → `https://vipyemen.com/terms`
+   - **Data Deletion Instructions URL** → `https://vipyemen.com/data-deletion` *(صفحة أنشئت لهذا الشرط بالتحديد)*
+     — وإن رفض الرفع الرابط، جُرّب النسخة الصريحة `https://vipyemen.com/data-deletion.html`
      (ملف HTML حقيقي بلا JavaScript — وهو ما تفضّله زواحف المراجعة).
      > الروابط مُختبرة على المرايا الثلاث: Vercel · GitHub Pages · Render — وكلها تُخدم من
      > نفس المصدر (`public/data-deletion.html`)، وعلى Netlify وEdgeOne مع قواعد إعادة كتابة صريحة.
-   - **App Domains** → `vi-p-yemen.vercel.app`
+   - **App Domains** → `vipyemen.com`
    - **Category** → Business and Pages / Employment
    - **App Icon** (1024×1024) و**Business Verification** إن ظهر مطلوباً.
 3. أكمل **Data Use Checkup**: راجع كل صلاحية مستخدمة.

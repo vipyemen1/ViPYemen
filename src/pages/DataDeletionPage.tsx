@@ -6,7 +6,7 @@ import { Trash2, Mail, MessageCircle, ShieldCheck, Clock, FileText, ListChecks }
  *     في لوحة المطوّرين (حقل: Data Deletion Instructions URL).
  *   • Google Play تشترطه ضمن سياسة البيانات عند وجود حسابات.
  *
- * الرابط الثابت: https://vi-p-yemen.vercel.app/data-deletion
+ * الرابط الثابت: https://vipyemen.com/data-deletion
  */
 export function DataDeletionPage() {
   const STEPS = [

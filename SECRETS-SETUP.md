@@ -213,9 +213,9 @@ sh scripts/vault-import.sh
 |---|---|
 | البريد الرسمي | `ViPYemen1@outlook.com` |
 | واتساب الأعمال | `+967 711 780 999` |
-| المطور / المالك | المهندس علي درهم الدحان — Delta Stars |
+| المالك | صقر محمد — VIP Yemen |
 | iOS Bundle ID | `com.vip.yemen` |
-| صفحة الخصوصية | `https://vi-p-yemen.vercel.app/privacy-policy` |
+| صفحة الخصوصية | `https://vipyemen.com/privacy-policy` |
 
 ---
 

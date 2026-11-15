@@ -43,7 +43,7 @@ import {
 } from "../lib/socialLinks";
 
 // ── ثوابت ────────────────────────────────────────────────────────────
-const PLATFORM_BASE = "https://vi-p-yemen.vercel.app";
+const PLATFORM_BASE = "https://vipyemen.com";
 const WEBHOOK_PATH = "/telegram/webhook";
 
 const SET_SECRET = "telegramWebhookSecret";

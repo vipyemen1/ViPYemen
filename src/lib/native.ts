@@ -18,7 +18,7 @@ export function isNativeApp(): boolean {
 }
 
 /** Canonical public origin of the platform (the WebView origin is localhost). */
-const CANONICAL_SITE = "https://vi-p-yemen.vercel.app";
+const CANONICAL_SITE = "https://vipyemen.com";
 
 /** Shareable http(s) URL of the page currently open inside the native app. */
 function publicUrl(): string {

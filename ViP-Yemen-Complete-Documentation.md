@@ -177,7 +177,7 @@ ViPYemen/
 
 **رابط لوحة التحكم:**
 ```
-https://vi-p-yemen.vercel.app/admin
+https://vipyemen.com/admin
 ```
 
 ### بيانات الدخول
@@ -515,7 +515,7 @@ setLanguage(language === "ar" ? "en" : "ar");
 ### رابط سياسة الخصوصية
 
 ```
-https://vi-p-yemen.vercel.app/privacy-policy
+https://vipyemen.com/privacy-policy
 ```
 
 > النسخة الكاملة داخل التطبيق: `PRIVACY-POLICY.md` ولقطة HTML جاهزة للنشر في
@@ -538,7 +538,7 @@ https://vi-p-yemen.vercel.app/privacy-policy
 
 | العنصر | التفاصيل |
 |--------|----------|
-| **المالك** | المهندس علي درهم الدحان |
+| **المالك** | Saqr Mohamed — VIP Yemen |
 | **سنة النشر** | 2026 |
 | **البريد** | ViPservicesYemen@gmail.com |
 

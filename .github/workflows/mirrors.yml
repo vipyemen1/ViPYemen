@@ -147,7 +147,7 @@ jobs:
 
           check "Vercel"       "https://vi-p-yemen.vercel.app"
           check "Render"       "https://vipyemen.onrender.com"
-          check "GitHub Pages" "https://deltastars-com.github.io/ViPYemen-/"
+          check "GitHub Pages" "https://${GITHUB_REPOSITORY_OWNER}.github.io/ViPYemen-/"
           check "Convex HTTP"  "https://necessary-whale-126.convex.site/health"
 
           if [ -n "${EXTRA_MIRROR_URLS:-}" ]; then

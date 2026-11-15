@@ -49,8 +49,6 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "vite-plugin-pwa"
         update-types: ["version-update:semver-major"]
-    reviewers:
-      - "deltastars-com"
 
   # Android (Gradle) — plugins and libraries of the APK/AAB build
   - package-ecosystem: "gradle"

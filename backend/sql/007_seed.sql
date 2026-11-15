@@ -43,7 +43,7 @@ INSERT INTO public.settings (key, value) VALUES
   ('tiktok', '"https://www.tiktok.com/@vip_yemen7"'),
   ('whatsapp_community', '"https://chat.whatsapp.com/FWq6W6zHbDF8kgWlGHSMqb"'),
   ('location', '"اليمن — صنعاء"'),
-  ('copyright', '"© 2026 ViP Yemen — المهندس علي درهم الدحان"'),
+  ('copyright', '"© 2026 VIP Yemen — All Rights Reserved — Owned by Saqr Mohamed"'),
   ('default_currency', '"YER"'),
   ('auto_publish', 'true'),
   ('require_phone_verification', 'true'),
@@ -58,6 +58,6 @@ INSERT INTO public.settings (key, value) VALUES
 -- =============================================================================
 
 INSERT INTO public.users (email, name, password_hash, role, must_change_password) VALUES
-  ('ViPYemen1@outlook.com', 'المهندس علي درهم الدحان', crypt(encode(gen_random_bytes(32), 'hex'), gen_salt('bf')), 'admin', true);
+  ('ViPYemen1@outlook.com', 'Saqr Mohamed', crypt(encode(gen_random_bytes(32), 'hex'), gen_salt('bf')), 'admin', true);
 
 SELECT 'Seed data inserted successfully' as status;
