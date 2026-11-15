@@ -4,6 +4,17 @@
 
 ---
 
+## v6.17.2 — إعادة التفعيل بعد إعادة تسمية الحساب إلى vipyemen1
+
+- **الحساب الفعلي:** `vipyemen1` (وليس `vipyemen-com`، الذي يعيد 404).
+- **GitHub Pages:** `https://vipyemen1.github.io/ViPYemen-/` يعمل، وإعادة
+  بناء الصفحات تستخدم `github.repository_owner` تلقائياً.
+- **كل الروابط:** تحديث المستودع والـremote وCSP وSupabase وCodemagic
+  وبيانات الإصدارات إلى `vipyemen1`.
+- **الإصدار:** `6.17.2` و`versionCode 6170002` لإصدار جديد تحت الحساب الجديد.
+
+---
+
 ## v6.17.1 — إصدار توقيع Android التلقائي وإصلاح تقييم Sonar
 
 - **Android GitHub Release:** إعادة مسار التوقيع الاحتياطي للخزنة المودعة عند

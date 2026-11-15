@@ -1,16 +1,16 @@
 {
   "name": "vip-yemen-platform",
   "private": true,
-  "version": "6.17.1",
+  "version": "6.17.2",
   "type": "module",
   "description": "ViP Yemen — منصة التوظيف والتسويق العقاري والإلكتروني والخدمات البرمجية",
   "homepage": ".",
   "repository": {
     "type": "git",
-    "url": "https://github.com/vipyemen-com/ViPYemen-.git"
+    "url": "https://github.com/vipyemen1/ViPYemen-.git"
   },
   "bugs": {
-    "url": "https://github.com/vipyemen-com/ViPYemen-/issues"
+    "url": "https://github.com/vipyemen1/ViPYemen-/issues"
   },
   "scripts": {
     "postinstall": "node scripts/postinstall-build.mjs",

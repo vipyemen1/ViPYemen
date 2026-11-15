@@ -103,6 +103,6 @@
 ## 6) روابط تشغيلية سريعة
 
 - لوحة استخدام Convex الرسمية: <https://dashboard.convex.dev> ← Deployment ← Usage
-- سجل تشغيل الووتشدوغ (监听页面 كل 6 ساعات): <https://github.com/vipyemen-com/ViPYemen-/actions/workflows/uptime.yml>
+- سجل تشغيل الووتشدوغ (监听页面 كل 6 ساعات): <https://github.com/vipyemen1/ViPYemen-/actions/workflows/uptime.yml>
 - حدود Convex الرسمية: <https://docs.convex.dev/production/state/limits>
 - سياسة الإيقاف اليدوي: <https://docs.convex.dev/production/pause-deployment>

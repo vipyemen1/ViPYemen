@@ -11,7 +11,7 @@
 
 | العنصر | البيان |
 |---|---|
-| الاسم التجاري / العلامة | **VIP Yemen** (vipyemen.com · vipyemen-com) |
+| الاسم التجاري / العلامة | **VIP Yemen** (vipyemen.com · vipyemen1) |
 | المالك | **Saqr Mohamed** — VIP Yemen |
 | الصفة | مالك المنصة، مالك حقوق الملكية الفكرية، المسؤول عن النشر |
 | البريد الرسمي | ViPYemen1@outlook.com |
@@ -38,11 +38,11 @@
 | الموقع الأساسي | https://vipyemen.com |
 | مرآة Vercel | https://vi-p-yemen.vercel.app |
 | مرآة Render | https://vipyemen.onrender.com |
-| مرآة GitHub Pages | https://vipyemen-com.github.io/ViPYemen-/ |
+| مرآة GitHub Pages | https://vipyemen1.github.io/ViPYemen-/ |
 | الواجهة الخلفية (Convex) | https://necessary-whale-126.convex.cloud |
 | واجهة HTTP العامة | https://necessary-whale-126.convex.site |
-| المستودع الرسمي | https://github.com/vipyemen-com/ViPYemen- |
-| الإصدارات الرسمية | https://github.com/vipyemen-com/ViPYemen-/releases |
+| المستودع الرسمي | https://github.com/vipyemen1/ViPYemen- |
+| الإصدارات الرسمية | https://github.com/vipyemen1/ViPYemen-/releases |
 | بوت تيليجرام | @vipyemen_bot · القناة @vipyemen77 |
 
 ### الروابط الاجتماعية الرسمية
@@ -155,7 +155,7 @@ node scripts/verify-icons.mjs <مرجع> <مجلد>   # إثبات تطابق ا
    في `index.html` أو سجل TXT.
 3. **Google Play / App Store** — حساب المطوّر مسجّل بالبريد الرسمي أعلاه،
    والحزمة موقّعة بالمفتاح الموثّق في القسم 4.
-4. **GitHub** — المستودع تحت ملكية الحساب/المنظمة `vipyemen-com`، وسجل
+4. **GitHub** — المستودع تحت ملكية الحساب/المنظمة `vipyemen1`، وسجل
    الإصدارات (`Releases`) يحتوي كل حزمة معتمدة بأسمائها وتواريخها.
 
 > أي جهة تحتاج إثباتاً رسمياً إضافياً (خطاب ملكية موقّع) تتواصل على البريد

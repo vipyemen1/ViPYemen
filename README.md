@@ -8,13 +8,13 @@
 
 **The all-in-one Yemeni platform for jobs, real estate, e-market & software services**
 
-[![CI](https://img.shields.io/github/actions/workflow/status/vipyemen-com/ViPYemen-/pages.yml?branch=main&label=Build&logo=github-actions&logoColor=white)](https://github.com/vipyemen-com/ViPYemen-/actions/workflows/pages.yml)
-[![Release](https://img.shields.io/github/actions/workflow/status/vipyemen-com/ViPYemen-/release.yml?label=Release&logo=github-actions&logoColor=white)](https://github.com/vipyemen-com/ViPYemen-/actions/workflows/release.yml)
-[![Latest Release](https://img.shields.io/github/v/release/vipyemen-com/ViPYemen-?logo=github&color=gold)](https://github.com/vipyemen-com/ViPYemen-/releases/latest)
+[![CI](https://img.shields.io/github/actions/workflow/status/vipyemen1/ViPYemen-/pages.yml?branch=main&label=Build&logo=github-actions&logoColor=white)](https://github.com/vipyemen1/ViPYemen-/actions/workflows/pages.yml)
+[![Release](https://img.shields.io/github/actions/workflow/status/vipyemen1/ViPYemen-/release.yml?label=Release&logo=github-actions&logoColor=white)](https://github.com/vipyemen1/ViPYemen-/actions/workflows/release.yml)
+[![Latest Release](https://img.shields.io/github/v/release/vipyemen1/ViPYemen-?logo=github&color=gold)](https://github.com/vipyemen1/ViPYemen-/releases/latest)
 [![GitHub Pages](https://img.shields.io/badge/Live-PWA%20Ready-121685?logo=googlechrome&logoColor=white)](https://vipyemen.com)
 [![License](https://img.shields.io/badge/License-Proprietary-947222)](#-الترخيص)
-[![Platform](https://img.shields.io/badge/Platform-Web%20%7C%20Android%20%7C%20iOS-545dba)](https://github.com/vipyemen-com/ViPYemen-/releases)
-[![PRs](https://img.shields.io/badge/PRs-welcome-2ea44f?logo=github)](https://github.com/vipyemen-com/ViPYemen-/pulls)
+[![Platform](https://img.shields.io/badge/Platform-Web%20%7C%20Android%20%7C%20iOS-545dba)](https://github.com/vipyemen1/ViPYemen-/releases)
+[![PRs](https://img.shields.io/badge/PRs-welcome-2ea44f?logo=github)](https://github.com/vipyemen1/ViPYemen-/pulls)
 
 **العربية** · [English](#-english-summary)
 
@@ -196,7 +196,7 @@ npm run icons           # توليد أيقونات كل المنصات
 |--------|------|--------|
 | **Vercel** (رئيسي) | `vercel.json` | تلقائي مع كل push إلى `main` — <https://vipyemen.com> |
 | **Render** | `render.yaml` | <https://vipyemen.onrender.com> |
-| **GitHub Pages** (مرآة احتياطية) | `.github/workflows/pages.yml` | تلقائي — <https://vipyemen-com.github.io/ViPYemen-/> |
+| **GitHub Pages** (مرآة احتياطية) | `.github/workflows/pages.yml` | تلقائي — <https://vipyemen1.github.io/ViPYemen-/> |
 | **Netlify** | `netlify.toml` | جاهز — اربط المستودع (أو `NETLIFY_AUTH_TOKEN` + `NETLIFY_SITE_ID` للمرايا التلقائية) |
 | **EdgeOne Pages** | `edgeone.json` + `edgeone.config.js` | جاهز — `EDGEONE_API_TOKEN` في الأسرار |
 | **Cloudflare Pages** | — | جاهز عبر `wrangler` في `mirrors.yml` (`CLOUDFLARE_API_TOKEN`) |
@@ -248,7 +248,7 @@ before publishing, then auto-broadcast to Telegram, Facebook Page & Group, and W
 **Platforms**: Web (PWA) · Android (signed APK/AAB) · iOS (IPA)
 **CI/CD**: GitHub Actions — auto release on `v*` tags, auto Pages deploy, Dependabot updates
 
-[⬇ Download latest release](https://github.com/vipyemen-com/ViPYemen-/releases/latest) ·
+[⬇ Download latest release](https://github.com/vipyemen1/ViPYemen-/releases/latest) ·
 [🌐 Live PWA](https://vipyemen.com)
 
 </div>

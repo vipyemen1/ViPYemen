@@ -1,0 +1,2 @@
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/web-BAXTOLU7.js","assets/index-CSlLQLIe.js"])))=>i.map(i=>d[i]);
+import{_ as r}from"./index-Dc1J6RMD.js";import{registerPlugin as o}from"./index-CSlLQLIe.js";import"./vendor-react-Dn7eilod.js";import"./vendor-convex-Dpa8TS0F.js";import"./vendor-icons-4_eoSMDb.js";const n=o("App",{web:()=>r(()=>import("./web-BAXTOLU7.js"),__vite__mapDeps([0,1])).then(p=>new p.AppWeb)});export{n as App};
