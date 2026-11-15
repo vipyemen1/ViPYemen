@@ -220,7 +220,7 @@ npm run icons           # توليد أيقونات كل المنصات
 [![YouTube](https://img.shields.io/badge/YouTube-@vipyemen1-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://www.youtube.com/@vipyemen1)
 [![TikTok](https://img.shields.io/badge/TikTok-@vip_yemen7-25F4EE?style=for-the-badge&logo=tiktok&logoColor=white)](https://www.tiktok.com/@vip_yemen7)
 [![Instagram](https://img.shields.io/badge/Instagram-@vipyemen1-E1306C?style=for-the-badge&logo=instagram&logoColor=white)](https://www.instagram.com/vipyemen1)
-[![Email](https://img.shields.io/badge/Email-vipservicesyemen@gmail.com-EA4335?style=for-the-badge&logo=gmail&logoColor=white)](mailto:vipservicesyemen@gmail.com)
+[![Email](https://img.shields.io/badge/Email-ViPYemen1@outlook.com-EA4335?style=for-the-badge&logo=gmail&logoColor=white)](mailto:ViPYemen1@outlook.com)
 
 اليمن · صنعاء · حي شميلة
 

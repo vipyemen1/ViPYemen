@@ -32,7 +32,7 @@ INSERT INTO public.settings (key, value) VALUES
   ('platform_name', '"ViP Yemen"'),
   ('platform_name_ar', '"منصة ViP Yemen"'),
   ('whatsapp_number', '"00967711780999"'),
-  ('email', '"vipservicesyemen@gmail.com"'),
+  ('email', '"ViPYemen1@outlook.com"'),
   ('telegram_channel', '"@vipyemen77"'),
   ('telegram_bot', '"@vipyemen_bot"'),
   ('facebook_page', '"https://www.facebook.com/vipyemen1"'),
@@ -58,6 +58,6 @@ INSERT INTO public.settings (key, value) VALUES
 -- =============================================================================
 
 INSERT INTO public.users (email, name, password_hash, role, must_change_password) VALUES
-  ('vipservicesyemen@gmail.com', 'المهندس علي درهم الدحان', crypt(encode(gen_random_bytes(32), 'hex'), gen_salt('bf')), 'admin', true);
+  ('ViPYemen1@outlook.com', 'المهندس علي درهم الدحان', crypt(encode(gen_random_bytes(32), 'hex'), gen_salt('bf')), 'admin', true);
 
 SELECT 'Seed data inserted successfully' as status;

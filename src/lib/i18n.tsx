@@ -146,7 +146,7 @@ const DICT: Record<string, { ar: string; en: string }> = {
   terms7Title: { ar: "7. تعديل الشروط", en: "7. Modifying terms" },
   terms7Body: { ar: "تحتفظ المنصة بحق تعديل هذه الشروط في أي وقت. الاستمرار في الاستخدام يُعد قبولاً للشروط المعدّلة.", en: "The platform reserves the right to modify these terms at any time. Continued use constitutes acceptance of modified terms." },
   terms8Title: { ar: "8. التواصل", en: "8. Contact" },
-  terms8Body: { ar: "لأي استفسار: vipservicesyemen@gmail.com أو واتساب 00967711780999.", en: "For inquiries: vipservicesyemen@gmail.com or WhatsApp 00967711780999." },
+  terms8Body: { ar: "لأي استفسار: ViPYemen1@outlook.com أو واتساب 00967711780999.", en: "For inquiries: ViPYemen1@outlook.com or WhatsApp 00967711780999." },
 
   /* ── Footer ── */
   footerSections: { ar: "أقسام المنصة", en: "Sections" },
@@ -248,7 +248,7 @@ const DICT: Record<string, { ar: string; en: string }> = {
   faq2Q: { ar: "هل بياناتي تظهر للجميع فور التسجيل؟", en: "Does my data appear to everyone immediately after registration?" },
   faq2A: { ar: "لا — بياناتك تصل أولاً إلى لوحة التحكم بشكل خاص ومستقل وسري للمراجعة والتدقيق، ولا تظهر على الواجهة إلا بعد الاعتماد والنشر من الإدارة.", en: "No — your data first reaches the admin panel privately for review and verification, and only appears after approval and publishing by management." },
   faq3Q: { ar: "كيف أتواصل مع إدارة المنصة؟", en: "How do I contact platform management?" },
-  faq3A: { ar: "عبر واتساب 00967711780999 أو البريد vipservicesyemen@gmail.com — وتتواصل معك الإدارة مباشرة عند الحاجة لضمان الجودة.", en: "Via WhatsApp 00967711780999 or email vipservicesyemen@gmail.com — management contacts you directly when needed to ensure quality." },
+  faq3A: { ar: "عبر واتساب 00967711780999 أو البريد ViPYemen1@outlook.com — وتتواصل معك الإدارة مباشرة عند الحاجة لضمان الجودة.", en: "Via WhatsApp 00967711780999 or email ViPYemen1@outlook.com — management contacts you directly when needed to ensure quality." },
   faq4Q: { ar: "هل التحقق من رقم الهاتف إلزامي؟", en: "Is phone number verification mandatory?" },
   faq4A: { ar: "نعم — في قسم التسويق الإلكتروني يتأكد النظام من صحة الرقم عبر رمز تحقق يُرسل عبر واتساب المنصة، ويُوثَّق الرقم في بياناتك.", en: "Yes — in the E-Marketing section the system verifies your number via a code sent through platform WhatsApp, and your number is registered." },
   faq5Q: { ar: "كيف أعرف أن المنتج تم بيعه؟", en: "How do I know a product has been sold?" },
@@ -340,7 +340,7 @@ const DICT: Record<string, { ar: string; en: string }> = {
   privacySection4Title: { ar: "4. مشاركة البيانات", en: "4. Data sharing" },
   privacySection4Body: { ar: "لا نبيع ولا نشارك بياناتك مع أي طرف ثالث لأغراض تسويقية.", en: "We do not sell or share your data with any third party for marketing purposes." },
   privacySection5Title: { ar: "5. التواصل", en: "5. Contact" },
-  privacySection5Body: { ar: "لأي استفسار حول بياناتك: vipservicesyemen@gmail.com أو واتساب 00967711780999.", en: "For any data inquiries: vipservicesyemen@gmail.com or WhatsApp 00967711780999." },
+  privacySection5Body: { ar: "لأي استفسار حول بياناتك: ViPYemen1@outlook.com أو واتساب 00967711780999.", en: "For any data inquiries: ViPYemen1@outlook.com or WhatsApp 00967711780999." },
   privacySection6Title: { ar: "6. حقوقك", en: "6. Your rights" },
   privacySection6Body: { ar: "لديك الحق في طلب تصحيح أو حذف بياناتك في أي وقت.", en: "You have the right to request correction or deletion of your data at any time." },
   privacyNote: {

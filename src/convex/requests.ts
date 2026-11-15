@@ -165,7 +165,7 @@ export async function registerOfferRequest(
     type: "offer",
     advertiserName: "ViP Yemen — إدارة العروض الترويجية",
     advertiserPhone: "00967711780999",
-    advertiserEmail: "vipservicesyemen@gmail.com",
+    advertiserEmail: "ViPYemen1@outlook.com",
     price: offer.offerPrice,
     currency: "yer",
     requesterName: name,

@@ -76,7 +76,7 @@ export const ensureDefaults = mutation({
       brandTagline: "التوظيف · التسويق العقاري · التسويق الإلكتروني · الخدمات البرمجية",
       whatsappNumber: "00967711780999",
       phone: "773597404",
-      email: "vipservicesyemen@gmail.com",
+      email: "ViPYemen1@outlook.com",
       address: "اليمن · صنعاء · حي شميلة",
       facebook: FACEBOOK_PAGE_URL,
       tiktok: TIKTOK_URL,

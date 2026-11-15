@@ -48,6 +48,6 @@ https://vi-p-yemen.vercel.app/privacy-policy
 الجديدة. تاريخ آخر تحديث مذكور أعلاه.
 
 ## 10. التواصل
-- البريد: vipservicesyemen@gmail.com
+- البريد: ViPYemen1@outlook.com
 - واتساب: +967 711 780 999
 - المالك: المهندس علي درهم الدحان — Delta Stars · صنعاء، اليمن

@@ -76,7 +76,7 @@ xcodebuild -exportArchive \
 
 # د) ارفع إلى App Store Connect
 xcrun altool --upload-app -f ios/build/export/App.ipa \
-  -u "vipservicesyemen@gmail.com" -p "@keychain:AC_PASSWORD"
+  -u "ViPYemen1@outlook.com" -p "@keychain:AC_PASSWORD"
 # أو عبر Transporter / Xcode Organizer
 ```
 

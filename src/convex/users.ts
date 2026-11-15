@@ -3,6 +3,7 @@ import { v } from "convex/values";
 import { ConvexError } from "convex/values";
 import {
   ADMIN_EMAIL,
+  ADMIN_EMAIL_NORMALIZED,
   createSession,
   hashPassword,
   newSalt,
@@ -24,11 +25,34 @@ import { api, internal } from "./_generated/api";
 export const adminExists = query({
   args: {},
   handler: async (ctx) => {
-    const user = await ctx.db
+    const current = await ctx.db
       .query("users")
-      .withIndex("by_email", (q) => q.eq("email", ADMIN_EMAIL))
+      .withIndex("by_email", (q) => q.eq("email", ADMIN_EMAIL_NORMALIZED))
       .first();
-    return !!user;
+    if (current) return true;
+    // حساب إداري قديم (قبل توحيد البريد الرسمي) — لا نعيد التهيئة فوقه.
+    const legacy = await ctx.db.query("users").take(200);
+    return legacy.some((u) => u.role === "admin");
+  },
+});
+
+/**
+ * 🔐 ترحيل حساب الإدارة القديم إلى البريد الرسمي الثابت دون تغيير كلمة المرور.
+ * يُستدعى عند أول دخول بالبريد الجديد؛ لا يُنشئ حساباً جديداً ولا يمسّ كلمة السر.
+ */
+export const claimAdminEmail = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const current = await ctx.db
+      .query("users")
+      .withIndex("by_email", (q) => q.eq("email", ADMIN_EMAIL_NORMALIZED))
+      .first();
+    if (current) return { migrated: false as const, email: ADMIN_EMAIL };
+    const users = await ctx.db.query("users").take(200);
+    const legacy = users.find((u) => u.role === "admin" && u.email !== ADMIN_EMAIL_NORMALIZED);
+    if (!legacy) return { migrated: false as const, email: ADMIN_EMAIL };
+    await ctx.db.patch(legacy._id, { email: ADMIN_EMAIL_NORMALIZED });
+    return { migrated: true as const, email: ADMIN_EMAIL };
   },
 });
 
@@ -53,7 +77,7 @@ interface SeedMaterial {
 /**
  * تسجيل دخولات تيليجرام + واتساب/يوتيوب/فيسبوك كمسؤولين — كل منها
  * يملك بريده الخاص وصلاحياته. مناسب لمنح دخول فريق فيức Syndicationyemen
- * دون مشاركة حساب الإدارة الرئيسي (`vipservicesyemen@gmail.com`).
+ * دون مشاركة حساب الإدارة الرئيسي (`ViPYemen1@outlook.com`).
  *
  * كيف تُستعمل:
  *  • الدخول الأول يزال دائماً عبر `seedAdminAction` (كلمة المرور الافتراضية
@@ -140,7 +164,7 @@ export const addEditorInternal = internalMutation({
       .query("users")
       .withIndex("by_email", (q) => q.eq("email", normalized))
       .first();
-    if (existing && existing.email !== ADMIN_EMAIL) {
+    if (existing && existing.email !== ADMIN_EMAIL_NORMALIZED) {
       return {
         ok: false,
         created: false,
@@ -229,7 +253,7 @@ export const listEditorsQuery = query({
   handler: async (ctx) => {
     const admin = await ctx.db
       .query("users")
-      .withIndex("by_email", (q) => q.eq("email", ADMIN_EMAIL))
+      .withIndex("by_email", (q) => q.eq("email", ADMIN_EMAIL_NORMALIZED))
       .first();
     if (!admin) {
       return [];
@@ -267,7 +291,7 @@ export const removeEditorAction = action({
       return { ok: false, reason: "البريد مطلوب" };
     }
     const normalized = email.trim().toLowerCase();
-    if (normalized === ADMIN_EMAIL) {
+    if (normalized === ADMIN_EMAIL_NORMALIZED) {
       return { ok: false, reason: "لا يمكن إزالة حساب الإدارة نفسه — أولد حساب مختلفاً أو انسخه إلى حساب آخر ثم أعد العملية." };
     }
     return await ctx.runMutation(internal.users.removeEditorInternal, { email: normalized });
@@ -406,7 +430,7 @@ export const adminUserInternal = internalQuery({
   handler: async (ctx) => {
     const user = await ctx.db
       .query("users")
-      .withIndex("by_email", (q) => q.eq("email", ADMIN_EMAIL))
+      .withIndex("by_email", (q) => q.eq("email", ADMIN_EMAIL_NORMALIZED))
       .first();
     if (!user) return null;
     return {
@@ -574,6 +598,16 @@ export const loginAction = action({
   }> => {
     const normalized = email.trim().toLowerCase();
     const now = Date.now();
+
+    // 🔁 ترحيل شفاف: أول دخول بالبريد الرسمي الجديد يربطه بحساب الإدارة القديم
+    // مع الحفاظ على كلمة المرور — فلا يُقفل المسؤول خارج اللوحة بعد توحيد البريد.
+    if (normalized === ADMIN_EMAIL_NORMALIZED) {
+      try {
+        await ctx.runMutation(internal.users.claimAdminEmail, {});
+      } catch {
+        /* الترحيل إضافة — لا يمنع محاولة الدخول */
+      }
+    }
 
     const material = await ctx.runQuery(internal.users.loginMaterial, { email: normalized });
 

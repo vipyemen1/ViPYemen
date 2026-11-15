@@ -8,6 +8,8 @@ import {
   HardDrive,
   RefreshCw,
   TrendingUp,
+  Trash2,
+  ShieldCheck,
 } from "lucide-react";
 import { api } from "../../convex/_generated/api";
 import { Button, Card, Spinner } from "@/components/ui";
@@ -28,7 +30,9 @@ export function FreePlanUsageCard({ token }: { token: string }) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const collectNow = useMutation(api.usageMetrics.collectNow);
   const purge = useMutation(api.usageMetrics.purgeArchivedFiles);
+  const cleanupOrphans = useMutation(api.storage.cleanupOrphansNow);
   const updateSetting = useMutation(api.settings.updateSetting);
+  const [storage, setStorage] = useState<any>(null);
   const [busy, setBusy] = useState<"refresh" | "purge" | null>(null);
   const [note, setNote] = useState<string | null>(null);
   /** سياسة الاحتفاظ التلقائي — null حتى يكتمل التحميل (لا واجهة قبلها). */
@@ -43,6 +47,11 @@ export function FreePlanUsageCard({ token }: { token: string }) {
       const r = await convex.query(api.usageMetrics.summary, { token });
       setUsage(r);
       setLoadError(null);
+      try {
+        setStorage(await convex.query(api.storage.stats, { token }));
+      } catch {
+        setStorage(null);
+      }
     } catch (e: any) {
       setLoadError(e?.message ?? "تعذّر تحميل بيانات الاستخدام");
     }
@@ -137,6 +146,20 @@ export function FreePlanUsageCard({ token }: { token: string }) {
     }
   }
 
+  async function handleOrphanCleanup() {
+    setBusy("purge");
+    setNote(null);
+    try {
+      const r = await cleanupOrphans({ token });
+      setNote(`تم حذف ${r.removed} ملفاً يتيماً وتحرير ${(r.bytes / 1024 / 1024).toFixed(1)}MB.`);
+      setStorage(await convex.query(api.storage.stats, { token }));
+    } catch (e: any) {
+      setNote(e.message ?? "تعذّر تنظيف الملفات اليتيمة");
+    } finally {
+      setBusy(null);
+    }
+  }
+
   async function handlePurge() {
     const ok = window.confirm(
       "تنظيف الملفات المؤرشفة من تخزين المنصة؟\n\nسيُحذف محتوى ملفات الطلبات المنتهية (المؤرشفة) فقط — تبقى سجلاتها وبياناتها كما هي للاستئناف. لا يمكن التراجع عن الحذف."
@@ -201,6 +224,53 @@ export function FreePlanUsageCard({ token }: { token: string }) {
       {note && (
         <div className="mb-4 rounded-xl border border-gold-500/30 bg-gold-500/10 p-3 text-[11px] leading-relaxed text-gold-200">
           {note}
+        </div>
+      )}
+
+      {storage && (
+        <div className="mb-4 rounded-xl border border-ink-700/60 bg-ink-900/40 p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="flex items-center gap-2 text-xs font-black text-cream">
+              <ShieldCheck className="h-4 w-4 text-emerald-300" />
+              مراقبة التخزين الذكي — SHA-256
+            </p>
+            <span
+              className={`rounded-full border px-2 py-0.5 text-[10px] font-black ${
+                storage.warning === "danger"
+                  ? "border-rose-500/40 bg-rose-500/10 text-rose-300"
+                  : storage.warning === "warning"
+                    ? "border-amber-500/40 bg-amber-500/10 text-amber-300"
+                    : "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+              }`}
+            >
+              {storage.usedPercent}% من 1GB
+            </span>
+          </div>
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-ink-800">
+            <div
+              className={`h-full rounded-full ${storage.warning === "danger" ? "bg-rose-500" : storage.warning === "warning" ? "bg-amber-400" : "bg-emerald-400"}`}
+              style={{ width: `${Math.max(1, storage.usedPercent)}%` }}
+            />
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-2 text-[10px] sm:grid-cols-4">
+            <div className="rounded-lg bg-ink-950/50 p-2">ملفات فريدة: <b className="text-cream">{storage.uniqueFiles}</b></div>
+            <div className="rounded-lg bg-ink-950/50 p-2">مرتبطة: <b className="text-emerald-300">{storage.linkedFiles}</b></div>
+            <div className="rounded-lg bg-ink-950/50 p-2">يتيمة: <b className="text-amber-300">{storage.orphanFiles}</b></div>
+            <div className="rounded-lg bg-ink-950/50 p-2">مكررة مُنعت: <b className="text-sky-300">{storage.duplicatesPrevented}</b></div>
+            <div className="rounded-lg bg-ink-950/50 p-2">مرفوضة: <b className="text-rose-300">{storage.rejectedFiles}</b></div>
+            <div className="rounded-lg bg-ink-950/50 p-2">حُذفت يتيمة: <b className="text-emerald-300">{storage.orphansCleaned}</b></div>
+            <div className="rounded-lg bg-ink-950/50 p-2">المساحة: <b className="text-cream">{(storage.totalBytes / 1024 / 1024).toFixed(1)}MB</b></div>
+            <div className="rounded-lg bg-ink-950/50 p-2">مساحة يتيمة: <b className="text-amber-300">{(storage.orphanBytes / 1024 / 1024).toFixed(1)}MB</b></div>
+          </div>
+          <Button
+            variant="ghost"
+            className="mt-2 !px-3 !py-1.5 text-[11px]"
+            disabled={busy !== null}
+            onClick={handleOrphanCleanup}
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            تنظيف اليتيمة الآن
+          </Button>
         </div>
       )}
 

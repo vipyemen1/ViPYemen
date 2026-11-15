@@ -18,6 +18,7 @@ import { v } from "convex/values";
 import { ConvexError } from "convex/values";
 import { requireAdmin } from "./auth";
 import { internal } from "./_generated/api";
+import { ensureConversation, notifyConversationLinks } from "./chat";
 
 export const MIN_MATCH_SCORE = 40;
 export const MATCH_STATUSES = ["new", "notified", "contacted", "matched", "closed"] as const;
@@ -770,7 +771,10 @@ async function loadMatchableById(
 async function announceMatch(
   ctx: MutationCtx,
   row: {
+    _id?: string;
     category: string;
+    requestId?: string;
+    offerId?: string;
     score: number;
     requestTitle: string;
     requestName: string;
@@ -792,6 +796,36 @@ async function announceMatch(
     ].filter(Boolean).join("\n"),
     category: row.category,
   });
+  // 💬 محادثة داخل المنصة + روابط وصول خاصة لكل طرف (بلا كشف رقم للآخر).
+  if (row.requestId && row.offerId) {
+    try {
+      const links = await ensureConversation(ctx, {
+        _id: row._id,
+        category: row.category,
+        requestId: row.requestId,
+        offerId: row.offerId,
+        requestName: row.requestName,
+        offerName: row.offerName,
+        requestPhone: row.requestPhone,
+        offerPhone: row.offerPhone,
+      });
+      await notifyConversationLinks(
+        ctx,
+        {
+          category: row.category,
+          requestId: row.requestId,
+          offerId: row.offerId,
+          requestName: row.requestName,
+          offerName: row.offerName,
+          requestPhone: row.requestPhone,
+          offerPhone: row.offerPhone,
+        },
+        { requestLink: links.requestLink, offerLink: links.offerLink }
+      );
+    } catch {
+      /* المحادثة إضافة — لا تفشل إبلاغ المطابقة بسببها */
+    }
+  }
   await ctx.db.insert("notifications", {
     title: "تم إبلاغ الطرفين بمطابقة",
     message: `${row.requestTitle} ⇄ ${row.offerTitle} — توافق ${row.score}%`,
@@ -830,6 +864,8 @@ export const notifyPair = mutation({
     const now = Date.now();
     const payload = {
       category,
+      requestId,
+      offerId,
       score,
       requestTitle: request.title,
       requestName: request.fullName,
@@ -843,10 +879,11 @@ export const notifyPair = mutation({
       .query("matchSuggestions")
       .withIndex("by_pair", (q) => q.eq("requestId", requestId).eq("offerId", offerId))
       .first();
+    let matchId = existing?._id;
     if (existing) {
       await ctx.db.patch(existing._id, { score, reasons, status: "notified", notifiedAt: now });
     } else {
-      await ctx.db.insert("matchSuggestions", {
+      matchId = await ctx.db.insert("matchSuggestions", {
         category,
         requestId,
         requestTitle: request.title,
@@ -863,7 +900,7 @@ export const notifyPair = mutation({
         createdAt: now,
       });
     }
-    await announceMatch(ctx, payload);
+    await announceMatch(ctx, { ...payload, _id: matchId });
     return { ok: true, score };
   },
 });

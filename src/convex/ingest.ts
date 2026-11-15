@@ -67,7 +67,7 @@ import { registerContactRequest } from "./requests";
 
 /** هوية الزاحف المعلنة (شفافية كاملة + بريد تواصل للاستفسار/الإيقاف). */
 const BOT_UA =
-  "ViPYemenBot/1.0 (+https://vipyemen.onrender.com; +mailto:vipservicesyemen@gmail.com)";
+  "ViPYemenBot/1.0 (+https://vipyemen.onrender.com; +mailto:ViPYemen1@outlook.com)";
 
 /** أقصى عدد عناصر نأخذها من مصدر واحد في الدورة الواحدة. */
 export const PER_SOURCE_CAP = 8;

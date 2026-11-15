@@ -142,6 +142,11 @@
 | `WHATSAPP_ACCESS_TOKEN` | *(رمز WhatsApp Cloud API — اختياري: يُضبط عادةً من لوحة التحكم)* |
 | `WHATSAPP_PHONE_NUMBER_ID` | *(معرّف رقم الأعمال — اختياري: يُضبط من لوحة التحكم)* |
 | `WHATSAPP_BROADCAST_TO` | *(أرقام المستلمين مفصولة بفواصل — اختياري)* |
+| `TWILIO_ACCOUNT_SID` | *(اختياري — لتفعيل إرسال OTP عبر SMS كمسار ثانٍ)* |
+| `TWILIO_AUTH_TOKEN` | *(سرّ Twilio — لا يُكتب في المستودع)* |
+| `TWILIO_FROM_NUMBER` | *(رقم مُرسل مُعتمد بصيغة +967… أو +1…)* |
+| `TWILIO_MESSAGING_SERVICE_SID` | *(بديل لرقم المُرسل — Messaging Service)* |
+| `GEMINI_KEY` | *(مفتاح Gemini لتصحيح الإعلان بالذكاء الاصطناعي — يُقرأ من بيئة Convex)* |
 
 ### ⚠️ تبديل توكن بوت تلجرام (إلزامي الآن — التوكن القديم مسرّب)
 كان توكن البوت القديم مكتوباً **صريحاً** في `ENV-VARIABLES.md` فتسرّب للعامة عبر المستودع،
@@ -206,7 +211,7 @@ sh scripts/vault-import.sh
 
 | العنصر | القيمة |
 |---|---|
-| البريد الرسمي | `vipservicesyemen@gmail.com` |
+| البريد الرسمي | `ViPYemen1@outlook.com` |
 | واتساب الأعمال | `+967 711 780 999` |
 | المطور / المالك | المهندس علي درهم الدحان — Delta Stars |
 | iOS Bundle ID | `com.vip.yemen` |

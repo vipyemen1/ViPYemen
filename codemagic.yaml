@@ -99,7 +99,7 @@ workflows:
     publishing:
       email:
         recipients:
-          - vipservicesyemen@gmail.com
+          - ViPYemen1@outlook.com
 
   # ── iOS Archive ──────────────────────────────────────────────────────
   ios-release:
@@ -160,4 +160,4 @@ workflows:
     publishing:
       email:
         recipients:
-          - vipservicesyemen@gmail.com
+          - ViPYemen1@outlook.com

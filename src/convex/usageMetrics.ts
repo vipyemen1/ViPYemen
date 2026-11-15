@@ -1,6 +1,7 @@
 import { internalMutation, mutation, query, type MutationCtx } from "./_generated/server";
 import { v } from "convex/values";
 import { requireAdmin } from "./auth";
+import { releaseAttachments } from "./storage";
 
 /**
  * 📊 تتبّع الاستخدام — حماية الخطة المجانية في Convex.
@@ -207,15 +208,12 @@ export const purgeArchivedFiles = mutation({
     let deleted = 0;
     for (const s of archived) {
       if (deleted >= batch) break;
-      for (const att of s.attachments ?? []) {
-        if (deleted >= batch) break;
-        try {
-          await ctx.storage.delete(att.storageId as any);
-          deleted += 1;
-        } catch {
-          // الملف قد يكون محذوفاً سابقاً — لا نوقف دفعة التنظيف
-        }
-      }
+      const atts = s.attachments ?? [];
+      if (atts.length === 0) continue;
+      // تحرير مرجع كل ملف: يُحذف فعلياً فقط عند آخر ارتباط (بلا كسر المشاركة).
+      await releaseAttachments(ctx, atts);
+      await ctx.db.patch(s._id, { attachments: [] });
+      deleted += atts.length;
     }
     return { deleted };
   },
@@ -287,15 +285,8 @@ export const autoPurge = internalMutation({
       const archivedAt = s.archivedAt ?? 0;
       if (!archivedAt || archivedAt > cutoff) continue;
 
-      for (const att of atts) {
-        if (deletedFiles >= AUTO_PURGE_MAX_FILES) break;
-        try {
-          await ctx.storage.delete(att.storageId as any);
-          deletedFiles += 1;
-        } catch {
-          // الملف محذوف أصلاً — نواصل تنظيف بقية المرفقات.
-        }
-      }
+      await releaseAttachments(ctx, atts);
+      deletedFiles += atts.length;
       // مرجع بلا محتوى = بيانات تالفة: نُصفّي المراجع بعد حذف المحتوى.
       await ctx.db.patch(s._id, { attachments: [] });
       purgedRows += 1;

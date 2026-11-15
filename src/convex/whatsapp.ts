@@ -16,7 +16,7 @@
 // ⚠️ قاعدة Meta: الرسائل الحرة (free-form) لا تُسلَّم إلا خلال 24 ساعة من آخر
 // رسالة وردت من العميل. للنشر التلقائي الدائم يُستخدم قالب مُعتمد (template)
 // بمعامل واحد {{1}} يحتوي نص المنشور — وهذا ما يدعمه هذا الملف تلقائياً.
-import { action, internalMutation, internalQuery, query } from "./_generated/server";
+import { action, internalAction, internalMutation, internalQuery, query } from "./_generated/server";
 import { v } from "convex/values";
 import { api, internal } from "./_generated/api";
 import { requireAdmin } from "./auth";
@@ -30,6 +30,8 @@ export const KEYS = [
   "whatsappBroadcastTo",
   "whatsappTemplateName",
   "whatsappTemplateLang",
+  "whatsappOtpTemplateName",
+  "whatsappOtpTemplateLang",
   "whatsappConnectedAt",
   "whatsappVerifiedName",
   "whatsappDisplayPhone",
@@ -44,6 +46,8 @@ export interface WhatsAppConfig {
   whatsappBroadcastTo?: string[];
   whatsappTemplateName?: string;
   whatsappTemplateLang?: string;
+  whatsappOtpTemplateName?: string;
+  whatsappOtpTemplateLang?: string;
   whatsappConnectedAt?: number;
   whatsappVerifiedName?: string;
   whatsappDisplayPhone?: string;
@@ -133,6 +137,8 @@ export const connectWhatsApp = action({
     recipients: v.array(v.string()),
     templateName: v.optional(v.string()),
     templateLang: v.optional(v.string()),
+    otpTemplateName: v.optional(v.string()),
+    otpTemplateLang: v.optional(v.string()),
     sendTest: v.optional(v.boolean()),
   },
   handler: async (
@@ -159,6 +165,12 @@ export const connectWhatsApp = action({
     );
     const templateName = (args.templateName ?? stored.whatsappTemplateName ?? "").trim();
     const templateLang = (args.templateLang ?? stored.whatsappTemplateLang ?? "ar").trim();
+    const otpTemplateName = (
+      args.otpTemplateName ?? stored.whatsappOtpTemplateName ?? ""
+    ).trim();
+    const otpTemplateLang = (
+      args.otpTemplateLang ?? stored.whatsappOtpTemplateLang ?? "ar"
+    ).trim();
     const warnings: string[] = [];
 
     if (accessToken.length < 20) {
@@ -238,6 +250,8 @@ export const connectWhatsApp = action({
         whatsappBroadcastTo: recipients,
         whatsappTemplateName: templateName,
         whatsappTemplateLang: templateLang,
+        whatsappOtpTemplateName: otpTemplateName,
+        whatsappOtpTemplateLang: otpTemplateLang,
         whatsappConnectedAt: Date.now(),
         whatsappVerifiedName: verifiedName ?? "",
         whatsappDisplayPhone: displayPhone ?? "",
@@ -265,6 +279,154 @@ export const connectWhatsApp = action({
   },
 });
 
+/**
+ * 📨 رسالة مباشرة لطرف واحد (روابط المحادثة/التنبيهات) — يدوية أو آلية
+ * عند توفر القناة. لا تُستخدم للنشر الجماهيري.
+ */
+export const sendDirect = internalAction({
+  args: { phone: v.string(), text: v.string() },
+  handler: async (ctx, { phone, text }): Promise<{ sent: boolean; error?: string }> => {
+    const config = (await ctx.runQuery(internal.whatsapp.getConfigInternal, {})) as WhatsAppConfig;
+    const accessToken = config.whatsappAccessToken?.trim() ?? "";
+    const phoneNumberId = config.whatsappPhoneNumberId?.trim() ?? "";
+    const normalized = phone.replace(/[^\d]/g, "");
+    if (accessToken && phoneNumberId) {
+      const sent = await graphFetch(`/${phoneNumberId}/messages`, accessToken, {
+        method: "POST",
+        body: buildMessageBody(
+          normalized,
+          text,
+          config.whatsappTemplateName?.trim() || undefined,
+          config.whatsappTemplateLang?.trim() || "ar"
+        ),
+      });
+      if (sent.ok) return { sent: true };
+      const ow = await sendViaOpenWA(ctx, normalized, text);
+      if (ow.ok) return { sent: true };
+      return { sent: false, error: sent.error ?? ow.error ?? "WhatsApp" };
+    }
+    const ow = await sendViaOpenWA(ctx, normalized, text);
+    if (ow.ok) return { sent: true };
+    return { sent: false, error: ow.error ?? "WhatsApp غير مربوط" };
+  },
+});
+
+/** إرسال احتياطي عبر بوابة OpenWA المجانية عند إعدادها من اللوحة. */
+async function sendViaOpenWA(
+  ctx: any,
+  phone: string,
+  text: string
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const ow: any = await ctx.runQuery(internal.openwa.getConfigInternal, {});
+    if (!ow?.baseUrl || !ow?.apiKey || !ow?.sessionId) {
+      return { ok: false, error: "OpenWA غير مضبوط" };
+    }
+    const digits = phone.replace(/[^\d]/g, "");
+    const intl = digits.startsWith("967") ? digits : `967${digits.replace(/^0+/, "")}`;
+    const res = await fetch(
+      `${String(ow.baseUrl).replace(/\/+$/, "")}/api/sessions/${encodeURIComponent(ow.sessionId)}/messages/send-text`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-API-Key": String(ow.apiKey),
+        },
+        body: JSON.stringify({ chatId: `${intl}@c.us`, text }),
+      }
+    );
+    if (res.ok) return { ok: true };
+    return { ok: false, error: `OpenWA HTTP ${res.status}` };
+  } catch (err) {
+    return { ok: false, error: `OpenWA: ${String((err as Error)?.message ?? err).slice(0, 120)}` };
+  }
+}
+
+/**
+ * 🔐 إرسال رمز تحقق فعلي إلى رقم المستخدم.
+ * المسار الأول: WhatsApp Cloud API (قالب OTP مخصص إن وُجد، وإلا قالب عام
+ * أو رسالة حرة داخل نافذة 24 ساعة). المسار الثاني: Twilio SMS عند ضبط
+ * مفاتيحه في بيئة Convex. لا يُعاد الرمز أبداً في نتيجة الإرسال الناجح.
+ */
+export const sendOtp = internalAction({
+  args: { phone: v.string(), code: v.string() },
+  handler: async (
+    ctx,
+    { phone, code }
+  ): Promise<{ whatsapp: boolean; sms: boolean; errors: string[] }> => {
+    const errors: string[] = [];
+    const normalized = phone.replace(/[^\d]/g, "");
+    const config = (await ctx.runQuery(internal.whatsapp.getConfigInternal, {})) as WhatsAppConfig;
+    const accessToken = config.whatsappAccessToken?.trim() ?? "";
+    const phoneNumberId = config.whatsappPhoneNumberId?.trim() ?? "";
+    let whatsapp = false;
+
+    if (accessToken && phoneNumberId) {
+      const template =
+        config.whatsappOtpTemplateName?.trim() || config.whatsappTemplateName?.trim() || "";
+      const lang =
+        config.whatsappOtpTemplateLang?.trim() || config.whatsappTemplateLang?.trim() || "ar";
+      const bodyText = template
+        ? config.whatsappOtpTemplateName?.trim()
+          ? code
+          : `رمز التحقق ViP Yemen: ${code} — صالح 10 دقائق. لا تشاركه مع أحد.`
+        : `رمز التحقق ViP Yemen: ${code}\nصالح 10 دقائق. لا تشاركه مع أحد.`;
+      const sent = await graphFetch(`/${phoneNumberId}/messages`, accessToken, {
+        method: "POST",
+        body: buildMessageBody(normalized, bodyText, template || undefined, lang),
+      });
+      whatsapp = sent.ok;
+      if (!sent.ok) errors.push(`WhatsApp: ${sent.error ?? "تعذر الإرسال"}`);
+    } else {
+      errors.push("WhatsApp: القناة غير مربوطة من لوحة الإدارة");
+    }
+
+    // 🔌 احتياطي مجاني: بوابة OpenWA (جلسة واتساب واحدة) إن كانت مربوطة.
+    if (!whatsapp) {
+      const ow = await sendViaOpenWA(
+        ctx,
+        normalized,
+        `رمز التحقق ViP Yemen: ${code}\nصالح 10 دقائق. لا تشاركه مع أحد.`
+      );
+      whatsapp = ow.ok;
+      if (!ow.ok) errors.push(`OpenWA: ${ow.error ?? "تعذر الإرسال"}`);
+    }
+
+    let sms = false;
+    const sid = (process.env.TWILIO_ACCOUNT_SID ?? "").trim();
+    const token = (process.env.TWILIO_AUTH_TOKEN ?? "").trim();
+    const from = (process.env.TWILIO_FROM_NUMBER ?? "").trim();
+    const service = (process.env.TWILIO_MESSAGING_SERVICE_SID ?? "").trim();
+    if (sid && token && (from || service)) {
+      try {
+        const auth = btoa(`${sid}:${token}`);
+        const params = new URLSearchParams({ To: `+${normalized}`, Body: `ViP Yemen: رمز التحقق ${code} — صالح 10 دقائق. لا تشاركه.` });
+        if (service) params.set("MessagingServiceSid", service);
+        else params.set("From", from);
+        const res = await fetch(
+          `https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(sid)}/Messages.json`,
+          {
+            method: "POST",
+            headers: {
+              Authorization: `Basic ${auth}`,
+              "Content-Type": "application/x-www-form-urlencoded",
+            },
+            body: params.toString(),
+          }
+        );
+        sms = res.ok;
+        if (!res.ok) errors.push(`SMS: HTTP ${res.status}`);
+      } catch (err) {
+        errors.push(`SMS: ${String((err as Error)?.message ?? err).slice(0, 120)}`);
+      }
+    } else {
+      errors.push("SMS: مزود Twilio غير مضبوط");
+    }
+
+    return { whatsapp, sms, errors };
+  },
+});
+
 /** 🩺 حالة قناة واتساب للمشرف (بلا كشف أي سر). */
 export const getWhatsAppStatus = query({
   args: { token: v.string() },
@@ -281,6 +443,8 @@ export const getWhatsAppStatus = query({
       recipients: config.whatsappBroadcastTo ?? [],
       template: config.whatsappTemplateName ?? "",
       templateLang: config.whatsappTemplateLang ?? "ar",
+      otpTemplate: config.whatsappOtpTemplateName ?? "",
+      otpTemplateLang: config.whatsappOtpTemplateLang ?? "ar",
       connectedAt: config.whatsappConnectedAt ?? null,
       lastError: config.whatsappLastError ?? null,
     };

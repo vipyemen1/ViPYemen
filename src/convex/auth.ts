@@ -1,7 +1,9 @@
 import { ConvexError } from "convex/values";
 import type { QueryCtx, MutationCtx } from "./_generated/server";
 
-export const ADMIN_EMAIL = "vipservicesyemen@gmail.com";
+export const ADMIN_EMAIL = "ViPYemen1@outlook.com";
+/** البريد بصيغة التخزين/المقارنة (البريد الإلكتروني غير حساس لحالة الأحرف). */
+export const ADMIN_EMAIL_NORMALIZED = ADMIN_EMAIL.toLowerCase();
 // كلمة مرور التهيئة الأولى لا تُخزَّن في الكود — تُضبط كمتغير بيئة في Convex:
 //   bunx convex env set ADMIN_INITIAL_PASSWORD '...'
 // أو تُدار من «الخزنة» داخل لوحة التحكم. التهيئة تفشل بوضوح إن لم تُضبط.

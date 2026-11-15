@@ -93,7 +93,7 @@ export function AdminOverview({ token, setTab }: { token: string; setTab: (t: Ad
               const icons = [Briefcase, Home, ShoppingBag, Code2];
               const Icon = icons[i];
               const count = stats.byCategory[c.key] ?? 0;
-              const max = Math.max(1, ...Object.values(stats.byCategory));
+              const max = Math.max(1, ...Object.values(stats.byCategory).map((v) => Number(v) || 0));
               return (
                 <button
                   key={c.key}

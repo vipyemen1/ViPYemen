@@ -171,8 +171,8 @@ function SecurityTab() {
     {
       title: L("استعادة كلمة المرور عبر البريد الرسمي", "Password reset via the official email"),
       desc: L(
-        "رمز استعادة من 6 أرقام يُرسل إلى vipservicesyemen@gmail.com مع صلاحية زمنية واستخدام مرة واحدة.",
-        "A 6-digit reset code is emailed to vipservicesyemen@gmail.com with expiry and single-use enforcement."
+        "رمز استعادة من 6 أرقام يُرسل إلى ViPYemen1@outlook.com مع صلاحية زمنية واستخدام مرة واحدة.",
+        "A 6-digit reset code is emailed to ViPYemen1@outlook.com with expiry and single-use enforcement."
       ),
       active: true,
     },

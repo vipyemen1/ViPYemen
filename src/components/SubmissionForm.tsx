@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { useMutation } from "convex/react";
+import { useAction, useMutation } from "convex/react";
+import { ConvexHttpClient } from "convex/browser";
 import { ConvexError } from "convex/values";
 import { api } from "../convex/_generated/api";
 import { queueSubmission } from "@/lib/outbox";
@@ -12,6 +13,7 @@ import {
   MessageCircle,
   PhoneCall,
   RefreshCw,
+  Sparkles,
   ShieldCheck,
   UploadCloud,
   X,
@@ -34,20 +36,35 @@ import { liveText } from "@/lib/liveLabels";
 import { useLang } from "@/lib/i18n";
 import { isNativeApp, takeNativePhoto } from "@/lib/native";
 import { composeAddress, districtsOf, YEMEN_GOVERNORATES } from "@/lib/yemenLocations";
+import { formatBytes, FILE_LIMITS, sha256Blob, validateFile } from "@/lib/fileIntegrity";
+import { NeighborhoodPicker } from "@/components/NeighborhoodPicker";
+import { CONVEX_URL } from "@/lib/convex";
+
+// مرجع HTTP للفحص المسبق بالبصمة (لا اشتراك React) — يستخدم نفس رابط
+// النشر المُتحقَّق منه في lib/convex، فلا يتعطّل الإقلاع برابط بيئة تالف.
+const CONVEX_HTTP = new ConvexHttpClient(CONVEX_URL);
 
 interface Attachment {
   name: string;
   storageId: string;
   kind: string;
+  sha256?: string;
+  size?: number;
+  mime?: string;
 }
 
 export function SubmissionForm({ category }: { category: CategoryConfig }) {
   const { t, tField, tOption, lang } = useLang();
   const [typeValue, setTypeValue] = useState(category.types[0].value);
   const submit = useMutation(api.submissions.submit);
-  const requestOtp = useMutation(api.submissions.requestPhoneOtp);
+  const requestOtp = useAction(api.submissions.requestPhoneOtp);
+  const proofread = useAction(api.ai.proofread);
   const reactivate = useMutation(api.submissions.reactivate);
   const generateUploadUrl = useMutation(api.storage.generateUploadUrl);
+  const registerUpload = useMutation(api.storage.registerUpload);
+  const assembleUpload = useAction(api.storageAssembly.assemble);
+  const registerChunk = useMutation(api.storage.registerChunk);
+  const recordRejected = useMutation(api.storage.recordRejected);
 
   const typeConfig = useMemo(() => getType(category, typeValue), [category, typeValue]);
   const isMarketSeller = category.key === "emarket" && typeValue === "seller";
@@ -67,10 +84,22 @@ export function SubmissionForm({ category }: { category: CategoryConfig }) {
   const [fields, setFields] = useState<Record<string, string>>({});
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [otpCode, setOtpCode] = useState("");
-  const [otpState, setOtpState] = useState<{ code: string; phone: string } | null>(null);
+  const [proofBusy, setProofBusy] = useState(false);
+  const [proof, setProof] = useState<{ text: string; changed: boolean } | null>(null);
+  const [proofError, setProofError] = useState("");
+  const [otpState, setOtpState] = useState<{
+    code?: string;
+    phone: string;
+    manual: boolean;
+    whatsapp: boolean;
+    sms: boolean;
+    errors?: string[];
+  } | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadLabel, setUploadLabel] = useState("");
   const [done, setDone] = useState(false);
   const [queuedOffline, setQueuedOffline] = useState(false);
   // 🔏 التوثيق الإلكتروني والالتزام المالي — مرتبط بالطلب عند تقديمه
@@ -100,8 +129,15 @@ export function SubmissionForm({ category }: { category: CategoryConfig }) {
       return;
     }
     try {
-      const res = await requestOtp({ phone });
-      setOtpState({ code: res.code, phone: res.phone });
+      const res: any = await requestOtp({ phone });
+      setOtpState({
+        code: res.code,
+        phone: res.phone,
+        manual: Boolean(res.manual),
+        whatsapp: Boolean(res.delivery?.whatsapp),
+        sms: Boolean(res.delivery?.sms),
+        errors: res.delivery?.errors,
+      });
       // إشعار تلقائي: العميل معروف مسبقاً ⇢ تنشيط أو إضافة جديد
       setReturning(
         res.returning
@@ -136,66 +172,295 @@ export function SubmissionForm({ category }: { category: CategoryConfig }) {
     }
   }
 
-  const MAX_FILES = 3;
-  const MAX_FILE_SIZE_MB = 5;
-  const MAX_FILE_SIZE = MAX_FILE_SIZE_MB * 1024 * 1024;
+  const MAX_FILES = 6;
+  const CHUNK_SIZE = 4 * 1024 * 1024;
+  const CHUNK_THRESHOLD = 8 * 1024 * 1024;
+  const CHUNK_SESSION_PREFIX = "vip-chunk-upload:";
+
+  type ChunkSession = {
+    name: string;
+    mime: string;
+    size: number;
+    kind: string;
+    chunks: Record<string, string>;
+  };
+
+  function readChunkSession(key: string, base: Omit<ChunkSession, "chunks">): ChunkSession {
+    try {
+      const raw = localStorage.getItem(key);
+      const parsed = raw ? (JSON.parse(raw) as ChunkSession) : null;
+      if (
+        parsed &&
+        parsed.size === base.size &&
+        parsed.name === base.name &&
+        parsed.chunks &&
+        typeof parsed.chunks === "object"
+      ) {
+        return parsed;
+      }
+    } catch {
+      /* تجاهل جلسة تالفة وابدأ من جديد */
+    }
+    return { ...base, chunks: {} };
+  }
+
+  function saveChunkSession(key: string, session: ChunkSession) {
+    try {
+      localStorage.setItem(key, JSON.stringify(session));
+    } catch {
+      /* قد يمتلئ التخزين — الأجزاء المكتملة تبقى في الذاكرة لهذه الجلسة */
+    }
+  }
+
+  async function uploadChunked(
+    blob: Blob,
+    hash: string,
+    name: string,
+    mime: string,
+    kind: string,
+    onProgress: (percent: number) => void
+  ): Promise<{ storageId: string; name: string; mime: string; size: number; kind: string }> {
+    const key = `${CHUNK_SESSION_PREFIX}${hash}:${blob.size}`;
+    const session = readChunkSession(key, { name, mime, size: blob.size, kind });
+    const total = Math.ceil(blob.size / CHUNK_SIZE);
+    const ids: string[] = [];
+    for (let index = 0; index < total; index += 1) {
+      const existing = session.chunks[String(index)];
+      if (existing) {
+        ids[index] = existing;
+        onProgress(Math.round(((index + 1) / total) * 100));
+        continue;
+      }
+      let uploaded = "";
+      let lastError: any = null;
+      for (let attempt = 1; attempt <= 3; attempt += 1) {
+        try {
+          const url = await generateUploadUrl();
+          uploaded = await uploadWithProgress(
+            url,
+            blob.slice(index * CHUNK_SIZE, Math.min(blob.size, (index + 1) * CHUNK_SIZE)),
+            mime,
+            (percent) => onProgress(Math.round(((index + percent / 100) / total) * 100))
+          );
+          break;
+        } catch (err) {
+          lastError = err;
+          if (attempt < 3) await new Promise((r) => window.setTimeout(r, 700 * attempt));
+        }
+      }
+      if (!uploaded) throw lastError ?? new Error(t("fileUploadError"));
+      try {
+        await registerChunk({
+          storageId: uploaded,
+          sessionKey: key,
+          size: Math.min(CHUNK_SIZE, blob.size - index * CHUNK_SIZE),
+        });
+      } catch {
+        /* التجميع يعمل حتى لو تعذّر تسجيل الجزء؛ التنظيف الدوري يبقى احتياطاً */
+      }
+      session.chunks[String(index)] = uploaded;
+      ids[index] = uploaded;
+      saveChunkSession(key, session);
+    }
+    const assembled = await assembleUpload({
+      sha256: hash,
+      name,
+      mime,
+      size: blob.size,
+      kind,
+      chunkIds: ids,
+    });
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      /* ignore */
+    }
+    return {
+      storageId: assembled.storageId,
+      name: assembled.name,
+      mime: assembled.mime,
+      size: assembled.size,
+      kind: assembled.kind,
+    };
+  }
+
+  function uploadWithProgress(
+    url: string,
+    blob: Blob,
+    mime: string,
+    onProgress: (percent: number) => void
+  ): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", url, true);
+      xhr.setRequestHeader("Content-Type", mime || "application/octet-stream");
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable && event.total > 0) {
+          onProgress(Math.round((event.loaded / event.total) * 100));
+        }
+      };
+      xhr.onerror = () => reject(new Error("انقطع الاتصال أثناء الرفع"));
+      xhr.onabort = () => reject(new Error("أُلغي الرفع"));
+      xhr.onload = () => {
+        if (xhr.status < 200 || xhr.status >= 300) {
+          reject(new Error(`فشل الرفع (${xhr.status})`));
+          return;
+        }
+        try {
+          const parsed = JSON.parse(xhr.responseText || "{}");
+          if (!parsed.storageId) throw new Error("لم يعد الخادم معرّف الملف");
+          resolve(String(parsed.storageId));
+        } catch (err: any) {
+          reject(new Error(err?.message ?? "استجابة رفع غير صالحة"));
+        }
+      };
+      xhr.send(blob);
+    });
+  }
 
   async function handleFiles(files: FileList | File[] | null) {
     const picked = files ? Array.from(files) : [];
     if (picked.length === 0) return;
     const remaining = MAX_FILES - attachments.length;
     if (remaining <= 0) {
-      setError(`الحد الأقصى ${MAX_FILES} ملفات. للملفات الكبيرة أو الإضافية، تواصل عبر واتساب: ${PLATFORM_WHATSAPP_DISPLAY}`);
+      setError(`الحد الأقصى ${MAX_FILES} ملفات. للملفات الإضافية، تواصل عبر واتساب: ${PLATFORM_WHATSAPP_DISPLAY}`);
       return;
     }
     const toUpload = picked.slice(0, remaining);
     if (toUpload.length < picked.length) {
-      setError(`تم تحديد ${picked.length} ملف لكن يُسمح بـ ${MAX_FILES} فقط. للملفات الإضافية، تواصل عبر واتساب: ${PLATFORM_WHATSAPP_DISPLAY}`);
+      setError(`تم تحديد ${picked.length} ملف لكن يُسمح بـ ${MAX_FILES} فقط.`);
     }
     setUploading(true);
+    setUploadProgress(0);
     setError("");
     try {
-      // 🚫 منع التكرار: مراجعة الملفات المرفقة أصلاً + الملفات داخل هذه الدفعة،
-      // فلا تُهدر أحد حدود الـ 3 ملفات ولا تُخزَّن نسخة مكرّرة على الخطة المجانية.
       const known = new Set(attachments.map((a) => a.name));
+      const knownHashes = new Set(attachments.map((a) => a.sha256).filter(Boolean));
       const batch = new Set<string>();
+      let index = 0;
       for (const file of toUpload) {
-        if (file.size > MAX_FILE_SIZE) {
-          setError(`الملف "${file.name}" كبير جداً (${(file.size / 1024 / 1024).toFixed(1)}MB). الحد الأقصى ${MAX_FILE_SIZE_MB}MB. للملفات الكبيرة، تواصل عبر واتساب: ${PLATFORM_WHATSAPP_DISPLAY}`);
-          setUploading(false);
-          return;
-        }
-        const key = `${file.name}::${file.size}`;
-        if (file.size === 0) {
-          setError(`الملف "${file.name}" فارغ أو تالف — تم تخطيه. اختر ملفاً سليماً.`);
+        index += 1;
+        setUploadLabel(`فحص ${file.name} (${index}/${toUpload.length})`);
+        const check = await validateFile(file);
+        if (!check.ok) {
+          setError(`${file.name}: ${check.error}`);
+          try { await recordRejected({ reason: check.error ?? "invalid" }); } catch { /* إحصاء فقط */ }
           continue;
         }
+        const key = `${file.name}::${file.size}`;
         if (known.has(file.name) || batch.has(key)) {
-          setError(`الملف "${file.name}" مرفق مسبقاً — تم تخطيه لمنع التكرار.`);
+          setError(`الملف "${file.name}" مرفق مسبقاً — تم تخطيه.`);
           continue;
         }
         batch.add(key);
-        // 🗜️ ضغط الصور قبل الرفع (WebP 800px) — يوفّر 90%+ من حجم التخزين
-        // والنقل على الخطة المجانية (1GB ملفات). الملفات غير البصرية وGIF
-        // تمرّ كما هي، وأي فشل في الضغط يُسقط آمناً على الملف الأصلي.
-        const payload = await compressImage(file);
-        const url = await generateUploadUrl();
-        const result = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": payload.blob.type || file.type },
-          body: payload.blob,
-        });
-        const { storageId } = await result.json();
-        known.add(payload.name);
+        const payload =
+          check.kind === "image"
+            ? await compressImage(file)
+            : { blob: file, name: file.name };
+        const mime = payload.blob.type || check.mime;
+        const hash = await sha256Blob(payload.blob);
+        if (hash && knownHashes.has(hash)) {
+          setError(`الملف "${file.name}" مكرر بالبصمة — تم تخطيه.`);
+          continue;
+        }
+
+        // 🔎 فحص مسبق: إن كانت البصمة موجودة مسبقاً، أعد استخدام الملف نفسه.
+        if (hash) {
+          try {
+            const existing: any = await CONVEX_HTTP.query(api.storage.findBySha256, { sha256: hash });
+            if (existing?.storageId) {
+              known.add(payload.name);
+              knownHashes.add(hash);
+              setAttachments((prev) => [
+                ...prev,
+                {
+                  name: existing.name || payload.name,
+                  storageId: existing.storageId,
+                  kind: existing.kind || fileKindOf(mime),
+                  sha256: hash,
+                  size: existing.size,
+                  mime: existing.mime || mime,
+                },
+              ]);
+              continue;
+            }
+          } catch {
+            /* المتابعة بالرفع إذا تعذر الفحص */
+          }
+        }
+
+        // 🧩 الملفات الكبيرة: أجزاء 4MB مع استئناف محلي وتجميع/تحقق خادمي.
+        if (hash && payload.blob.size > CHUNK_THRESHOLD) {
+          setUploadLabel(`رفع مجزّأ: ${payload.name}`);
+          const final = await uploadChunked(
+            payload.blob,
+            hash,
+            payload.name,
+            mime,
+            check.kind,
+            setUploadProgress
+          );
+          known.add(final.name);
+          knownHashes.add(hash);
+          setAttachments((prev) => [
+            ...prev,
+            { ...final, sha256: hash, mime: final.mime },
+          ]);
+          continue;
+        }
+
+        let storageId = "";
+        let lastError: any = null;
+        for (let attempt = 1; attempt <= 3; attempt += 1) {
+          try {
+            const url = await generateUploadUrl();
+            storageId = await uploadWithProgress(url, payload.blob, mime, (percent) =>
+              setUploadProgress(Math.round(((index - 1 + percent / 100) / toUpload.length) * 100))
+            );
+            break;
+          } catch (err) {
+            lastError = err;
+            if (attempt < 3) await new Promise((r) => window.setTimeout(r, 700 * attempt));
+          }
+        }
+        if (!storageId) throw lastError ?? new Error(t("fileUploadError"));
+
+        let final: { storageId: string; name: string; mime: string; size: number; kind: string } = {
+          storageId,
+          name: payload.name,
+          mime,
+          size: payload.blob.size,
+          kind: check.kind,
+        };
+        if (hash) {
+          final = await registerUpload({
+            sha256: hash,
+            storageId,
+            name: payload.name,
+            mime,
+            size: payload.blob.size,
+            kind: check.kind,
+          });
+        }
+        known.add(final.name);
+        if (hash) knownHashes.add(hash);
         setAttachments((prev) => [
           ...prev,
-          { name: payload.name, storageId, kind: fileKindOf(payload.blob.type || file.type) },
+          {
+            name: final.name,
+            storageId: final.storageId,
+            kind: final.kind,
+            sha256: hash ?? undefined,
+            size: final.size,
+            mime: final.mime,
+          },
         ]);
       }
     } catch (e: any) {
       setError(e.message ?? t("fileUploadError"));
     } finally {
       setUploading(false);
+      setUploadLabel("");
     }
   }
 
@@ -569,6 +834,7 @@ export function SubmissionForm({ category }: { category: CategoryConfig }) {
                   onChange={(e) => {
                     setGovernorate(e.target.value);
                     setDistrict("");
+                    setNeighborhood("");
                   }}
                   required
                 >
@@ -582,7 +848,10 @@ export function SubmissionForm({ category }: { category: CategoryConfig }) {
                 <Label>المديرية *</Label>
                 <Select
                   value={district}
-                  onChange={(e) => setDistrict(e.target.value)}
+                  onChange={(e) => {
+                    setDistrict(e.target.value);
+                    setNeighborhood("");
+                  }}
                   required
                   disabled={!governorate}
                 >
@@ -592,17 +861,15 @@ export function SubmissionForm({ category }: { category: CategoryConfig }) {
                   ))}
                 </Select>
               </div>
-              <div>
-                <Label>الحي / الشارع *</Label>
-                <Input
-                  value={neighborhood}
-                  onChange={(e) => setNeighborhood(e.target.value)}
-                  placeholder="مثال: حي شميلة"
-                  required
-                />
-              </div>
+              <NeighborhoodPicker
+                value={neighborhood}
+                onChange={setNeighborhood}
+                governorate={governorate}
+                district={district}
+                required
+              />
             </div>
-            <p className="text-[10px] text-ink-400">قائمة المحافظات والمديريات محدثة من التقسيم الإداري اليمني (22 محافظة / 335 مديرية).</p>
+            <p className="text-[10px] text-ink-400">قائمة المحافظات والمديريات والأحياء محدثة من التقسيم الإداري اليمني (22 محافظة / 335 مديرية / 42,368 حياً وقرية).</p>
           </div>
         ) : (
           <div>
@@ -670,24 +937,37 @@ export function SubmissionForm({ category }: { category: CategoryConfig }) {
           </div>
           {otpState && (
             <div className="mt-2 space-y-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs">
-              <p className="font-bold text-emerald-300">
-                {t("otpCodeLabel")} <span dir="ltr" className="tracking-widest">{otpState.code}</span>
-              </p>
-              <p className="text-ink-200">
-                {t("otpSendViaWhatsapp").replace("{phone}", PLATFORM_WHATSAPP_DISPLAY)}
-              </p>
-              <a
-                href={whatsappLink(
-                  PLATFORM_WHATSAPP_DISPLAY,
-                  `${t("otpCodeLabel")} ${otpState.code}\n${t("fullName")}: ${fullName}\n${t("phoneLabel")}: ${phone}`
-                )}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 font-bold text-emerald-300 underline underline-offset-4"
-              >
-                <MessageCircle className="h-3.5 w-3.5" />
-                {t("sendViaWhatsapp")}
-              </a>
+              {!otpState.manual && (
+                <p className="font-bold text-emerald-300">
+                  {lang === "ar"
+                    ? `تم إرسال رمز التحقق إلى هاتفك عبر ${[otpState.whatsapp ? "واتساب" : "", otpState.sms ? "SMS" : ""].filter(Boolean).join(" و")} — أدخله أعلاه.`
+                    : "A verification code was sent to your phone. Enter it above."}
+                </p>
+              )}
+              {otpState.manual && otpState.code && (
+                <>
+                  <p className="font-bold text-emerald-300">
+                    {t("otpCodeLabel")} <span dir="ltr" className="tracking-widest">{otpState.code}</span>
+                  </p>
+                  <p className="text-ink-200">
+                    {lang === "ar"
+                      ? "مزوّد الإرسال الآلي غير متاح حالياً — أرسل الرمز إلى واتساب الإدارة لإكمال التحقق."
+                      : "Automatic delivery is unavailable — send the code to admin WhatsApp to continue."}
+                  </p>
+                  <a
+                    href={whatsappLink(
+                      PLATFORM_WHATSAPP_DISPLAY,
+                      `${t("otpCodeLabel")} ${otpState.code}\n${t("fullName")}: ${fullName}\n${t("phoneLabel")}: ${phone}`
+                    )}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 font-bold text-emerald-300 underline underline-offset-4"
+                  >
+                    <MessageCircle className="h-3.5 w-3.5" />
+                    {t("sendViaWhatsapp")}
+                  </a>
+                </>
+              )}
             </div>
           )}
         </div>
@@ -737,6 +1017,73 @@ export function SubmissionForm({ category }: { category: CategoryConfig }) {
           required={category.key === "jobs"}
           minLength={category.key === "jobs" ? 30 : undefined}
         />
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="ghost"
+            className="!px-3 !py-1.5 text-[11px]"
+            loading={proofBusy}
+            disabled={description.trim().length < 10}
+            onClick={async () => {
+              setProofBusy(true);
+              setProofError("");
+              setProof(null);
+              try {
+                const res: any = await proofread({ text: description, lang });
+                if (res?.ok && res.suggestion) {
+                  setProof({ text: res.suggestion, changed: Boolean(res.changed) });
+                } else {
+                  setProofError(
+                    res?.reason === "NO_KEY"
+                      ? "ميزة التصحيح الذكي تحتاج تفعيل مفتاح Gemini في بيئة الخادم."
+                      : "تعذّر اقتراح تصحيح الآن — يمكنك المتابعة دون تغيير."
+                  );
+                }
+              } catch (err: any) {
+                setProofError(err?.message ?? "تعذّر اقتراح تصحيح الآن.");
+              } finally {
+                setProofBusy(false);
+              }
+            }}
+          >
+            <Sparkles className="h-3.5 w-3.5 text-gold-300" />
+            {lang === "ar" ? "اقترح تصحيحاً إملائياً" : "Suggest spelling fix"}
+          </Button>
+          <span className="text-[10px] text-ink-500">
+            {lang === "ar"
+              ? "اقتراح فقط — لن يُطبّق إلا بموافقتك، ولا يمنع النشر."
+              : "Suggestion only — applied only with your approval."}
+          </span>
+        </div>
+        {proofError && <p className="mt-1 text-[10px] font-bold text-amber-300">{proofError}</p>}
+        {proof && (
+          <div className="mt-2 rounded-xl border border-sky-500/30 bg-sky-500/5 p-3 text-xs leading-relaxed">
+            <p className="font-black text-sky-200">
+              {proof.changed
+                ? lang === "ar" ? "اقتراح مصحح" : "Suggested correction"
+                : lang === "ar" ? "لا توجد أخطاء واضحة" : "No clear errors"}
+            </p>
+            <p className="mt-1 whitespace-pre-line text-ink-200">{proof.text}</p>
+            {proof.changed && (
+              <div className="mt-2 flex gap-2">
+                <Button
+                  type="button"
+                  variant="gold"
+                  className="!px-3 !py-1.5 text-[11px]"
+                  onClick={() => {
+                    setDescription(proof.text);
+                    setProof(null);
+                  }}
+                >
+                  {lang === "ar" ? "تطبيق الاقتراح" : "Apply suggestion"}
+                </Button>
+                <Button type="button" variant="ghost" className="!px-3 !py-1.5 text-[11px]" onClick={() => setProof(null)}>
+                  {lang === "ar" ? "تجاهل" : "Dismiss"}
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       <div>
@@ -748,9 +1095,19 @@ export function SubmissionForm({ category }: { category: CategoryConfig }) {
             <UploadCloud className="h-7 w-7" />
           )}
           <span className="text-xs font-bold">
-            {uploading ? t("uploadingFiles") : `${t("chooseFiles")} (${attachments.length}/${MAX_FILES})`}
+            {uploading ? uploadLabel || t("uploadingFiles") : `${t("chooseFiles")} (${attachments.length}/${MAX_FILES})`}
           </span>
-          <span className="text-[10px] text-ink-400">حد أقصى {MAX_FILES} ملفات — كل ملف حتى {MAX_FILE_SIZE_MB}MB</span>
+          <span className="text-[10px] text-ink-400">
+            حد أقصى {MAX_FILES} ملفات · صور {formatBytes(FILE_LIMITS.image)} · فيديو {formatBytes(FILE_LIMITS.video)} · PDF {formatBytes(FILE_LIMITS.pdf)}
+          </span>
+          {uploading && (
+            <span className="w-full max-w-xs overflow-hidden rounded-full bg-ink-800">
+              <span
+                className="block h-1.5 rounded-full bg-gold-500 transition-all"
+                style={{ width: `${Math.max(4, uploadProgress)}%` }}
+              />
+            </span>
+          )}
           {attachments.length >= MAX_FILES && (
             <span className="text-[10px] text-gold-400 font-bold">✓ تم الوصول للحد الأقصى</span>
           )}

@@ -64,7 +64,7 @@ export function AuthPage() {
   const session = useQuery(api.users.getSession, { token: getAdminToken() });
 
   const [mode, setMode] = useState<"login" | "reset" | "change">("login");
-  const [email, setEmail] = useState("vipservicesyemen@gmail.com");
+  const [email, setEmail] = useState("ViPYemen1@outlook.com");
   const [password, setPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -460,7 +460,7 @@ export function AuthPage() {
 
         <p className="mt-5 flex items-center justify-center gap-1.5 text-center text-[11px] font-semibold text-ink-400">
           <Mail className="h-3.5 w-3.5" />
-          vipservicesyemen@gmail.com — {t("supportEmail")}
+          ViPYemen1@outlook.com — {t("supportEmail")}
         </p>
       </motion.div>
     </div>

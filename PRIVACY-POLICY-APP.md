@@ -42,7 +42,7 @@
 التطبيق ليس موجهاً للأطفال دون 13 عاماً ولا نجمع بياناتهم بوعي.
 
 ### التواصل
-- البريد: vipservicesyemen@gmail.com
+- البريد: ViPYemen1@outlook.com
 - واتساب: 00967711780999
 - الهاتف: 00967773597404
 
@@ -83,7 +83,7 @@ We never sell your data or share it for advertising. It is shared only:
 The app is not directed at children under 13 and we do not knowingly collect their data.
 
 ### Contact
-- Email: vipservicesyemen@gmail.com
+- Email: ViPYemen1@outlook.com
 - WhatsApp: 00967711780999
 - Phone: 00967773597404
 

@@ -28,7 +28,7 @@ const SECTION_KEYS = ["jobs", "real_estate", "emarket", "software", "offers"] as
 const PLATFORM_PUBLISHER = {
   name: "ViP Yemen — إدارة العروض الترويجية",
   phone: "00967711780999",
-  email: "vipservicesyemen@gmail.com",
+  email: "ViPYemen1@outlook.com",
   activity: "منصة إعلانية",
 } as const;
 

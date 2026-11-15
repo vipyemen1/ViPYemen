@@ -3,7 +3,7 @@
 **Package / Bundle ID:** `com.vip.yemen`
 **App name:** ViP Yemen
 **Developer/owner:** المهندس علي درهم الدحان — Delta Stars
-**Official contact:** vipservicesyemen@gmail.com · WhatsApp +967711780999
+**Official contact:** ViPYemen1@outlook.com · WhatsApp +967711780999
 
 ---
 
@@ -20,7 +20,7 @@ install automatically over the previous one — no uninstall needed**.
 | Key alias | `vipyemen` |
 | Key size / algorithm | RSA 3072 / SHA-256withRSA |
 | Valid until | 23 Jan 2054 |
-| Certificate subject | `C=YE, ST=Sanaa, L=Sanaa, O=ViP Yemen, OU=Mobile Development, CN=ViP Yemen, emailAddress=vipservicesyemen@gmail.com` |
+| Certificate subject | `C=YE, ST=Sanaa, L=Sanaa, O=ViP Yemen, OU=Mobile Development, CN=ViP Yemen, emailAddress=ViPYemen1@outlook.com` |
 | SHA-256 fingerprint | `FD:AE:0D:25:93:F7:96:46:DD:07:7C:23:52:D1:68:2C:BE:9F:CC:3D:27:17:2A:6D:8E:F9:15:3E:A7:65:F4:8B` |
 | SHA-1 fingerprint | `C6:F7:D4:A7:09:77:1E:DC:9B:B1:90:A6:CB:6E:5B:29:55:BD:11:3F` |
 

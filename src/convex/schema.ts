@@ -73,6 +73,33 @@ export default defineSchema({
     createdAt: v.number(),
   }).index("by_phone", ["phone"]),
 
+  /**
+   * 🗂️ فهرس الملفات الفريد — SHA-256 يمنع تخزين نفس الملف مرتين.
+   * refs = عدد الإعلانات المرتبطة؛ 0 يعني مرشحاً للحذف بعد مهلة الأيتام.
+   */
+  fileAssets: defineTable({
+    sha256: v.string(),
+    storageId: v.string(),
+    name: v.string(),
+    mime: v.string(),
+    size: v.number(),
+    kind: v.string(),
+    refs: v.number(),
+    createdAt: v.number(),
+    lastUsedAt: v.number(),
+  })
+    .index("by_hash", ["sha256"])
+    .index("by_storage", ["storageId"])
+    .index("by_used", ["lastUsedAt"]),
+
+  /** أجزاء الرفع المجزّأ المؤقتة — تُحذف بعد التجميع أو بعد 30 دقيقة. */
+  uploadChunks: defineTable({
+    storageId: v.string(),
+    sessionKey: v.string(),
+    size: v.number(),
+    createdAt: v.number(),
+  }).index("by_created", ["createdAt"]),
+
   submissions: defineTable({
     category: v.string(),
     type: v.string(),
@@ -93,6 +120,9 @@ export default defineSchema({
           name: v.string(),
           storageId: v.string(),
           kind: v.string(),
+          sha256: v.optional(v.string()),
+          size: v.optional(v.number()),
+          mime: v.optional(v.string()),
         })
       )
     ),
@@ -728,6 +758,47 @@ export default defineSchema({
     .index("by_category", ["category"])
     .index("by_status", ["status"])
     .index("by_pair", ["requestId", "offerId"]),
+
+  /**
+   * 💬 محادثات المطابقة داخل المنصة — تُنشأ عند تأكيد الإدارة لمطابقة،
+   * ويحصل كل طرف على رابط وصول خاص به (بلا حساب). الرسائل محفوظة خادمياً
+   * ومشفّرة النقل عبر HTTPS، ولا تُعرض أرقام الطرفين داخل المحادثة.
+   */
+  conversations: defineTable({
+    matchId: v.optional(v.id("matchSuggestions")),
+    category: v.string(),
+    requestId: v.string(),
+    offerId: v.string(),
+    requestName: v.string(),
+    offerName: v.string(),
+    requestPhone: v.string(),
+    offerPhone: v.string(),
+    status: v.string(), // open | closed
+    lastMessageAt: v.optional(v.number()),
+    createdAt: v.number(),
+  })
+    .index("by_match", ["matchId"])
+    .index("by_created", ["createdAt"]),
+
+  /** رموز وصول المحادثة — تُخزَّن مجزّأة ولا يمكن استرجاع الرابط بعد إنشائه. */
+  chatAccess: defineTable({
+    conversationId: v.id("conversations"),
+    tokenHash: v.string(),
+    role: v.string(), // request | offer
+    displayName: v.string(),
+    expiresAt: v.number(),
+    lastReadAt: v.optional(v.number()),
+    createdAt: v.number(),
+  })
+    .index("by_token", ["tokenHash"])
+    .index("by_conversation", ["conversationId"]),
+
+  messages: defineTable({
+    conversationId: v.id("conversations"),
+    role: v.string(), // request | offer | system
+    body: v.string(),
+    createdAt: v.number(),
+  }).index("by_conversation", ["conversationId", "createdAt"]),
 
   /**
    * ⭐ أرشيف مقدمي التوظيف وتقييمهم بالنجوم (مؤهلات + خبرات + موثوقية).

@@ -69,6 +69,21 @@ function json(body: unknown, status = 200): Response {
   });
 }
 
+/**
+ * ⚡ بيانات عامة قابلة للتخزين على Edge/CDN: 5 دقائق طازجة + 10 دقائق
+ * stale-while-revalidate. لا تحوي أي بيانات شخصية، والقراءة فقط.
+ */
+function jsonCached(body: unknown): Response {
+  return new Response(JSON.stringify(body, null, 2), {
+    status: 200,
+    headers: {
+      ...CORS,
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "public, max-age=60, s-maxage=300, stale-while-revalidate=600",
+    },
+  });
+}
+
 const http = httpRouter();
 
 http.route({
@@ -137,7 +152,7 @@ http.route({
   path: "/mirrors",
   method: "GET",
   handler: httpAction(async () => {
-    return json({ ok: true, count: MIRRORS.length, mirrors: MIRRORS });
+    return jsonCached({ ok: true, count: MIRRORS.length, mirrors: MIRRORS });
   }),
 });
 
@@ -165,7 +180,7 @@ http.route({
       /* لا حالة تجديد بعد */
     }
     const byChannel = new Map(health.map((row) => [row.channel, row]));
-    return json({
+    return jsonCached({
       ok: true,
       facebookBootstrap,
       facebookRenewal,

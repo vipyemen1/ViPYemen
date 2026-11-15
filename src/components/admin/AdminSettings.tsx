@@ -396,7 +396,7 @@ function EmailSetupCard({ token }: { token: string }) {
           </div>
           <div>
             <Label>الرد على (Reply-To) — اختياري</Label>
-            <Input value={replyTo} onChange={(e) => setReplyTo(e.target.value)} dir="ltr" className="text-left" placeholder={status?.replyTo || "vipservicesyemen@gmail.com"} />
+            <Input value={replyTo} onChange={(e) => setReplyTo(e.target.value)} dir="ltr" className="text-left" placeholder={status?.replyTo || "ViPYemen1@outlook.com"} />
           </div>
         </div>
         <div className="flex flex-wrap items-end gap-2">
@@ -877,6 +877,8 @@ function WhatsAppConnectCard({ token }: { token: string }) {
   const [recipients, setRecipients] = useState("");
   const [templateName, setTemplateName] = useState("");
   const [templateLang, setTemplateLang] = useState("ar");
+  const [otpTemplateName, setOtpTemplateName] = useState("");
+  const [otpTemplateLang, setOtpTemplateLang] = useState("ar");
   const [sendTest, setSendTest] = useState(true);
   const [channelLink, setChannelLink] = useState("");
   const [linkSaved, setLinkSaved] = useState(false);
@@ -900,6 +902,8 @@ function WhatsAppConnectCard({ token }: { token: string }) {
         recipients: recipients.split(/[,،\s]+/).filter(Boolean),
         templateName: templateName.trim(),
         templateLang: templateLang.trim() || "ar",
+        otpTemplateName: otpTemplateName.trim(),
+        otpTemplateLang: otpTemplateLang.trim() || "ar",
         sendTest,
       });
       setReport(result);
@@ -968,6 +972,12 @@ function WhatsAppConnectCard({ token }: { token: string }) {
               ? `${status.template} (${status.templateLang}) — نشر دائم بلا نافذة ٢٤ ساعة`
               : "غير مُحدد — الرسائل الحرة تُسلَّم فقط خلال 24 ساعة من آخر رسالة من العميل"}
           </div>
+          <div className="sm:col-span-2 rounded-lg border border-ink-700/50 bg-ink-800/40 px-3 py-2 text-ink-200">
+            <span className="text-ink-400">قالب OTP: </span>
+            {status.otpTemplate
+              ? `${status.otpTemplate} (${status.otpTemplateLang}) — يُرسل رمز التحقق تلقائياً`
+              : "غير مُحدد — سيُستخدم قالب النشر إن وُجد، وإلا الرسالة الحرة داخل نافذة 24 ساعة"}
+          </div>
           {status.lastError && (
             <p className="sm:col-span-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 font-bold text-amber-200">
               ⚠️ {status.lastError}
@@ -1026,6 +1036,28 @@ function WhatsAppConnectCard({ token }: { token: string }) {
             <Input
               value={templateLang}
               onChange={(e) => setTemplateLang(e.target.value)}
+              dir="ltr"
+              className="text-left"
+              placeholder="ar"
+            />
+          </div>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <Label>قالب OTP المُعتمد (يحتوي متغيراً واحداً للرمز)</Label>
+            <Input
+              value={otpTemplateName}
+              onChange={(e) => setOtpTemplateName(e.target.value)}
+              dir="ltr"
+              className="text-left"
+              placeholder="vip_otp"
+            />
+          </div>
+          <div>
+            <Label>لغة قالب OTP</Label>
+            <Input
+              value={otpTemplateLang}
+              onChange={(e) => setOtpTemplateLang(e.target.value)}
               dir="ltr"
               className="text-left"
               placeholder="ar"

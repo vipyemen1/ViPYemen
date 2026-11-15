@@ -18,6 +18,7 @@
  * إن لم يُضبط TELEGRAM... لا يلزم شيء: لم يعد هناك أي اعتماد على تيليجرام.
  */
 import { internalAction } from "./_generated/server";
+import { v } from "convex/values";
 import type { ActionCtx } from "./_generated/server";
 import { internal, api } from "./_generated/api";
 import { gzipSync } from "node:zlib";
@@ -87,9 +88,11 @@ function encryptPayload(gz: Buffer): { data: Buffer; encrypted: boolean } {
   };
 }
 
+export type BackupKind = "hourly" | "daily" | "weekly";
+
 export const runBackup = internalAction({
-  args: {},
-  handler: async (ctx) => {
+  args: { kind: v.optional(v.union(v.literal("hourly"), v.literal("daily"), v.literal("weekly"))) },
+  handler: async (ctx, { kind = "daily" }) => {
     try {
       const { tables, counts, truncated, rowCount } = await dumpDatabase(ctx);
 
@@ -112,8 +115,8 @@ export const runBackup = internalAction({
       const { data, encrypted } = encryptPayload(gz);
       const stamp = new Date().toISOString().replace(/[:.]/g, "-");
       const fileName = encrypted
-        ? `vipyemen-db-backup-${stamp}.json.gz.enc`
-        : `vipyemen-db-backup-${stamp}.json.gz`;
+        ? `vipyemen-db-${kind}-${stamp}.json.gz.enc`
+        : `vipyemen-db-${kind}-${stamp}.json.gz`;
 
       // رفع النسخة إلى تخزين المنصة الخاص (URL رفع مؤقت يُولَّد هنا).
       const uploadUrl = await ctx.runMutation(api.storage.generateUploadUrl, {});
@@ -130,6 +133,7 @@ export const runBackup = internalAction({
       await ctx.runMutation(internal.backupData.recordBackup, {
         storageId,
         fileName,
+        kind,
         bytes: data.length,
         encrypted,
         tableCount: payload.tableCount,
@@ -140,6 +144,7 @@ export const runBackup = internalAction({
       });
       await ctx.runMutation(internal.backupData.saveBackupStatus, {
         ok: true,
+        kind,
         bytes: gz.length,
         tableCount: payload.tableCount,
         rowCount,
@@ -162,6 +167,7 @@ export const runBackup = internalAction({
       console.error("❌ فشل النسخ الاحتياطي:", message);
       await ctx.runMutation(internal.backupData.saveBackupStatus, {
         ok: false,
+        kind,
         bytes: 0,
         tableCount: 0,
         rowCount: 0,

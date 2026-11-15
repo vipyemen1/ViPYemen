@@ -33,15 +33,17 @@ export const saveBackupStatus = internalMutation({
     bytes: v.number(),
     tableCount: v.number(),
     rowCount: v.number(),
+    kind: v.optional(v.string()),
     skippedReason: v.optional(v.string()),
     error: v.optional(v.string()),
   },
   handler: async (
     ctx: MutationCtx,
-    { ok, bytes, tableCount, rowCount, skippedReason, error }
+    { ok, bytes, tableCount, rowCount, kind, skippedReason, error }
   ) => {
     const value = {
       ok,
+      kind: kind ?? "daily",
       bytes,
       tableCount,
       rowCount,
@@ -61,7 +63,9 @@ export const saveBackupStatus = internalMutation({
 });
 
 /** عدد النسخ المحفوظة في التخزين الخاص (يُحذف الأقدم تلقائياً). */
-const BACKUPS_KEPT = 10;
+/** سياسة الاحتفاظ: الساعي 24 ساعة، اليومي 14 يوماً، الأسبوعي 8 أسابيع. */
+const BACKUP_RETENTION: Record<string, number> = { hourly: 24, daily: 14, weekly: 8 };
+const BACKUPS_KEPT = 60;
 
 /**
  * يسجّل نسخة جديدة في settings.dbBackupList ويحذف الأقدم من التخزين.
@@ -71,6 +75,7 @@ export const recordBackup = internalMutation({
   args: {
     storageId: v.string(),
     fileName: v.string(),
+    kind: v.optional(v.string()),
     bytes: v.number(),
     encrypted: v.boolean(),
     tableCount: v.number(),
@@ -86,6 +91,7 @@ export const recordBackup = internalMutation({
     const entry = {
       storageId: args.storageId,
       fileName: args.fileName,
+      kind: args.kind ?? "daily",
       bytes: args.bytes,
       encrypted: args.encrypted,
       tableCount: args.tableCount,
@@ -94,19 +100,28 @@ export const recordBackup = internalMutation({
       at: Date.now(),
       atISO: new Date().toISOString(),
     };
-    const backups = [entry, ...prev].slice(0, BACKUPS_KEPT);
+    const kept: typeof prev = [];
+    const counts: Record<string, number> = {};
+    for (const item of [entry, ...prev]) {
+      const kind = String(item?.kind ?? "daily");
+      const limit = BACKUP_RETENTION[kind] ?? 10;
+      if ((counts[kind] ?? 0) >= limit) {
+        // النسخة الأقدم خارج السياسة: احذف ملفها من التخزين فوراً.
+        if (item?.storageId) {
+          try {
+            await ctx.storage.delete(item.storageId as any);
+          } catch {
+            /* أفضل جهد */
+          }
+        }
+        continue;
+      }
+      counts[kind] = (counts[kind] ?? 0) + 1;
+      kept.push(item);
+    }
+    const backups = kept.slice(0, BACKUPS_KEPT);
     if (row) await ctx.db.patch(row._id, { value: { backups } });
     else await ctx.db.insert("settings", { key: "dbBackupList", value: { backups } });
-    // حذف النسخ الأقدم من سقف الاحتفاظ من التخزين.
-    for (const old of prev.slice(BACKUPS_KEPT)) {
-      if (old?.storageId) {
-        try {
-          await ctx.storage.delete(old.storageId as any);
-        } catch {
-          /* أفضل جهد */
-        }
-      }
-    }
     return { backups };
   },
 });

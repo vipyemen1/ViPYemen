@@ -130,7 +130,7 @@ export function Landing() {
             className="mx-auto mt-14 grid max-w-3xl grid-cols-2 gap-3 sm:grid-cols-4"
           >
             {[
-              { icon: Users, label: t("statRegistered"), value: stats ? Object.values(stats.counts).reduce((a, b) => a + b, 0) : "—" },
+              { icon: Users, label: t("statRegistered"), value: stats ? Object.values(stats.counts).reduce<number>((a, b) => a + (Number(b) || 0), 0) : "—" },
               { icon: ShieldCheck, label: t("statReviewed"), value: "100%" },
               { icon: Home, label: t("statProperty"), value: stats?.counts.real_estate ?? "—" },
               { icon: BadgeCheck, label: t("statTrusted"), value: t("statWhatsapp") },

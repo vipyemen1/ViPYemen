@@ -1,4 +1,4 @@
-import { mutation, query } from "./_generated/server";
+import { action, internalMutation, mutation, query } from "./_generated/server";
 import { v } from "convex/values";
 import { ConvexError } from "convex/values";
 import {
@@ -10,10 +10,11 @@ import {
   sha256Hex,
 } from "./auth";
 import { api, internal } from "./_generated/api";
-import { findReturningClient, touchFollowup } from "./followups";
+import { findReturningClient, touchFollowup, type ReturningClient } from "./followups";
 import { makeReceiptNo } from "./contracts";
 import { computeExpiry, isExpired } from "./platformExpiry";
 import { publicSourceBadge } from "./sources";
+import { releaseAttachments, trackAttachment } from "./storage";
 
 /**
  * 📇 لقطة بيانات جهة النشر لإعلان العميل — تُبنى تلقائياً لحظة النشر
@@ -222,8 +223,8 @@ const CATEGORIES = ["jobs", "real_estate", "emarket", "software"];
 const TYPES = ["owner", "seeker", "buyer", "seller", "client", "employer"];
 
 // ── Security constants ──────────────────────────────────────────────
-const MAX_FILES = 3;
-const MAX_FILE_SIZE_MB = 5;
+const MAX_FILES = 6;
+const MAX_FILE_SIZE_MB = 50;
 const MAX_TITLE_LENGTH = 200;
 const MAX_DESC_LENGTH = 2000;
 const MAX_NAME_LENGTH = 100;
@@ -248,7 +249,14 @@ function assertValid(args: {
   email?: string;
   address?: string;
   fields?: any;
-  attachments?: { name: string; storageId: string; kind: string }[];
+  attachments?: {
+    name: string;
+    storageId: string;
+    kind: string;
+    sha256?: string;
+    size?: number;
+    mime?: string;
+  }[];
 }) {
   if (!CATEGORIES.includes(args.category)) throw new ConvexError("قسم غير صالح");
   if (!TYPES.includes(args.type)) throw new ConvexError("نوع غير صالح");
@@ -354,26 +362,30 @@ function assertValid(args: {
   if (args.attachments && args.attachments.length > 0) {
     const seenIds = new Set<string>();
     const seenNames = new Set<string>();
+    const seenHashes = new Set<string>();
     const unique: NonNullable<typeof args.attachments> = [];
     for (const att of args.attachments) {
       if (!att.storageId || !att.storageId.trim())
         throw new ConvexError("ملف تالف (معرّف تخزين فارغ) — أعد رفعه من جديد");
-      if (seenIds.has(att.storageId) || seenNames.has(att.name)) continue;
+      const hash = att.sha256?.toLowerCase();
+      if (seenIds.has(att.storageId) || seenNames.has(att.name) || (hash && seenHashes.has(hash)))
+        continue;
       seenIds.add(att.storageId);
       seenNames.add(att.name);
+      if (hash) seenHashes.add(hash);
       unique.push(att);
     }
     if (unique.length !== args.attachments.length) args.attachments = unique;
   }
 }
 
-export const requestPhoneOtp = mutation({
-  args: { phone: v.string() },
-  handler: async (ctx, { phone }) => {
+/** 🔐 إنشاء سجل OTP بعد التحقق من الحدود — لا يُستدعى من الواجهة مباشرة. */
+export const storePhoneOtp = internalMutation({
+  args: { phone: v.string(), code: v.string() },
+  handler: async (ctx, { phone, code }) => {
     if (!isValidYemeniPhone(phone))
       throw new ConvexError("رقم الهاتف غير صحيح — أدخل رقم يمني صحيح (7xxxxxxxx)");
     const normalized = normalizePhone(phone);
-    const code = randomCode(6);
     const now = Date.now();
     // Rate limit: max 3 OTP per phone per hour
     const recent = await ctx.db
@@ -394,7 +406,56 @@ export const requestPhoneOtp = mutation({
     });
     // 🔁 كشف العميل السابق: من أرسل عرضاً/طلباً من قبل لا يحتاج إعادة كل شيء
     const returning = await findReturningClient(ctx, normalized);
-    return { code, phone: normalized, returning };
+    return { phone: normalized, returning };
+  },
+});
+
+/**
+ * 📲 طلب رمز تحقق فعلي: يُنشئ السجل خادمياً ثم يرسله عبر واتساب أو SMS.
+ * لا يُعاد الرمز للواجهة إلا في وضع «لا يوجد مزود» فقط، مع إبقاء الإرسال
+ * اليدوي إلى واتساب المنصة كخيار احتياطي صريح حتى لا يتعطل المستخدم.
+ */
+export const requestPhoneOtp = action({
+  args: { phone: v.string() },
+  handler: async (
+    ctx,
+    { phone }
+  ): Promise<{
+    phone: string;
+    returning: ReturningClient | null;
+    manual: boolean;
+    delivery: { whatsapp: boolean; sms: boolean; errors: string[] };
+    code?: string;
+  }> => {
+    if (!isValidYemeniPhone(phone))
+      throw new ConvexError("رقم الهاتف غير صحيح — أدخل رقم يمني صحيح (7xxxxxxxx)");
+    const code = randomCode(6);
+    const stored: { phone: string; returning: ReturningClient | null } = await ctx.runMutation(
+      internal.submissions.storePhoneOtp,
+      { phone, code }
+    );
+    let delivery: { whatsapp: boolean; sms: boolean; errors: string[] } = {
+      whatsapp: false,
+      sms: false,
+      errors: ["تعذر الاتصال بمزود الإرسال"],
+    };
+    try {
+      delivery = await ctx.runAction(internal.whatsapp.sendOtp, {
+        phone: stored.phone,
+        code,
+      });
+    } catch (err) {
+      delivery.errors = [String((err as Error)?.message ?? err).slice(0, 160)];
+    }
+    const manual = !delivery.whatsapp && !delivery.sms;
+    return {
+      phone: stored.phone,
+      returning: stored.returning,
+      manual,
+      delivery,
+      // لا يغادر الرمز الخادم إذا نجح الإرسال. الوضع اليدوي فقط للاستمرارية.
+      code: manual ? code : undefined,
+    };
   },
 });
 
@@ -417,6 +478,9 @@ export const submit = mutation({
           name: v.string(),
           storageId: v.string(),
           kind: v.string(),
+          sha256: v.optional(v.string()),
+          size: v.optional(v.number()),
+          mime: v.optional(v.string()),
         })
       )
     ),
@@ -444,6 +508,9 @@ export const submit = mutation({
     assertValid(args);
     assertValidCertification(args.certification);
     const now = Date.now();
+    const trackedAttachments = args.attachments
+      ? await Promise.all(args.attachments.map((att) => trackAttachment(ctx, att)))
+      : undefined;
     let phoneVerified = false;
     if (args.otpCode) {
       const normalized = normalizePhone(args.phone);
@@ -478,7 +545,7 @@ export const submit = mutation({
       price: args.price,
       currency: args.currency,
       fields: args.fields ?? {},
-      attachments: args.attachments,
+      attachments: trackedAttachments,
       phoneVerified,
       emailVerified: false,
       createdAt: now,
@@ -677,7 +744,7 @@ export const reactivate = mutation({
   },
 });
 
-async function resolveAttachmentUrls<T extends { attachments?: { name: string; storageId: string; kind: string }[] }>(
+async function resolveAttachmentUrls<T extends { attachments?: { name: string; storageId: string; kind: string; sha256?: string; size?: number; mime?: string }[] }>(
   ctx: { storage: { getUrl(storageId: string): Promise<string | null> } },
   row: T
 ) {
@@ -1285,8 +1352,11 @@ export const deleteSubmission = mutation({
   args: { token: v.string(), id: v.id("submissions") },
   handler: async (ctx, { token, id }) => {
     await requireAdmin(ctx, token);
+    const row = await ctx.db.get(id);
+    if (!row) return { ok: true as const };
+    await releaseAttachments(ctx, row.attachments);
     await ctx.db.delete(id);
-    return { ok: true };
+    return { ok: true as const };
   },
 });
 

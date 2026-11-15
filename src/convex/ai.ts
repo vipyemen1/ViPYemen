@@ -71,6 +71,63 @@ function isKeyRevokedError(status: number, body: string): boolean {
   );
 }
 
+/**
+ * ✍️ تصحيح إملائي/نحوي مقترح — لا يغيّر النص تلقائياً أبداً.
+ * يحافظ على الأرقام والروابط والبريد وأرقام الهاتف كما هي، ويعيد النص
+ * المصحح للمعلن ليوافق عليه أو يرفضه قبل النشر.
+ */
+export const proofread = action({
+  args: { text: v.string(), lang: v.optional(v.string()) },
+  handler: async (_ctx, { text, lang }) => {
+    const clean = text.trim();
+    if (clean.length < 10) return { ok: false as const, reason: "TOO_SHORT" as const };
+    if (clean.length > 4000) return { ok: false as const, reason: "TOO_LONG" as const };
+    const apiKey = readKey();
+    if (!apiKey) return { ok: false as const, reason: "NO_KEY" as const };
+    const prompt = `أنت مدقق لغوي عربي/إنجليزي لمنصة إعلانات يمنية. صحّح الأخطاء الإملائية والنحوية وعلامات الترقيم فقط، دون تغيير المعنى أو الأسلوب أو الأرقام أو الروابط أو أرقام الهاتف أو البريد أو أسماء الأعلام. حافظ على فواصل الأسطر. أعد النص المصحح فقط بلا شرح أو علامات اقتباس.\n\nاللغة المطلوبة: ${lang === "en" ? "English" : "العربية"}\n\nالنص:\n${clean}`;
+    let lastError = "";
+    for (const modelName of GEMINI_MODELS) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+      try {
+        const res = await fetch(
+          `${GEMINI_API_BASE}/${modelName}:generateContent?key=${apiKey}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: { maxOutputTokens: 1200, temperature: 0.1 },
+            }),
+            signal: controller.signal,
+          }
+        ).finally(() => clearTimeout(timer));
+        if (!res.ok) {
+          const body = await res.text().catch(() => "");
+          if (isKeyRevokedError(res.status, body)) {
+            return { ok: false as const, reason: "KEY_REVOKED" as const };
+          }
+          lastError = `HTTP ${res.status}`;
+          continue;
+        }
+        const json = (await res.json()) as {
+          candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+        };
+        const out = json.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+        if (!out) {
+          lastError = "EMPTY";
+          continue;
+        }
+        const suggestion = out.replace(/^```[a-z]*\s*/i, "").replace(/```$/i, "").trim();
+        return { ok: true as const, suggestion, model: modelName, changed: suggestion !== clean };
+      } catch {
+        lastError = "NETWORK";
+      }
+    }
+    return { ok: false as const, reason: "UNAVAILABLE" as const, detail: lastError };
+  },
+});
+
 export const answer = action({
   args: { question: v.string(), lang: v.optional(v.string()) },
   handler: async (_ctx, { question, lang }) => {
