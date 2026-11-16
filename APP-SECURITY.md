@@ -100,16 +100,35 @@ Capacitor يستدعي `WebView.setWebContentsDebuggingEnabled(...)` حسب
   keytool -printcert -jarfile app-release.apk
   ```
 
+> ⚠️ **قيد أمني يجب معالجته قبل Google Play:** مفتاح التوقيع
+> `android/keystore/vipyemen-release.p12` محفوظ في المستودع العام، وسير
+> العمل يحتوي كلمة مرور احتياطية ثابتة تُستخدم عند غياب أسرار GitHub.
+> هذا مقبول فقط للتوزيع المباشر عبر GitHub Releases، وليس لمفتاح رفع
+> Google Play. الإصلاح الصحيح: تدوير كلمة مرور الخزنة، وحفظ
+> `ANDROID_KEYSTORE_B64` و`ANDROID_KEYSTORE_PASSWORD` و`ANDROID_KEY_ALIAS`
+> و`ANDROID_KEY_PASSWORD` في GitHub Secrets، ثم حذف المسار الاحتياطي.
+> لم يُنفَّذ التدوير هنا لعدم امتلاك صلاحية إدارة أسرار المستودع.
+
 ---
 
 ## 3) طبقة الويب / PWA
 
-**رؤوس HTTP** (`vercel.json`):
+**رؤوس HTTP** (`vercel.json` · `netlify.toml` · `render.yaml` · `public/_headers`):
 - `Content-Security-Policy` مقيّدة (`default-src 'self'`، `frame-ancestors 'none'`،
   `connect-src` محصور في `*.convex.cloud` / `*.supabase.co` / قنوات النشر فقط).
 - `X-Frame-Options: DENY` · `X-Content-Type-Options: nosniff` ·
   `Referrer-Policy: strict-origin-when-cross-origin` ·
   `Permissions-Policy: camera=(), microphone=(), geolocation=()`.
+- `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload` —
+  يمنع الرجوع إلى HTTP ويحصن النطاقات الفرعية.
+- `Cross-Origin-Opener-Policy: same-origin-allow-popups` ·
+  `Cross-Origin-Resource-Policy: same-origin` · `X-DNS-Prefetch-Control: off` ·
+  `X-Permitted-Cross-Domain-Policies: none`.
+
+**التواصل السريع:** رسالة واحدة/24 ساعة لكل رقم بعد تطبيعه، حد معدل
+مُجزّأ في قاعدة البيانات، وفخّ بوتات صامت (honeypot). تُقرأ الرسائل من
+«إدارة الإعلانات والعروض» فقط خلف `requireAdmin`، ولا يوجد استعلام عام
+يعيدها.
 
 **طبقة الحماية التفاعلية** (`src/lib/security.ts`، تُستدعى عند الإقلاع في
 نسخ الإنتاج فقط):

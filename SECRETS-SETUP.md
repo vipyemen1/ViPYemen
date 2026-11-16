@@ -213,7 +213,7 @@ sh scripts/vault-import.sh
 |---|---|
 | البريد الرسمي | `ViPYemen1@outlook.com` |
 | واتساب الأعمال | `+967 711 780 999` |
-| المالك | صقر محمد — VIP Yemen |
+| المالك | المهندس علي درهم الدحان — VIP Yemen |
 | iOS Bundle ID | `com.vip.yemen` |
 | صفحة الخصوصية | `https://vipyemen.com/privacy-policy` |
 

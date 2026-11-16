@@ -398,4 +398,4 @@ src/
 
 ---
 
-© 2026 VIP Yemen — All Rights Reserved — Owned by Saqr Mohamed · Sanaa · Yemen
+© 2026 VIP Yemen — All Rights Reserved — Owned by Eng. Ali Al-Dahan · Sanaa · Yemen

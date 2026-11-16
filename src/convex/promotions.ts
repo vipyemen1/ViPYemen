@@ -156,6 +156,29 @@ type PublisherBucket = {
   lastRequestAt?: number;
 };
 
+/** الحد الأدنى من الوثيقة الموقّعة المطلوب لزر PDF في مركز الإعلانات. */
+type ContractMini = {
+  _id: string;
+  submissionId?: string;
+  title: string;
+  beneficiaryName: string;
+  phone: string;
+  amount: number;
+  commission: number;
+  currency: string;
+  signature: string;
+  signatureType: string;
+  fingerprint?: { mode: string; credentialId?: string; verified: boolean };
+  receiptNo?: string;
+  serviceType?: string;
+  commitmentText?: string;
+  voiceDurationMs?: number;
+  status: string;
+  signedAt?: number;
+  paidAt?: number;
+  createdAt: number;
+};
+
 export const board = query({
   args: {
     token: v.string(),
@@ -174,6 +197,19 @@ export const board = query({
       .withIndex("by_created")
       .order("desc")
       .take(1500);
+    // الوثائق الموقّعة مرتبطة بالطلب — تُعاد كخلاصة صغيرة ليظهر زر PDF
+    // بجانب الإعلان في مركز الإدارة، دون استعلام إضافي من الواجهة.
+    const contracts = (await ctx.db
+      .query("contracts")
+      .withIndex("by_created")
+      .order("desc")
+      .take(500)) as ContractMini[];
+    const contractBySubmission = new Map<string, ContractMini>();
+    for (const c of contracts) {
+      if (c.submissionId && !c.submissionId.startsWith("legacy:")) {
+        contractBySubmission.set(c.submissionId, c);
+      }
+    }
 
     const requestsBySubmission = new Map<string, typeof requests>();
     const requestsByOffer = new Map<string, typeof requests>();
@@ -235,6 +271,7 @@ export const board = query({
       publisher: PublisherBucket;
       contact: PublisherContactRow;
       verification: VerificationRow;
+      contract?: ContractMini;
       requestsTotal: number;
       requestsNew: number;
       requests: Array<{
@@ -286,6 +323,7 @@ export const board = query({
         publisher: pub,
         contact,
         verification: verificationOf(s),
+        contract: contractBySubmission.get(s._id),
         requestsTotal: list.length,
         requestsNew: list.filter((r) => r.status === "new").length,
         requests: list.slice(0, MAX_REQUESTS_PER_LISTING).map((r) => ({

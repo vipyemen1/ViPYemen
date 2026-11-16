@@ -14,6 +14,7 @@ import {
   Eye,
   EyeOff,
   FileSignature,
+  FileDown,
   Lock,
   Send,
 } from "lucide-react";
@@ -23,6 +24,7 @@ import { getCategory, getType, getStatusLabel, TYPE_ICONS } from "@/lib/categori
 import { formatDateTime, whatsappLink, cn } from "@/lib/utils";
 import { PlatformDurationSelect } from "./PlatformDurationSelect";
 import { PublishStudio } from "./PublishStudio";
+import { printContractPdf } from "@/lib/contractPdf";
 
 const STATUS_FILTERS = [
   { value: "all", label: "الكل" },
@@ -213,7 +215,7 @@ export function AdminSubmissions({
                             مُراجَع {row.reviewCount > 1 ? `×${row.reviewCount}` : "✓"}
                           </Badge>
                         )}
-                        {contract && contract.status !== "void" && (
+                        {contract && (contract.status === "signed" || contract.status === "paid") && (
                           <Badge
                             className={
                               contract.status === "paid"
@@ -238,6 +240,17 @@ export function AdminSubmissions({
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
+                    {contract && (contract.status === "signed" || contract.status === "paid") && (
+                      <button
+                        onClick={() => printContractPdf(contract)}
+                        title="معاينة/تنزيل وثيقة التوثيق الإلكتروني بالبصمة PDF"
+                        aria-label="تنزيل وثيقة التوثيق PDF"
+                        className="inline-flex items-center gap-1 rounded-lg border border-gold-500/50 bg-gold-500/10 px-2.5 py-1.5 text-[11px] font-black text-gold-300 hover:bg-gold-500/20"
+                      >
+                        <FileDown className="h-3.5 w-3.5" />
+                        PDF
+                      </button>
+                    )}
                     <a
                       href={whatsappLink(row.phone, `مرحباً ${row.fullName}، بخصوص طلبك "${row.title}" في منصة ViP Yemen`)}
                       target="_blank"

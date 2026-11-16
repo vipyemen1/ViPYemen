@@ -118,4 +118,4 @@ bun run icons            # توليد الأيقونات الرسمية لكل �
 | انستغرام | instagram.com/vipyemen1 |
 | سياسة الخصوصية | /privacy-policy |
 
-**© 2026 VIP Yemen — All Rights Reserved — Owned by Saqr Mohamed**
+**© 2026 VIP Yemen — All Rights Reserved — Owned by Eng. Ali Al-Dahan**

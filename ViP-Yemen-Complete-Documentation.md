@@ -538,7 +538,7 @@ https://vipyemen.com/privacy-policy
 
 | العنصر | التفاصيل |
 |--------|----------|
-| **المالك** | Saqr Mohamed — VIP Yemen |
+| **المالك** | المهندس علي درهم الدحان — VIP Yemen |
 | **سنة النشر** | 2026 |
 | **البريد** | ViPservicesYemen@gmail.com |
 

@@ -29,7 +29,12 @@ export const REQUEST_STATUSES = ["new", "contacted", "linked", "closed", "declin
 const DUPLICATE_WINDOW_MS = 30 * 60 * 1000;
 
 function normalizePhone(raw: string): string {
-  return (raw ?? "").replace(/[^\d+]/g, "").slice(0, 20);
+  let digits = (raw ?? "").replace(/\D/g, "");
+  if (digits.startsWith("00")) digits = digits.slice(2);
+  // أرقام اليمن المحلية: 7XXXXXXXX أو 07XXXXXXXX → 9677XXXXXXXX
+  if (digits.length === 9 && digits.startsWith("7")) digits = `967${digits}`;
+  else if (digits.length === 10 && digits.startsWith("07")) digits = `967${digits.slice(1)}`;
+  return digits.slice(0, 15);
 }
 
 function locationOf(fields: unknown): string | undefined {
@@ -199,15 +204,28 @@ export const contactMessage = mutation({
     phone: v.string(),
     message: v.string(),
     channel: v.optional(v.string()),
+    /** 🕵️ حقل خفي (honeypot): الإنسان لا يراه ولا يملؤه؛ اكتماله يعني بوتاً. */
+    website: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
+    // الرد الناجح الصامت يخدع البوت بلا كتابة صف أو إشعار في قاعدة البيانات.
+    if (args.website?.trim()) return { ok: true as const, id: "ignored", duplicate: true as const };
+
     const name = cleanText(args.name, 80);
     const phone = normalizePhone(args.phone);
     const message = cleanText(args.message, 1200);
     if (!name || name.length < 2) throw new ConvexError("الاسم قصير جداً");
-    if (phone.replace(/\D/g, "").length < 7) throw new ConvexError("رقم التواصل غير صالح");
+    if (phone.length < 7 || phone.length > 15) throw new ConvexError("رقم التواصل غير صالح — أدخل رقماً حقيقياً");
     if (!message || message.length < 5) throw new ConvexError("الرسالة قصيرة جداً");
-    await enforceRateLimit(ctx, "contact_message", phone, 5, 3600_000);
+
+    // 🔒 عميل حقيقي واحد = رسالة واحدة كل 24 ساعة لكل رقم هاتف.
+    // العدّاد مُجزّأ في قاعدة البيانات، فلا يُخزَّن الرقم نفسه في جدول الحدود.
+    try {
+      await enforceRateLimit(ctx, "contact_message_daily", phone, 1, 24 * 3600_000);
+    } catch {
+      throw new ConvexError("تم إرسال رسالة واحدة من هذا الرقم خلال 24 ساعة — يمكنك التواصل مجدداً غداً");
+    }
+
     const now = Date.now();
     const id = await ctx.db.insert("contactMessages", {
       name,
@@ -219,11 +237,54 @@ export const contactMessage = mutation({
     });
     await ctx.db.insert("notifications", {
       title: "📬 رسالة تواصل جديدة",
-      message: `الاسم: ${name}\nالهاتف: ${phone}\nالرسالة: ${message}`,
+      message:
+        `الاسم: ${name}\n` +
+        `الهاتف: ${phone}\n` +
+        `الرسالة: ${message}\n` +
+        `المصدر: ${args.channel ? cleanText(args.channel, 20) : "footer"} — افتح «إدارة الإعلانات والعروض» للرد.`,
       category: "contact_message",
       createdAt: now,
     });
-    return { ok: true as const, id };
+    return { ok: true as const, id, duplicate: false as const };
+  },
+});
+
+/** 📥 صندوق رسائل «تواصل سريع» — للإدارة فقط. */
+export const listContactMessages = query({
+  args: { token: v.string(), status: v.optional(v.string()) },
+  handler: async (ctx, args) => {
+    await requireAdmin(ctx, args.token);
+    const rows = await ctx.db
+      .query("contactMessages")
+      .withIndex("by_created")
+      .order("desc")
+      .take(300);
+    return rows
+      .filter((r) => !args.status || args.status === "all" || r.status === args.status)
+      .map((r) => ({
+        _id: r._id,
+        name: r.name,
+        phone: r.phone,
+        message: r.message,
+        channel: r.channel,
+        status: r.status,
+        createdAt: r.createdAt,
+      }));
+  },
+});
+
+/** ✅ تعليم رسالة تواصل بأنها تمت معالجتها أو أرشفتها. */
+export const setContactMessageStatus = mutation({
+  args: { token: v.string(), id: v.id("contactMessages"), status: v.string() },
+  handler: async (ctx, args) => {
+    await requireAdmin(ctx, args.token);
+    if (!["new", "handled", "archived"].includes(args.status)) {
+      throw new ConvexError("حالة غير مدعومة");
+    }
+    const row = await ctx.db.get(args.id);
+    if (!row) throw new ConvexError("الرسالة غير موجودة");
+    await ctx.db.patch(args.id, { status: args.status });
+    return { ok: true };
   },
 });
 

@@ -77,9 +77,9 @@ export function buildContractPdfHtml(contract: PrintableContract): string {
   const isPaid = contract.status === "paid";
   const fpMode =
     contract.fingerprint?.mode === "webauthn"
-      ? "بصمة إلكترونية موثّقة (WebAuthn)"
+      ? "تحقق مستخدم الجهاز عبر WebAuthn"
       : contract.fingerprint
-        ? "تأكيد إلكتروني مسجَّل (مسار بديل)"
+        ? "تأكيد إلكتروني بديل — لم يُتحقق من بصمة الجهاز"
         : "—";
   const fpVerified = contract.fingerprint?.verified === true;
   // نص الالتزام: المُجمَّد عند التوقيع إن وُجد، وإلا يُعاد بناؤه من البيانات.
@@ -193,16 +193,17 @@ export function buildContractPdfHtml(contract: PrintableContract): string {
     <div class="box" style="display:flex;flex-direction:column;justify-content:space-between">
       <h4>البصمة الإلكترونية</h4>
       <div style="font-size:13px;font-weight:800;color:${fpVerified ? "#065f46" : "#92400e"}">
-        ${fpVerified ? "✔ موثّقة ومؤكَّدة" : "غير مؤكَّدة"} — ${fpMode}
+        ${fpVerified ? "✔ تم تأكيد الهوية" : "غير مؤكَّدة"} — ${fpMode}
       </div>
       ${
         contract.fingerprint?.credentialId
           ? `<div dir="ltr" style="font-size:10px;color:#6b7280;word-break:break-all">معرّف بيانات الاعتماد: ${escapeHtml(contract.fingerprint.credentialId)}…</div>`
           : ""
       }
-      <div style="font-size:11px;color:#444">
-        بصمة الجهاز الحيّة (بصمة الوجه/الإصصر) — تُولَّد cryptography على جهاز المستفيد
-        وتُقارن لحظة التوقيع: تطابق 100%.
+      <div style="font-size:11px;color:#444;line-height:1.7">
+        عند استخدام WebAuthn يتحقق نظام التشغيل من بصمة/وجه صاحب الجهاز محلياً،
+        ولا تُرسل صورة البصمة ولا تُخزَّن. المسار البديل تأكيد إلكتروني مسجَّل
+        وليس مطابقة بيومترية — يُذكر بصراحة في الوثيقة.
       </div>
       <div class="stamp">✔ موثّق بواسطة<br />منصة ViP Yemen</div>
     </div>

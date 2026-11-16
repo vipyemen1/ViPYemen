@@ -121,7 +121,7 @@ export const createContract = mutation({
       throw new ConvexError("التوقيع الإلكتروني مطلوب — ارسمه في خانة التوقيع");
     }
     if (!args.fingerprint?.verified) {
-      throw new ConvexError("تأكيد البصمة الإلكترونية مطلوب لإتمام التوثيق");
+      throw new ConvexError("تأكيد الهوية الإلكتروني مطلوب لإتمام التوثيق");
     }
     const now = Date.now();
     const receiptNo = makeReceiptNo(now);
@@ -274,7 +274,7 @@ export const sign = mutation({
       throw new ConvexError("التوقيع الإلكتروني مطلوب — ارسمه في خانة التوقيع");
     }
     if (!args.fingerprint?.verified) {
-      throw new ConvexError("تأكيد البصمة الإلكترونية مطلوب لإتمام التوثيق");
+      throw new ConvexError("تأكيد الهوية الإلكتروني مطلوب لإتمام التوثيق");
     }
     const now = Date.now();
     const receiptNo = makeReceiptNo(now);

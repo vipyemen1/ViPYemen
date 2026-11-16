@@ -1,7 +1,7 @@
 {
   "name": "vip-yemen-platform",
   "private": true,
-  "version": "6.17.6",
+  "version": "6.17.7",
   "type": "module",
   "description": "ViP Yemen — منصة التوظيف والتسويق العقاري والإلكتروني والخدمات البرمجية",
   "homepage": ".",
@@ -46,6 +46,7 @@
     "capacitor-native-biometric": "^4.2.2",
     "convex": "^1.49.0",
     "framer-motion": "^12.43.0",
+    "leaflet": "^1.9.4",
     "lucide-react": "^0.577.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -53,6 +54,7 @@
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
+    "@types/leaflet": "^1.9.22",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
@@ -71,7 +73,7 @@
     "serialize-javascript": "^7.1.2",
     "fast-uri": "^3.1.8"
   },
-  "author": "Saqr Mohamed — VIP Yemen",
+  "author": "Eng. Ali Al-Dahan — VIP Yemen",
   "license": "SEE LICENSE IN LICENSE",
-  "copyright": "© 2026 VIP Yemen — All Rights Reserved — Owned by Saqr Mohamed."
+  "copyright": "© 2026 VIP Yemen — All Rights Reserved — Owned by Eng. Ali Al-Dahan."
 }

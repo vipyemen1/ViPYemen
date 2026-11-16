@@ -20,9 +20,13 @@ import {
   XCircle,
   ExternalLink,
   BadgeCheck,
+  FileDown,
+  CheckCheck,
+  Archive,
 } from "lucide-react";
 import { api } from "../../convex/_generated/api";
-import { Badge, EmptyState, Input, Modal, Spinner } from "@/components/ui";
+import { Badge, Card, EmptyState, Input, Modal, Spinner } from "@/components/ui";
+import { printContractPdf } from "@/lib/contractPdf";
 import { getCategory } from "@/lib/categories";
 import { cn, formatDateTime, formatPrice, whatsappLink } from "@/lib/utils";
 
@@ -76,6 +80,37 @@ interface ListingVerification {
   history: Array<{ at?: number; action?: string; by?: string; note?: string }>;
 }
 
+interface ContractSummary {
+  _id: string;
+  title: string;
+  beneficiaryName: string;
+  phone: string;
+  amount: number;
+  commission: number;
+  currency: string;
+  signature: string;
+  signatureType: string;
+  fingerprint?: { mode: string; credentialId?: string; verified: boolean };
+  receiptNo?: string;
+  serviceType?: string;
+  commitmentText?: string;
+  voiceDurationMs?: number;
+  status: string;
+  signedAt?: number;
+  paidAt?: number;
+  createdAt: number;
+}
+
+interface ContactMessage {
+  _id: string;
+  name: string;
+  phone: string;
+  message: string;
+  channel?: string;
+  status: string;
+  createdAt: number;
+}
+
 interface Listing {
   kind: "ad" | "offer";
   _id: string;
@@ -91,6 +126,7 @@ interface Listing {
   publisher: Publisher;
   contact: PublisherContact;
   verification: ListingVerification;
+  contract?: ContractSummary;
   requestsTotal: number;
   requestsNew: number;
   requests: CustomerRequest[];
@@ -223,6 +259,8 @@ export function AdminPromotions({ token }: { readonly token: string }) {
   const [verifyFilter, setVerifyFilter] = useState("all");
   const [verifyFor, setVerifyFor] = useState<Listing | null>(null);
   const [verifyForm, setVerifyForm] = useState({ method: "whatsapp", note: "", days: 45 });
+  const [messageFilter, setMessageFilter] = useState("new");
+  const [messageBusy, setMessageBusy] = useState<string | null>(null);
 
   const data = useQuery(api.promotions.board, {
     token,
@@ -231,6 +269,17 @@ export function AdminPromotions({ token }: { readonly token: string }) {
     verification: verifyFilter === "all" ? undefined : verifyFilter,
   }) as BoardData | undefined;
 
+  const allMessages = useQuery(api.requests.listContactMessages, { token }) as
+    | ContactMessage[]
+    | undefined;
+  const messages = useMemo(
+    () =>
+      (allMessages ?? []).filter(
+        (m) => messageFilter === "all" || m.status === messageFilter
+      ),
+    [allMessages, messageFilter]
+  );
+  const setMessageStatus = useMutation(api.requests.setContactMessageStatus);
   const markForwarded = useMutation(api.promotions.markForwarded);
   const replyToCustomer = useMutation(api.promotions.replyToCustomer);
   const savePublisher = useMutation(api.promotions.savePublisher);
@@ -400,6 +449,18 @@ export function AdminPromotions({ token }: { readonly token: string }) {
   }
 
   const stats = data?.stats;
+  const newMessages = (allMessages ?? []).filter((m) => m.status === "new").length;
+
+  async function updateMessage(id: string, status: string) {
+    setMessageBusy(id);
+    try {
+      await setMessageStatus({ token, id: id as never, status });
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : "تعذّر تحديث الرسالة");
+    } finally {
+      setMessageBusy(null);
+    }
+  }
 
   return (
     <div className="space-y-5">
@@ -462,6 +523,107 @@ export function AdminPromotions({ token }: { readonly token: string }) {
           </div>
         ))}
       </div>
+
+      <Card className="p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="flex items-center gap-2 text-sm font-black text-cream">
+              <Inbox className="h-4 w-4 text-gold-300" />
+              صندوق «تواصل سريع» — تذييل المنصة والتطبيق
+              {newMessages > 0 && (
+                <span className="rounded-full bg-rose-500/20 px-2 py-0.5 text-[10px] font-black text-rose-300">
+                  {newMessages} جديد
+                </span>
+              )}
+            </h3>
+            <p className="mt-1 text-[11px] leading-relaxed text-ink-300">
+              كل رسالة تصل من العميل مرة واحدة كل 24 ساعة بعد التحقق من رقم هاتفه، وتظهر هنا وفي
+              الإشعارات. رُدّ عبر واتساب أو الاتصال، ثم علّمها «تمت المعالجة».
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {[
+              { key: "new", label: "جديدة" },
+              { key: "handled", label: "تمت المعالجة" },
+              { key: "all", label: "الكل" },
+            ].map((f) => (
+              <button
+                key={f.key}
+                type="button"
+                onClick={() => setMessageFilter(f.key)}
+                className={cn(
+                  "rounded-lg border px-2.5 py-1 text-[10px] font-black",
+                  messageFilter === f.key
+                    ? "border-gold-500/60 bg-gold-500/15 text-gold-200"
+                    : "border-ink-700/60 bg-ink-900/60 text-ink-300"
+                )}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {!allMessages ? (
+          <div className="flex justify-center py-5"><Spinner /></div>
+        ) : messages.length === 0 ? (
+          <p className="mt-3 rounded-lg border border-ink-700/50 bg-ink-950/40 p-3 text-[11px] text-ink-400">
+            لا توجد رسائل في هذا التصنيف بعد.
+          </p>
+        ) : (
+          <div className="mt-3 space-y-2">
+            {messages.map((m) => (
+              <div key={m._id} className="rounded-xl border border-ink-700/60 bg-ink-950/40 p-3">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-black text-cream">{m.name}</span>
+                      <a href={`tel:${m.phone}`} dir="ltr" className="text-[11px] font-bold text-sky-300 hover:underline">
+                        <Phone className="mr-1 inline h-3 w-3" />{m.phone}
+                      </a>
+                      <Badge className={m.status === "new" ? "border-gold-500/40 bg-gold-500/10 text-gold-300" : "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"}>
+                        {m.status === "new" ? "جديدة" : m.status === "archived" ? "مؤرشفة" : "تمت المعالجة"}
+                      </Badge>
+                      <span className="text-[10px] text-ink-400">{formatDateTime(m.createdAt)}</span>
+                      {m.channel && <span className="text-[10px] text-ink-500">· {m.channel}</span>}
+                    </div>
+                    <p className="mt-1 whitespace-pre-wrap text-[11px] leading-relaxed text-ink-200">{m.message}</p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <a
+                      href={waLink(m.phone, `مرحباً ${m.name}، معك إدارة ViP Yemen بخصوص رسالتك: "${m.message.slice(0, 180)}"`)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-lg bg-[#25d366] px-2.5 py-1.5 text-[10px] font-black text-white"
+                    >
+                      <MessageCircle className="h-3 w-3" /> واتساب
+                    </a>
+                    {m.status === "new" && (
+                      <button
+                        type="button"
+                        disabled={messageBusy === m._id}
+                        onClick={() => updateMessage(m._id, "handled")}
+                        className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1.5 text-[10px] font-black text-emerald-300 disabled:opacity-50"
+                      >
+                        <CheckCheck className="h-3 w-3" /> تمت المعالجة
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      disabled={messageBusy === m._id}
+                      onClick={() => updateMessage(m._id, "archived")}
+                      title="أرشفة الرسالة"
+                      className="rounded-lg border border-ink-600/70 p-1.5 text-ink-300 hover:text-cream disabled:opacity-50"
+                    >
+                      <Archive className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
 
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="text-[10px] font-black text-ink-400">التوثيق:</span>
@@ -651,6 +813,17 @@ export function AdminPromotions({ token }: { readonly token: string }) {
                         >
                           {copied === item._id ? <Check className="h-4 w-4 text-emerald-300" /> : <Copy className="h-4 w-4" />}
                         </button>
+                        {item.contract && (item.contract.status === "signed" || item.contract.status === "paid") && (
+                          <button
+                            type="button"
+                            onClick={() => printContractPdf(item.contract!)}
+                            aria-label="تنزيل وثيقة التوثيق PDF"
+                            title="PDF — تنزيل وثيقة التوثيق الموقّعة بالبصمة"
+                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-gold-500/50 bg-gold-500/10 text-gold-300 hover:bg-gold-500/20"
+                          >
+                            <FileDown className="h-4 w-4" />
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => openEdit(item)}

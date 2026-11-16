@@ -176,14 +176,18 @@ export function ContractSignPage() {
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <Button variant={fingerprint ? "success" : "gold"} onClick={captureFingerprint} type="button">
                 <Fingerprint className="h-4 w-4" />
-                {fingerprint?.mode === "webauthn" ? "البصمة موثّقة ✓" : "تأكيد البصمة الإلكترونية"}
+                {fingerprint?.mode === "webauthn" ? "تحقق الجهاز ✓" : "تأكيد الهوية الإلكتروني"}
               </Button>
-              {!fingerprint && (
+                            {!fingerprint && (
                 <Button variant="ghost" onClick={() => setFingerprint(fallbackFingerprint())} type="button">
-                  تأكيد بديل مسجّل
+                  تأكيد بديل (غير بيومتري)
                 </Button>
               )}
             </div>
+            <p className="mt-2 text-[10px] leading-relaxed text-ink-400">
+              المطابقة البيومترية تُجريها نواة الجهاز/نظام التشغيل محلياً عبر WebAuthn، ولا تُخزَّن صورة البصمة.
+              «التأكيد البديل» لا يُعد مطابقة بيومترية حقيقية ويُسجَّل بذلك بوضوح في الوثيقة.
+            </p>
 
             <div className="mt-3">
               <VoiceRecorder

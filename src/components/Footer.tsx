@@ -53,6 +53,8 @@ function FooterContactForm() {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [message, setMessage] = useState("");
+  // 🕵️ فخّ البوتات: مخفي عن الإنسان تماماً، وأي قيمة فيه تُسقط الرسالة صامتة.
+  const [website, setWebsite] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
   const [error, setError] = useState("");
   const waText = encodeURIComponent(
@@ -68,7 +70,13 @@ function FooterContactForm() {
     setError("");
     setState("sending");
     try {
-      await submit({ name: name.trim(), phone: phone.trim(), message: message.trim(), channel: "footer" });
+      await submit({
+        name: name.trim(),
+        phone: phone.trim(),
+        message: message.trim(),
+        channel: "footer",
+        website,
+      });
       setState("done");
       setName("");
       setPhone("");
@@ -86,7 +94,7 @@ function FooterContactForm() {
       </p>
       {state === "done" ? (
         <div className="mt-2 space-y-2 text-[11px] leading-relaxed text-emerald-200">
-          <p>{lang === "ar" ? "✅ وصلت رسالتك للإدارة وسيتم الرد عليك." : "✅ Message received by our team."}</p>
+          <p>{lang === "ar" ? "✅ وصلت رسالتك للإدارة وسيتم الرد عليك. يُسمح برسالة واحدة كل 24 ساعة لكل رقم." : "✅ Message received. One message per phone every 24 hours."}</p>
           <div className="flex flex-wrap gap-2">
             <a href={`https://wa.me/967711780999?text=${waText}`} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-[#25d366]/20 px-2 py-1 font-bold text-[#4ade80]">
               {lang === "ar" ? "إرسال نسخة واتساب" : "Send WhatsApp copy"}
@@ -99,11 +107,23 @@ function FooterContactForm() {
       ) : (
         <>
           <div className="mt-2 grid gap-2">
+            <input
+              value={website}
+              onChange={(e) => setWebsite(e.target.value)}
+              name="website"
+              tabIndex={-1}
+              autoComplete="off"
+              aria-hidden="true"
+              className="pointer-events-none absolute -left-[9999px] h-0 w-0 opacity-0"
+            />
             <input value={name} onChange={(e) => setName(e.target.value)} placeholder={lang === "ar" ? "الاسم" : "Name"} className="h-8 rounded-lg border border-ink-700 bg-ink-900 px-2 text-[11px] text-cream outline-none focus:border-gold-500/60" />
             <input value={phone} onChange={(e) => setPhone(e.target.value)} dir="ltr" inputMode="tel" placeholder={lang === "ar" ? "رقم الجوال" : "Phone"} className="h-8 rounded-lg border border-ink-700 bg-ink-900 px-2 text-left text-[11px] text-cream outline-none focus:border-gold-500/60" />
             <textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={2} placeholder={lang === "ar" ? "رسالتك" : "Message"} className="resize-none rounded-lg border border-ink-700 bg-ink-900 px-2 py-1.5 text-[11px] text-cream outline-none focus:border-gold-500/60" />
           </div>
           {error && <p className="mt-1 text-[10px] font-bold text-rose-300">{error}</p>}
+          <p className="mt-1 text-[10px] leading-relaxed text-ink-400">
+            {lang === "ar" ? "رقم هاتف حقيقي مطلوب — رسالة واحدة يومياً لكل عميل." : "A real phone is required — one message per customer per day."}
+          </p>
           <button type="submit" disabled={state === "sending"} className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg bg-gold-500 px-2 py-1.5 text-[11px] font-black text-ink-950 disabled:opacity-60">
             {state === "sending" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
             {lang === "ar" ? "إرسال للإدارة" : "Send to admin"}
@@ -312,7 +332,7 @@ export function Footer() {
       <div className="border-t border-ink-700/50 py-4">
         <div className="container-app flex flex-col items-center justify-between gap-4 text-xs text-ink-400 lg:flex-row">
           <p className="text-center text-cream/70 lg:text-left">
-            © 2026 VIP Yemen — {t("footerAllRights")} · {lang === "ar" ? "المالك: صقر محمد" : "Owned by Saqr Mohamed"}
+            © 2026 VIP Yemen — {t("footerAllRights")} · {lang === "ar" ? "المالك: المهندس علي درهم الدحان" : "Owned by Eng. Ali Al-Dahan"}
           </p>
 
           {/* Quick direct contact — call + WhatsApp */}

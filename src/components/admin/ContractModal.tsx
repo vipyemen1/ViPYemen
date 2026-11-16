@@ -443,19 +443,23 @@ export function ContractModal({
             <div className="flex flex-wrap items-center gap-2">
               <Button variant={fingerprint ? "success" : "gold"} onClick={captureFingerprint} type="button">
                 <Fingerprint className="h-4 w-4" />
-                {fingerprint?.mode === "webauthn" ? "البصمة موثّقة ✓" : "تأكيد البصمة الإلكترونية"}
+                {fingerprint?.mode === "webauthn" ? "تحقق الجهاز ✓" : "تأكيد الهوية الإلكتروني"}
               </Button>
               {!fingerprint && (
                 <Button variant="ghost" onClick={() => setFingerprint(fallbackFingerprint())} type="button">
-                  تأكيد بديل مسجّل
+                  تأكيد بديل (غير بيومتري)
                 </Button>
               )}
               {fingerprint && (
                 <span className="text-[11px] text-emerald-300">
-                  {fingerprint.mode === "webauthn" ? "بصمة جهاز موثّقة (WebAuthn)" : "مسار بديل مسجَّل في الوثيقة"}
+                  {fingerprint.mode === "webauthn" ? "تحقق WebAuthn من مستخدم الجهاز" : "تأكيد بديل مسجَّل — دون مطابقة بصمة"}
                 </span>
               )}
             </div>
+            <p className="text-[10px] leading-relaxed text-ink-400">
+              المطابقة البيومترية تُجريها نواة الجهاز/نظام التشغيل محلياً عبر WebAuthn، ولا تُخزَّن صورة البصمة.
+              «التأكيد البديل» لا يُعد مطابقة بيومترية حقيقية ويُسجَّل بذلك بوضوح في الوثيقة.
+            </p>
 
             <VoiceRecorder
               commitmentText={commitmentPreview}

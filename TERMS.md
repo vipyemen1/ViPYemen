@@ -50,4 +50,4 @@ https://vipyemen.com/privacy-policy
 ## 10. التواصل
 - البريد: ViPYemen1@outlook.com
 - واتساب: +967 711 780 999
-- المالك: صقر محمد — VIP Yemen · صنعاء، اليمن
+- المالك: المهندس علي درهم الدحان — VIP Yemen · صنعاء، اليمن

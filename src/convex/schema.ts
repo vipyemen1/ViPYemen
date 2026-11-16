@@ -293,7 +293,10 @@ export default defineSchema({
     channel: v.optional(v.string()),
     status: v.string(),
     createdAt: v.number(),
-  }).index("by_created", ["createdAt"]),
+  })
+    .index("by_created", ["createdAt"])
+    .index("by_phone_created", ["phone", "createdAt"])
+    .index("by_status", ["status"]),
 
   /**
    * 👤 ملفات الباحثين عن عمل — تُنشأ من إعلان الباحث، وتُعرض علناً

@@ -2,7 +2,7 @@
 
 **Package / Bundle ID:** `com.vip.yemen`
 **App name:** ViP Yemen
-**Owner:** Saqr Mohamed — VIP Yemen
+**Owner:** Eng. Ali Al-Dahan — VIP Yemen
 **Official contact:** ViPYemen1@outlook.com · WhatsApp +967711780999
 
 ---
@@ -64,7 +64,7 @@ Connect first with the same bundle ID, then push "New build" from Codemagic.
 
 ## 3. Ownership / intellectual property
 
-- Platform, brand, logo (gold seal), copy, and source code: © 2026 VIP Yemen — All Rights Reserved — Owned by Saqr Mohamed.
+- Platform, brand, logo (gold seal), copy, and source code: © 2026 VIP Yemen — All Rights Reserved — Owned by Eng. Ali Al-Dahan.
 - Privacy policies (web + store submission) live at `PRIVACY-POLICY.md` and
   `PRIVACY-POLICY-APP.md`; the public policy page is served at
   `/privacy-policy` inside the app and must be reachable at your hosted
