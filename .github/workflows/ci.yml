@@ -13,6 +13,13 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
+          # Pin the npm cache key to the committed root lockfile. This avoids
+          # setup-node guessing a lockfile from a runner's current directory.
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Verify the npm lockfile is checked out
+        run: test -f package-lock.json || { echo "::error::package-lock.json is missing from the repository root"; exit 1; }
 
       - name: Install dependencies
         run: npm ci --ignore-scripts
