@@ -230,7 +230,7 @@ npm run icons           # توليد أيقونات كل المنصات
 
 ## 📄 الترخيص
 
-© 2026 **VIP Yemen** — All Rights Reserved · **Owned by Saqr Mohamed**
+© 2026 **VIP Yemen** — All Rights Reserved · **جميع حقوق الملكية محفوظة للمهندس علي درهم الدحان**
 
 المشروع مملوك خاص — يُحظر نسخ الكود أو استخراج الملفات دون إذن كتابي.
 
