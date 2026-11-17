@@ -19,7 +19,7 @@ if (keystorePropertiesFile.exists()) {
 // (انظر .github/workflows/release.yml). وعند البناء المحلي بلا معاملات تُقرأ
 // القيم من package.json مباشرة فلا ينحرف الرقم الاحتياطي عن الإصدار الفعلي
 // أبداً — وإلا اعتَرض أندرويد التثبيت بـ INSTALL_FAILED_VERSION_DOWNGRADE.
-def packageVersion = '6.18.0'
+def packageVersion = '6.19.0'
 def packageJsonFile = rootProject.file('../package.json')
 if (packageJsonFile.exists()) {
     try {
@@ -81,8 +81,11 @@ android {
             // المستخدمة. يُصعّب الهندسة العكسية (تعذّر تتبّع الأسماء الأصلية)،
             // ويقلّص حجم الحزمة. قواعد الأمان المكملة في proguard-rules.pro
             // تبقي جسر Capacitor/WebView وطابقات التوقيعBiometric كما هي.
-            minifyEnabled true
-            shrinkResources true
+            // خيار البناء السريع المحلي فقط: -PvipSkipR8. لا يغيّر النشر
+            // الافتراضي (R8 يبقى مفعّلاً في CI وفي كل بناء بلا هذا الخيار).
+            def skipR8 = project.hasProperty('vipSkipR8')
+            minifyEnabled !skipR8
+            shrinkResources !skipR8
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             if (keystorePropertiesFile.exists()) {
                 signingConfig signingConfigs.release

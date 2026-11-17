@@ -22,19 +22,24 @@ jobs:
     permissions:
       contents: write
     env:
-      # GitHub Pages is the canonical public host for this repository. Derive
-      # the owner at build time so the site keeps working before and after the
-      # account rename, without hardcoding a username.
-      VITE_SITE_URL: "https://${{ github.repository_owner }}.github.io/ViPYemen/"
-      VITE_BASE_PATH: "/ViPYemen/"
+      # GitHub Pages is a mirror of this repository. Owner, repository name
+      # and base path are resolved from the actual checkout below, so the
+      # mirror keeps working before and after any account/repository rename.
       VITE_FINAL_DOMAIN: "https://vipyemen.com"
       VITE_APP_NAME: "VIP Yemen"
       VITE_BRAND_NAME: "VIP Yemen"
       VITE_GITHUB_ORG: "${{ github.repository_owner }}"
-      VITE_GITHUB_REPO: "${{ github.repository }}"
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+
+      - name: Resolve Pages base and site URL
+        run: |
+          REPO_NAME="${GITHUB_REPOSITORY#*/}"
+          echo "VITE_GITHUB_REPO=${REPO_NAME}" >> "$GITHUB_ENV"
+          echo "VITE_BASE_PATH=/${REPO_NAME}/" >> "$GITHUB_ENV"
+          echo "VITE_SITE_URL=https://${GITHUB_REPOSITORY_OWNER}.github.io/${REPO_NAME}/" >> "$GITHUB_ENV"
+          echo "Pages: https://${GITHUB_REPOSITORY_OWNER}.github.io/${REPO_NAME}/ (base /${REPO_NAME}/)"
 
       - name: Setup Node
         uses: actions/setup-node@v7

@@ -182,6 +182,11 @@ export function AdminContracts({ token }: { token: string }) {
               المسار المعتاد: <span className="text-gold-300">لوحة الكنترول ← التوافق والمطابقة</span> ثم زر
               «توثيق» بجانب المطابقة قبل إتمامها — ويمكن إنشاء توثيق مباشر من هنا أيضاً.
             </p>
+            <p className="mt-2 text-[10px] leading-relaxed text-ink-400">
+              🗄️ الأرشيف السحابي التلقائي: <span dir="ltr" className="text-gold-300">vipyemen1@outlook.com</span>
+              {" "}· نسخة احتياطية: <span dir="ltr" className="text-gold-300">vipyemen.bot@gmail.com</span>
+              {" "}— يظهران هنا فقط ولا تُعرض على أي واجهة عامة.
+            </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="ghost" className="!py-2 text-xs" onClick={() => setShowArchived((v) => !v)}>

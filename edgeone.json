@@ -6,7 +6,11 @@
   "installCommand": "npm ci",
   "rewrites": [
     {
-      "source": "/((?!assets|qr|icons|sw.js|manifest.json|robots.txt|sitemap.xml|llms.txt|favicon.ico|privacy-policy|data-deletion).*)",
+      "source": "/privacy",
+      "destination": "/privacy/index.html"
+    },
+    {
+      "source": "/((?!assets|qr|icons|sw.js|manifest.json|robots.txt|sitemap.xml|llms.txt|favicon.ico|privacy|privacy-policy|data-deletion).*)",
       "destination": "/index.html"
     }
   ],

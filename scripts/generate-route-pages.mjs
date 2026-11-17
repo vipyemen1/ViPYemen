@@ -47,6 +47,8 @@ const KNOWN_ORIGINS = [
   "https://www.vipyemen.com",
   "https://vipyemen.com",
   "https://vipyemen1.github.io/ViPYemen",
+  "https://vipyemen-com.github.io/ViPYemen-",
+  "https://vipyemen-com.github.io/ViPYemen",
   "https://vi-p-yemen.vercel.app",
 ];
 function withOrigin(value) {
@@ -147,6 +149,15 @@ const ROUTES = [
     copy: "privacy-policy.html",
   },
   {
+    path: "privacy",
+    title: `سياسة الخصوصية | ${SITE}`,
+    description: "سياسة خصوصية ViP Yemen: ما نجمعه، وكيف نحفظه، وحقوقك في الوصول والحذف.",
+    keywords: "سياسة الخصوصية",
+    schema: "WebPage",
+    name: "سياسة الخصوصية",
+    copy: "privacy-policy.html",
+  },
+  {
     path: "data-deletion",
     title: `حذف البيانات | ${SITE}`,
     description: "طلب حذف بياناتك من ViP Yemen: الخطوات والجهة المسؤولة ومدة التنفيذ.",
@@ -175,7 +186,7 @@ const FULL_CSP = [
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data: blob: https:",
   "media-src 'self' blob: https:",
-  "connect-src 'self' https://*.convex.cloud https://*.convex.site wss://*.convex.cloud wss://*.convex.site https://*.supabase.co https://api.telegram.org https://graph.facebook.com https://api.github.com https://text.pollinations.ai https://*.wikipedia.org https://api.resend.com https://*.onrender.com https://*.netlify.app https://*.pages.dev https://vipyemen.com https://www.vipyemen.com https://vipyemen1.github.io https://vi-p-yemen.vercel.app https://oauth2.googleapis.com https://www.googleapis.com",
+  "connect-src 'self' https://*.convex.cloud https://*.convex.site wss://*.convex.cloud wss://*.convex.site https://*.supabase.co https://api.telegram.org https://graph.facebook.com https://api.github.com https://text.pollinations.ai https://*.wikipedia.org https://api.resend.com https://*.onrender.com https://*.netlify.app https://*.pages.dev https://vipyemen.com https://www.vipyemen.com https://vipyemen1.github.io https://vipyemen-com.github.io https://vi-p-yemen.vercel.app https://oauth2.googleapis.com https://www.googleapis.com",
   "worker-src 'self' blob:",
   "manifest-src 'self'",
   "object-src 'none'",
@@ -289,10 +300,17 @@ for (const route of ROUTES.filter((r) => r.copy)) {
   const dir = resolve(dist, route.path);
   mkdirSync(dir, { recursive: true });
   // داخل مجلد فرعي: ورقة الأنماط المشتركة تُطلب بـ ../ لأن الملف في الجذر.
-  const copied = withOrigin(withFullCsp(readFileSync(src, "utf8"))).replaceAll(
+  let copied = withOrigin(withFullCsp(readFileSync(src, "utf8"))).replaceAll(
     'href="store-page.css"',
     'href="../store-page.css"'
   );
+  // المسار `/privacy` هو العنوان القانوني القصير المعتمد في المتاجر؛
+  // نُصحّح canonical وog:url داخله مع إبقاء `/privacy-policy` عاملاً كمرادف.
+  if (route.path === "privacy") {
+    copied = copied
+      .replace(/<link rel="canonical"[^>]*>/i, `<link rel="canonical" href="${ORIGIN}/privacy" />`)
+      .replace(/<meta property="og:url"[^>]*>/i, `<meta property="og:url" content="${ORIGIN}/privacy" />`);
+  }
   writeFileSync(resolve(dir, "index.html"), copied);
   created++;
 }

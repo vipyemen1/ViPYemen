@@ -236,6 +236,7 @@ export default function App() {
               <Route path="/channels" element={<ChannelsPage />} />
               <Route path="/assistant" element={<AssistantPage />} />
               <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+              <Route path="/privacy" element={<PrivacyPolicyPage />} />
               <Route path="/data-deletion" element={<DataDeletionPage />} />
               <Route path="/terms" element={<TermsPage />} />
               <Route path="/payment" element={<PaymentPage />} />

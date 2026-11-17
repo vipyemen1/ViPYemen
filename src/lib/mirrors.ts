@@ -19,6 +19,14 @@ const BUILT_SITE_URL = (
   "https://vipyemen.com"
 ).replace(/\/+$/, "");
 
+// اسم المستودع والمالك يُحقنان وقت البناء من GitHub Actions، فلا تبقى
+// روابط Pages مكسورة عند إعادة تسمية الحساب أو المستودع.
+const GITHUB_ORG =
+  (import.meta.env.VITE_GITHUB_ORG as string | undefined)?.trim() || "vipyemen1";
+const GITHUB_REPO =
+  (import.meta.env.VITE_GITHUB_REPO as string | undefined)?.trim() || "ViPYemen";
+const GITHUB_PAGES_URL = `https://${GITHUB_ORG}.github.io/${GITHUB_REPO}/`;
+
 export interface Mirror {
   /** اسم المزود كما يظهر للمستخدم */
   label: string;
@@ -37,7 +45,7 @@ const OFFICIAL_MIRRORS: Mirror[] = [
   { label: "Render", url: "https://vipyemen.onrender.com", tag: "mirror", free: true },
   {
     label: "GitHub Pages",
-    url: "https://vipyemen1.github.io/ViPYemen/",
+    url: GITHUB_PAGES_URL,
     tag: "mirror",
     free: true,
   },

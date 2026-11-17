@@ -2,8 +2,8 @@
   "app": {
     "packageId": "com.vip.yemen",
     "appName": "ViP Yemen",
-    "versionName": "6.18.0",
-    "versionCode": 6180000
+    "versionName": "6.19.0",
+    "versionCode": 6190000
   },
   "googlePlay": {
     "title": "ViP Yemen — توظيف وعقارات",
@@ -11,14 +11,14 @@
     "fullDescription": "منصة ViP Yemen هي المنصة اليمنية الشاملة التي تربط أصحاب الأعمال والباحثين عن الفرص.\n\n✨ أقسام المنصة:\n• التوظيف — سجّل بياناتك كباحث عن عمل أو أعلن عن وظيفة في منشأتك\n• التسويق العقاري — اعرض عقارك أو ابحث عن العقار المناسب\n• التسويق الإلكتروني — اعرض منتجاتك أو ابحث عن السلعة المطلوبة\n• البرمجيات وتطوير التطبيقات — اطلب مشروعك البرمجي\n\n🛡️ مميزات المنصة:\n• مراجعة إدارية وتدقيق لكل طلب قبل النشر — ضمان الحقوق والجودة\n• التحقق من أرقام الهواتف وربطها بواتساب المنصة الرسمي\n• نشر تلقائي على واجهة المنصة وقنوات التواصل الاجتماعي\n• سرية تامة للبيانات الخاصة\n• لوحة تحكم مؤمنة بالبصمة والوجه\n• نظام عروض ترويجية بالصور والفيديوهات\n• شريط إعلاني تفاعلي\n• مساعد ذكي للبحث الشامل\n• يعمل بدون إنترنت كتطبيق ويب تقدمي (PWA)\n\n📱 تواصل معنا:\n• واتساب: 711780999\n• اتصال: 773597404\n• البريد: ViPYemen1@outlook.com\n• الموقع: اليمن — صنعاء",
     "category": "BUSINESS",
     "language": "ar",
-    "privacyPolicyUrl": "https://vipyemen.com/privacy-policy"
+    "privacyPolicyUrl": "https://vipyemen.com/privacy"
   },
   "appStore": {
     "name": "ViP Yemen",
     "subtitle": "توظيف · عقارات · تسويق",
     "description": "منصة ViP Yemen هي المنصة اليمنية الشاملة التي تربط أصحاب الأعمال والباحثين عن الفرص في اليمن. تشمل أقسام التوظيف والتسويق العقاري والتسويق الإلكتروني والخدمات البرمجية — مع مراجعة إدارية وتدقيق لكل طلب قبل النشر لضمان الحقوق والجودة.",
     "keywords": "توظيف,وظائف,عقارات,تسويق,سوق اليمن,vip yemen,jobs,yemen,marketplace",
-    "privacyPolicyUrl": "https://vipyemen.com/privacy-policy",
+    "privacyPolicyUrl": "https://vipyemen.com/privacy",
     "supportUrl": "https://vipyemen.com/emergency",
     "marketingUrl": "https://vipyemen.com"
   }
