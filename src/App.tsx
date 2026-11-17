@@ -68,6 +68,7 @@ const EmergencyPage = lazy(() =>
 const MessagesPage = lazy(() =>
   import("./pages/MessagesPage").then((m) => ({ default: m.MessagesPage }))
 );
+const AppsPage = lazy(() => import("./pages/AppsPage").then((m) => ({ default: m.AppsPage })));
 
 function RouteFallback() {
   return (
@@ -233,6 +234,7 @@ export default function App() {
               <Route path="/emarket" element={<EMarketPage />} />
               <Route path="/software" element={<SoftwarePage />} />
               <Route path="/offers" element={<OffersPage />} />
+              <Route path="/apps" element={<AppsPage />} />
               <Route path="/channels" element={<ChannelsPage />} />
               <Route path="/assistant" element={<AssistantPage />} />
               <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />

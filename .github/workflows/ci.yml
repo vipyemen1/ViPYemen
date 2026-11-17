@@ -30,3 +30,27 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  native:
+    name: Native app checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: native/package-lock.json
+
+      - name: Install native dependencies
+        run: cd native && npm ci --ignore-scripts
+
+      - name: Expo doctor
+        run: cd native && npx expo-doctor
+
+      - name: Native type check
+        run: cd native && npx tsc --noEmit
+
+      - name: Bundle native JavaScript
+        run: cd native && npx expo export --platform android --no-bytecode --max-workers 1

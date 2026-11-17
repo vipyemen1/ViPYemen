@@ -99,16 +99,19 @@ node scripts/verify-icons.mjs <مرجع> <مجلد>   # إثبات تطابق ا
 
 | العنصر | Android | iOS |
 |---|---|---|
-| التقنية | Capacitor 8 + WebView مدمج | Capacitor 8 + WKWebView |
+| التقنية | React Native 0.88 + Expo SDK 58 (واجهات native) | React Native 0.88 + Expo SDK 58 (واجهات native) |
 | المعرّف | `com.vip.yemen` | `com.vip.yemen` |
-| الحد الأدنى للنظام | Android 7.0 (API 24) | iOS 14+ |
+| الحد الأدنى للنظام | Android 7.0 (API 24) | iOS 15.1+ |
 | الهدف الحالي | targetSdk 36 | أحدث SDK متاح في Codemagic |
 | مفتاح التوقيع | `android/keystore/vipyemen-release.p12` (RSA 3072 · حتى 2054) | شهادة Apple Distribution (Codemagic) |
 | البصمة SHA-256 | `FD:AE:0D:25:93:F7:96:46:DD:07:7C:23:52:D1:68:2C:BE:9F:CC:3D:27:17:2A:6D:8E:F9:15:3E:A7:65:F4:8B` | تُدار في App Store Connect |
 
-- التطبيقات **أصلية وموثّقة ومتكاملة**: واجهتها مدمجة داخل الحزمة، وتعمل
-  حتى لو تعطّل الموقع أو تغيّر مزوّد الاستضافة، مع قناة بيانات مستقلة
-  (Convex) ونظام طلبات دون اتصال يُفرغ تلقائياً عند عودة الشبكة.
+- التطبيقات **أصلية وموثّقة ومتكاملة**: الكود في `native/` مبني بـ React Native/Expo
+  وليس غلاف WebView. الواجهات عناصر native حقيقية، وتعمل حتى لو تعطّل الموقع
+  أو تغيّر مزوّد الاستضافة، مع قناة بيانات مستقلة (Convex) وتخزين محلي
+  يسمح بالتصفح دون اتصال بعد أول فتح.
+- **الإدارة:** لوحة التحكم والعقود والأرشفة تبقى على الويب؛ تطبيق الجوال
+  مخصص للواجهة العامة والتقديم والتوقيع.
 - تفاصيل التوقيع والنشر في `SIGNING-AND-OWNERSHIP.md` و`PUBLISHING-GUIDE.md`.
 
 ---
@@ -139,7 +142,8 @@ node scripts/verify-icons.mjs <مرجع> <مجلد>   # إثبات تطابق ا
 | Framer Motion | MIT |
 | lucide-react (icons) | ISC |
 | Cairo (خط) | SIL Open Font License 1.1 |
-| Capacitor (Android/iOS) | MIT |
+| React Native / Expo (تطبيقات الجوال) | MIT |
+| Capacitor (مشروع الويب القديم فقط) | MIT |
 
 لا تُغيّر هذه التراخيص ملكية المالك للاسم التجاري والشعار والهوية والمحتوى.
 

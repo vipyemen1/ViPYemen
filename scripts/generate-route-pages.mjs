@@ -114,6 +114,15 @@ const ROUTES = [
     name: "العروض الترويجية",
   },
   {
+    path: "apps",
+    title: `تحميل تطبيق ViP Yemen الأصلي — Android وiOS | ${SITE}`,
+    description:
+      "حمّل تطبيق ViP Yemen الأصلي: APK وAAB لأندرويد وIPA لآيفون، واجهات React Native حقيقية بنفس بيانات المنصة والتوقيع الرسمي.",
+    keywords: "تحميل تطبيق ViP Yemen, APK, AAB, iOS, IPA, تطبيق أصلي, أندرويد, آيفون",
+    schema: "MobileApplication",
+    name: "تحميل التطبيقات الأصلية",
+  },
+  {
     path: "channels",
     title: `قنوات ViP Yemen الرسمية — فيسبوك وتيليجرام وواتساب`,
     description:

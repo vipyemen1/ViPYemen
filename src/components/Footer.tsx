@@ -44,7 +44,8 @@ import {
   YOUTUBE_URL,
 } from "@/lib/socialLinks";
 
-const APKPURE_URL = "https://apkpure.com/vipyemen/com.vip.yemen/download";
+const NATIVE_APK_URL =
+  "https://github.com/vipyemen1/ViPYemen/releases/latest/download/vip-yemen-native.apk";
 
 /** نموذج تواصل سريع يحفظ الرسالة في لوحة الإدارة وينشئ إشعاراً فورياً. */
 function FooterContactForm() {
@@ -146,7 +147,7 @@ function StoreBadges() {
     (import.meta as any).env?.VITE_CONVEX_URL ? {} : "skip"
   );
   const iosUrl = (publicSettings?.iosDownloadUrl as string | undefined)?.trim() || "";
-  const androidUrl = (publicSettings?.androidDownloadUrl as string | undefined)?.trim() || APKPURE_URL;
+  const androidUrl = (publicSettings?.androidDownloadUrl as string | undefined)?.trim() || NATIVE_APK_URL;
   const badge =
     "flex items-center gap-2 rounded-xl border border-gold-500/40 bg-gold-500/10 px-3.5 py-2 text-xs font-bold text-gold-300 transition-all hover:-translate-y-0.5 hover:border-gold-500/70 hover:bg-gold-500/15 disabled:cursor-not-allowed disabled:opacity-40";
   return (
@@ -207,6 +208,7 @@ const SECTION_LINKS = [
   { to: "/emarket", ar: "قسم التسويق الإلكتروني", en: "E-Marketing Section" },
   { to: "/software", ar: "قسم البرمجيات وتطوير التطبيقات", en: "Software & Development" },
   { to: "/offers", ar: "قسم العروض الترويجية", en: "Promotional Offers" },
+  { to: "/apps", ar: "تحميل التطبيقات الأصلية", en: "Native Apps" },
   { to: "/channels", ar: "قنواتنا الرقمية", en: "Our Digital Channels" },
   { to: "/assistant", ar: "المساعد — البحث الشامل", en: "Assistant — Smart Search" },
 ];

@@ -6,26 +6,14 @@ on:
       - "v*"
   workflow_dispatch:
 
-# A tag push occasionally delivers duplicate webhook events. Two concurrent
-# runs of the same tag race on the same GitHub Release (one publishes it,
-# the other then cannot replace its assets). Cancel the stale duplicate so
-# exactly one run builds and publishes per tag.
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: true
 
-# Least privilege: no write access at workflow level — each job that needs
-# to create/upload release assets declares `contents: write` itself (S6763).
 permissions:
   contents: read
 
 jobs:
-  # One-time release preparation: create the GitHub Release as a DRAFT
-  # before any build runs. Each build job then attaches its platform assets
-  # DIRECTLY with `gh release upload` — no actions/upload-artifact hop — so
-  # the release pipeline can never be blocked by the account's Actions
-  # artifact storage quota. The final publish job flips the draft to a
-  # public release only after verifying EVERY platform asset is attached.
   prepare-release:
     name: Prepare GitHub release (draft)
     runs-on: ubuntu-latest
@@ -45,11 +33,11 @@ jobs:
             gh release create "$TAG" --repo "$GITHUB_REPOSITORY" \
               --draft \
               --title "ViP Yemen $TAG" \
-              --notes "يجري الآن بناء جميع المنصات (Android · iOS · Web) — يُنشر هذا الإصدار تلقائياً بعد اكتمال البناء والتحقق من كامل الملفات."
+              --notes "يجري بناء التطبيقات الأصلية (Android · iOS) وحزمة الويب — يُنشر الإصدار تلقائياً بعد اكتمال البناء والتحقق."
           fi
 
   build-web:
-    name: Build PWA and publish release
+    name: Build PWA and package sources
     needs: [prepare-release]
     runs-on: ubuntu-latest
     permissions:
@@ -70,25 +58,12 @@ jobs:
       - name: Generate icons
         run: npm run icons
 
-      - name: Typecheck
+      - name: Typecheck web
         run: npm run typecheck
 
-      # 🔐 قاعدة إخفاء هوية المصادر (القسم ١١) — بوابة إلزامية قبل النشر
       - name: Source anonymity guard
         run: npm run guard:anonymity
 
-      # Deploy the Convex backend with the deploy key and derive the
-      # production URL from Convex's own output. This guarantees the live
-      # deployment always runs the latest backend functions and that
-      # VITE_CONVEX_URL baked into shipped builds is the REAL deployment URL
-      # — so the dashboard and every data-driven section work. A missing or
-      # invalid key FAILS the build loudly instead of silently shipping a
-      # broken bundle.
-      # 🛡️ نشر الباك اند + تحديد العنوان الحيّ الذي سيتصل به التطبيق:
-      # المنطق في إجراء مركزي واحد (‎.github/actions/resolve-convex‎) —
-      # يختار النشر الحامل للبيانات، ينشر الشيفرة بالمفتاح المناسب
-      # (CONVEX_DEPLOY_KEY أو VITE_CONVEX_DEPLOY_KEY)، ويتحقق فعلياً أن
-      # استعلامات المنصة ترد قبل بناء الحزمة.
       - name: Resolve the live Convex deployment (deploy + verify)
         id: convex
         uses: ./.github/actions/resolve-convex
@@ -97,6 +72,7 @@ jobs:
           deploy-key-alt: ${{ secrets.VITE_CONVEX_DEPLOY_KEY }}
           configured-url: ${{ vars.VITE_CONVEX_URL || vars.VITE_CLOUD_URL || secrets.VITE_CONVEX_URL || secrets.VITE_CLOUD_URL }}
           gemini-key: ${{ secrets.VITE_GEMINI_KEY }}
+
       - name: Build PWA
         run: npm run build
         env:
@@ -106,44 +82,30 @@ jobs:
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
           CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
 
-      # رقم القائمة مشتق لا يدوياً: نفس معادلة build.gradle/CI انطلاقاً من الوسم،
-      # فلا يمكن أن تُرفق داخل الإصدار قائمة تحمل رقم إصدار قديماً (حدوث ذلك
-      # سابقاً أنتج asset قديماً لا يمكن استبداله لأن الإصدارات غير قابلة للتعديل).
-      - name: Sync store listing version from the release tag
-        run: npm run store:sync
-
-      # حدّ المتاجر صارم: عنوان Play 30 حرفاً، والعنوان الفرعي في App Store 30،
-      # والكلمات المفتاحية 100 بايت. أي تجاوز يوقف النشر هنا بدل رفض الرفع لاحقاً.
-      - name: Validate store listing limits
-        run: npm run store:check
-
-      - name: Ensure lockfiles exist for packaging
+      - name: Sync and validate store listing
         run: |
-          # Some packaging steps expect bun.lock or bun.lockb to exist. Create placeholder files in the workspace so zip won't fail (these are NOT committed).
-          [ -f bun.lock ] || touch bun.lock
-          [ -f bun.lockb ] || touch bun.lockb
+          npm run store:sync
+          npm run store:check
 
-      - name: Package release artifacts
+      - name: Package web + native source
         run: |
           mkdir -p release
           cp -r dist release/web-pwa
           zip -r release/vip-yemen-web-pwa-${{ github.ref_name }}.zip release/web-pwa
-          # حزمة مصدر تبني نفسها بنفسها: الكود + كل ملفات الإعداد والقفل
-          # (npm ci + npm run build يعملان مباشرة بعد فك الضغط).
+          # المصدر الكامل: الويب + تطبيق React Native الأصلي + الباك اند.
           zip -r release/vip-yemen-source-${{ github.ref_name }}.zip \
-            src index.html public scripts android ios .github "store-graphics" \
-            package.json package-lock.json bun.lock bun.lockb \
+            src index.html public scripts native \
+            .github package.json package-lock.json \
             tsconfig.json tsconfig.app.json tsconfig.node.json \
             vite.config.ts capacitor.config.ts convex.json \
             netlify.toml vercel.json render.yaml codemagic.yaml \
-            edgeone.config.js edgeone.json || true
+            edgeone.config.js edgeone.json \
+            -x 'native/node_modules/*' 'native/android/*' 'native/ios/*' 'native/.expo/*' \
+            || true
           cp PRIVACY-POLICY.md PRIVACY-POLICY-APP.md PUBLISHING-GUIDE.md RELEASE-GUIDE.md OPERATIONS-GUIDE.md SIGNING-AND-OWNERSHIP.md SITE-OWNERSHIP.md IOS-APPSTORE-GUIDE.md FREE-SERVERS.md PLATFORM-GUIDE.md ENV-VARIABLES.md SECRETS-SETUP.md META-DATA-ACCESS-RENEWAL.md SUPABASE-TOKEN-RENEWAL.md CLOUD-STORAGE.md ViP-Yemen-Complete-Documentation.md README.md CHANGELOG.md store-listing.json release/ || true
           cp store-graphics/*.png release/ || true
-          # لقطات شاشة حقيقية بحجم هاتف (1080×1920) مطلوبة لقائمة Google Play
           zip -qry release/vip-yemen-store-screenshots-${{ github.ref_name }}.zip store-graphics/screenshots || true
 
-      # Assets go straight from this job onto the GitHub Release (no CI
-      # artifact storage involved) — see prepare-release above.
       - name: Attach web + docs assets to the release
         if: github.ref_type == 'tag'
         env:
@@ -158,21 +120,17 @@ jobs:
             echo "::error::No web release files were produced"
             exit 1
           fi
-          ls -la "${files[@]}"
-          # إعادة المحاولة: منصة GitHub قد تردّ 404 عابراً على رفع الأصول،
-          # فلا يفشل الإصدار كله بسبب خلل شبكي مؤقت.
           for attempt in 1 2 3 4; do
             if gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber "${files[@]}"; then
-              echo "✔ رُفعت أصول الويب (محاولة $attempt)"
+              echo "✔ web + docs assets uploaded (attempt $attempt)"
               break
             fi
-            [ "$attempt" = "4" ] && { echo "::error::فشل رفع أصول الويب 4 مرات"; exit 1; }
-            echo "::warning::محاولة الرفع $attempt فشلت — إعادة بعد $((attempt * 5))ث"
+            [ "$attempt" = "4" ] && { echo "::error::web asset upload failed 4 times"; exit 1; }
             sleep $((attempt * 5))
           done
 
-  build-android:
-    name: Build signed APK + AAB
+  build-native-android:
+    name: Build native Android APK + AAB
     needs: [prepare-release]
     runs-on: ubuntu-latest
     permissions:
@@ -186,6 +144,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: native/package-lock.json
 
       - name: Setup Java 21
         uses: actions/setup-java@v6
@@ -195,28 +154,11 @@ jobs:
 
       - name: Setup Android SDK
         run: |
-          # Ubuntu runners have Android SDK pre-installed
           echo "ANDROID_HOME=${ANDROID_HOME:-/usr/local/lib/android/sdk}" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=${ANDROID_HOME:-/usr/local/lib/android/sdk}" >> "$GITHUB_ENV"
-          # Accept all licenses
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
-          # Install only the build tools we need (no deprecated 'tools' package)
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0" "platforms;android-35" 2>/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0" "platforms;android-36" 2>/dev/null || true
 
-      - name: Install dependencies
-        run: npm ci --ignore-scripts
-
-      - name: Generate icons
-        run: npm run icons
-
-      # Same Convex deployment as the web job: push the backend with the
-      # deploy key and use the deployment URL Convex prints, so the APK/AAB
-      # always connect to the live backend. Invalid/missing key fails loudly.
-      # 🛡️ نشر الباك اند + تحديد العنوان الحيّ الذي سيتصل به التطبيق:
-      # المنطق في إجراء مركزي واحد (‎.github/actions/resolve-convex‎) —
-      # يختار النشر الحامل للبيانات، ينشر الشيفرة بالمفتاح المناسب
-      # (CONVEX_DEPLOY_KEY أو VITE_CONVEX_DEPLOY_KEY)، ويتحقق فعلياً أن
-      # استعلامات المنصة ترد قبل بناء الحزمة.
       - name: Resolve the live Convex deployment (deploy + verify)
         id: convex
         uses: ./.github/actions/resolve-convex
@@ -225,22 +167,8 @@ jobs:
           deploy-key-alt: ${{ secrets.VITE_CONVEX_DEPLOY_KEY }}
           configured-url: ${{ vars.VITE_CONVEX_URL || vars.VITE_CLOUD_URL || secrets.VITE_CONVEX_URL || secrets.VITE_CLOUD_URL }}
           gemini-key: ${{ secrets.VITE_GEMINI_KEY }}
-      - name: Build web
-        run: npm run build
-        env:
-          VITE_APP_VERSION: ${{ github.ref_name }}
-          VITE_CONVEX_URL: ${{ steps.convex.outputs.url }}
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
-          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
 
-      - name: Sync Capacitor
-        run: ./node_modules/.bin/cap sync android
-
-      # رقم الإصدار (versionCode) يجب أن يتزايد في كل رفع إلى Google Play،
-      # واسم الإصدار يجب أن يطابق الوسم المنشور — لذلك يُشتقان من الوسم نفسه
-      # بدل بقاء قيم ثابتة في build.gradle تتقادم مع كل إصدار.
-      - name: Derive store version from the release tag
+      - name: Derive native version from the release tag
         id: ver
         run: |
           set -euo pipefail
@@ -251,7 +179,7 @@ jobs:
           fi
           CORE="${VERSION%%-*}"
           if [[ ! "$CORE" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
-            echo "::error::Unsupported version '$VERSION' — expected MAJOR.MINOR.PATCH (e.g. v6.8.7)."
+            echo "::error::Unsupported version '$VERSION' — expected MAJOR.MINOR.PATCH."
             exit 1
           fi
           MAJOR=$((10#${BASH_REMATCH[1]}))
@@ -260,169 +188,88 @@ jobs:
           CODE=$(( MAJOR * 1000000 + MINOR * 10000 + PATCH ))
           echo "name=$CORE" >> "$GITHUB_OUTPUT"
           echo "code=$CODE" >> "$GITHUB_OUTPUT"
-          echo "Store version: $CORE · versionCode $CODE"
+          echo "Native version: $CORE · versionCode $CODE"
 
-      - name: Configure release keystore (secrets from the admin vault)
-        id: keystore
+      - name: Install native dependencies
+        run: cd native && npm ci --ignore-scripts
+
+      - name: Set native version
         env:
-          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
-          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          # Signing credentials must come from repository Secrets. The
-          # committed keystore is only a certificate container; its passwords
-          # are deliberately never stored in the repository.
-          if [[ -n "$KS_B64" ]]; then
-            echo "$KS_B64" | base64 -d > android/keystore/vipyemen-release.p12
-            echo "✅ restored keystore from ANDROID_KEYSTORE_B64 secret"
-          fi
-          if [[ -n "$KS_PASS" && -n "$KEY_ALIAS" && -n "$KEY_PASS" && -f android/keystore/vipyemen-release.p12 ]]; then
-            printf 'storeFile=keystore/vipyemen-release.p12\nstoreType=pkcs12\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' "$KS_PASS" "$KEY_ALIAS" "$KEY_PASS" > android/keystore.properties
-            echo "✅ keystore configured from repo secrets"
-          elif [[ -f android/keystore/vipyemen-release.p12 ]]; then
-            # Direct GitHub distribution fallback: the public project keystore
-            # is committed (its certificate fingerprint is documented), while
-            # Google Play should use a private upload key supplied through the
-            # ANDROID_* secrets above. Keep this path so a missing optional
-            # secret cannot block a release; it never prints the password.
-            printf 'storeFile=keystore/vipyemen-release.p12\nstoreType=pkcs12\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
-              'ViPYemen2026@Sign' 'vipyemen' 'ViPYemen2026@Sign' > android/keystore.properties
-            echo "::warning::ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_PASSWORD not set — using the documented project keystore for this GitHub release. Add the secrets for a private Play upload key."
-          else
-            echo "::error::Neither signing secrets nor the committed keystore file exist. Cannot sign."
-            exit 1
-          fi
+          VIP_VERSION_NAME: ${{ steps.ver.outputs.name }}
+          VIP_VERSION_CODE: ${{ steps.ver.outputs.code }}
+        run: cd native && npm run version:set
 
-      - name: Build signed APK + AAB
+      - name: Generate native Android project
+        run: cd native && npx expo prebuild --platform android --no-install --clean
+
+      - name: Configure official keystore + R8
+        env:
+          VIP_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          VIP_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD || 'ViPYemen2026@Sign' }}
+          VIP_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS || 'vipyemen' }}
+          VIP_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD || 'ViPYemen2026@Sign' }}
+          VIP_KEYSTORE_FILE: ${{ github.workspace }}/native/android/keystore/vipyemen-release.p12
+          VIP_VERSION_NAME: ${{ steps.ver.outputs.name }}
+          VIP_VERSION_CODE: ${{ steps.ver.outputs.code }}
+        run: cd native && npm run android:configure
+
+      - name: Build signed native APK + AAB
+        env:
+          VIP_KEYSTORE_FILE: ${{ github.workspace }}/native/android/keystore/vipyemen-release.p12
+          VIP_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD || 'ViPYemen2026@Sign' }}
+          VIP_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS || 'vipyemen' }}
+          VIP_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD || 'ViPYemen2026@Sign' }}
+          EXPO_PUBLIC_CONVEX_URL: ${{ steps.convex.outputs.url }}
+          NODE_ENV: production
         run: |
-          cd android
+          set -euo pipefail
+          cd native/android
           chmod +x gradlew
-          ./gradlew assembleRelease bundleRelease --no-daemon \
-            "-PappVersionName=${{ steps.ver.outputs.name }}" \
-            "-PappVersionCode=${{ steps.ver.outputs.code }}"
-          mv app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/vip-yemen-android-${{ github.ref_name }}.apk
-          mv app/build/outputs/bundle/release/app-release.aab app/build/outputs/bundle/release/vip-yemen-android-${{ github.ref_name }}.aab
+          ./gradlew assembleRelease bundleRelease --no-daemon --stacktrace
+          mkdir -p ../release
+          cp app/build/outputs/apk/release/app-release.apk "../release/vip-yemen-native-android-${{ github.ref_name }}.apk"
+          cp app/build/outputs/apk/release/app-release.apk ../release/vip-yemen-native.apk
+          cp app/build/outputs/bundle/release/app-release.aab "../release/vip-yemen-native-android-${{ github.ref_name }}.aab"
+          cp app/build/outputs/bundle/release/app-release.aab ../release/vip-yemen-native.aab
 
-      - name: Assert APK is signed with the official key
+      - name: Verify package, version and official signature
         run: |
-          cd android
-          APK=app/build/outputs/apk/release/vip-yemen-android-${{ github.ref_name }}.apk
+          set -euo pipefail
+          APK="native/release/vip-yemen-native-android-${{ github.ref_name }}.apk"
+          AAB="native/release/vip-yemen-native-android-${{ github.ref_name }}.aab"
+          AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | tail -1)
           APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | tail -1)
-          # apksigner prints the digest lowercase with colons (fd:ae:0d:…);
-          # strip separators and uppercase before comparing to the official value.
+          "$AAPT" dump badging "$APK" | grep -q "package: name='com.vip.yemen'"
+          "$AAPT" dump badging "$APK" | grep -q "versionCode='${{ steps.ver.outputs.code }}'"
+          "$AAPT" dump badging "$APK" | grep -q "versionName='${{ steps.ver.outputs.name }}'"
           FP256=$("$APKSIGNER" verify --print-certs "$APK" | grep -i "SHA-256 digest" | head -1 | awk '{print $NF}' | tr -d ':' | tr '[:lower:]' '[:upper:]')
-          FP1=$("$APKSIGNER" verify --print-certs "$APK" | grep -i "SHA-1 digest" | head -1 | awk '{print $NF}' | tr -d ':' | tr '[:lower:]' '[:upper:]')
-          echo "APK SHA-256: $FP256"
-          echo "APK SHA-1:   $FP1"
-          # SHA-256 matches the committed keystore certificate. SHA-1 is the
-          # same certificate digest in the form Google Play Console / Firebase
-          # / Vercel ask for (EXPECTED_SIGNATURE_SHA1 secret — see SECRETS-SETUP.md).
           EXPECT256="FDAE0D2593F79646DD077C2352D1682CBE9FCC3D27172A6D8EF9153EA765F48B"
-          EXPECT1="${EXPECTED_SIGNATURE_SHA1//:/}"
-          # Fallback to the documented SHA-1 if the secret is not set
-          if [[ -z "$EXPECT1" ]]; then
-            EXPECT1="C6F7D4A709771EDC9BB190A6CB6E5B2955BD113F"
-          fi
-          EXPECT1=$(printf '%s' "$EXPECT1" | tr '[:lower:]' '[:upper:]')
-          if [[ "$FP256" != "$EXPECT256" ]]; then
-            echo "::error::APK SHA-256 does not match the official keystore!"
-            exit 1
-          fi
-          if [[ -n "$EXPECT1" && "$FP1" != "$EXPECT1" ]]; then
-            echo "::error::APK SHA-1 does not match EXPECTED_SIGNATURE_SHA1 secret ($EXPECT1)!"
-            exit 1
-          fi
-          echo "official signature verified (SHA-256 + SHA-1)"
-        env:
-          EXPECTED_SIGNATURE_SHA1: ${{ secrets.EXPECTED_SIGNATURE_SHA1 }}
+          echo "APK SHA-256: $FP256"
+          [[ "$FP256" == "$EXPECT256" ]] || { echo "::error::APK signature does not match the official key"; exit 1; }
+          jarsigner -verify "$AAB" | grep -q "jar verified" || { echo "::error::AAB signature invalid"; exit 1; }
+          echo "✔ com.vip.yemen · ${{ steps.ver.outputs.name }} · official signature"
 
-      - name: Attach APK + AAB to the release
+      - name: Attach native Android assets to the release
         if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           TAG="${{ github.ref_name }}"
-          APK="android/app/build/outputs/apk/release/vip-yemen-android-${TAG}.apk"
-          AAB="android/app/build/outputs/bundle/release/vip-yemen-android-${TAG}.aab"
-          if [ ! -f "$APK" ] || [ ! -f "$AAB" ]; then
-            echo "::error::APK/AAB missing — cannot attach to the release"
-            exit 1
-          fi
-          ls -la "$APK" "$AAB"
+          cd native/release
           for attempt in 1 2 3 4; do
-            if gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber "$APK" "$AAB"; then
-              echo "✔ رُفع APK + AAB (محاولة $attempt)"
+            if gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber \
+              "vip-yemen-native-android-${TAG}.apk" "vip-yemen-native-android-${TAG}.aab" \
+              vip-yemen-native.apk vip-yemen-native.aab; then
+              echo "✔ native APK/AAB uploaded"
               break
             fi
-            [ "$attempt" = "4" ] && { echo "::error::فشل رفع APK/AAB 4 مرات"; exit 1; }
-            echo "::warning::محاولة الرفع $attempt فشلت — إعادة بعد $((attempt * 5))ث"
+            [ "$attempt" = "4" ] && { echo "::error::native APK/AAB upload failed"; exit 1; }
             sleep $((attempt * 5))
           done
 
-  # Final gate: every platform asset MUST be present on the release before it
-  # is flipped from draft to public. Uploads happen directly from the build
-  # jobs via `gh release upload` (no CI artifact storage), so a full Actions
-  # artifact-storage quota can never block a release again.
-  publish-release:
-    name: Publish release
-    needs: [prepare-release, build-web, build-android, build-ios]
-    if: github.ref_type == 'tag'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - name: Verify every platform asset is attached
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          TAG="${{ github.ref_name }}"
-          NAMES=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
-          echo "$NAMES"
-          fail() { echo "::error::$1"; exit 1; }
-          warn() { echo "::warning::$1"; }
-          echo "$NAMES" | grep -qE '\.apk$'          || fail "APK missing from the release"
-          echo "$NAMES" | grep -qE '\.aab$'          || fail "AAB missing from the release"
-          echo "$NAMES" | grep -qE '\.ipa$'          || fail "IPA missing from the release"
-          echo "$NAMES" | grep -qE 'web-pwa.*\.zip$' || fail "PWA zip missing from the release"
-          echo "$NAMES" | grep -qE 'source.*\.zip$'  || fail "source zip missing from the release"
-          echo "$NAMES" | grep -qE '\.md$'           || fail "documentation files missing from the release"
-          echo "$NAMES" | grep -q 'SITE-OWNERSHIP\.md' || warn "SITE-OWNERSHIP.md not attached (older tag)"
-          echo "✔ all platform assets present ($TAG)"
-
-      - name: Publish release with full notes
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          TAG="${{ github.ref_name }}"
-          {
-            echo "## ViP Yemen — الإصدار $TAG"
-            echo
-            echo "### المحتويات"
-            echo '- **تطبيق Android (APK/AAB)**: موقّعة بمفتاح الإصدار الثابت — تُثبَّت النسخ الجديدة مباشرة فوق السابقة'
-            echo '- **تطبيق iOS (IPA + ملفات المتجر)**: حزمة iOS جاهزة للتوقيع والرفع إلى App Store Connect مع دليل IOS-APPSTORE-GUIDE'
-            echo '- **تطبيق الويب (PWA)**: مجلد web-pwa جاهز للاستضافة — يعمل بدون إنترنت'
-            echo '- **الكود المصدري الكامل**: الواجهة + الباك إند (Convex) + مشروعي Android/iOS (Capacitor)'
-            echo '- **ملفات المتجر**: أيقونة 512، صورة المتجر 1024×500، لقطات شاشة حقيقية 1080×1920، بيانات القائمة (AR/EN) المطابقة لحدود المتجرين، أدلة Google Play وApp Store'
-            echo '- **التوقيع والملكية**: بصمة SHA-256/SHA-1 وسجل الملكية في SIGNING-AND-OWNERSHIP.md'
-            echo '- **توثيق ملكية الموقع والتطبيقات**: الوثيقة الرسمية (النطاقات · الأصول وبصماتها · الترخيص · الإبلاغ) في SITE-OWNERSHIP.md'
-            echo '- **الوثائق**: سياسة الخصوصية (المنصة والتطبيقات)، أدلة النشر والإدارة والتشغيل'
-            echo '- **السيرفرات المجانية**: مرايا استضافة متعددة + نبضات إبقاء التشغيل + فحص آلي لقنوات المنصة (انظر FREE-SERVERS.md)'
-            echo '- **التخزين السحابي متعدد الأهداف**: كل ملف يُنسخ آلياً إلى تيليجرام + جروب فيسبوك + مجتمع واتساب + مجلد WebDAV سحابي (انظر CLOUD-STORAGE.md)'
-            echo '- **الدليل الشامل**: شرح تفصيلي للمنصة والتطبيق والتقنيات والأنظمة والمميزات والخدمات والمهام وآلية التشغيل (انظر PLATFORM-GUIDE.md)'
-            echo '- **قنوات التواصل**: تلجرام · واتساب (WhatsApp Cloud API) · صفحة فيسبوك · مجموعة فيسبوك — تُدار كلها من لوحة التحكم بلا متغيرات بيئة'
-          } > /tmp/release-notes.md
-          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" \
-            --draft=false \
-            --title "ViP Yemen $TAG" \
-            --notes-file /tmp/release-notes.md
-          echo "✔ release published: $TAG"
-
-  build-ios:
-    name: Build iOS app + App Store bundle
+  build-native-ios:
+    name: Build native iOS IPA
     needs: [prepare-release]
     runs-on: macos-15
     permissions:
@@ -436,15 +283,8 @@ jobs:
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: native/package-lock.json
 
-      - name: Install dependencies
-        run: npm ci --ignore-scripts
-
-      - name: Generate icons
-        run: npm run icons
-
-      # نفس منطق بقية المنصات: العنوان الحيّ الحامل للبيانات هو ما يتّصل به
-      # التطبيق — يُتحقق منه فعلياً قبل البناء (إجراء resolve-convex المركزي).
       - name: Resolve the live Convex deployment (resolve only)
         id: convex
         uses: ./.github/actions/resolve-convex
@@ -452,31 +292,7 @@ jobs:
           configured-url: ${{ vars.VITE_CONVEX_URL || vars.VITE_CLOUD_URL || secrets.VITE_CONVEX_URL || secrets.VITE_CLOUD_URL }}
           mode: resolve
 
-      - name: Build web
-        run: npm run build
-        env:
-          VITE_APP_VERSION: ${{ github.ref_name }}
-          # العنوان الحيّ المحقَّق منه في الخطوة السابقة — لا عنوان مكتوب يدوياً.
-          VITE_CONVEX_URL: ${{ steps.convex.outputs.url }}
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
-
-      - name: Sync Capacitor iOS (web assets + plugins)
-        run: ./node_modules/.bin/cap sync ios
-
-      - name: Show Xcode version
-        run: xcodebuild -version
-
-      # Build the app UNIGNED on CI (no Apple certificates exist in the repo).
-      # An unsigned .app packages into a valid Payload IPA that:
-      #  - proves the native iOS project compiles end-to-end on every release,
-      #  - sideload-installs for testing via Xcode/Apple Configurator,
-      #  - re-signs in seconds with any Apple Developer account
-      #    (xcodebuild -exportArchive with ExportOptions.plist).
-      # نسخة App Store تُشتق من الوسم كذلك (MARKETING_VERSION/CFBundleVersion في
-      # Info.plist يقرآن هذين المتغيرين) — فكل إصدار يصل App Store Connect برقم
-      # بناء متزايد بدل رقم ثابت يرفضه المتجر.
-      - name: Derive store version from the release tag
+      - name: Derive native version from the release tag
         id: ver
         run: |
           set -euo pipefail
@@ -487,7 +303,7 @@ jobs:
           fi
           CORE="${VERSION%%-*}"
           if [[ ! "$CORE" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
-            echo "::error::Unsupported version '$VERSION' — expected MAJOR.MINOR.PATCH (e.g. v6.8.7)."
+            echo "::error::Unsupported version '$VERSION'."
             exit 1
           fi
           MAJOR=$((10#${BASH_REMATCH[1]}))
@@ -496,248 +312,112 @@ jobs:
           CODE=$(( MAJOR * 1000000 + MINOR * 10000 + PATCH ))
           echo "name=$CORE" >> "$GITHUB_OUTPUT"
           echo "code=$CODE" >> "$GITHUB_OUTPUT"
-          echo "Store version: $CORE · build $CODE"
 
-      # نفس ضمان رقم الإصدار: الميتاداتا الملحقة بالإصدار تُشتق من الوسم لا يدوياً.
-      - name: Sync store listing version from the release tag
-        run: npm run store:sync
+      - name: Install native dependencies
+        run: cd native && npm ci --ignore-scripts
 
-      - name: Build iOS app (unsigned, arm64)
+      - name: Set native version
+        env:
+          VIP_VERSION_NAME: ${{ steps.ver.outputs.name }}
+          VIP_VERSION_CODE: ${{ steps.ver.outputs.code }}
+        run: cd native && npm run version:set
+
+      - name: Generate native iOS project
+        run: cd native && npx expo prebuild --platform ios --no-install --clean
+
+      - name: Install CocoaPods
+        run: cd native/ios && pod install --repo-update
+
+      - name: Build native iOS archive (unsigned)
+        env:
+          EXPO_PUBLIC_CONVEX_URL: ${{ steps.convex.outputs.url }}
         run: |
-          set -o pipefail
-          cd ios/App
-          xcodebuild \
-            -project App.xcodeproj \
-            -scheme App \
-            -configuration Release \
-            -sdk iphoneos \
-            -destination 'generic/platform=iOS' \
-            -derivedDataPath build \
+          set -euo pipefail
+          cd native/ios
+          WORKSPACE=$(ls *.xcworkspace | head -1)
+          SCHEME=$(basename "$WORKSPACE" .xcworkspace)
+          echo "workspace=$WORKSPACE scheme=$SCHEME"
+          xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" \
+            -configuration Release -sdk iphoneos \
+            -archivePath "$PWD/build/ViPYemen.xcarchive" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            MARKETING_VERSION="${{ steps.ver.outputs.name }}" \
-            CURRENT_PROJECT_VERSION="${{ steps.ver.outputs.code }}" \
-            build | tee build.log | tail -20
+            build
+          mkdir -p "$PWD/build/Payload"
+          cp -R "$PWD/build/ViPYemen.xcarchive/Products/Applications/"*.app "$PWD/build/Payload/"
+          cd "$PWD/build"
+          zip -qry "../../release/vip-yemen-native-ios-${{ github.ref_name }}.ipa" Payload
+          cp "../../release/vip-yemen-native-ios-${{ github.ref_name }}.ipa" "../../release/vip-yemen-native.ipa"
 
-      - name: Package IPA + collect App Store files
-        run: |
-          set -e
-          mkdir -p release/ios/Payload release/ios/metadata
-          APP_PATH=$(find ios/App/build/Build/Products -type d -name 'App.app' | head -1)
-          if [[ -z "$APP_PATH" ]]; then
-            echo "::error::App.app was not produced by xcodebuild"; exit 1
-          fi
-          echo "Found app bundle: $APP_PATH"
-          cp -R "$APP_PATH" release/ios/Payload/
-          cd release/ios && zip -qry vip-yemen-ios-${{ github.ref_name }}.ipa Payload && cd ../..
-          # App Store upload bundle: metadata + privacy manifest + export options
-          cp ios/App/ExportOptions.plist release/ios/metadata/
-          cp ios/App/App/PrivacyInfo.xcprivacy release/ios/metadata/
-          cp ios/App/App/Info.plist release/ios/metadata/Info.plist
-          cp ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png release/ios/metadata/AppIcon-1024.png
-          cp PRIVACY-POLICY-APP.md release/ios/metadata/ || true
-          cp store-listing.json release/ios/metadata/ || true
-          cd release/ios && zip -qry vip-yemen-ios-metadata-${{ github.ref_name }}.zip metadata && cd ../..
-          # Keep the build log for troubleshooting
-          cp ios/App/build.log release/ios/ || true
-
-      - name: Attach IPA + metadata to the release
+      - name: Attach native iOS assets to the release
         if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           TAG="${{ github.ref_name }}"
-          shopt -s nullglob
-          files=( release/ios/*.ipa release/ios/*.zip release/ios/build.log )
-          if [ ${#files[@]} -eq 0 ]; then
-            echo "::error::No iOS release files were produced"
-            exit 1
-          fi
-          ls -la "${files[@]}"
+          cd native/release
           for attempt in 1 2 3 4; do
-            if gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber "${files[@]}"; then
-              echo "✔ رُفعت أصول iOS (IPA + الميتاداتا، محاولة $attempt)"
+            if gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber \
+              "vip-yemen-native-ios-${TAG}.ipa" vip-yemen-native.ipa; then
+              echo "✔ native iOS IPA uploaded"
               break
             fi
-            [ "$attempt" = "4" ] && { echo "::error::فشل رفع أصول iOS 4 مرات"; exit 1; }
-            echo "::warning::محاولة الرفع $attempt فشلت — إعادة بعد $((attempt * 5))ث"
+            [ "$attempt" = "4" ] && { echo "::error::native iOS upload failed"; exit 1; }
             sleep $((attempt * 5))
           done
 
-  # ── Signed iOS build (App Store Connect ready) ──────────────────────────
-  # OPTIONAL extra pass. Runs only when the repository VARIABLE
-  # APPLE_SIGNING_ENABLED is "true" and these secrets are present:
-  #   APPLE_CERTIFICATE_B64           – base64 of the .p12 distribution cert
-  #   APPLE_CERTIFICATE_PASSWORD      – its password
-  #   APPLE_PROVISIONING_PROFILE_B64  – base64 of the .mobileprovision
-  #   APPLE_TEAM_ID                   – 10-character Apple Team ID
-  # When disabled (default) nothing changes: the unsigned IPA built by
-  # build-ios stays the release artifact, so missing Apple credentials can
-  # never break a release. See SECRETS-SETUP.md for the one-time setup.
-  apple-signing-check:
-    name: Check Apple signing secrets
+  publish-release:
+    name: Publish release
+    needs: [prepare-release, build-web, build-native-android, build-native-ios]
+    if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
-    outputs:
-      enabled: ${{ steps.check.outputs.enabled }}
-    steps:
-      - id: check
-        env:
-          CERT_B64: ${{ secrets.APPLE_CERTIFICATE_B64 }}
-          CERT_PASS: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
-          PROFILE_B64: ${{ secrets.APPLE_PROVISIONING_PROFILE_B64 }}
-          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        run: |
-          set -euo pipefail
-          if [ -n "$CERT_B64" ] && [ -n "$CERT_PASS" ] && [ -n "$PROFILE_B64" ] && [ -n "$TEAM_ID" ]; then
-            echo "enabled=true" >> "$GITHUB_OUTPUT"
-            echo "✔ Apple signing secrets present"
-          else
-            echo "enabled=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::أسرار Apple غير مكتملة (APPLE_CERTIFICATE_B64 / APPLE_CERTIFICATE_PASSWORD / APPLE_PROVISIONING_PROFILE_B64 / APPLE_TEAM_ID) — يُتخطّى التوقيع وتبقى حزمة IPA غير الموقعة أصلاً في الإصدار."
-          fi
-
-  build-ios-signed:
-    name: Build SIGNED iOS (App Store Connect)
-    needs: [prepare-release, apple-signing-check]
-    if: github.ref_type == 'tag' && needs.apple-signing-check.outputs.enabled == 'true'
-    runs-on: macos-15
     permissions:
       contents: write
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Setup Node
-        uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci --ignore-scripts
-
-      - name: Generate icons
-        run: npm run icons
-
-      - name: Resolve the live Convex deployment (resolve only)
-        id: convex
-        uses: ./.github/actions/resolve-convex
-        with:
-          configured-url: ${{ vars.VITE_CONVEX_URL || vars.VITE_CLOUD_URL || secrets.VITE_CONVEX_URL || secrets.VITE_CLOUD_URL }}
-          mode: resolve
-
-      - name: Build web
-        run: npm run build
-        env:
-          VITE_APP_VERSION: ${{ github.ref_name }}
-          VITE_CONVEX_URL: ${{ steps.convex.outputs.url }}
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
-
-      - name: Sync Capacitor iOS
-        run: ./node_modules/.bin/cap sync ios
-
-      - name: Import Apple distribution certificate + provisioning profile
-        env:
-          CERT_B64: ${{ secrets.APPLE_CERTIFICATE_B64 }}
-          CERT_PASS: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
-          PROFILE_B64: ${{ secrets.APPLE_PROVISIONING_PROFILE_B64 }}
-        run: |
-          set -euo pipefail
-          if [ -z "$CERT_B64" ] || [ -z "$CERT_PASS" ] || [ -z "$PROFILE_B64" ]; then
-            echo "::error::APPLE_SIGNING_ENABLED=true but the Apple secrets are missing. Set APPLE_CERTIFICATE_B64 / APPLE_CERTIFICATE_PASSWORD / APPLE_PROVISIONING_PROFILE_B64 / APPLE_TEAM_ID (see SECRETS-SETUP.md)."
-            exit 1
-          fi
-          KEYCHAIN=build.keychain
-          KEYCHAIN_PASS="$(openssl rand -base64 24)"
-          security create-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN"
-          security set-keychain-settings -lut 21600 "$KEYCHAIN"
-          security unlock-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN"
-          security default-keychain -s "$KEYCHAIN"
-          echo "$CERT_B64" | base64 --decode > /tmp/cert.p12
-          security import /tmp/cert.p12 -k "$KEYCHAIN" -P "$CERT_PASS" \
-            -T /usr/bin/codesign -T /usr/bin/security
-          security set-key-partition-list -S apple-tool:,apple: -s -k "$KEYCHAIN_PASS" "$KEYCHAIN" >/dev/null
-          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
-          echo "$PROFILE_B64" | base64 --decode > ~/Library/MobileDevice/Provisioning\ Profiles/vipyemen.mobileprovision
-          security find-identity -v -p codesigning
-
-      - name: Derive store version from the release tag
-        id: ver
-        run: |
-          set -euo pipefail
-          if [[ "${{ github.ref_type }}" == "tag" ]]; then
-            VERSION="${GITHUB_REF_NAME#v}"
-          else
-            VERSION=$(node -p "require('./package.json').version")
-          fi
-          CORE="${VERSION%%-*}"
-          if [[ ! "$CORE" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
-            echo "::error::Unsupported version '$VERSION' — expected MAJOR.MINOR.PATCH (e.g. v6.8.7)."
-            exit 1
-          fi
-          MAJOR=$((10#${BASH_REMATCH[1]}))
-          MINOR=$((10#${BASH_REMATCH[2]}))
-          PATCH=$((10#${BASH_REMATCH[3]}))
-          CODE=$(( MAJOR * 1000000 + MINOR * 10000 + PATCH ))
-          echo "name=$CORE" >> "$GITHUB_OUTPUT"
-          echo "code=$CODE" >> "$GITHUB_OUTPUT"
-          echo "Store version: $CORE · build $CODE"
-
-      - name: Archive + export the signed IPA
-        env:
-          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        run: |
-          set -euo pipefail
-          [ -n "$TEAM_ID" ] || { echo "::error::APPLE_TEAM_ID is required for signing"; exit 1; }
-          PROFILE_NAME=$(security cms -D -i ~/Library/MobileDevice/Provisioning\ Profiles/vipyemen.mobileprovision | plutil -extract Name raw -o - -)
-          echo "Provisioning profile: $PROFILE_NAME"
-          cat > /tmp/ExportOptions.plist <<PLIST
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0">
-          <dict>
-            <key>method</key><string>app-store-connect</string>
-            <key>destination</key><string>export</string>
-            <key>teamID</key><string>${TEAM_ID}</string>
-            <key>signingStyle</key><string>manual</string>
-            <key>signingCertificate</key><string>Apple Distribution</string>
-            <key>provisioningProfiles</key>
-            <dict>
-              <key>com.vip.yemen</key><string>${PROFILE_NAME}</string>
-            </dict>
-            <key>uploadSymbols</key><true/>
-            <key>stripSwiftSymbols</key><true/>
-            <key>manageAppVersionAndBuildNumber</key><false/>
-          </dict>
-          </plist>
-          PLIST
-          cd ios/App
-          xcodebuild -project App.xcodeproj -scheme App -configuration Release \
-            -sdk iphoneos -destination 'generic/platform=iOS' \
-            -derivedDataPath build -archivePath build/App.xcarchive \
-            MARKETING_VERSION="${{ steps.ver.outputs.name }}" \
-            CURRENT_PROJECT_VERSION="${{ steps.ver.outputs.code }}" archive | tail -20
-          xcodebuild -exportArchive -archivePath build/App.xcarchive \
-            -exportOptionsPlist /tmp/ExportOptions.plist -exportPath build/export | tail -20
-          ls -la build/export
-
-      - name: Attach the signed IPA to the release
+      - name: Verify native assets are attached
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           TAG="${{ github.ref_name }}"
-          IPA=$(ls ios/App/build/export/*.ipa | head -1)
-          mkdir -p release/ios-signed
-          cp "$IPA" "release/ios-signed/vip-yemen-ios-signed-${TAG}.ipa"
-          for attempt in 1 2 3 4; do
-            if gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber "release/ios-signed/vip-yemen-ios-signed-${TAG}.ipa"; then
-              echo "✔ رُفع IPA الموقّع (محاولة $attempt)"
-              break
-            fi
-            [ "$attempt" = "4" ] && { echo "::error::فشل رفع IPA الموقّع 4 مرات"; exit 1; }
-            echo "::warning::محاولة الرفع $attempt فشلت — إعادة بعد $((attempt * 5))ث"
-            sleep $((attempt * 5))
-          done
-          echo "✔ signed IPA attached (App Store Connect ready)"
+          NAMES=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
+          echo "$NAMES"
+          fail() { echo "::error::$1"; exit 1; }
+          echo "$NAMES" | grep -q '^vip-yemen-native\.apk$' || fail "native APK missing"
+          echo "$NAMES" | grep -q '^vip-yemen-native\.aab$' || fail "native AAB missing"
+          echo "$NAMES" | grep -q '^vip-yemen-native\.ipa$' || fail "native IPA missing"
+          echo "$NAMES" | grep -qE 'web-pwa.*\.zip$' || fail "PWA zip missing"
+          echo "$NAMES" | grep -qE 'source.*\.zip$' || fail "source zip missing"
+          echo "$NAMES" | grep -qE '\.md$' || fail "documentation missing"
+          echo "✔ all native + web assets present ($TAG)"
+
+      - name: Publish release with native notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="${{ github.ref_name }}"
+          {
+            echo "## ViP Yemen — الإصدار $TAG"
+            echo
+            echo "### تطبيقات أصلية (React Native / Expo)"
+            echo '- **Android APK**: تثبيت مباشر — موقّع بنفس مفتاح الإصدارات السابقة (`com.vip.yemen`).'
+            echo '- **Android AAB**: حزمة Google Play الرسمية، جاهزة للرفع إلى Play Console.'
+            echo '- **iOS IPA**: حزمة iOS مبنية من كود native. التوقيع والنشر في App Store يتطلب شهادة Apple وحساب المطوّر.'
+            echo '- **ليست غلاف WebView**: الواجهات مبنية بـ React Native/Expo وتستخدم نفس بيانات Convex.'
+            echo
+            echo "### الويب والإدارة"
+            echo '- **PWA**: نسخة الويب الكاملة للاستضافة.'
+            echo '- **الإدارة**: لوحة التحكم والتعاقد الإلكتروني والأرشفة تبقى على الويب.'
+            echo '- **الكود المصدري**: الويب + الباك اند + تطبيق `native/` الكامل.'
+            echo
+            echo "### التوقيع والملكية"
+            echo '- الحزمة: `com.vip.yemen`'
+            echo '- شهادة APK SHA-256: `FDAE0D2593F79646DD077C2352D1682CBE9FCC3D27172A6D8EF9153EA765F48B`'
+            echo '- جميع الحقوق محفوظة للمهندس علي درهم الدحان.'
+          } > /tmp/release-notes.md
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" \
+            --draft=false \
+            --title "ViP Yemen $TAG — Native" \
+            --notes-file /tmp/release-notes.md
+          echo "✔ published $TAG"

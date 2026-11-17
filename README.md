@@ -32,7 +32,7 @@
 
 | 🧭 الأقسام | 🤖 الأتمتة | 🔐 الأمان | 📱 متعدد المنصات |
 |:---:|:---:|:---:|:---:|
-| **8 أقسام متكاملة** | **نشر تلقائي للقنوات** | **بصمة + تشفير PBKDF2** | **PWA + APK + AAB + IPA** |
+| **8 أقسام متكاملة** | **نشر تلقائي للقنوات** | **بصمة + تشفير PBKDF2** | **PWA + تطبيقات native APK/AAB/IPA** |
 
 </div>
 
@@ -49,7 +49,8 @@
 ![Vite](https://img.shields.io/badge/Vite_7-646CFF?style=flat&logo=vite&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_4-06B6D4?style=flat&logo=tailwindcss&logoColor=white)
 ![Framer Motion](https://img.shields.io/badge/Framer_Motion-FF0080?style=flat&logo=framer&logoColor=white)
-![Capacitor](https://img.shields.io/badge/Capacitor_8-119EFF?style=flat&logo=capacitor&logoColor=white)
+![React Native](https://img.shields.io/badge/React_Native_0.88-61DAFB?style=flat&logo=react&logoColor=black)
+![Expo](https://img.shields.io/badge/Expo_SDK_58-000020?style=flat&logo=expo&logoColor=white)
 ![Lucide Icons](https://img.shields.io/badge/Lucide_Icons-F56565?style=flat)
 
 ### الخلفية والبنية
@@ -63,7 +64,8 @@
 
 ### التطبيقات والبناء
 
-![Capacitor](https://img.shields.io/badge/Capacitor_8-119EFF?style=flat&logo=capacitor&logoColor=white)
+![React Native](https://img.shields.io/badge/React_Native_0.88-61DAFB?style=flat&logo=react&logoColor=black)
+![Expo](https://img.shields.io/badge/Expo_SDK_58-000020?style=flat&logo=expo&logoColor=white)
 ![Android](https://img.shields.io/badge/Android-APK%20%2B%20AAB-3DDC84?style=flat&logo=android&logoColor=black)
 ![iOS](https://img.shields.io/badge/iOS-IPA-000000?style=flat)
 ![Gradle](https://img.shields.io/badge/Gradle-02303A?style=flat&logo=gradle&logoColor=white)
@@ -181,7 +183,7 @@ npm run icons           # توليد أيقونات كل المنصات
 | [`PRIVACY-POLICY.md`](./PRIVACY-POLICY.md) | سياسة الخصوصية (ويب + متاجر) |
 | [`OPERATIONS-GUIDE.md`](./OPERATIONS-GUIDE.md) | دليل التشغيل والإدارة |
 | [`RELEASE-GUIDE.md`](./RELEASE-GUIDE.md) | دليل الإصدارات الذهبية |
-| `.github/workflows/release.yml` | بناء APK + AAB + IPA + PWA تلقائياً عند وسم `v*` |
+| `.github/workflows/release.yml` | بناء تطبيقات React Native (APK + AAB + IPA) + PWA تلقائياً عند وسم `v*` |
 
 ### آلية تحديث الاعتماديات تلقائياً
 
@@ -245,8 +247,8 @@ npm run icons           # توليد أيقونات كل المنصات
 jobs, real estate, e-market and software services — every submission is admin-reviewed
 before publishing, then auto-broadcast to Telegram, Facebook Page & Group, and WhatsApp.
 
-**Stack**: React 19 · TypeScript · Vite 7 · Tailwind 4 · Convex · Capacitor 8 · PWA
-**Platforms**: Web (PWA) · Android (signed APK/AAB) · iOS (IPA)
+**Stack**: React 19 · TypeScript · Vite 7 · Tailwind 4 · Convex · React Native 0.88 · Expo SDK 58
+**Platforms**: Web (PWA) · Android native (signed APK/AAB) · iOS native (IPA)
 **CI/CD**: GitHub Actions — auto release on `v*` tags, auto Pages deploy, Dependabot updates
 
 [⬇ Download latest release](https://github.com/vipyemen1/ViPYemen/releases/latest) ·

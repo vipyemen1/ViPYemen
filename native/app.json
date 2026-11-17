@@ -1,0 +1,70 @@
+{
+  "expo": {
+    "name": "ViP Yemen",
+    "slug": "vip-yemen",
+    "version": "6.20.0",
+    "orientation": "portrait",
+    "scheme": "vipyemen",
+    "userInterfaceStyle": "dark",
+    "icon": "./assets/icon.png",
+    "assetBundlePatterns": ["**/*"],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.vip.yemen",
+      "buildNumber": "6200000",
+      "infoPlist": {
+        "CFBundleDevelopmentRegion": "ar",
+        "CFBundleAllowMixedLocalizations": true,
+        "NSFaceIDUsageDescription": "يُستخدم التحقق بالبصمة أو الوجه لتأكيد توقيعك الإلكتروني وحماية بياناتك.",
+        "NSPhotoLibraryUsageDescription": "نحتاج الوصول إلى الصور لإرفاقها بإعلانك أو طلبك.",
+        "NSCameraUsageDescription": "نحتاج الكاميرا لالتقاط صور الإعلان أو المستندات."
+      }
+    },
+    "android": {
+      "package": "com.vip.yemen",
+      "versionCode": 6200000,
+      "predictiveBackGestureEnabled": true,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#070B1D"
+      },
+      "permissions": [
+        "CAMERA",
+        "READ_MEDIA_IMAGES",
+        "USE_BIOMETRIC",
+        "VIBRATE"
+      ]
+    },
+    "web": {
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#070B1D"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "نحتاج الوصول إلى الصور لإرفاقها بإعلانك أو طلبك.",
+          "cameraPermission": "نحتاج الكاميرا لالتقاط صور الإعلان أو المستندات."
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "يُستخدم التحقق بالبصمة أو الوجه لتأكيد توقيعك الإلكتروني."
+        }
+      ]
+    ],
+    "extra": {
+      "router": {},
+      "owner": "Eng. Ali Al-Dahan — VIP Yemen"
+    }
+  }
+}
