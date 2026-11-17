@@ -337,7 +337,7 @@ const DICT: Record<string, { ar: string; en: string }> = {
 
   /* ── Privacy policy ── */
   privacyBadge: { ar: "سياسة الخصوصية", en: "Privacy Policy" },
-  privacyTitle: { ar: "سياسة الخوصية", en: "Privacy Policy" },
+  privacyTitle: { ar: "سياسة الخصوصية", en: "Privacy Policy" },
   privacyLastUpdated: { ar: "آخر تحديث: 2026 — منصة ViP Yemen تلتزم بحماية بياناتك وخصوصيتك.", en: "Last updated: 2026 — ViP Yemen is committed to protecting your data and privacy." },
   privacySection1Title: { ar: "1. البيانات التي نجمعها", en: "1. Data we collect" },
   privacySection1Body: { ar: "نجمع فقط البيانات التي تقدمها طوعاً عند التسجيل: الاسم الكامل، رقم الهاتف، العنوان، بيانات الطلب، والمرفقات. لا نجمع أي بيانات من جهازك دون علمك.", en: "We only collect data you voluntarily provide when registering: full name, phone number, address, request details, and attachments. We do not collect any data from your device without your knowledge." },

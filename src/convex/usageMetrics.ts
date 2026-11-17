@@ -41,6 +41,7 @@ const TRACKED_TABLES = [
   "contracts",
   "payments",
   "finance",
+  "operations",
   "notifications",
   "followups",
   "secureDocs",

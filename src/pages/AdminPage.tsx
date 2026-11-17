@@ -28,6 +28,7 @@ import {
   FolderTree,
   Inbox,
   Handshake,
+  ClipboardList,
 } from "lucide-react";
 import { api } from "../convex/_generated/api";
 import { getAdminToken, clearAdminToken, CONVEX_URL, CONVEX_DEPLOY_KEY } from "@/lib/convex";
@@ -55,6 +56,7 @@ import { AdminSources } from "@/components/admin/AdminSources";
 import { AdminRequests } from "@/components/admin/AdminRequests";
 import { AdminPromotions } from "@/components/admin/AdminPromotions";
 import { AdminJobApplications } from "@/components/admin/AdminJobApplications";
+import { AdminOperations } from "@/components/admin/AdminOperations";
 
 export type AdminTab =
   | "overview"
@@ -65,6 +67,7 @@ export type AdminTab =
   | "emarket"
   | "software"
   | "archived"
+  | "operations"
   | "requests"
   | "promotions"
   | "ads"
@@ -79,8 +82,8 @@ export type AdminTab =
 
 function getTabs(lang: "ar" | "en", pendingRequests = 0) {
   const L = {
-    ar: { overview: "نظرة عامة", control: "لوحة الكنترول", jobs: "طلبات التوظيف", real_estate: "طلبات العقارات", emarket: "طلبات التسويق الإلكتروني", software: "طلبات البرمجيات", archived: "الأرشيف", requests: "طلبات العملاء", promotions: "إدارة الإعلانات والعروض", ads: "الإعلانات الترويجية", offers: "العروض", notifications: "الإشعارات", clients: "بيانات العملاء", email_campaigns: "الحملات البريدية", contracts: "التوثيق الإلكتروني والعقود", channel_publish: "النشر اليدوي في القنوات", sources: "المصادر وإخفاء الهوية", developer: "قسم المطور" },
-    en: { overview: "Overview", control: "Control Panel", jobs: "Job Requests", real_estate: "Real Estate", emarket: "E-Marketing", software: "Software", archived: "Archive", requests: "Customer Requests", promotions: "Ads & Offers Control", ads: "Promotional Ads", offers: "Offers", notifications: "Notifications", clients: "Clients", email_campaigns: "Email Campaigns", contracts: "E-Certification & Contracts", channel_publish: "Manual Channel Publish", sources: "Sources & Anonymity", developer: "Developer Hub" },
+    ar: { overview: "نظرة عامة", control: "لوحة الكنترول", jobs: "طلبات التوظيف", real_estate: "طلبات العقارات", emarket: "طلبات التسويق الإلكتروني", software: "طلبات البرمجيات", archived: "الأرشيف", operations: "العمليات", requests: "طلبات العملاء", promotions: "إدارة الإعلانات والعروض", ads: "الإعلانات الترويجية", offers: "العروض", notifications: "الإشعارات", clients: "بيانات العملاء", email_campaigns: "الحملات البريدية", contracts: "التوثيق الإلكتروني والعقود", channel_publish: "النشر اليدوي في القنوات", sources: "المصادر وإخفاء الهوية", developer: "قسم المطور" },
+    en: { overview: "Overview", control: "Control Panel", jobs: "Job Requests", real_estate: "Real Estate", emarket: "E-Marketing", software: "Software", archived: "Archive", operations: "Operations", requests: "Customer Requests", promotions: "Ads & Offers Control", ads: "Promotional Ads", offers: "Offers", notifications: "Notifications", clients: "Clients", email_campaigns: "Email Campaigns", contracts: "E-Certification & Contracts", channel_publish: "Manual Channel Publish", sources: "Sources & Anonymity", developer: "Developer Hub" },
   };
   const t = L[lang];
   return [
@@ -92,6 +95,7 @@ function getTabs(lang: "ar" | "en", pendingRequests = 0) {
     { key: "emarket" as AdminTab, label: t.emarket, icon: ShoppingBag, category: "emarket" },
     { key: "software" as AdminTab, label: t.software, icon: Code2, category: "software" },
     { key: "archived" as AdminTab, label: t.archived, icon: Archive },
+    { key: "operations" as AdminTab, label: t.operations, icon: ClipboardList },
     { key: "requests" as AdminTab, label: t.requests, icon: Inbox, badge: pendingRequests },
     { key: "promotions" as AdminTab, label: t.promotions, icon: Handshake },
     { key: "ads" as AdminTab, label: t.ads, icon: Megaphone },
@@ -374,6 +378,7 @@ export function AdminPage() {
             {tab === "emarket" && <AdminSubmissions token={token} category="emarket" />}
             {tab === "software" && <AdminSubmissions token={token} category="software" />}
             {tab === "archived" && <AdminSubmissions token={token} category="all" archived />}
+            {tab === "operations" && <AdminOperations token={token} />}
             {tab === "requests" && <AdminRequests token={token} />}
             {tab === "promotions" && <AdminPromotions token={token} />}
             {tab === "ads" && <AdminAds token={token} />}

@@ -534,8 +534,51 @@ export default defineSchema({
     amount: v.number(),
     description: v.string(),
     category: v.optional(v.string()),
+    /** 🔗 القيد الناتج تلقائياً عن عملية في قسم «العمليات» */
+    operationId: v.optional(v.id("operations")),
+    reference: v.optional(v.string()),
     createdAt: v.number(),
-  }).index("by_created", ["createdAt"]),
+  })
+    .index("by_created", ["createdAt"])
+    .index("by_operation", ["operationId"]),
+
+  /**
+   * 🧾 العمليات — السجل الإداري الكامل لكل بيع/توظيف/صفقة.
+   * الواجهة العامة تعرض الأرقام الإجمالية فقط، وكل التفاصيل هنا للإدارة.
+   * كل عملية تُنشئ قيداً محاسبياً + فاتورة + إيصالاً بأرقام تسلسلية.
+   */
+  operations: defineTable({
+    reference: v.string(),
+    title: v.string(),
+    /** jobs | real_estate | emarket | software | other */
+    category: v.string(),
+    /** platform | source | manual */
+    source: v.string(),
+    clientName: v.string(),
+    phone: v.optional(v.string()),
+    amount: v.number(),
+    commission: v.number(),
+    currency: v.string(),
+    /** open | in_progress | completed | cancelled | archived */
+    status: v.string(),
+    paymentMethod: v.optional(v.string()),
+    notes: v.optional(v.string()),
+    submissionId: v.optional(v.string()),
+    operationDate: v.number(),
+    completedAt: v.optional(v.number()),
+    invoiceNo: v.string(),
+    receiptNo: v.string(),
+    financeEntryId: v.optional(v.id("finance")),
+    archivedAt: v.optional(v.number()),
+    archivedBy: v.optional(v.string()),
+    createdBy: v.optional(v.string()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_created", ["createdAt"])
+    .index("by_status", ["status"])
+    .index("by_category", ["category"])
+    .index("by_reference", ["reference"]),
 
   notifications: defineTable({
     title: v.string(),
@@ -965,6 +1008,13 @@ export default defineSchema({
     signedAt: v.optional(v.number()),
     paidAt: v.optional(v.number()),
     voidReason: v.optional(v.string()),
+    /** 🗄️ أرشفة السند في النظام المالي/الإداري — لا تحذف الوثيقة ولا تغيّر حالتها. */
+    archivedAt: v.optional(v.number()),
+    archivedBy: v.optional(v.string()),
+    /** 📧 حالة نسخة الأرشيف السحابي على بريد المنصة (queued | sent | failed) */
+    archiveEmailStatus: v.optional(v.string()),
+    archiveEmailAt: v.optional(v.number()),
+    archiveEmailError: v.optional(v.string()),
     createdAt: v.number(),
   })
     .index("by_match", ["matchId"])

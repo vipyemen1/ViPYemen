@@ -12,7 +12,8 @@
  */
 import { v } from "convex/values";
 import { ConvexError } from "convex/values";
-import { query, mutation } from "./_generated/server";
+import { query, mutation, internalMutation } from "./_generated/server";
+import { internal } from "./_generated/api";
 import { requireAdmin } from "./auth";
 import { buildCommitmentText } from "../lib/commitment";
 
@@ -39,6 +40,8 @@ type ContractDoc = {
   signedAt?: number;
   paidAt?: number;
   voidReason?: string;
+  archivedAt?: number;
+  archivedBy?: string;
   createdAt: number;
 };
 
@@ -200,6 +203,57 @@ export const createDraft = mutation({
       createdAt: Date.now(),
     });
     return { id, signToken };
+  },
+});
+
+/**
+ * ✏️ تعديل مسودة قبل التوقيع فقط — بعد التوقيع/التوثيق يُمنع التعديل نهائياً
+ * وتُعامَل الوثيقة كسجل مُجمَّد غير قابل للتغيير.
+ */
+export const updateDraft = mutation({
+  args: {
+    token: v.string(),
+    id: v.id("contracts"),
+    title: v.optional(v.string()),
+    beneficiaryName: v.optional(v.string()),
+    phone: v.optional(v.string()),
+    amount: v.optional(v.number()),
+    commission: v.optional(v.number()),
+    currency: v.optional(v.string()),
+    serviceType: v.optional(v.string()),
+  },
+  handler: async (ctx, args): Promise<{ ok: true }> => {
+    await requireAdmin(ctx, args.token);
+    const row = await ctx.db.get(args.id);
+    if (!row) throw new ConvexError("الوثيقة غير موجودة");
+    if (row.status !== "draft") {
+      throw new ConvexError("لا يمكن تعديل السند بعد التوقيع والتوثيق — التعديل متاح للمسودات فقط");
+    }
+    const next = {
+      title: args.title?.trim() || row.title,
+      beneficiaryName: args.beneficiaryName?.trim() ?? row.beneficiaryName,
+      phone: args.phone?.trim() ?? row.phone,
+      amount: args.amount ?? row.amount,
+      commission: args.commission ?? row.commission,
+      currency: (args.currency ?? row.currency).trim().toUpperCase(),
+      serviceType: args.serviceType !== undefined ? args.serviceType : row.serviceType,
+    };
+    if (!(next.amount > 0)) throw new ConvexError("المبلغ المتفق عليه مطلوب");
+    if (next.commission < 0 || next.commission > next.amount) {
+      throw new ConvexError("عمولة المنصة يجب أن تكون بين صفر والمبلغ المتفق عليه");
+    }
+    await ctx.db.patch(args.id, {
+      ...next,
+      commitmentText: buildCommitmentText({
+        beneficiaryName: next.beneficiaryName,
+        amount: next.amount,
+        commission: next.commission,
+        currency: next.currency,
+        serviceType: next.serviceType,
+        title: next.title,
+      }),
+    });
+    return { ok: true };
   },
 });
 
@@ -367,6 +421,56 @@ export const markPaid = mutation({
       receiptNo: row.receiptNo ?? makeReceiptNo(now),
     });
     return { ok: true };
+  },
+});
+
+/** 🗄️ أرشفة السند أو استعادته من الأرشيف — دون حذف أو تغيير حالته المالية. */
+export const archiveContract = mutation({
+  args: { token: v.string(), id: v.id("contracts"), archived: v.boolean() },
+  handler: async (ctx, { token, id, archived }): Promise<{ ok: true; archived: boolean }> => {
+    const user = await requireAdmin(ctx, token);
+    const row = await ctx.db.get(id);
+    if (!row) throw new ConvexError("الوثيقة غير موجودة");
+    const now = Date.now();
+    await ctx.db.patch(id, {
+      archivedAt: archived ? now : undefined,
+      archivedBy: archived ? user.name || "الإدارة" : undefined,
+      archiveEmailStatus: archived ? "queued" : undefined,
+      archiveEmailError: undefined,
+    });
+    if (archived) {
+      // 📧 نسخة الأرشيف السحابي تُرسل آلياً إلى بريد المنصة الأساسي والاحتياطي.
+      await ctx.scheduler.runAfter(0, internal.email.archiveContractEmail, {
+        id,
+        receiptNo: row.receiptNo,
+        title: row.title,
+        beneficiaryName: row.beneficiaryName,
+        phone: row.phone,
+        amount: row.amount,
+        commission: row.commission,
+        currency: row.currency,
+        signedAt: row.signedAt,
+        archivedBy: user.name || "الإدارة",
+        commitmentText: row.commitmentText,
+      });
+    }
+    return { ok: true, archived };
+  },
+});
+
+/** يسجّل نتيجة إرسال نسخة الأرشيف إلى بريد المنصة. */
+export const markArchiveEmail = internalMutation({
+  args: {
+    id: v.id("contracts"),
+    status: v.string(),
+    error: v.optional(v.string()),
+  },
+  handler: async (ctx, { id, status, error }) => {
+    await ctx.db.patch(id, {
+      archiveEmailStatus: status,
+      archiveEmailAt: status === "sent" ? Date.now() : undefined,
+      archiveEmailError: error,
+    });
   },
 });
 

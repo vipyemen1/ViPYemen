@@ -1,19 +1,17 @@
 /**
  * 🧾 استخراج «سند الدفع» كملف PDF — ViP Yemen
  *
- * يعرض المستند العربي (RTL) منسّقاً **داخل الصفحة نفسها** في طبقة معاينة
- * كاملة الشاشة (iframe بـ srcdoc) بأزرار: طباعة/حفظ PDF · فتح في نافذة
- * مستقلة · إغلاق (زر ✕ أو مفتاح Esc). لا نافذة منبثقة ضرورية أصلاً، فلا
- * يعطل مانع النوافذ المنبثقة (المُفعّل في المعاينة ومتصفحات الهاتف) الزر.
+ * تنزيل حقيقي (وليس طباعة فقط): يُرسم المستند العربي RTL في iframe مخفي،
+ * ثم يُحوَّل إلى صورة عالية الدقة ويُجمَّع في ملف PDF فعلي عبر jsPDF.
+ * على الويب يُنزَّل الملف مباشرة، وداخل تطبيق Android/iOS يُحفظ في cache
+ * ويُفتح مشارك النظام (حفظ في الملفات / Drive / واتساب...) عبر Filesystem.
  *
- * الطباعة من الـiframe تعطي حوار طابعة المتصفح بجودة عربية حقيقية (حفظ كـ
- * PDF) — موثوقة على كل الأجهزة. إن منع المتصفح طباعة الأطر (بعض إصدارات
- * iOS Safari) نفتح المستند من مسار بديل (blob URL) حيث تعمل الطباعة.
- *
- * يشمل المستند: نص الالتزام الرسمي المُجمَّد، نوع الخدمة، البصمة الإلكترونية
- * وتفاصيلها، التوقيع الحقيقي (صورته الفعلية)، وتنبيه التسجيل الصوتي إن وُجد.
+ * تبقى معاينة كاملة الشاشة متاحة للتدقيق قبل التنزيل. يشمل المستند: نص
+ * الالتزام المُجمَّد، نوع الخدمة، البصمة الإلكترونية، التوقيع الفعلي، وتنبيه
+ * التسجيل الصوتي إن وُجد. الصورة تحافظ على تشكيل العربية وسند التوقيع بدقة.
  */
 import { buildCommitmentText, serviceTypeLabel, PLATFORM_MANAGER } from "./commitment";
+import { isNativeApp } from "./native";
 
 export type PrintableContract = {
   receiptNo?: string;
@@ -214,9 +212,252 @@ export function buildContractPdfHtml(contract: PrintableContract): string {
     <span>أُنشئ: ${fmtDate(Date.now())}</span>
   </footer>
 </div>
-<div class="noprint"><button onclick="window.print()">🖨️ حفظ / طباعة سند الدفع (PDF)</button></div>
+<div class="noprint"><button onclick="window.print()">🖨️ طباعة السند فقط — للتنزيل استخدم زر «تنزيل PDF» أعلى المعاينة</button></div>
 </body>
 </html>`;
+}
+
+/** اسم ملف آمن للتنزيل — يستخدم رقم السند عند وجوده. */
+function pdfFileName(contract: PrintableContract): string {
+  const base = (contract.receiptNo || "contract").replace(/[^\w-]+/g, "-");
+  return `ViP-Yemen-${base}.pdf`;
+}
+
+/** شريط حالة خفيف أثناء تجهيز الـPDF بدل تجميد الزر بلا تفسير. */
+function pdfToast(message: string): () => void {
+  const el = document.createElement("div");
+  el.textContent = message;
+  Object.assign(el.style, {
+    position: "fixed",
+    insetInline: "0",
+    bottom: "24px",
+    margin: "0 auto",
+    width: "fit-content",
+    maxWidth: "calc(100% - 32px)",
+    zIndex: "10050",
+    background: "rgba(10,14,26,.97)",
+    color: "#f5e6b8",
+    border: "1px solid rgba(212,169,44,.5)",
+    borderRadius: "12px",
+    padding: "10px 18px",
+    fontFamily: "Cairo, Tahoma, sans-serif",
+    fontSize: "13px",
+    fontWeight: "700",
+    direction: "rtl",
+    boxShadow: "0 12px 40px rgba(0,0,0,.45)",
+  });
+  document.body.appendChild(el);
+  return () => el.remove();
+}
+
+/** ينتظر تحميل iframe والخطوط والصور (توقيع المستفيد) قبل الرسم. */
+async function waitForPrintFrame(iframe: HTMLIFrameElement): Promise<Document> {
+  await new Promise<void>((resolve) => {
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      resolve();
+    };
+    iframe.onload = finish;
+    window.setTimeout(finish, 1800);
+  });
+  const doc = iframe.contentDocument;
+  if (!doc) throw new Error("تعذّر تجهيز مستند السند");
+  await (doc as Document & { fonts?: { ready?: Promise<unknown> } }).fonts?.ready?.catch?.(() => undefined);
+  const images = Array.from(doc.images);
+  await Promise.all(
+    images.map(
+      (img) =>
+        new Promise<void>((resolve) => {
+          if (img.complete) return resolve();
+          img.onload = () => resolve();
+          img.onerror = () => resolve();
+          window.setTimeout(resolve, 1500);
+        })
+    )
+  );
+  return doc;
+}
+
+/** يحوّل المستند إلى canvas عالي الدقة (2x) مع خلفية بيضاء. */
+async function contractCanvas(contract: PrintableContract): Promise<HTMLCanvasElement> {
+  const iframe = document.createElement("iframe");
+  iframe.setAttribute("aria-hidden", "true");
+  Object.assign(iframe.style, {
+    position: "fixed",
+    left: "-10000px",
+    top: "0",
+    width: "900px",
+    height: "1400px",
+    border: "0",
+    opacity: "0",
+    pointerEvents: "none",
+  });
+  iframe.srcdoc = buildContractPdfHtml(contract);
+  document.body.appendChild(iframe);
+  try {
+    const doc = await waitForPrintFrame(iframe);
+    const sheet = doc.querySelector<HTMLElement>(".sheet") ?? doc.body;
+    const { default: html2canvas } = await import("html2canvas");
+    return await html2canvas(sheet, {
+      scale: 2,
+      backgroundColor: "#ffffff",
+      useCORS: true,
+      logging: false,
+      windowWidth: 900,
+      windowHeight: 1400,
+    });
+  } finally {
+    iframe.remove();
+  }
+}
+
+/** يبني ملف PDF حقيقياً من صفحة السند، مع تقسيم تلقائي للصفحات. */
+async function buildPdfBlob(contract: PrintableContract): Promise<Blob> {
+  const canvas = await contractCanvas(contract);
+  const { jsPDF } = await import("jspdf");
+  const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
+  const pageWidth = 210;
+  const pageHeight = 297;
+  const margin = 4;
+  const usableWidth = pageWidth - margin * 2;
+  const usableHeight = pageHeight - margin * 2;
+  const image = canvas.toDataURL("image/jpeg", 0.94);
+  const naturalHeight = (canvas.height * usableWidth) / canvas.width;
+
+  if (naturalHeight <= usableHeight * 1.2) {
+    // المستند قريب من نسبة A4: يصغَّر قليلاً ليدخل في صفحة واحدة بلا صفحة
+    // ثانية شبه فارغة أو قصّ لأي سطر من نص الالتزام.
+    const scale = Math.min(usableWidth / canvas.width, usableHeight / canvas.height);
+    const imageWidth = canvas.width * scale;
+    const imageHeight = canvas.height * scale;
+    pdf.addImage(
+      image,
+      "JPEG",
+      (pageWidth - imageWidth) / 2,
+      margin + (usableHeight - imageHeight) / 2,
+      imageWidth,
+      imageHeight,
+      undefined,
+      "FAST"
+    );
+  } else {
+    // مستند طويل: تقسيم على صفحات A4. نكرّر شريطاً صغيراً (6mm) أعلى كل
+    // صفحة تالية حتى لا يُقطع سطر من نص الالتزام عند حدّ الصفحة؛ يبقى كل
+    // سطر كاملاً في إحدى الصفحتين على الأقل.
+    const imageHeight = (canvas.height * usableWidth) / canvas.width;
+    const overlap = 6;
+    let offset = 0;
+    while (offset < imageHeight) {
+      const start = Math.max(0, offset - (offset > 0 ? overlap : 0));
+      pdf.addImage(image, "JPEG", margin, margin - start, usableWidth, imageHeight, undefined, "FAST");
+      offset += usableHeight;
+      if (offset < imageHeight) pdf.addPage();
+    }
+  }
+  pdf.setProperties({
+    title: `ViP Yemen — سند ${contract.receiptNo ?? "توثيق"}`,
+    subject: contract.title,
+    author: "ViP Yemen — المهندس علي درهم الدحان",
+    creator: "ViP Yemen E-Certification",
+  });
+  return pdf.output("blob");
+}
+
+function blobToBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(",")[1] ?? "");
+    reader.onerror = () => reject(new Error("تعذّر قراءة ملف PDF"));
+    reader.readAsDataURL(blob);
+  });
+}
+
+/** يكتب PDF مؤقتاً داخل التطبيق الأصلي ويعيد مساره (cache). */
+async function writeNativePdf(blob: Blob, fileName: string): Promise<string> {
+  const { Filesystem, Directory } = await import("@capacitor/filesystem");
+  const saved = await Filesystem.writeFile({
+    path: fileName,
+    data: await blobToBase64(blob),
+    directory: Directory.Cache,
+    recursive: true,
+  });
+  return saved.uri;
+}
+
+/** حفظ/مشاركة الملف داخل التطبيق الأصلي (Android/iOS) — يتيح حفظه في الملفات. */
+async function shareNativePdf(blob: Blob, fileName: string): Promise<boolean> {
+  if (!isNativeApp()) return false;
+  try {
+    const [{ Share }, uri] = await Promise.all([import("@capacitor/share"), writeNativePdf(blob, fileName)]);
+    await Share.share({
+      title: fileName,
+      files: [uri],
+      dialogTitle: "حفظ أو مشاركة سند PDF",
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * طباعة أصلية داخل WebView: نافذة الطباعة في المتصفح لا تعمل داخل WebView
+ * أندرويد/iOS، لذلك نمرّر ملف PDF حقيقياً إلى PrintManager (Android) أو
+ * UIPrintInteractionController (iOS) عبر @capgo/capacitor-printer.
+ */
+async function printNativePdf(blob: Blob, fileName: string): Promise<boolean> {
+  if (!isNativeApp()) return false;
+  try {
+    const [{ Printer }, uri] = await Promise.all([
+      import("@capgo/capacitor-printer"),
+      writeNativePdf(blob, fileName),
+    ]);
+    await Printer.printPdf({
+      name: fileName.replace(/\.pdf$/i, ""),
+      path: uri,
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** ينزّل PDF فعلياً على الويب (رابط blob) — بلا حوار طباعة. */
+function saveWebPdf(blob: Blob, fileName: string): void {
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = fileName;
+  anchor.rel = "noopener";
+  anchor.style.display = "none";
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+/**
+ * تنزيل سند PDF حقيقي. يُستدعى مباشرة من الأزرار الصغيرة في مراكز الإدارة.
+ * يعيد true بعد نجاح التنزيل/المشاركة، ويرمي خطأ واضحاً عند فشل التجهيز.
+ */
+export async function downloadContractPdf(contract: PrintableContract): Promise<boolean> {
+  const done = pdfToast("⏳ جارٍ تجهيز سند PDF…");
+  try {
+    const blob = await buildPdfBlob(contract);
+    const fileName = pdfFileName(contract);
+    if (await shareNativePdf(blob, fileName)) {
+      done();
+      return true;
+    }
+    saveWebPdf(blob, fileName);
+    done();
+    return true;
+  } catch (err) {
+    done();
+    throw err instanceof Error ? err : new Error("تعذّر تجهيز سند PDF");
+  }
 }
 
 /** الطبقة المفتوحة حالياً (لضمان معاينة واحدة في كل مرة). */
@@ -231,8 +472,8 @@ function closeContractPdfView(): void {
 }
 
 /**
- * يعرض سند الدفع في معاينة كاملة الشاشة داخل الصفحة — أزرار: طباعة/حفظ PDF،
- * فتح في نافذة مستقلة، وإغلاق (✕ أو Esc). لا نوافذ منبثقة مطلوبة.
+ * يعرض سند الدفع في معاينة كاملة الشاشة داخل الصفحة — أزرار: تنزيل PDF،
+ * طباعة، فتح في نافذة مستقلة، وإغلاق (✕ أو Esc). لا نوافذ منبثقة مطلوبة.
  */
 export function printContractPdf(contract: PrintableContract): void {
   closeContractPdfView();
@@ -249,10 +490,13 @@ export function printContractPdf(contract: PrintableContract): void {
   el.setAttribute("aria-label", "معاينة سند الدفع");
   el.innerHTML = `
     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gold-500/30 bg-ink-900 px-4 py-3">
-      <p class="text-sm font-black text-cream">📄 سند الدفع — معاينة جاهزة للحفظ PDF</p>
+      <p class="text-sm font-black text-cream">📄 سند الدفع — معاينة وتنزيل PDF</p>
       <div class="flex items-center gap-2">
-        <button type="button" data-print class="rounded-xl bg-gold-500 px-4 py-2 text-xs font-black text-ink-950 hover:bg-gold-400">
-          ⬇️ حفظ / طباعة PDF
+        <button type="button" data-download class="rounded-xl bg-gold-500 px-4 py-2 text-xs font-black text-ink-950 hover:bg-gold-400 disabled:opacity-60">
+          ⬇️ تنزيل PDF
+        </button>
+        <button type="button" data-print class="rounded-xl border border-gold-500/40 bg-gold-500/10 px-3 py-2 text-xs font-black text-gold-300 hover:bg-gold-500/20">
+          🖨️ طباعة
         </button>
         <button type="button" data-pop class="hidden rounded-xl border border-ink-600/60 bg-ink-800/60 px-3 py-2 text-xs font-bold text-ink-200 hover:border-gold-500/50 sm:block">
           فتح في نافذة مستقلة
@@ -282,7 +526,44 @@ export function printContractPdf(contract: PrintableContract): void {
 
   el.querySelector("[data-close]")!.addEventListener("click", closeContractPdfView);
 
-  el.querySelector("[data-print]")!.addEventListener("click", () => {
+  const downloadBtn = el.querySelector("[data-download]") as HTMLButtonElement | null;
+  downloadBtn?.addEventListener("click", async () => {
+    if (!downloadBtn || downloadBtn.disabled) return;
+    const original = downloadBtn.textContent;
+    downloadBtn.disabled = true;
+    downloadBtn.textContent = "⏳ جارٍ التجهيز…";
+    try {
+      await downloadContractPdf(contract);
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "تعذّر تجهيز سند PDF — أعد المحاولة.");
+    } finally {
+      downloadBtn.disabled = false;
+      downloadBtn.textContent = original;
+    }
+  });
+
+  el.querySelector("[data-print]")!.addEventListener("click", async () => {
+    const printBtn = el.querySelector("[data-print]") as HTMLButtonElement | null;
+    if (isNativeApp()) {
+      if (!printBtn || printBtn.disabled) return;
+      const original = printBtn.textContent;
+      printBtn.disabled = true;
+      printBtn.textContent = "⏳ جارٍ تجهيز الطباعة…";
+      try {
+        const blob = await buildPdfBlob(contract);
+        const fileName = pdfFileName(contract);
+        if (await printNativePdf(blob, fileName)) return;
+        if (await shareNativePdf(blob, fileName)) return;
+        alert("تعذّر فتح واجهة الطباعة على هذا الجهاز — استخدم زر «تنزيل PDF» ثم افتحه في عارض PDF للطباعة.");
+      } catch (err) {
+        alert(err instanceof Error ? err.message : "تعذّر تجهيز سند الطباعة");
+      } finally {
+        printBtn.disabled = false;
+        printBtn.textContent = original;
+      }
+      return;
+    }
+
     const frameWin = iframe.contentWindow as Window | null;
     if (loaded && frameWin && typeof frameWin.print === "function") {
       try {

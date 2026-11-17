@@ -11,19 +11,21 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import {
+  Archive,
+  ArchiveRestore,
   BadgeDollarSign,
   Ban,
   CheckCircle2,
   Copy,
+  Download,
   FileSignature,
   Link2,
   Plus,
-  Printer,
   Search,
 } from "lucide-react";
 import { api } from "../../convex/_generated/api";
 import { Badge, Button, Card, EmptyState, Input, Select, Spinner, StatCard } from "@/components/ui";
-import { printContractPdf } from "@/lib/contractPdf";
+import { downloadContractPdf } from "@/lib/contractPdf";
 import { ContractModal, type ContractRecord } from "@/components/admin/ContractModal";
 
 const STATUS_LABELS: Record<string, string> = {
@@ -53,8 +55,10 @@ export function AdminContracts({ token }: { token: string }) {
   const contracts = useQuery(api.contracts.list, { token }) as ContractRecord[] | undefined;
   const markPaid = useMutation(api.contracts.markPaid);
   const voidContract = useMutation(api.contracts.voidContract);
+  const archiveContract = useMutation(api.contracts.archiveContract);
 
   const [status, setStatus] = useState("all");
+  const [showArchived, setShowArchived] = useState(false);
   const [search, setSearch] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [active, setActive] = useState<ContractRecord | null>(null);
@@ -89,6 +93,7 @@ export function AdminContracts({ token }: { token: string }) {
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return rows.filter((r) => {
+      if (!showArchived && r.archivedAt) return false;
       if (status !== "all" && r.status !== status) return false;
       if (!q) return true;
       return (
@@ -98,7 +103,7 @@ export function AdminContracts({ token }: { token: string }) {
         r.title.toLowerCase().includes(q)
       );
     });
-  }, [rows, status, search]);
+  }, [rows, status, search, showArchived]);
 
   function signLink(contract: ContractRecord): string | null {
     if (!contract.signToken) return null;
@@ -125,6 +130,18 @@ export function AdminContracts({ token }: { token: string }) {
       await markPaid({ token, id: contract._id as any });
     } catch (err: any) {
       setError(err?.message ?? "تعذّر تسجيل التسديد");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function setArchived(contract: ContractRecord, archived: boolean) {
+    setError("");
+    setBusyId(contract._id);
+    try {
+      await archiveContract({ token, id: contract._id as any, archived });
+    } catch (err: any) {
+      setError(err?.message ?? "تعذّر تحديث أرشيف السند");
     } finally {
       setBusyId(null);
     }
@@ -166,17 +183,23 @@ export function AdminContracts({ token }: { token: string }) {
               «توثيق» بجانب المطابقة قبل إتمامها — ويمكن إنشاء توثيق مباشر من هنا أيضاً.
             </p>
           </div>
-          <Button
-            variant="gold"
-            className="!py-2 text-xs"
-            onClick={() => {
-              setActive(null);
-              setModalOpen(true);
-            }}
-          >
-            <Plus className="h-4 w-4" />
-            توثيق جديد
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="ghost" className="!py-2 text-xs" onClick={() => setShowArchived((v) => !v)}>
+              <Archive className="h-4 w-4" />
+              {showArchived ? "إخفاء المؤرشفة" : "عرض المؤرشفة"}
+            </Button>
+            <Button
+              variant="gold"
+              className="!py-2 text-xs"
+              onClick={() => {
+                setActive(null);
+                setModalOpen(true);
+              }}
+            >
+              <Plus className="h-4 w-4" />
+              توثيق جديد
+            </Button>
+          </div>
         </div>
       </Card>
 
@@ -268,6 +291,29 @@ export function AdminContracts({ token }: { token: string }) {
                           سند {c.receiptNo}
                         </span>
                       )}
+                      {c.archivedAt && (
+                        <span className="rounded-md border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[10px] font-black text-sky-300">
+                          🗄️ مؤرشف {c.archivedBy ? `— ${c.archivedBy}` : ""}
+                        </span>
+                      )}
+                      {c.archiveEmailStatus && (
+                        <span
+                          title={c.archiveEmailError ?? "نسخة الأرشيف السحابي على بريد المنصة"}
+                          className={
+                            c.archiveEmailStatus === "sent"
+                              ? "rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-black text-emerald-300"
+                              : c.archiveEmailStatus === "failed"
+                                ? "rounded-md border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 text-[10px] font-black text-rose-300"
+                                : "rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-black text-amber-300"
+                          }
+                        >
+                          {c.archiveEmailStatus === "sent"
+                            ? "📧 نسخة البريد محفوظة"
+                            : c.archiveEmailStatus === "failed"
+                              ? "📧 تعذّر إرسال النسخة"
+                              : "📧 جارٍ الأرشفة بالبريد"}
+                        </span>
+                      )}
                       {(c as any).submissionId && (
                         <span className="rounded-md border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[10px] font-black text-sky-300">
                           🔗 مرتبط بطلب من قسم التقديم
@@ -288,9 +334,17 @@ export function AdminContracts({ token }: { token: string }) {
                 </div>
 
                 <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <Button variant="ghost" className="!py-1.5 text-[11px]" onClick={() => printContractPdf(c)}>
-                    <Printer className="h-3.5 w-3.5" />
-                    سند دفع PDF
+                  <Button
+                    variant="ghost"
+                    className="!py-1.5 text-[11px]"
+                    onClick={() => {
+                      void downloadContractPdf(c).catch((err) =>
+                        alert(err instanceof Error ? err.message : "تعذّر تنزيل سند PDF")
+                      );
+                    }}
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    تنزيل السند PDF
                   </Button>
 
                   {c.status === "draft" && signLink(c) && (
@@ -309,6 +363,18 @@ export function AdminContracts({ token }: { token: string }) {
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" />
                       تسجيل التسديد
+                    </Button>
+                  )}
+
+                  {c.status !== "draft" && (
+                    <Button
+                      variant="ghost"
+                      className="!py-1.5 text-[11px]"
+                      loading={busyId === c._id}
+                      onClick={() => setArchived(c, !c.archivedAt)}
+                    >
+                      {c.archivedAt ? <ArchiveRestore className="h-3.5 w-3.5" /> : <Archive className="h-3.5 w-3.5" />}
+                      {c.archivedAt ? "استعادة" : "أرشفة"}
                     </Button>
                   )}
 

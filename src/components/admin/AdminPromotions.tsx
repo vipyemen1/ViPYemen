@@ -26,7 +26,7 @@ import {
 } from "lucide-react";
 import { api } from "../../convex/_generated/api";
 import { Badge, Card, EmptyState, Input, Modal, Spinner } from "@/components/ui";
-import { printContractPdf } from "@/lib/contractPdf";
+import { downloadContractPdf } from "@/lib/contractPdf";
 import { getCategory } from "@/lib/categories";
 import { cn, formatDateTime, formatPrice, whatsappLink } from "@/lib/utils";
 
@@ -816,7 +816,11 @@ export function AdminPromotions({ token }: { readonly token: string }) {
                         {item.contract && (item.contract.status === "signed" || item.contract.status === "paid") && (
                           <button
                             type="button"
-                            onClick={() => printContractPdf(item.contract!)}
+                            onClick={() => {
+                              void downloadContractPdf(item.contract!).catch((err) =>
+                                alert(err instanceof Error ? err.message : "تعذّر تنزيل سند PDF")
+                              );
+                            }}
                             aria-label="تنزيل وثيقة التوثيق PDF"
                             title="PDF — تنزيل وثيقة التوثيق الموقّعة بالبصمة"
                             className="flex h-8 w-8 items-center justify-center rounded-lg border border-gold-500/50 bg-gold-500/10 text-gold-300 hover:bg-gold-500/20"

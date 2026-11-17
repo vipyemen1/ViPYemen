@@ -28,6 +28,7 @@
 -keep class com.vip.yemen.** { *; }
 -keep class capacitor.nativebiometric.** { *; }
 -keep class io.ionic.** { *; }
+-keep class com.capgo.printer.** { *; }
 
 # ── مكتبات الشبكة والتصيّد التي تعتمد على الانعكاس ─────────────────────────
 -dontwarn org.slf4j.**

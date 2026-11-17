@@ -25,6 +25,12 @@ export type ContractRecord = PrintableContract & {
   signToken?: string;
   /** معرّف التسجيل الصوتي في التخزين (للاستماع من الوثيقة القائمة) */
   voiceStorageId?: string;
+  /** أُرشف في النظام المالي/الإداري — يبقى قابلاً للتنزيل والاستعادة. */
+  archivedAt?: number;
+  archivedBy?: string;
+  archiveEmailStatus?: string;
+  archiveEmailAt?: number;
+  archiveEmailError?: string;
 };
 
 /* ───────────────────────── خانة التوقيع الإلكتروني ───────────────────────── */
@@ -141,6 +147,7 @@ export function ContractModal({
 }) {
   const createContract = useMutation(api.contracts.createContract);
   const createDraft = useMutation(api.contracts.createDraft);
+  const updateDraft = useMutation(api.contracts.updateDraft);
   const markPaid = useMutation(api.contracts.markPaid);
   const voidContract = useMutation(api.contracts.voidContract);
   // رابط تشغيل التسجيل الصوتي للوثيقة القائمة (يتخطّى إن لم يوجد تسجيل).
@@ -225,6 +232,29 @@ export function ContractModal({
         voiceStorageId: voice?.storageId,
         voiceDurationMs: voice?.durationMs,
         fingerprint: fingerprint ?? undefined,
+      });
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String((err as any)?.data ?? err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveDraft() {
+    if (!contract) return;
+    setBusy(true);
+    setError("");
+    try {
+      await updateDraft({
+        token,
+        id: contract._id as any,
+        title: matchTitle,
+        beneficiaryName: name,
+        phone,
+        amount: amountNum,
+        commission: commissionNum,
+        serviceType: serviceType || undefined,
       });
       onClose();
     } catch (err) {
@@ -380,6 +410,58 @@ export function ContractModal({
                   <Ban className="h-4 w-4" /> إلغاء الوثيقة
                 </Button>
               )}
+            </div>
+          </>
+        ) : contract && contract.status === "draft" ? (
+          /* ── تعديل مسودة قبل التوقيع ── */
+          <>
+            <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-[11.5px] leading-relaxed text-amber-200">
+              ✏️ هذه مسودة لم تُوقّع بعد — يمكنك تعديل بياناتها لتناسب الخدمة المطلوبة.
+              بعد توقيع المستفيد وتوثيق البصمة يُمنع التعديل نهائياً ويصبح السند سجلاً مُجمَّداً.
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <Label>الاسم الكامل للمستفيد</Label>
+                <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="الاسم الثلاثي" />
+              </div>
+              <div>
+                <Label>رقم الهاتف</Label>
+                <Input value={phone} onChange={(e) => setPhone(e.target.value)} dir="ltr" placeholder="7XXXXXXXX" />
+              </div>
+              <div>
+                <Label>المبلغ المتفق عليه</Label>
+                <Input value={amount} onChange={(e) => setAmount(e.target.value)} type="number" min="0" dir="ltr" />
+              </div>
+              <div>
+                <Label>عمولة المنصة</Label>
+                <Input value={commission} onChange={(e) => setCommission(e.target.value)} type="number" min="0" dir="ltr" />
+              </div>
+              <div className="sm:col-span-2">
+                <Label>نوع الخدمة</Label>
+                <Select value={serviceType} onChange={(e) => setServiceType(e.target.value)}>
+                  <option value="">— اختر نوع الخدمة —</option>
+                  {SERVICE_TYPES.map((s) => (
+                    <option key={s.value} value={s.value}>{s.label}</option>
+                  ))}
+                </Select>
+              </div>
+            </div>
+            <div className="rounded-xl border border-gold-500/30 bg-gold-500/[0.05] p-3">
+              <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-black text-gold-300">
+                <ScrollText className="h-3.5 w-3.5" /> معاينة نص الالتزام قبل التوقيع
+              </p>
+              <p className="whitespace-pre-line text-[12px] leading-relaxed text-ink-200">{commitmentPreview}</p>
+            </div>
+            {error && (
+              <p className="flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-[12px] font-bold text-rose-300">
+                <XCircle className="h-4 w-4 shrink-0" /> {error}
+              </p>
+            )}
+            <div className="flex flex-wrap gap-2">
+              <Button variant="gold" loading={busy} onClick={saveDraft}>
+                <CheckCircle2 className="h-4 w-4" /> حفظ تعديلات المسودة
+              </Button>
+              <Button variant="ghost" onClick={onClose}>إغلاق</Button>
             </div>
           </>
         ) : (

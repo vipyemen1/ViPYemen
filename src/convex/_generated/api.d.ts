@@ -43,6 +43,7 @@ import type * as matching from "../matching.js";
 import type * as notifications from "../notifications.js";
 import type * as offers from "../offers.js";
 import type * as openwa from "../openwa.js";
+import type * as operations from "../operations.js";
 import type * as payments from "../payments.js";
 import type * as platformExpiry from "../platformExpiry.js";
 import type * as promotions from "../promotions.js";
@@ -111,6 +112,7 @@ declare const fullApi: ApiFromModules<{
   notifications: typeof notifications;
   offers: typeof offers;
   openwa: typeof openwa;
+  operations: typeof operations;
   payments: typeof payments;
   platformExpiry: typeof platformExpiry;
   promotions: typeof promotions;

@@ -133,14 +133,12 @@ export function Landing() {
                   icon: CheckCircle2,
                   label: t("statHired"),
                   value: stats?.hired,
-                  channels: stats?.hiredByChannel,
                 },
                 { icon: Home, label: t("statProperty"), value: stats?.counts?.real_estate },
                 {
                   icon: BadgeCheck,
                   label: t("statSold"),
                   value: stats?.soldItems,
-                  channels: stats?.soldItemsByChannel,
                   featured: true,
                 },
                 { icon: Megaphone, label: t("statOffers"), value: stats?.offers },
@@ -163,17 +161,6 @@ export function Landing() {
                   <p className={cn("mt-0.5 text-[11px] font-semibold", s.featured ? "text-gold-300" : "text-ink-300")}>
                     {s.label}
                   </p>
-                  {s.channels && (
-                    <p
-                      className={cn(
-                        "mt-1 text-[8.5px] font-bold leading-tight",
-                        s.featured ? "text-gold-300/75" : "text-ink-400"
-                      )}
-                    >
-                      {t("statFromSource")} {s.channels.source} · {t("statViaPlatform")}{" "}
-                      {s.channels.platform}
-                    </p>
-                  )}
                 </div>
               ))}
             </div>
