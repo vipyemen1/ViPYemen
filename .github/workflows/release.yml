@@ -334,8 +334,13 @@ jobs:
         run: |
           set -euo pipefail
           cd native/ios
-          WORKSPACE=$(ls *.xcworkspace | head -1)
-          SCHEME=$(basename "$WORKSPACE" .xcworkspace)
+          WORKSPACE_PATH=$(find . -maxdepth 1 -name '*.xcworkspace' -type d | head -1)
+          if [ -z "$WORKSPACE_PATH" ]; then
+            echo "::error::No .xcworkspace found after pod install"
+            exit 1
+          fi
+          WORKSPACE=$(basename "$WORKSPACE_PATH")
+          SCHEME="${WORKSPACE%.xcworkspace}"
           echo "workspace=$WORKSPACE scheme=$SCHEME"
           xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" \
             -configuration Release -sdk iphoneos \
