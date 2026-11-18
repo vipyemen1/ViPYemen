@@ -1,0 +1,125 @@
+import { ReactNode } from "react";
+import { Pressable, StyleProp, StyleSheet, Text, TextStyle, View } from "react-native";
+import { useRouter } from "expo-router";
+import Constants from "expo-constants";
+import { FileText, Globe2, ShieldCheck, Smartphone } from "lucide-react-native";
+import { Brand } from "./Brand";
+import { colors, fonts, radius, RELEASES_URL, SITE_URL } from "@/theme";
+import { openUrl } from "@/lib/utils";
+
+export const OWNERSHIP_TEXT =
+  "© 2026 ViP Yemen — جميع الحقوق محفوظة للمهندس علي درهم الدحان.";
+
+/** One ownership line used everywhere, so legal text can never drift. */
+export function Ownership({ style }: { style?: StyleProp<TextStyle> }) {
+  return <Text style={[styles.ownership, style]}>{OWNERSHIP_TEXT}</Text>;
+}
+
+function FooterLink({
+  icon,
+  label,
+  onPress,
+}: {
+  icon: ReactNode;
+  label: string;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="link"
+      accessibilityLabel={label}
+      hitSlop={6}
+      style={({ pressed }) => [styles.link, pressed && { backgroundColor: "rgba(212,175,55,0.14)" }]}
+    >
+      {icon}
+      <Text style={styles.linkText}>{label}</Text>
+    </Pressable>
+  );
+}
+
+export function AppFooter() {
+  const router = useRouter();
+  const version = Constants.expoConfig?.version || "6.20.2";
+
+  return (
+    <View style={styles.footer}>
+      <View style={styles.top}>
+        <Brand compact />
+        <Text style={styles.description}>
+          منصة يمنية واحدة للوظائف والعقارات والسوق الإلكتروني والخدمات البرمجية.
+        </Text>
+      </View>
+
+      <View style={styles.links}>
+        <FooterLink
+          icon={<Globe2 size={15} color={colors.blue} />}
+          label="الموقع"
+          onPress={() => openUrl(SITE_URL)}
+        />
+        <FooterLink
+          icon={<Smartphone size={15} color={colors.gold} />}
+          label="التطبيقات"
+          onPress={() => openUrl(RELEASES_URL)}
+        />
+        <FooterLink
+          icon={<ShieldCheck size={15} color={colors.green} />}
+          label="الخصوصية"
+          onPress={() => router.push("/privacy" as any)}
+        />
+        <FooterLink
+          icon={<FileText size={15} color={colors.muted} />}
+          label="الشروط"
+          onPress={() => router.push("/terms" as any)}
+        />
+      </View>
+
+      <View style={styles.divider} />
+      <Ownership />
+      <Text style={styles.version}>الإصدار {version}</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  footer: {
+    marginTop: 22,
+    marginBottom: 18,
+    padding: 18,
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: "rgba(13,16,95,0.78)",
+    gap: 13,
+  },
+  top: { gap: 9, alignItems: "flex-end" },
+  description: {
+    fontFamily: fonts.regular,
+    fontSize: 11.5,
+    lineHeight: 21,
+    color: colors.muted,
+    textAlign: "right",
+  },
+  links: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 7 },
+  link: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    gap: 5,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: "rgba(255,255,255,0.04)",
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+  },
+  linkText: { fontFamily: fonts.bold, fontSize: 10.5, color: colors.text },
+  divider: { height: 1, backgroundColor: colors.line },
+  ownership: {
+    fontFamily: fonts.regular,
+    fontSize: 10.5,
+    lineHeight: 19,
+    color: colors.faint,
+    textAlign: "center",
+  },
+  version: { fontFamily: fonts.bold, fontSize: 10, color: colors.goldSoft, textAlign: "center" },
+});

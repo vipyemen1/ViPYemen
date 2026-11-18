@@ -6,7 +6,7 @@ on:
       tag:
         description: "Existing release tag to attach the IPA to"
         required: true
-        default: "v6.20.1"
+        default: "v6.20.2"
   push:
     branches: [main]
     paths:
@@ -24,7 +24,7 @@ jobs:
     name: Build and attach native iOS IPA
     runs-on: xcode-27
     env:
-      RELEASE_TAG: ${{ inputs.tag || 'v6.20.1' }}
+      RELEASE_TAG: ${{ inputs.tag || 'v6.20.2' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7

@@ -23,7 +23,9 @@ import { getCategory, getType } from "@/lib/categories";
 import { arabicDate, fieldValue, money, openUrl, statusLabel, whatsappUrl } from "@/lib/utils";
 import { useFavorites } from "@/hooks/useFavorites";
 import { Badge, Card, EmptyState, GhostButton, GoldButton } from "@/components/ui";
+import { Ownership } from "@/components/AppFooter";
 import { categoryTheme, colors, fonts, radius } from "@/theme";
+import { useResponsive } from "@/lib/responsive";
 
 function Row({ label, value }: { label: string; value: string }) {
   if (!value) return null;
@@ -41,6 +43,7 @@ export default function ListingDetail() {
   const theme = categoryTheme[category.key];
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { width, pagePadding } = useResponsive();
   const favorites = useFavorites();
   const [ratingBusy, setRatingBusy] = useState(false);
   const [rated, setRated] = useState(false);
@@ -127,18 +130,29 @@ export default function ListingDetail() {
         </View>
 
         {images.length > 0 ? (
-          <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} contentContainerStyle={styles.gallery}>
+          <ScrollView
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={[styles.gallery, { paddingHorizontal: pagePadding }]}
+          >
             {images.map((image: any) => (
-              <Image key={image.url} source={{ uri: image.url }} style={styles.heroImage} contentFit="cover" transition={250} />
+              <Image
+                key={image.url}
+                source={{ uri: image.url }}
+                style={[styles.heroImage, { width: Math.min(width - pagePadding * 2, 840) }]}
+                contentFit="cover"
+                transition={250}
+              />
             ))}
           </ScrollView>
         ) : (
-          <View style={styles.noImage}>
+          <View style={[styles.noImage, { marginHorizontal: pagePadding }]}>
             <Text style={styles.noImageText}>{category.short}</Text>
           </View>
         )}
 
-        <View style={styles.body}>
+        <View style={[styles.body, { width: "100%", maxWidth: 980, alignSelf: "center" }]}>
           <View style={styles.badges}>
             <Badge label={type.label} color={theme.accent} background={theme.soft} />
             {sold ? <Badge label="تم البيع" color={colors.blue} background={colors.blueSoft} /> : <Badge label="منشور" color={colors.green} background={colors.greenSoft} />}
@@ -228,7 +242,7 @@ export default function ListingDetail() {
             {rated ? <Text style={styles.thanks}>تم تسجيل تقييمك، شكراً لك.</Text> : null}
           </Card>
 
-          <Text style={styles.ownership}>الإعلان منشور عبر ViP Yemen — الملكية للمهندس علي درهم الدحان.</Text>
+          <Ownership />
         </View>
       </ScrollView>
 
@@ -262,8 +276,8 @@ const styles = StyleSheet.create({
   topTitle: { fontFamily: fonts.bold, fontSize: 13, color: colors.muted },
   iconButton: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.line, alignItems: "center", justifyContent: "center" },
   gallery: { flexDirection: "row-reverse", gap: 8, paddingHorizontal: 16 },
-  heroImage: { width: 340, height: 245, borderRadius: radius.lg, backgroundColor: colors.panel },
-  noImage: { marginHorizontal: 16, height: 190, borderRadius: radius.lg, backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.line, alignItems: "center", justifyContent: "center" },
+  heroImage: { height: 245, borderRadius: radius.lg, backgroundColor: colors.panel },
+  noImage: { height: 190, borderRadius: radius.lg, backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.line, alignItems: "center", justifyContent: "center" },
   noImageText: { fontFamily: fonts.black, fontSize: 28, color: colors.faint },
   body: { paddingHorizontal: 16, paddingTop: 16, gap: 12 },
   badges: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 6 },
@@ -287,7 +301,6 @@ const styles = StyleSheet.create({
   ratingHint: { fontFamily: fonts.regular, fontSize: 10.5, color: colors.faint, textAlign: "right" },
   starsRow: { flexDirection: "row-reverse", alignItems: "center", gap: 10, justifyContent: "center", paddingVertical: 4 },
   thanks: { fontFamily: fonts.bold, fontSize: 11, color: colors.green, textAlign: "right" },
-  ownership: { fontFamily: fonts.regular, fontSize: 9.5, color: colors.faint, textAlign: "center", marginTop: 6, lineHeight: 17 },
-  bottomBar: { position: "absolute", left: 0, right: 0, bottom: 0, flexDirection: "row-reverse", gap: 9, paddingHorizontal: 14, paddingTop: 11, backgroundColor: "rgba(7,11,29,0.96)", borderTopWidth: 1, borderTopColor: colors.line },
+  bottomBar: { position: "absolute", left: 0, right: 0, bottom: 0, flexDirection: "row-reverse", gap: 9, paddingHorizontal: 14, paddingTop: 11, backgroundColor: "rgba(18,22,133,0.97)", borderTopWidth: 1, borderTopColor: colors.line },
   call: { width: 52, height: 52, borderRadius: radius.md, borderWidth: 1, borderColor: colors.lineStrong, backgroundColor: "rgba(212,175,55,0.08)", alignItems: "center", justifyContent: "center" },
 });

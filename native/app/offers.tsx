@@ -1,14 +1,16 @@
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { useQuery } from "convex/react";
 import { useRouter } from "expo-router";
-import { ArrowRight, Sparkles } from "lucide-react-native";
+import { ArrowRight, Crown } from "lucide-react-native";
 import { api } from "@/lib/api";
 import { OfferCard } from "@/components/OfferCard";
 import { EmptyState, Screen } from "@/components/ui";
 import { colors, fonts } from "@/theme";
+import { useResponsive } from "@/lib/responsive";
 
 export default function OffersScreen() {
   const router = useRouter();
+  const { isTablet, pagePadding, maxContentWidth } = useResponsive();
   const offers = (useQuery(api.offers.listPublished, {}) || []) as any[];
 
   return (
@@ -21,20 +23,28 @@ export default function OffersScreen() {
           <Text style={styles.title}>العروض والخصومات</Text>
           <Text style={styles.subtitle}>عروض حصرية تُدار من لوحة التحكم</Text>
         </View>
-        <Sparkles size={22} color={colors.gold} />
+        <Crown size={22} color={colors.gold} />
       </View>
       <FlatList
+        key={isTablet ? "two-columns" : "one-column"}
+        numColumns={isTablet ? 2 : 1}
+        columnWrapperStyle={isTablet ? styles.columnRow : undefined}
         data={offers}
         keyExtractor={(item: any) => item._id}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[
+          styles.content,
+          { paddingHorizontal: pagePadding, width: "100%", maxWidth: maxContentWidth, alignSelf: "center" },
+        ]}
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={<EmptyState title="لا توجد عروض حالياً" body="ستظهر العروض الجديدة هنا فور نشرها من الإدارة." />}
         renderItem={({ item }: { item: any }) => (
-          <OfferCard
-            offer={item}
-            wide
-            onPress={() => router.push({ pathname: "/offer/[id]", params: { id: item._id } } as any)}
-          />
+          <View style={styles.item}>
+            <OfferCard
+              offer={item}
+              wide
+              onPress={() => router.push({ pathname: "/offer/[id]", params: { id: item._id } } as any)}
+            />
+          </View>
         )}
       />
     </Screen>
@@ -46,5 +56,7 @@ const styles = StyleSheet.create({
   back: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.line, alignItems: "center", justifyContent: "center" },
   title: { fontFamily: fonts.black, fontSize: 22, color: colors.text, textAlign: "right" },
   subtitle: { fontFamily: fonts.regular, fontSize: 10.5, color: colors.faint, textAlign: "right", marginTop: 2 },
-  content: { paddingHorizontal: 16, paddingBottom: 30, gap: 12 },
+  content: { paddingBottom: 30, gap: 12 },
+  item: { flex: 1 },
+  columnRow: { gap: 12 },
 });

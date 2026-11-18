@@ -18,9 +18,11 @@ import {
   Store,
 } from "lucide-react-native";
 import { Brand } from "@/components/Brand";
+import { AppFooter } from "@/components/AppFooter";
 import { Badge, Card, Screen } from "@/components/ui";
 import { colors, fonts, radius, RELEASES_URL, SITE_URL, PLATFORM_WHATSAPP } from "@/theme";
 import { openUrl } from "@/lib/utils";
+import { useResponsive } from "@/lib/responsive";
 
 const LINKS = [
   { icon: Sparkles, label: "العروض والخصومات", path: "/offers", color: colors.gold },
@@ -38,11 +40,18 @@ const LINKS = [
 
 export default function MoreTab() {
   const router = useRouter();
-  const version = Constants.expoConfig?.version || "6.20.1";
+  const { pagePadding } = useResponsive();
+  const version = Constants.expoConfig?.version || "6.20.2";
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.content,
+          { paddingHorizontal: pagePadding, width: "100%", maxWidth: 820, alignSelf: "center" },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
         <Card style={styles.brandCard}>
           <Brand />
           <View style={styles.brandMeta}>
@@ -78,22 +87,19 @@ export default function MoreTab() {
           <ArrowLeft size={17} color={colors.gold} />
           <View style={{ flex: 1, alignItems: "flex-end" }}>
             <Text style={styles.releaseTitle}>أحدث الإصدارات</Text>
-            <Text style={styles.releaseText}>تحميل APK وAAB وملفات التثبيت الرسمية</Text>
+            <Text style={styles.releaseText}>تحميل APK وAAB وملفات التثبيت</Text>
           </View>
           <Store size={21} color={colors.gold} />
         </Pressable>
 
-        <Text style={styles.ownership}>
-          © 2026 ViP Yemen — جميع الحقوق محفوظة للمهندس علي درهم الدحان.
-        </Text>
-        <Text style={styles.license}>الحزمة الرسمية: com.vip.yemen</Text>
+        <AppFooter />
       </ScrollView>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 32, gap: 14 },
+  content: { paddingTop: 10, paddingBottom: 32, gap: 14 },
   brandCard: { gap: 12 },
   brandMeta: { flexDirection: "row-reverse", gap: 6, flexWrap: "wrap" },
   brandText: { fontFamily: fonts.regular, fontSize: 11.5, color: colors.muted, textAlign: "right", lineHeight: 21 },
@@ -105,6 +111,4 @@ const styles = StyleSheet.create({
   releaseCard: { flexDirection: "row-reverse", alignItems: "center", gap: 10, backgroundColor: colors.panel, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.lineStrong, padding: 15 },
   releaseTitle: { fontFamily: fonts.bold, fontSize: 13, color: colors.goldSoft, textAlign: "right" },
   releaseText: { fontFamily: fonts.regular, fontSize: 10, color: colors.faint, textAlign: "right", marginTop: 2 },
-  ownership: { fontFamily: fonts.regular, fontSize: 9.5, color: colors.faint, textAlign: "center", marginTop: 10, lineHeight: 17 },
-  license: { fontFamily: fonts.regular, fontSize: 9, color: colors.faint, textAlign: "center" },
 });

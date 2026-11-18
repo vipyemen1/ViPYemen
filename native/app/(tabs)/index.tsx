@@ -24,8 +24,10 @@ import { Brand } from "@/components/Brand";
 import { ListingCard } from "@/components/ListingCard";
 import { OfferCard } from "@/components/OfferCard";
 import { Badge, Card, GoldButton, Screen, SectionHeader } from "@/components/ui";
+import { AppFooter } from "@/components/AppFooter";
 import { categoryTheme, colors, fonts, radius, shadow } from "@/theme";
 import { openUrl } from "@/lib/utils";
+import { useResponsive } from "@/lib/responsive";
 
 const ICONS = { briefcase: Briefcase, home: Home, "shopping-bag": ShoppingBag, code: Code2 };
 
@@ -51,6 +53,7 @@ function Stat({
 
 export default function HomeTab() {
   const router = useRouter();
+  const { isTablet, pagePadding, maxContentWidth } = useResponsive();
   const state = useQuery(api.controlPanel.publicState, {}) as any;
   const ads = (useQuery(api.ads.listActive, {}) || []) as any[];
   const offers = (useQuery(api.offers.listPublished, {}) || []) as any[];
@@ -70,22 +73,28 @@ export default function HomeTab() {
 
   return (
     <Screen>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={[
+          styles.content,
+          { width: "100%", maxWidth: maxContentWidth, alignSelf: "center" },
+        ]}
+      >
         <LinearGradient
-          colors={["#121C44", colors.bg]}
+          colors={["#232A8F", colors.bgDeep]}
           start={{ x: 0.1, y: 0 }}
           end={{ x: 0.9, y: 1 }}
-          style={styles.hero}
+          style={[styles.hero, { marginHorizontal: pagePadding, padding: isTablet ? 28 : 18 }]}
         >
           <View style={styles.heroGlow} />
           <Brand />
           <View style={styles.heroText}>
             <Badge label="منصة يمنية موثوقة" color={colors.green} background={colors.greenSoft} icon={<ShieldCheck size={11} color={colors.green} />} />
-            <Text style={styles.headline}>
+            <Text style={[styles.headline, isTablet && styles.headlineWide]}>
               فرصتك القادمة…{"\n"}
               <Text style={{ color: colors.goldSoft }}>في مكان واحد.</Text>
             </Text>
-            <Text style={styles.subline}>
+            <Text style={[styles.subline, isTablet && { fontSize: 14, lineHeight: 25 }]}>
               وظائف وعقارات وسوق إلكتروني وخدمات برمجية — بمراجعة إدارية وتواصل مباشر.
             </Text>
           </View>
@@ -110,7 +119,11 @@ export default function HomeTab() {
         </LinearGradient>
 
         {ads.length > 0 ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.ads}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={[styles.ads, { paddingHorizontal: pagePadding }]}
+          >
             {ads.slice(0, 5).map((ad) => (
               <Pressable
                 key={ad._id}
@@ -128,7 +141,7 @@ export default function HomeTab() {
           </ScrollView>
         ) : null}
 
-        <View style={styles.section}>
+        <View style={[styles.section, { paddingHorizontal: pagePadding }]}>
           <SectionHeader title="أقسام المنصة" subtitle="اختر القسم الذي يناسبك" />
           <View style={styles.grid}>
             {CATEGORIES.map((category) => {
@@ -137,8 +150,14 @@ export default function HomeTab() {
               return (
                 <Pressable
                   key={category.key}
+                  accessibilityRole="button"
+                  accessibilityLabel={category.label}
                   onPress={() => router.push(`/(tabs)/${category.key === "real_estate" ? "estate" : category.key === "emarket" ? "market" : category.key}` as any)}
-                  style={({ pressed }) => [styles.category, pressed && { transform: [{ scale: 0.98 }] }]}
+                  style={({ pressed }) => [
+                    styles.category,
+                    { width: isTablet ? "23.5%" : "48%" },
+                    pressed && { transform: [{ scale: 0.98 }] },
+                  ]}
                 >
                   <View style={[styles.categoryIcon, { backgroundColor: theme.soft }]}>
                     <Icon size={22} color={theme.accent} />
@@ -153,7 +172,7 @@ export default function HomeTab() {
         </View>
 
         {offers.length > 0 ? (
-          <View style={styles.section}>
+          <View style={[styles.section, { paddingHorizontal: pagePadding }]}>
             <SectionHeader
               title="عروض وخصومات"
               subtitle="عروض حصرية من المنصة"
@@ -172,36 +191,44 @@ export default function HomeTab() {
           </View>
         ) : null}
 
-        <View style={styles.section}>
+        <View style={[styles.section, { paddingHorizontal: pagePadding }]}>
           <SectionHeader title="أحدث الإعلانات" subtitle="مباشرة من لوحة الإدارة" />
           {latest.length === 0 ? (
             <Card style={styles.loadingCard}>
               <Text style={styles.loadingText}>يتم جلب أحدث الإعلانات…</Text>
             </Card>
           ) : (
-            <View style={{ gap: 12 }}>
+            <View style={styles.latestGrid}>
               {latest.map((row) => {
                 const category = CATEGORIES.find((c) => c.key === row.category) || CATEGORIES[0];
                 return (
-                  <ListingCard
+                  <View
                     key={row._id}
-                    row={row}
-                    category={category}
-                    onPress={() =>
-                      router.push({
-                        pathname: "/listing/[category]/[id]",
-                        params: { category: row.category, id: row._id },
-                      } as any)
-                    }
-                  />
+                    style={{ width: isTablet ? "48.8%" : "100%" }}
+                  >
+                    <ListingCard
+                      row={row}
+                      category={category}
+                      onPress={() =>
+                        router.push({
+                          pathname: "/listing/[category]/[id]",
+                          params: { category: row.category, id: row._id },
+                        } as any)
+                      }
+                    />
+                  </View>
                 );
               })}
             </View>
           )}
         </View>
 
-        <Pressable onPress={() => router.push("/submit/real_estate" as any)} style={styles.ctaCard}>
-          <LinearGradient colors={["#1B254F", "#101731"]} style={StyleSheet.absoluteFill} />
+        <Pressable
+          onPress={() => router.push("/submit/real_estate" as any)}
+          accessibilityRole="button"
+          style={[styles.ctaCard, { marginHorizontal: pagePadding }]}
+        >
+          <LinearGradient colors={["#232A8F", colors.bgDeep]} style={StyleSheet.absoluteFill} />
           <Building2 size={30} color={colors.gold} />
           <Text style={styles.ctaTitle}>لديك عقار أو منتج للبيع؟</Text>
           <Text style={styles.ctaText}>أضف إعلانك مجاناً وسيُراجع من الإدارة قبل النشر.</Text>
@@ -211,7 +238,7 @@ export default function HomeTab() {
           </View>
         </Pressable>
 
-        <Card style={styles.trust}>
+        <Card style={[styles.trust, { marginHorizontal: pagePadding }]}>
           <View style={styles.trustRow}>
             <Users size={21} color={colors.gold} />
             <Text style={styles.trustTitle}>لماذا ViP Yemen؟</Text>
@@ -231,9 +258,9 @@ export default function HomeTab() {
           </View>
         </Card>
 
-        <Text style={styles.ownership}>
-          © 2026 ViP Yemen — جميع الحقوق محفوظة للمهندس علي درهم الدحان.
-        </Text>
+        <View style={{ marginHorizontal: pagePadding }}>
+          <AppFooter />
+        </View>
       </ScrollView>
     </Screen>
   );
@@ -241,15 +268,16 @@ export default function HomeTab() {
 
 const styles = StyleSheet.create({
   content: { paddingBottom: 30 },
-  hero: { marginHorizontal: 12, marginTop: 8, borderRadius: radius.xl, padding: 18, overflow: "hidden", gap: 18, borderWidth: 1, borderColor: colors.line },
-  heroGlow: { position: "absolute", width: 220, height: 220, borderRadius: 110, backgroundColor: "rgba(212,175,55,0.12)", top: -100, left: -70 },
+  hero: { marginTop: 8, borderRadius: radius.xl, overflow: "hidden", gap: 18, borderWidth: 1, borderColor: colors.line },
+  heroGlow: { position: "absolute", width: 220, height: 220, borderRadius: 110, backgroundColor: "rgba(212,175,55,0.10)", top: -100, left: -70 },
   heroText: { gap: 8, alignItems: "flex-end" },
   headline: { fontFamily: fonts.black, fontSize: 33, color: colors.text, textAlign: "right", lineHeight: 43 },
+  headlineWide: { fontSize: 44, lineHeight: 56 },
   subline: { fontFamily: fonts.regular, fontSize: 12.5, color: colors.muted, textAlign: "right", lineHeight: 22, maxWidth: "94%" },
   heroActions: { flexDirection: "row-reverse", gap: 9, alignItems: "center" },
   heroGhost: { flexDirection: "row-reverse", alignItems: "center", gap: 5, borderRadius: radius.md, borderWidth: 1, borderColor: colors.lineStrong, paddingHorizontal: 13, minHeight: 52, backgroundColor: "rgba(212,175,55,0.07)" },
   heroGhostText: { fontFamily: fonts.bold, fontSize: 12, color: colors.goldSoft },
-  stats: { flexDirection: "row-reverse", backgroundColor: "rgba(5,8,22,0.55)", borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, paddingVertical: 11 },
+  stats: { flexDirection: "row-reverse", backgroundColor: "rgba(13,16,95,0.70)", borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, paddingVertical: 11 },
   stat: { flex: 1, alignItems: "center", gap: 3 },
   statIcon: { width: 28, height: 28, borderRadius: 10, alignItems: "center", justifyContent: "center" },
   statValue: { fontFamily: fonts.black, fontSize: 16, color: colors.text },
@@ -258,24 +286,24 @@ const styles = StyleSheet.create({
   ad: { flexDirection: "row-reverse", alignItems: "center", gap: 8, width: 292, backgroundColor: colors.panel, borderRadius: radius.md, borderWidth: 1, borderColor: colors.lineStrong, padding: 12 },
   adTitle: { fontFamily: fonts.bold, fontSize: 12, color: colors.goldSoft, textAlign: "right" },
   adText: { fontFamily: fonts.regular, fontSize: 10, color: colors.muted, textAlign: "right", marginTop: 2 },
-  section: { paddingHorizontal: 16, paddingTop: 24, gap: 0 },
+  section: { paddingTop: 24, gap: 0 },
   grid: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 10 },
-  category: { width: "48%", backgroundColor: colors.panel, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, padding: 13, gap: 7, ...shadow.card },
+  latestGrid: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 12 },
+  category: { backgroundColor: colors.panel, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, padding: 13, gap: 7, ...shadow.card },
   categoryIcon: { width: 40, height: 40, borderRadius: 14, alignItems: "center", justifyContent: "center" },
   categoryTitle: { fontFamily: fonts.black, fontSize: 15, color: colors.text, textAlign: "right" },
   categoryText: { fontFamily: fonts.regular, fontSize: 10, color: colors.muted, textAlign: "right", lineHeight: 16, minHeight: 32 },
   horizontal: { flexDirection: "row-reverse", gap: 10, paddingBottom: 2 },
   loadingCard: { alignItems: "center" },
   loadingText: { fontFamily: fonts.regular, fontSize: 12, color: colors.muted },
-  ctaCard: { margin: 16, marginBottom: 0, borderRadius: radius.xl, overflow: "hidden", padding: 22, gap: 8, alignItems: "flex-end", borderWidth: 1, borderColor: colors.lineStrong },
+  ctaCard: { marginTop: 16, marginBottom: 0, borderRadius: radius.xl, overflow: "hidden", padding: 22, gap: 8, alignItems: "flex-end", borderWidth: 1, borderColor: colors.lineStrong },
   ctaTitle: { fontFamily: fonts.black, fontSize: 20, color: colors.text, textAlign: "right" },
   ctaText: { fontFamily: fonts.regular, fontSize: 12, color: colors.muted, textAlign: "right", lineHeight: 20 },
   ctaButton: { flexDirection: "row-reverse", alignItems: "center", gap: 6, backgroundColor: colors.gold, borderRadius: radius.pill, paddingHorizontal: 13, paddingVertical: 9, marginTop: 6 },
   ctaButtonText: { fontFamily: fonts.black, fontSize: 11, color: colors.bg },
-  trust: { margin: 16, marginBottom: 0, gap: 12 },
+  trust: { marginTop: 16, marginBottom: 0, gap: 12 },
   trustRow: { flexDirection: "row-reverse", alignItems: "center", gap: 8 },
   trustTitle: { fontFamily: fonts.black, fontSize: 16, color: colors.text },
   trustItem: { flexDirection: "row-reverse", alignItems: "center", gap: 8 },
   trustText: { fontFamily: fonts.regular, fontSize: 11.5, color: colors.muted },
-  ownership: { fontFamily: fonts.regular, fontSize: 9.5, color: colors.faint, textAlign: "center", marginTop: 22, paddingHorizontal: 20, lineHeight: 17 },
 });

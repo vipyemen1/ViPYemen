@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
+import * as SystemUI from "expo-system-ui";
 import { ConvexProvider } from "convex/react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import {
@@ -24,6 +25,10 @@ export default function RootLayout() {
     Cairo_700Bold,
     Cairo_800ExtraBold,
   });
+
+  useEffect(() => {
+    void SystemUI.setBackgroundColorAsync(colors.bg);
+  }, []);
 
   useEffect(() => {
     if (loaded || error) void SplashScreen.hideAsync();

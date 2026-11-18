@@ -9,11 +9,13 @@ import { api } from "@/lib/api";
 import { money, openUrl, whatsappUrl } from "@/lib/utils";
 import { Badge, Card, EmptyState, GoldButton } from "@/components/ui";
 import { colors, fonts, radius } from "@/theme";
+import { useResponsive } from "@/lib/responsive";
 
 export default function OfferDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { isTablet } = useResponsive();
   const offers = (useQuery(api.offers.listPublished, {}) || []) as any[];
   const offer = useMemo(() => offers.find((item) => item._id === id), [offers, id]);
   const rating = useQuery(api.ratings.summary, id ? { subjectType: "offer", subjectId: String(id) } : "skip") as
@@ -73,14 +75,14 @@ export default function OfferDetail() {
         </View>
 
         {offer.imageUrl ? (
-          <Image source={{ uri: offer.imageUrl }} style={styles.hero} contentFit="cover" transition={250} />
+          <Image source={{ uri: offer.imageUrl }} style={[styles.hero, isTablet && styles.heroWide]} contentFit="cover" transition={250} />
         ) : (
-          <View style={[styles.hero, styles.noImage]}>
+          <View style={[styles.hero, styles.noImage, isTablet && styles.heroWide]}>
             <Flame size={46} color={colors.gold} />
           </View>
         )}
 
-        <View style={styles.body}>
+        <View style={[styles.body, { width: "100%", maxWidth: 980, alignSelf: "center" }]}>
           <View style={styles.badges}>
             <Badge label="عرض حصري" color={colors.gold} icon={<Flame size={11} color={colors.gold} />} />
             {offer.discountPercent ? <Badge label={`خصم ${offer.discountPercent}%`} color={colors.green} background={colors.greenSoft} /> : null}
@@ -135,6 +137,7 @@ const styles = StyleSheet.create({
   topTitle: { fontFamily: fonts.bold, fontSize: 13, color: colors.muted },
   iconButton: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.line, alignItems: "center", justifyContent: "center" },
   hero: { width: "100%", height: 265, backgroundColor: colors.panel },
+  heroWide: { height: 340 },
   noImage: { alignItems: "center", justifyContent: "center" },
   body: { padding: 16, gap: 12 },
   badges: { flexDirection: "row-reverse", gap: 6 },
@@ -150,5 +153,5 @@ const styles = StyleSheet.create({
   ratingCount: { fontFamily: fonts.regular, fontSize: 10, color: colors.faint },
   starsRow: { flexDirection: "row-reverse", justifyContent: "center", gap: 10 },
   thanks: { fontFamily: fonts.bold, fontSize: 11, color: colors.green, textAlign: "right" },
-  bottomBar: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: 14, paddingTop: 11, backgroundColor: "rgba(7,11,29,0.96)", borderTopWidth: 1, borderTopColor: colors.line },
+  bottomBar: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: 14, paddingTop: 11, backgroundColor: "rgba(18,22,133,0.97)", borderTopWidth: 1, borderTopColor: colors.line },
 });

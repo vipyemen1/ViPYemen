@@ -9,8 +9,10 @@ import { getCategory } from "@/lib/categories";
 import { useCachedList } from "@/hooks/useCached";
 import { useFavorites } from "@/hooks/useFavorites";
 import { ListingCard } from "./ListingCard";
+import { Brand } from "./Brand";
 import { Badge, EmptyState, Screen } from "./ui";
 import { categoryTheme, colors, fonts, radius } from "@/theme";
+import { useResponsive } from "@/lib/responsive";
 
 const ICONS = { briefcase: Briefcase, home: Home, "shopping-bag": ShoppingBag, code: Code2 };
 
@@ -18,6 +20,7 @@ export function CategoryScreen({ categoryKey }: { categoryKey: string }) {
   const category = getCategory(categoryKey);
   const theme = categoryTheme[category.key];
   const router = useRouter();
+  const { isTablet, pagePadding, maxContentWidth } = useResponsive();
   const [search, setSearch] = useState("");
   const [type, setType] = useState("all");
   const favorites = useFavorites();
@@ -51,17 +54,26 @@ export function CategoryScreen({ categoryKey }: { categoryKey: string }) {
   return (
     <Screen>
       <FlatList
+        key={isTablet ? "two-columns" : "one-column"}
+        numColumns={isTablet ? 2 : 1}
+        columnWrapperStyle={isTablet ? styles.columnRow : undefined}
         data={rows}
         keyExtractor={(item: any) => item._id}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[
+          styles.content,
+          { paddingHorizontal: pagePadding, width: "100%", maxWidth: maxContentWidth, alignSelf: "center" },
+        ]}
         showsVerticalScrollIndicator={false}
         ListHeaderComponent={
           <>
+            <View style={styles.brandTop}>
+              <Brand compact />
+            </View>
             <LinearGradient
               colors={[`${theme.soft}`, colors.bg]}
               start={{ x: 0.1, y: 0 }}
               end={{ x: 0.9, y: 1 }}
-              style={styles.hero}
+              style={[styles.hero, { marginHorizontal: -pagePadding, paddingHorizontal: pagePadding + 2 }]}
             >
               <View style={styles.heroRow}>
                 <Pressable
@@ -116,19 +128,21 @@ export function CategoryScreen({ categoryKey }: { categoryKey: string }) {
           </>
         }
         renderItem={({ item }: { item: any }) => (
-          <ListingCard
-            row={item}
-            category={category}
-            favorite={favorites.has(item._id)}
-            onFavorite={() => favorites.toggle(item._id)}
-            rating={ratings?.[`submission:${item._id}`]}
-            onPress={() =>
-              router.push({
-                pathname: "/listing/[category]/[id]",
-                params: { category: category.key, id: item._id },
-              } as any)
-            }
-          />
+          <View style={styles.item}>
+            <ListingCard
+              row={item}
+              category={category}
+              favorite={favorites.has(item._id)}
+              onFavorite={() => favorites.toggle(item._id)}
+              rating={ratings?.[`submission:${item._id}`]}
+              onPress={() =>
+                router.push({
+                  pathname: "/listing/[category]/[id]",
+                  params: { category: category.key, id: item._id },
+                } as any)
+              }
+            />
+          </View>
         )}
         ListEmptyComponent={
           <EmptyState
@@ -143,8 +157,11 @@ export function CategoryScreen({ categoryKey }: { categoryKey: string }) {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 16, paddingBottom: 30, gap: 12 },
-  hero: { marginHorizontal: -16, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 18, gap: 14 },
+  content: { paddingBottom: 30, gap: 12 },
+  brandTop: { paddingTop: 4 },
+  item: { flex: 1 },
+  columnRow: { gap: 12 },
+  hero: { paddingTop: 16, paddingBottom: 18, gap: 14 },
   heroRow: { flexDirection: "row-reverse", alignItems: "flex-start", justifyContent: "space-between", gap: 12 },
   iconWrap: { width: 44, height: 44, borderRadius: 15, borderWidth: 1, alignItems: "center", justifyContent: "center", marginBottom: 8 },
   title: { fontFamily: fonts.black, fontSize: 27, color: colors.text, textAlign: "right" },

@@ -1,27 +1,31 @@
 import { Tabs } from "expo-router";
-import { Briefcase, Home, Menu, ShoppingBag, Sparkles } from "lucide-react-native";
+import { Building2, Briefcase, Home, Menu, ShoppingBag } from "lucide-react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, fonts } from "@/theme";
 
 export default function TabsLayout() {
+  const insets = useSafeAreaInsets();
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.gold,
-        tabBarInactiveTintColor: colors.faint,
+        tabBarActiveTintColor: colors.goldSoft,
+        tabBarInactiveTintColor: colors.muted,
+        tabBarHideOnKeyboard: true,
         tabBarStyle: {
-          backgroundColor: colors.panel,
-          borderTopColor: colors.line,
+          backgroundColor: "rgba(18,22,133,0.97)",
+          borderTopColor: "rgba(212,175,55,0.24)",
           borderTopWidth: 1,
-          height: 76,
-          paddingTop: 8,
-          paddingBottom: 12,
+          height: 62 + Math.max(insets.bottom, 8),
+          paddingTop: 6,
+          paddingBottom: Math.max(insets.bottom, 8),
         },
         tabBarLabelStyle: {
           fontFamily: fonts.bold,
           fontSize: 10.5,
           marginTop: 2,
         },
+        tabBarItemStyle: { paddingVertical: 2 },
         sceneStyle: { backgroundColor: colors.bg },
       }}
     >
@@ -43,7 +47,7 @@ export default function TabsLayout() {
         name="estate"
         options={{
           title: "العقارات",
-          tabBarIcon: ({ color, size }) => <Sparkles size={size} color={color} />,
+          tabBarIcon: ({ color, size }) => <Building2 size={size} color={color} />,
         }}
       />
       <Tabs.Screen

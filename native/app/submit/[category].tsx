@@ -45,6 +45,7 @@ import {
   Screen,
 } from "@/components/ui";
 import { colors, fonts, radius } from "@/theme";
+import { useResponsive } from "@/lib/responsive";
 
 type Attachment = {
   name: string;
@@ -69,6 +70,7 @@ export default function SubmitScreen() {
   const { category: categoryKey } = useLocalSearchParams<{ category: string }>();
   const category = getCategory(categoryKey);
   const router = useRouter();
+  const { pagePadding } = useResponsive();
 
   const submit = useMutation(api.submissions.submit);
   const requestOtp = useAction(api.submissions.requestPhoneOtp);
@@ -427,7 +429,7 @@ export default function SubmitScreen() {
 
   return (
     <Screen>
-      <View style={styles.header}>
+      <View style={[styles.header, { paddingHorizontal: pagePadding }]}>
         <Pressable onPress={() => router.back()} style={styles.back} hitSlop={10}>
           <ArrowRight size={21} color={colors.text} />
         </Pressable>
@@ -438,7 +440,14 @@ export default function SubmitScreen() {
       </View>
 
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={[
+            styles.content,
+            { paddingHorizontal: pagePadding, width: "100%", maxWidth: 900, alignSelf: "center" },
+          ]}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
           <Card style={{ gap: 12 }}>
             <Text style={styles.sectionTitle}>نوع الإعلان</Text>
             <ChoiceChips options={category.types.map((item) => ({ value: item.value, label: item.label }))} value={typeValue} onChange={changeType} />
@@ -683,15 +692,15 @@ const styles = StyleSheet.create({
   otpInfo: { fontFamily: fonts.bold, fontSize: 11, color: colors.green, textAlign: "right" },
   certHead: { flexDirection: "row-reverse", alignItems: "center", gap: 10 },
   bio: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "center", gap: 7, minHeight: 48, borderRadius: radius.md, borderWidth: 1, borderColor: colors.lineStrong, backgroundColor: "rgba(212,175,55,0.06)" },
-  bioDone: { borderColor: "rgba(40,199,111,0.4)", backgroundColor: colors.greenSoft },
+  bioDone: { borderColor: "rgba(16,185,129,0.4)", backgroundColor: colors.greenSoft },
   bioText: { fontFamily: fonts.bold, fontSize: 12, color: colors.goldSoft },
   consentRow: { flexDirection: "row-reverse", alignItems: "center", gap: 10 },
   consentText: { flex: 1, fontFamily: fonts.regular, fontSize: 10.5, color: colors.muted, textAlign: "right", lineHeight: 18 },
-  errorBox: { backgroundColor: colors.redSoft, borderWidth: 1, borderColor: "rgba(255,107,107,0.3)", borderRadius: radius.md, padding: 12 },
+  errorBox: { backgroundColor: colors.redSoft, borderWidth: 1, borderColor: "rgba(251,113,133,0.35)", borderRadius: radius.md, padding: 12 },
   errorText: { fontFamily: fonts.medium, fontSize: 11.5, color: colors.red, textAlign: "right", lineHeight: 19 },
   disclaimer: { fontFamily: fonts.regular, fontSize: 9.5, color: colors.faint, textAlign: "center", lineHeight: 17 },
   doneWrap: { flexGrow: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 14 },
-  doneIcon: { width: 92, height: 92, borderRadius: 46, backgroundColor: colors.greenSoft, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "rgba(40,199,111,0.35)" },
+  doneIcon: { width: 92, height: 92, borderRadius: 46, backgroundColor: colors.greenSoft, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "rgba(16,185,129,0.35)" },
   doneTitle: { fontFamily: fonts.black, fontSize: 24, color: colors.text, textAlign: "center" },
   doneText: { fontFamily: fonts.regular, fontSize: 12.5, color: colors.muted, textAlign: "center", lineHeight: 22 },
   doneLabel: { fontFamily: fonts.regular, fontSize: 10, color: colors.faint, textAlign: "right" },

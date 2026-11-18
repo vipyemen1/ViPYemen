@@ -4,6 +4,7 @@ import {
   Modal,
   Pressable,
   ScrollView,
+  StyleProp,
   StyleSheet,
   Text,
   TextInput,
@@ -12,18 +13,27 @@ import {
   ViewStyle,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { LinearGradient } from "expo-linear-gradient";
 import { Check, ChevronDown, X } from "lucide-react-native";
 import { colors, fonts, radius, shadow } from "@/theme";
 
 export function Screen({ children, style }: { children: ReactNode; style?: ViewStyle }) {
   return (
     <SafeAreaView edges={["top"]} style={[styles.screen, style]}>
+      <LinearGradient
+        pointerEvents="none"
+        colors={[colors.bg, colors.bgDeep, colors.bg]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={StyleSheet.absoluteFill}
+      />
+      <View pointerEvents="none" style={styles.ambientGlow} />
       {children}
     </SafeAreaView>
   );
 }
 
-export function Card({ children, style }: { children: ReactNode; style?: ViewStyle }) {
+export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   return <View style={[styles.card, style]}>{children}</View>;
 }
 
@@ -256,6 +266,15 @@ export function Divider() {
 
 export const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
+  ambientGlow: {
+    position: "absolute",
+    top: -180,
+    right: -140,
+    width: 360,
+    height: 360,
+    borderRadius: 180,
+    backgroundColor: "rgba(212,175,55,0.08)",
+  },
   card: {
     backgroundColor: colors.panel,
     borderRadius: radius.lg,
@@ -293,7 +312,7 @@ export const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.lineStrong,
-    backgroundColor: "rgba(212,175,55,0.06)",
+    backgroundColor: "rgba(212,175,55,0.08)",
     flexDirection: "row-reverse",
     alignItems: "center",
     justifyContent: "center",

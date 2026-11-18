@@ -1,28 +1,36 @@
 import { StyleSheet, Text, View } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
+import { Image } from "expo-image";
+import brandIcon from "../../assets/icon.png";
 import { colors, fonts } from "@/theme";
 
+/** Official ViP Yemen seal — the same artwork used by the website/app icon. */
 export function LogoMark({ size = 54 }: { size?: number }) {
   return (
-    <LinearGradient
-      colors={[colors.goldSoft, colors.gold, colors.goldDark]}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={[styles.mark, { width: size, height: size, borderRadius: size / 2 }]}
+    <View
+      style={[
+        styles.mark,
+        {
+          width: size,
+          height: size,
+          borderRadius: Math.round(size * 0.24),
+        },
+      ]}
     >
-      <View style={[styles.inner, { width: size - 8, height: size - 8, borderRadius: (size - 8) / 2 }]}>
-        <Text style={[styles.letter, { fontSize: size * 0.38 }]}>V</Text>
-      </View>
-    </LinearGradient>
+      <Image source={brandIcon} style={{ width: size, height: size }} contentFit="cover" />
+    </View>
   );
 }
 
 export function Brand({ compact }: { compact?: boolean }) {
   return (
-    <View style={styles.row}>
+    <View style={styles.row} accessible accessibilityRole="header">
       <View style={{ alignItems: "flex-end" }}>
-        <Text style={[styles.name, compact && { fontSize: 18 }]}>ViP Yemen</Text>
-        {!compact ? <Text style={styles.sub}>منصة التوظيف والتسويق والعقارات</Text> : null}
+        <Text style={[styles.name, compact && { fontSize: 18 }]}>
+          ViP <Text style={styles.nameGold}>Yemen</Text>
+        </Text>
+        {!compact ? (
+          <Text style={styles.sub}>توظيف · عقارات · تسويق · برمجيات</Text>
+        ) : null}
       </View>
       <LogoMark size={compact ? 38 : 50} />
     </View>
@@ -31,9 +39,13 @@ export function Brand({ compact }: { compact?: boolean }) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row-reverse", alignItems: "center", gap: 11 },
-  mark: { alignItems: "center", justifyContent: "center" },
-  inner: { backgroundColor: colors.bg, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "rgba(255,255,255,0.18)" },
-  letter: { fontFamily: fonts.black, color: colors.goldSoft },
+  mark: {
+    overflow: "hidden",
+    backgroundColor: colors.bg,
+    borderWidth: 1,
+    borderColor: "rgba(212,175,55,0.55)",
+  },
   name: { fontFamily: fonts.black, fontSize: 23, color: colors.text, letterSpacing: 0.2 },
+  nameGold: { color: colors.goldSoft },
   sub: { fontFamily: fonts.regular, fontSize: 10.5, color: colors.muted, marginTop: 2 },
 });
