@@ -1,0 +1,148 @@
+name: Native iOS IPA (repair)
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag to attach the IPA to"
+        required: true
+        default: "v6.20.1"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/native-ios-repair.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: native-ios-repair
+  cancel-in-progress: false
+
+jobs:
+  build-ios:
+    name: Build and attach native iOS IPA
+    runs-on: xcode-27
+    env:
+      RELEASE_TAG: ${{ inputs.tag || 'v6.20.1' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: native/package-lock.json
+
+      - name: Derive native version from the release tag
+        id: ver
+        run: |
+          set -euo pipefail
+          VERSION="${RELEASE_TAG#v}"
+          CORE="${VERSION%%-*}"
+          if [[ ! "$CORE" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            echo "::error::Unsupported version '$VERSION'."
+            exit 1
+          fi
+          MAJOR=$((10#${BASH_REMATCH[1]}))
+          MINOR=$((10#${BASH_REMATCH[2]}))
+          PATCH=$((10#${BASH_REMATCH[3]}))
+          CODE=$(( MAJOR * 1000000 + MINOR * 10000 + PATCH ))
+          echo "name=$CORE" >> "$GITHUB_OUTPUT"
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+
+      - name: Install native dependencies
+        run: cd native && npm ci --ignore-scripts
+
+      - name: Set native version
+        env:
+          VIP_VERSION_NAME: ${{ steps.ver.outputs.name }}
+          VIP_VERSION_CODE: ${{ steps.ver.outputs.code }}
+        run: cd native && npm run version:set
+
+      - name: Generate native iOS project
+        run: cd native && npx expo prebuild --platform ios --no-install --clean
+
+      - name: Install CocoaPods
+        run: cd native/ios && pod install --repo-update
+
+      - name: Build unsigned native iOS archive
+        env:
+          EXPO_PUBLIC_CONVEX_URL: ${{ vars.VITE_CONVEX_URL || vars.VITE_CLOUD_URL || secrets.VITE_CONVEX_URL || secrets.VITE_CLOUD_URL || 'https://necessary-whale-126.convex.cloud' }}
+        run: |
+          set -euo pipefail
+          cd native/ios
+          WORKSPACE_PATH=$(find . -maxdepth 1 -name '*.xcworkspace' -type d | head -1)
+          if [ -z "$WORKSPACE_PATH" ]; then
+            echo "::error::No .xcworkspace found after pod install"
+            exit 1
+          fi
+          WORKSPACE=$(basename "$WORKSPACE_PATH")
+          SCHEME="${WORKSPACE%.xcworkspace}"
+          xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" \
+            -configuration Release -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            -archivePath "$PWD/build/ViPYemen.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            archive
+          mkdir -p "$PWD/build/Payload" "$PWD/../../release"
+          cp -R "$PWD/build/ViPYemen.xcarchive/Products/Applications/"*.app "$PWD/build/Payload/"
+          cd "$PWD/build"
+          zip -qry "../../release/vip-yemen-native-ios-${RELEASE_TAG}.ipa" Payload
+          cp "../../release/vip-yemen-native-ios-${RELEASE_TAG}.ipa" ../../release/vip-yemen-native.ipa
+
+      - name: Attach native iOS asset to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          cd native/release
+          for attempt in 1 2 3 4; do
+            if gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --clobber \
+              "vip-yemen-native-ios-${RELEASE_TAG}.ipa" vip-yemen-native.ipa; then
+              echo "✔ native IPA uploaded"
+              break
+            fi
+            [ "$attempt" = "4" ] && { echo "::error::native IPA upload failed"; exit 1; }
+            sleep $((attempt * 5))
+          done
+
+      - name: Publish the completed release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          NAMES=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
+          echo "$NAMES"
+          fail() { echo "::error::$1"; exit 1; }
+          echo "$NAMES" | grep -q '^vip-yemen-native\.apk$' || fail "native APK missing"
+          echo "$NAMES" | grep -q '^vip-yemen-native\.aab$' || fail "native AAB missing"
+          echo "$NAMES" | grep -q '^vip-yemen-native\.ipa$' || fail "native IPA missing"
+          echo "$NAMES" | grep -qE 'web-pwa.*\.zip$' || fail "PWA zip missing"
+          echo "$NAMES" | grep -qE 'source.*\.zip$' || fail "source zip missing"
+          {
+            echo "## ViP Yemen — الإصدار $RELEASE_TAG"
+            echo
+            echo "### تطبيقات أصلية (React Native / Expo)"
+            echo '- **Android APK**: تثبيت مباشر — موقّع بنفس مفتاح الإصدارات السابقة (`com.vip.yemen`).'
+            echo '- **Android AAB**: حزمة Google Play الرسمية، جاهزة للرفع إلى Play Console.'
+            echo '- **iOS IPA**: حزمة iOS مبنية من كود native. التوقيع والنشر في App Store يتطلب شهادة Apple وحساب المطوّر.'
+            echo '- **ليست غلاف WebView**: الواجهات مبنية بـ React Native/Expo وتستخدم نفس بيانات Convex.'
+            echo
+            echo "### الويب والإدارة"
+            echo '- **PWA**: نسخة الويب الكاملة للاستضافة.'
+            echo '- **الإدارة**: لوحة التحكم والتعاقد الإلكتروني والأرشفة تبقى على الويب.'
+            echo '- **الكود المصدري**: الويب + الباك اند + تطبيق `native/` الكامل.'
+            echo
+            echo "### التوقيع والملكية"
+            echo '- الحزمة: `com.vip.yemen`'
+            echo '- شهادة APK SHA-256: `FDAE0D2593F79646DD077C2352D1682CBE9FCC3D27172A6D8EF9153EA765F48B`'
+            echo '- جميع الحقوق محفوظة للمهندس علي درهم الدحان.'
+          } > /tmp/release-notes.md
+          gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --draft=false \
+            --title "ViP Yemen $RELEASE_TAG — Native" \
+            --notes-file /tmp/release-notes.md
+          echo "✔ published $RELEASE_TAG"

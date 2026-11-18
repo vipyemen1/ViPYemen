@@ -344,10 +344,11 @@ jobs:
           echo "workspace=$WORKSPACE scheme=$SCHEME"
           xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" \
             -configuration Release -sdk iphoneos \
+            -destination "generic/platform=iOS" \
             -archivePath "$PWD/build/ViPYemen.xcarchive" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            build
-          mkdir -p "$PWD/build/Payload"
+            archive
+          mkdir -p "$PWD/build/Payload" "$PWD/../../release"
           cp -R "$PWD/build/ViPYemen.xcarchive/Products/Applications/"*.app "$PWD/build/Payload/"
           cd "$PWD/build"
           zip -qry "../../release/vip-yemen-native-ios-${{ github.ref_name }}.ipa" Payload
