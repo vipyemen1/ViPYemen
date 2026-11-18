@@ -1,6 +1,6 @@
 # دليل النشر إلى Google Play وApp Store — ViP Yemen
 
-**آخر تحديث:** نوفمبر 2026 · **الإصدار:** `6.20.3` / `6200003`
+**آخر تحديث:** نوفمبر 2026 · **الإصدار:** `6.20.4` / `6200004`
 
 هذا الدليل يخص **التطبيق الأصلي** في `native/` (React Native + Expo).
 لا يوجد WebView ولا حزمة Capacitor في مسار البناء الحالي.
@@ -14,8 +14,8 @@
 | اسم التطبيق | ViP Yemen |
 | Android package | `com.vip.yemen` |
 | iOS Bundle ID | `com.vip.yemen` |
-| الإصدار الحالي | `6.20.3` |
-| versionCode / buildNumber | `6200003` |
+| الإصدار الحالي | `6.20.4` |
+| versionCode / buildNumber | `6200004` |
 | مفتاح التوقيع | `android/keystore/vipyemen-release.p12` (PKCS12) |
 | Key alias | `vipyemen` |
 | شهادة APK SHA-256 | `FDAE0D2593F79646DD077C2352D1682CBE9FCC3D27172A6D8EF9153EA765F48B` |
@@ -30,7 +30,7 @@
 
 ```
 versionCode = MAJOR × 1,000,000 + MINOR × 10,000 + PATCH
-6.20.3      = 6 × 1,000,000 + 20 × 10,000 + 3 = 6200003
+6.20.4      = 6 × 1,000,000 + 20 × 10,000 + 3 = 6200004
 ```
 
 ---
@@ -42,15 +42,15 @@ versionCode = MAJOR × 1,000,000 + MINOR × 10,000 + PATCH
 ```bash
 cd native
 npm ci --ignore-scripts
-VIP_VERSION_NAME=6.20.3 VIP_VERSION_CODE=6200003 npm run version:set
+VIP_VERSION_NAME=6.20.4 VIP_VERSION_CODE=6200004 npm run version:set
 npx expo prebuild --platform android --no-install --clean
 
 export VIP_KEYSTORE_FILE="$PWD/android/keystore/vipyemen-release.p12"
 export VIP_KEYSTORE_PASSWORD="<keystore-password>"
 export VIP_KEY_ALIAS="vipyemen"
 export VIP_KEY_PASSWORD="<key-password>"
-export VIP_VERSION_NAME=6.20.3
-export VIP_VERSION_CODE=6200003
+export VIP_VERSION_NAME=6.20.4
+export VIP_VERSION_CODE=6200004
 npm run android:configure
 
 cd android
@@ -72,7 +72,7 @@ $ANDROID_HOME/build-tools/*/aapt2 dump badging \
   app/build/outputs/apk/release/app-release.apk | head
 ```
 
-يجب أن يظهر `package: name='com.vip.yemen'` و`versionCode='6200003'`
+يجب أن يظهر `package: name='com.vip.yemen'` و`versionCode='6200004'`
 وبصمة SHA-256 أعلاه.
 
 ### iOS (IPA)
@@ -195,9 +195,9 @@ Transporter أو Xcode Organizer.
 ### GitHub Actions
 
 ```bash
-git tag v6.20.3
+git tag v6.20.4
 git push origin main
-git push origin v6.20.3
+git push origin v6.20.4
 ```
 
 `.github/workflows/release.yml` يبني:

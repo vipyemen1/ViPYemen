@@ -50,7 +50,7 @@ const LINKS = [
 export default function MoreTab() {
   const router = useRouter();
   const { pagePadding } = useResponsive();
-  const version = Constants.expoConfig?.version || "6.20.3";
+  const version = Constants.expoConfig?.version || "6.20.4";
 
   return (
     <Screen>

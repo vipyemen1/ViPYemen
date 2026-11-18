@@ -67,5 +67,7 @@ export const categoryTheme: Record<
 
 export const PLATFORM_WHATSAPP = "967711780999";
 export const PLATFORM_EMAIL = "ViPYemen1@outlook.com";
-export const SITE_URL = "https://vipyemen.com";
+// The custom domain currently has no public DNS record; the Vercel mirror is
+// the live public site. Keep all in-app website/admin links functional.
+export const SITE_URL = "https://vi-p-yemen.vercel.app";
 export const RELEASES_URL = "https://github.com/vipyemen1/ViPYemen/releases/latest";

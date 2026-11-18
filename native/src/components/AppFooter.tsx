@@ -40,7 +40,7 @@ function FooterLink({
 
 export function AppFooter() {
   const router = useRouter();
-  const version = Constants.expoConfig?.version || "6.20.3";
+  const version = Constants.expoConfig?.version || "6.20.4";
 
   return (
     <View style={styles.footer}>

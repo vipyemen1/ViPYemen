@@ -1,6 +1,6 @@
 # دليل الإصدار — ViP Yemen
 
-**الإصدار الحالي:** `6.20.3` / `6200003`
+**الإصدار الحالي:** `6.20.4` / `6200004`
 
 هذا الدليل يشرح إنشاء إصدار جديد ورفعه آلياً إلى GitHub Releases، مع بناء
 تطبيقات Android وiOS الأصلية وحزمة الويب.
@@ -38,7 +38,7 @@
 
 ```
 versionCode = MAJOR × 1,000,000 + MINOR × 10,000 + PATCH
-6.20.3      = 6200003
+6.20.4      = 6200004
 ```
 
 ثم:
@@ -61,10 +61,10 @@ npm run guard:anonymity
 ```bash
 git add package.json package-lock.json native/package.json native/package-lock.json \
   native/app.json store-listing.json <بقية ملفات التغيير>
-git commit -m "release: v6.20.3"
-git tag v6.20.3
+git commit -m "release: v6.20.4"
+git tag v6.20.4
 git push origin main
-git push origin v6.20.3
+git push origin v6.20.4
 ```
 
 ### د) تابع البناء
@@ -81,7 +81,7 @@ gh run watch <run-id>
 ## 3. بعد النشر
 
 - تحقق من:
-  - `https://github.com/vipyemen1/ViPYemen/releases/tag/v6.20.3`
+  - `https://github.com/vipyemen1/ViPYemen/releases/tag/v6.20.4`
   - `https://vipyemen1.github.io/ViPYemen/apps/`
   - `https://github.com/vipyemen1/ViPYemen/releases/latest/download/vip-yemen-native.apk`
 - ارفع `vip-yemen-native.aab` إلى Google Play Console.

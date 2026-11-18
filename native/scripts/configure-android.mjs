@@ -31,8 +31,8 @@ if (!existsSync(keystorePath)) {
   process.exit(1);
 }
 
-const versionName = process.env.VIP_VERSION_NAME?.replace(/^v/, "") || "6.20.3";
-const versionCode = process.env.VIP_VERSION_CODE || "6200003";
+const versionName = process.env.VIP_VERSION_NAME?.replace(/^v/, "") || "6.20.4";
+const versionCode = process.env.VIP_VERSION_CODE || "6200004";
 
 let gradle = readFileSync(androidApp, "utf8");
 
