@@ -1,125 +1,156 @@
-# ViP Yemen — دليل بناء ونشر تطبيق iOS | iOS Build & App Store Guide
+# دليل iOS وApp Store — ViP Yemen
 
-> الإصدار | Version: **6.7.6** · Bundle ID: `com.vip.yemen` · Xcode 16+ · iOS 15+
+**آخر تحديث:** نوفمبر 2026 · **الإصدار:** `6.20.3` / `6200003`
 
-هذا الدليل يشرح كل ملفات iOS المطلوبة ومكانها، وكيفية رفع التطبيق إلى App Store Connect خطوة بخطوة.
-This guide documents every iOS file in the project and the exact steps to publish to the App Store.
+التطبيق الأصلي موجود في `native/` ويُبنى بـ Expo / React Native.
+مسار البناء الحالي لا يستخدم Capacitor أو WebView.
 
 ---
 
-## 1) ملفات المشروع الكاملة | Complete iOS File Map
+## 1. البنية
 
-| الملف / File | الوصف / Purpose |
+| المسار | الوصف |
 |---|---|
-| `ios/App/App.xcodeproj/project.pbxproj` | مشروع Xcode — SPM، إعدادات التوقيع، الإصدارات (6.7.5 / 6070005) |
-| `ios/App/App.xcodeproj/xcshareddata/xcschemes/App.xcscheme` | مخطط البناء Archive/Release |
-| `ios/App/App/AppDelegate.swift` | نقطة دخول Capacitor |
-| `ios/App/App/SceneDelegate.swift` | إدارة نوافذ الـ Scene |
-| `ios/App/App/Info.plist` | الأذونات (كاميرا/صور/Face ID)، التوطين ar+en، ITSAppUsesNonExemptEncryption=false |
-| `ios/App/App/PrivacyInfo.xcprivacy` | **بيان خصوصية Apple المطلوب** (Required-Reason APIs، لا تتبع) |
-| `ios/App/App/Assets.xcassets/AppIcon.appiconset/` | أيقونة 1024×1024 (iOS 18 single-size) |
-| `ios/App/App/Assets.xcassets/Splash.imageset/` | شاشة البدء 2732×2732 |
-| `ios/App/App/Base.lproj/LaunchScreen.storyboard` | شاشة الإطلاق (مطلوبة للمتجر) |
-| `ios/App/App/public/` | أصول الويب المبنيّة (PWA bundle داخل التطبيق) |
-| `ios/App/CapApp-SPM/` | حزمة Swift محلية تربط Capacitor 8 عبر SPM (بدون CocoaPods) |
-| `ios/App/ExportOptions.plist` | خيارات التصدير App Store Connect (توقيع يدوي) |
-| `ios/capacitor-cordova-ios-plugins/` | جسر إضافات Cordova المولّد |
-| `ios/debug.xcconfig` | إعداد CAPACITOR_DEBUG |
+| `native/app/` | شاشات Expo Router |
+| `native/src/` | الثيم والمكونات وطبقة Convex |
+| `native/app.json` | إعداد Expo وBundle ID وbuildNumber |
+| `native/ios/` | مشروع Xcode المولّد (يُنشأ ويُستبدل بـ `expo prebuild`) |
+| `native/assets/` | الأيقونة وSplash |
+
+- Bundle ID: `com.vip.yemen`
+- buildNumber: `6200003`
+- MinimumOSVersion: `16.4`
+- الجهات: iPhone وiPad (`supportsTablet: true`)
 
 ---
 
-## 2) ما يبنيه سير العمل تلقائياً | What CI Builds Automatically
+## 2. المتطلبات
 
-عند دفع وسم `v*`، تُنتج مهمة **build-ios** في `.github/workflows/release.yml`:
-
-| الملف | الوصف |
-|---|---|
-| `vip-yemen-ios-v6.7.6.ipa` | حزمة `Payload/App.app` — تُثبَّت جانبياً للتجربة (Xcode / Apple Configurator)، وتُعاد توقيعها قبل الرفع للمتجر |
-| `vip-yemen-ios-metadata-v6.7.6.zip` | `ExportOptions.plist` + `PrivacyInfo.xcprivacy` + `Info.plist` + أيقونة 1024 + سياسة الخصوصية + بيانات القائمة |
-| `build.log` | سجل البناء الكامل للتشخيص |
-
-> **لماذا IPA غير موقّعة؟** لا توجد شهادات Apple في المستودع (ولا يجوز). التطبيق يُبنى بنجاح على كل إصدار لإثبات سلامة المشروع، ثم توقيعه استغلالياً يستغرق دقيقة واحدة (الخطوة 4).
-
----
-
-## 3) المتطلبات المسبقة | Prerequisites
-
-1. حساب Apple Developer Program (فرد 99$/سنة أو مؤسسة).
-2. App ID: أنشئ في [developer.apple.com → Identifiers](https://developer.apple.com/account/resources/identifiers/list) — **Explicit**، Bundle ID: `com.vip.yemen`.
-3. تفعيل Capabilities: **Associated Domains** (اختياري)، **Push** (إن فعّلت الإشعارات لاحقاً).
-4. App Store Connect → My Apps → **+** → New App:
-   - Name: `ViP Yemen` · Primary Language: `Arabic (Yemen)` · Bundle ID: `com.vip.yemen` · SKU: `VIPIEMEN001`
+- macOS + Xcode 26.4 أو أحدث (Expo SDK 58).
+- CocoaPods.
+- حساب Apple Developer Program.
+- شهادة **Apple Distribution**.
+- App ID في Certificates, Identifiers & Profiles.
+- Provisioning Profile من نوع **App Store** للحزمة `com.vip.yemen`.
+- Team ID.
+- App Store Connect access (API key أو حساب).
 
 ---
 
-## 4) التوقيع ورفع التطبيق | Sign & Upload (10 دقائق)
+## 3. بناء IPA غير موقّع
 
 ```bash
-# أ) حمّل IPA من صفحة الإصدار وفكّها
-unzip vip-yemen-ios-v6.7.6.ipa -d work && cd work
+cd native
+npm ci --ignore-scripts
+npx expo prebuild --platform ios --no-install --clean
+cd ios && pod install --repo-update
 
-# ب) افتح المشروع وحدّث Team
-open ios/App/App.xcodeproj   # من الكود المصدري
-# Xcode → Target App → Signing & Capabilities → Team: <حسابك>
-# Signing Certificate: Apple Distribution
+WORKSPACE=$(find . -maxdepth 1 -name '*.xcworkspace' -type d | head -1)
+xcodebuild -workspace "$WORKSPACE" -scheme "${WORKSPACE%.xcworkspace}" \
+  -configuration Release -sdk iphoneos \
+  -destination "generic/platform=iOS" \
+  -archivePath "$PWD/build/ViPYemen.xcarchive" \
+  CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+  archive
 
-# ج) صدّر حزمة App Store موقّعة
-xcodebuild -project ios/App/App.xcodeproj -scheme App \
-  -configuration Release -destination 'generic/platform=iOS' \
-  -derivedDataPath ios/build archive -archivePath ios/build/App.xcarchive
-
-xcodebuild -exportArchive \
-  -archivePath ios/build/App.xcarchive \
-  -exportOptionsPlist ios/App/ExportOptions.plist \
-  -exportPath ios/build/export \
-  -allowProvisioningUpdates
-
-# د) ارفع إلى App Store Connect
-xcrun altool --upload-app -f ios/build/export/App.ipa \
-  -u "ViPYemen1@outlook.com" -p "@keychain:AC_PASSWORD"
-# أو عبر Transporter / Xcode Organizer
+mkdir -p build/Payload
+cp -R build/ViPYemen.xcarchive/Products/Applications/*.app build/Payload/
+cd build && zip -qry ../vip-yemen-native.ipa Payload
 ```
 
-> ملف `ExportOptions.plist` جاهز: method `app-store-connect`، توقيع يدوي، اسم البروفايل `ViP Yemen App Store`.
-> أنشئ البروفايل مرة واحدة في App Store Connect → Profiles وحمّله في Xcode.
+هذه الحزمة تُستخدم للاختبار أو لإعادة التوقيع، ولا تُقبل في App Store.
 
 ---
 
-## 5) متطلبات المراجعة | App Review Checklist
+## 4. بناء IPA موقّع للنشر
 
-| البند | الحالة |
-|---|---|
-| أيقونة 1024×1024 بدون شفافية | ✅ `AppIcon-512@2x.png` |
-| LaunchScreen storyboard | ✅ |
-| سياسة خصوصية URL | ✅ `https://vipyemen.com/privacy-policy` |
-| Privacy Manifest (May 2024) | ✅ `PrivacyInfo.xcprivacy` |
-| وصف أذونات Usage Descriptions | ✅ كاميرا/صور/ميكروفون/Face ID بالعربية والإنجليزية |
-| ITSAppUsesNonExemptEncryption | ✅ `false` (HTTPS فقط → لا يحتاج تصدير فرنسي) |
-| لغتان عربي/إنجليزي كاملتان | ✅ `CFBundleLocalizations: ar, en` |
-| بيانات القائمة | ✅ `store-listing.json` |
+### عبر Xcode
 
----
+1. افتح `native/ios/*.xcworkspace`.
+2. Signing & Capabilities → Team = فريقك.
+3. Bundle Identifier = `com.vip.yemen`.
+4. اختر **Any iOS Device (arm64)**.
+5. Product → Archive.
+6. Organizer → Distribute App → App Store Connect → Upload.
 
-## 6) حقول القائمة للمتجر | Store Listing
+### عبر Codemagic
 
-انسخ من `store-listing.json` (مترجمة عربي/إنجليزي):
-- **الاسم**: ViP Yemen — فيب آيمن
-- **العنوان الفرعي**: توظيف · عقار · تسويق · برمجيات
-- **الأقسام**: Business / Productivity
-- **الكلمات المفتاحية** (100 حرف): `وظائف,عقارات,تسويق,برمجة,اليمن,employment,real estate,marketing,software,Yemen`
-- **رابط الدعم**: `https://vipyemen.com` · **رابط الخصوصية**: `https://vipyemen.com/privacy-policy`
+استخدم `workflow: ios-native-signed` في `codemagic.yaml` بعد إضافة:
 
----
+- Apple distribution certificate
+- Provisioning profile للحزمة
+- App Store Connect integration
 
-## 7) اختبار قبل الرفع | TestFlight & Testing
+الـworkflow يبني Archive ثم IPA عبر `xcode-project build-ipa`.
 
-1. بعد الرفع: App Store Connect → TestFlight → يظهر الإصدار بعد المعالجة (~10 دقائق).
-2. أضف Internal Testers (حتى 100 مستخدم) أو External (تحتاج مراجعة سريعة لبيتا).
-3. تأكد: التطبيق يفتح → المساعد الذكي يجيب → الأقسام الأربعة تسجّل بيانات → الوضع الليلي سليم.
+### عبر GitHub Actions
+
+`build-native-ios` ينتج IPA غير موقّع. لإنتاج موقّع أضف السرّ:
+`APPLE_CERTIFICATE_B64` و`APPLE_CERTIFICATE_PASSWORD` و
+`APPLE_PROVISIONING_PROFILE_B64` و`APPLE_TEAM_ID`، ثم استخدم مسار توقيع
+`xcodebuild -exportArchive` مع `ExportOptions.plist` (طريقة app-store).
 
 ---
 
-## 8) التحديثات | Shipping Updates
+## 5. App Store Connect
 
-- ارفع `MARKETING_VERSION` و`CURRENT_PROJECT_VERSION` في `project.pbxproj` لكل إصدار (تحدثها وسم جديد تلقائياً عبر سير العمل).
-- إصدارات جديدة تُبنى تلقائياً عند دفع وسم `v*` — لا حاجة لأي خطوة يدوية سوى التوقيع والرفع.
+1. My Apps → **+** → New App.
+2. Platform: iOS · Name: `ViP Yemen` · Bundle ID: `com.vip.yemen`.
+3. SKU: `vip-yemen-ios`.
+4. أكمل:
+   - Privacy Policy: `https://vipyemen.com/privacy`
+   - Support: `https://vipyemen.com/emergency`
+   - Marketing: `https://vipyemen.com`
+5. أضف الوصف والكلمات المفتاحية من `store-listing.json`.
+6. ارفع لقطات iPhone وiPad (مطلوبة لأن iPad مدعوم).
+7. أكمل App Privacy.
+8. ارفع IPA ثم أرسل للمراجعة.
+
+### Review Notes المقترحة
+
+> ViP Yemen is a Yemeni classifieds platform for jobs, real estate, marketplace
+> and software services. Listings are reviewed by the platform before publishing.
+> Private match conversations open only through a valid link issued by the
+> platform. The full administration dashboard is web-only. No account is
+> required to browse.
+
+---
+
+## 6. App Privacy
+
+| النوع | البيانات | مرتبطة بالمستخدم | الغرض |
+|---|---|---|---|
+| Contact Info | الاسم، الهاتف، البريد | نعم | تشغيل الخدمة والتواصل |
+| User Content | صور ومستندات مرفوعة | نعم | عرض الإعلان والتوثيق |
+| Identifiers | معرّفات الجلسة/الجهاز | حسب الحالة | الأمان ومنع الإساءة |
+| Diagnostics | تقارير أعطال | لا | الاستقرار |
+
+- لا تتبّع عبر التطبيقات أو المواقع.
+- لا بيع للبيانات.
+- لا إعلانات طرف ثالث.
+
+---
+
+## 7. أخطاء شائعة
+
+| الخطأ | السبب | الحل |
+|---|---|---|
+| `No such module 'ExpoModulesCore'` | pods قديمة | `pod install --repo-update` |
+| `Signing requires a development team` | Team غير محدد | اختر Team في Xcode أو مرّر `DEVELOPMENT_TEAM` |
+| `Provisioning profile doesn't match` | Bundle ID مختلف | تأكد أن البروفايل لـ `com.vip.yemen` |
+| `Invalid Bundle - MinimumOSVersion` | إصدار Xcode قديم | استخدم Xcode 26.4+ |
+| رفض بسبب Privacy | روابط ناقصة | تحقق من `/privacy` و`/data-deletion` |
+| IPA غير مقبول | غير موقّع | استخدم Archive موقّع بتوزيع App Store |
+
+---
+
+## 8. بعد النشر
+
+- اختبر التحديث فوق نسخة قديمة (نفس Bundle ID).
+- راقب Crash Reports في Xcode Organizer.
+- حدّث buildNumber لكل رفع جديد.
+- أبقِ `native/app.json` و`store-listing.json` متطابقين.
+
+---
+
+**© 2026 ViP Yemen — جميع الحقوق محفوظة للمهندس علي درهم الدحان.**

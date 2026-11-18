@@ -12,8 +12,8 @@ import {
   History,
   MessageCircle,
   PhoneCall,
+  PenLine,
   RefreshCw,
-  Sparkles,
   ShieldCheck,
   UploadCloud,
   X,
@@ -1035,7 +1035,7 @@ export function SubmissionForm({ category }: { category: CategoryConfig }) {
                 } else {
                   setProofError(
                     res?.reason === "NO_KEY"
-                      ? "ميزة التصحيح الذكي تحتاج تفعيل مفتاح Gemini في بيئة الخادم."
+                      ? "خدمة التصحيح الإملائي تحتاج تفعيلها في إعدادات المنصة."
                       : "تعذّر اقتراح تصحيح الآن — يمكنك المتابعة دون تغيير."
                   );
                 }
@@ -1046,7 +1046,7 @@ export function SubmissionForm({ category }: { category: CategoryConfig }) {
               }
             }}
           >
-            <Sparkles className="h-3.5 w-3.5 text-gold-300" />
+            <PenLine className="h-3.5 w-3.5 text-gold-300" />
             {lang === "ar" ? "اقترح تصحيحاً إملائياً" : "Suggest spelling fix"}
           </Button>
           <span className="text-[10px] text-ink-500">

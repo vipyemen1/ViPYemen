@@ -1,349 +1,254 @@
-# دليل النشر الكامل - ViP Yemen
-# Complete Publishing Guide - ViP Yemen
+# دليل النشر إلى Google Play وApp Store — ViP Yemen
 
-**آخر تحديث:** أغسطس 2026
+**آخر تحديث:** نوفمبر 2026 · **الإصدار:** `6.20.3` / `6200003`
 
----
-
-## 📋 نظرة عامة
-
-هذا الدليل يحتوي على جميع المعلومات والإعدادات المطلوبة لنشر تطبيق ViP Yemen على متاجر التطبيقات (Google Play Store و Apple App Store).
+هذا الدليل يخص **التطبيق الأصلي** في `native/` (React Native + Expo).
+لا يوجد WebView ولا حزمة Capacitor في مسار البناء الحالي.
 
 ---
 
-## 🔐 معلومات الحزمة الرسمية
+## 1. هوية الحزمة والتوقيع
 
 | العنصر | القيمة |
-|--------|--------|
-| **اسم الحزمة (Android)** | `com.vip.yemen` |
-| **Bundle Identifier (iOS)** | `com.vip.yemen` |
-| **اسم التطبيق** | ViP Yemen |
-| **الإصدار الحالي** | 6.7.2 |
-| **رمز الإصدار (Android)** | 6070002 |
-| **الحد الأدنى** | Android 7.0 (API 24) / iOS 14.0 |
+|---|---|
+| اسم التطبيق | ViP Yemen |
+| Android package | `com.vip.yemen` |
+| iOS Bundle ID | `com.vip.yemen` |
+| الإصدار الحالي | `6.20.3` |
+| versionCode / buildNumber | `6200003` |
+| مفتاح التوقيع | `android/keystore/vipyemen-release.p12` (PKCS12) |
+| Key alias | `vipyemen` |
+| شهادة APK SHA-256 | `FDAE0D2593F79646DD077C2352D1682CBE9FCC3D27172A6D8EF9153EA765F48B` |
+| الحد الأدنى | Android 7.0 (API 24) · iOS 16.4 |
+| الملكية | المهندس علي درهم الدحان — جميع الحقوق محفوظة |
 
----
+> لا تُكتب كلمات مرور التوقيع في المستودع. في GitHub Actions تأتي من
+> `ANDROID_KEYSTORE_B64` و`ANDROID_KEYSTORE_PASSWORD` و`ANDROID_KEY_ALIAS`
+> و`ANDROID_KEY_PASSWORD`. وفي Codemagic من Code signing identities.
 
-## 🔑 بيانات الدخول والتوثيق
+معادلة رقم الإصدار:
 
-### 1. حساب Google Play Console
-
-| العنصر | القيمة |
-|--------|--------|
-| **البريد الإلكتروني** | ViPservicesYemen@gmail.com |
-| **رابط Console** | https://play.google.com/console |
-| **اسم المطور** | ViP Services Yemen |
-
-### 2. حساب Apple Developer
-
-| العنصر | القيمة |
-|--------|--------|
-| **البريد الإلكتروني** | ViPservicesYemen@gmail.com |
-| **رابط Developer** | https://developer.apple.com |
-| **Team ID** | يُضاف بعد التسجيل |
-
-### 3. ملف التوقيع (Android Keystore)
-
-| العنصر | القيمة |
-|--------|--------|
-| **ملف الـ Keystore** | `vipyemen-release.p12` (PKCS12) |
-| **كلمة مرور الـ Keystore** | محفوظة في «الخزنة» داخل لوحة التحكم — وليست في المستودع |
-| **الـ Key Alias** | `vipyemen` |
-| **بصمة SHA-256** | `FD:AE:0D:25:93:F7:96:46:DD:07:7C:23:52:D1:68:2C:BE:9F:CC:3D:27:17:2A:6D:8E:F9:15:3E:A7:65:F4:8B` |
-| **بصمة SHA-1** | `C6:F7:D4:A7:09:77:1E:DC:9B:B1:90:A6:CB:6E:5B:29:55:BD:11:3F` |
-| **صالح حتى** | 23 يناير 2054 |
-
-> ملف التوقيع الحقيقي: `android/keystore/vipyemen-release.p12` — متطابق مع كل الإصدارات السابقة،
-> لذا تُثبَّت النسخ الجديدة فوق القديمة مباشرة دون حذف. كلمات المرور ومفاتيح التوقيع
-> وأسرار Firebase وVercel تُدار من قسم «الخزنة» في لوحة التحكم فقط، ولا تُكتب في المستودع.
-
-### 4. بيانات واتساب الأعمال
-
-| العنصر | القيمة |
-|--------|--------|
-| **رقم واتساب** | 00967711780999 |
-| **رقم الهاتف** | 773597404 |
-| **البريد الإلكتروني** | ViPservicesYemen@gmail.com |
-
----
-
-## 📱 إعداد Android للنشر
-
-### 1. إنشاء ملف التوقيع
-
-```bash
-cd capacitor-app
-sh generate-keystore.sh
+```
+versionCode = MAJOR × 1,000,000 + MINOR × 10,000 + PATCH
+6.20.3      = 6 × 1,000,000 + 20 × 10,000 + 3 = 6200003
 ```
 
-### 2. بناء AAB للنشر
+---
+
+## 2. بناء الملفات
+
+### Android (APK + AAB)
 
 ```bash
+cd native
+npm ci --ignore-scripts
+VIP_VERSION_NAME=6.20.3 VIP_VERSION_CODE=6200003 npm run version:set
+npx expo prebuild --platform android --no-install --clean
+
+export VIP_KEYSTORE_FILE="$PWD/android/keystore/vipyemen-release.p12"
+export VIP_KEYSTORE_PASSWORD="<keystore-password>"
+export VIP_KEY_ALIAS="vipyemen"
+export VIP_KEY_PASSWORD="<key-password>"
+export VIP_VERSION_NAME=6.20.3
+export VIP_VERSION_CODE=6200003
+npm run android:configure
+
 cd android
-./gradlew bundleRelease
+./gradlew assembleRelease bundleRelease --no-daemon
 ```
 
-### 3. التحقق من التوقيع
+النواتج:
+
+- `native/android/app/build/outputs/bundle/release/app-release.aab` → Google Play
+- `native/android/app/build/outputs/apk/release/app-release.apk` → تثبيت مباشر
+- `native/android/app/build/outputs/mapping/release/mapping.txt` → deobfuscation
+
+التحقق قبل الرفع:
 
 ```bash
-$ANDROID_HOME/build-tools/*/apksigner verify --verbose \
-  app/build/outputs/bundle/release/app-release.aab
+$ANDROID_HOME/build-tools/*/apksigner verify --print-certs \
+  app/build/outputs/apk/release/app-release.apk
+$ANDROID_HOME/build-tools/*/aapt2 dump badging \
+  app/build/outputs/apk/release/app-release.apk | head
 ```
 
-### 4. رفع إلى Google Play Console
+يجب أن يظهر `package: name='com.vip.yemen'` و`versionCode='6200003'`
+وبصمة SHA-256 أعلاه.
 
-1. سجّل الدخول إلى [Google Play Console](https://play.google.com/console)
-2. أنشئ تطبيقاً جديداً بحزمة `com.vip.yemen`
-3. اذهب إلى "إصدارات التطبيقات" → "إنشاء إصدار جديد"
-4. ارفع ملف `app-release.aab`
-5. أكمل معلومات الإصدار
-6. انشر الإصدار
+### iOS (IPA)
+
+```bash
+cd native
+npm ci --ignore-scripts
+npx expo prebuild --platform ios --no-install --clean
+cd ios && pod install --repo-update
+```
+
+للبناء غير الموقّع (اختبار داخلي أو إعادة توقيع لاحق):
+
+```bash
+WORKSPACE=$(find . -maxdepth 1 -name '*.xcworkspace' -type d | head -1)
+xcodebuild -workspace "$WORKSPACE" -scheme "${WORKSPACE%.xcworkspace}" \
+  -configuration Release -sdk iphoneos \
+  -destination "generic/platform=iOS" \
+  -archivePath "$PWD/build/ViPYemen.xcarchive" \
+  CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+  archive
+mkdir -p build/Payload
+cp -R build/ViPYemen.xcarchive/Products/Applications/*.app build/Payload/
+cd build && zip -qry ../vip-yemen-native.ipa Payload
+```
+
+للنشر في App Store يلزم حساب Apple Developer + شهادة توزيع + Provisioning
+Profile للحزمة `com.vip.yemen` + Team ID. بعد إضافتها في Codemagic أو Xcode،
+استخدم مسار `ios-native-signed` / `xcode-project build-ipa` ثم ارفع عبر
+Transporter أو Xcode Organizer.
 
 ---
 
-## 🍎 إعداد iOS للنشر
+## 3. Google Play — قائمة التحقق
 
-### 1. إعداد Capacitor iOS
+1. **Play Console → Create app** بالحزمة `com.vip.yemen`.
+2. ارفع `app-release.aab` في Internal testing أولاً، ثم Production.
+3. أكمل **Store listing** من `store-listing.json`:
+   - الاسم: `ViP Yemen — توظيف وعقارات`
+   - الوصف القصير والكامل
+   - أيقونة 512×512، Feature graphic 1024×500، لقطات شاشة
+4. **Privacy policy:** `https://vipyemen.com/privacy`
+5. **Data deletion:** `https://vipyemen.com/data-deletion`
+6. **Data safety:** صرّح بالبيانات التي يجمعها التطبيق:
+   - الاسم، الهاتف، البريد، العنوان عند إرسال إعلان أو طلب
+   - الصور والمستندات التي يرفعها المستخدم
+   - سجلات الأعطال والاستخدام إن كانت مفعّلة
+   - لا نبيع البيانات ولا نشاركها لأغراض تسويقية خارجية
+7. **Permissions:** الكاميرا، قراءة الصور، البصمة/الوجه، الاهتزاز — كلها
+   مرتبطة بوظائف ظاهرة (إرفاق إعلان، توقيع إلكتروني، تنبيهات لمسية).
+8. **Content rating:** أجب على الاستبيان بصدق. المنصة ليست موجهة للأطفال.
+9. **Target API:** الإصدار المبني حالياً يستهدف Android 36.
+10. **App access:** إن كانت بعض الشاشات تتطلب رابط محادثة خاص، اذكر ذلك في
+    تعليمات المراجعة وقدّم رابط اختبار صالحاً عند الطلب.
 
-```bash
-cd capacitor-app
-npx cap sync ios
-```
-
-### 2. بناء التطبيق
-
-```bash
-cd ios/App
-xcodebuild -workspace App.xcworkspace \
-  -scheme App \
-  -configuration Release \
-  -archivePath build/App.xcarchive archive
-```
-
-### 3. تصدير للـ IPA
-
-```bash
-xcodebuild -exportArchive \
-  -archivePath build/App.xcarchive \
-  -exportOptionsPlist ExportOptions.plist \
-  -exportPath build/output
-```
-
-### 4. رفع إلى App Store Connect
-
-1. سجّل الدخول إلى [App Store Connect](https://appstoreconnect.apple.com)
-2. أنشئ تطبيقاً جديداً بـ Bundle ID: `com.vip.yemen`
-3. استخدم Xcode أو Transporter لرفع الـ IPA
-4. أكمل معلومات المتجر
-5. أرسل للمراجعة
+لا تُرفع APK إلى الإنتاج؛ Google Play يتطلب AAB.
 
 ---
 
-## 🖼️ ملفات المتجر المطلوبة
+## 4. App Store — قائمة التحقق
 
-### Google Play Store
+1. **App Store Connect → My Apps → +** بالمعرّف `com.vip.yemen`.
+2. أكمل **App Information** و**Pricing** و**App Privacy**.
+3. **Privacy Policy URL:** `https://vipyemen.com/privacy`
+4. **Support URL:** `https://vipyemen.com/emergency`
+5. **Marketing URL:** `https://vipyemen.com`
+6. ارفع IPA موقّعاً بتوزيع App Store.
+7. أضف لقطات iPhone 6.9" وiPad 13" إن أبقيت `supportsTablet: true`.
+8. اذكر في **Review Notes** أن التطبيق منصة إعلانات يمنية، وأن المحادثات
+   الخاصة تُفتح برابط صالح، وأن الإدارة على الويب.
+9. لا تضع بيانات دخول وهمية؛ إن لم توجد حسابات عامة فلا حاجة لـ demo account.
 
-| الملف | الحجم | الوصف |
-|-------|-------|-------|
-| **أيقونة التطبيق** | 512x512 PNG | أيقونة عالية الدقة |
-| **Feature Graphic** | 1024x500 PNG | صورة مميزة |
-| **لقطات شاشة** | 16:9 ratio | 2-8 لقطات |
-| **سياسة الخصوصية** | URL | رابط صفحة الخصوصية |
+### App Privacy (إفصاح مختصر)
 
-### Apple App Store
-
-| الملف | الحجم | الوصف |
-|-------|-------|-------|
-| **أيقونة التطبيق** | 1024x1024 PNG | أيقونة بدون زوايا مدورة |
-| **لقطات شاشة iPhone** | 1290x2796 | 6.7" iPhone |
-| **لقطات شاشة iPad** | 2048x2732 | iPad Pro 12.9" |
-| **سياسة الخصوصية** | URL | رابط صفحة الخصوصية |
-| **App Privacy Details** | في App Store Connect | تفاصيل الخصوصية |
-
----
-
-## 📝 وصف التطبيق (للمتاجر)
-
-### الإصدار المختصر (80 حرف):
-```
-منصة يمنية شاملة للتوظيف والتسويق العقاري والبرمجيات
-```
-
-### الإصدار الكامل:
-```
-🚀 ViP Yemen - منصتك الشاملة للفرص والخدمات
-
-ViP Yemen هي منصة يمنية شاملة متعددة الخدمات تهدف إلى ربط أصحاب الأعمال والخدمات بالباحثين عن الفرص في اليمن.
-
-✨ المميزات الرئيسية:
-
-📋 قسم التوظيف
-- سجّل بياناتك كباحث عن عمل
-- اعرض وظائفك لآلاف الباحثين
-- ارفع السيرة الذاتية والشهادات
-- تواصل مباشر مع أصحاب العمل
-
-🏠 قسم التسويق العقاري
-- اعرض عقاراتك للبيع أو الإيجار
-- ابحث عن العقارات المناسبة
-- صور تفصيلية ومواصفات دقيقة
-- ربط مباشر مع واتساب الأعمال
-
-🛒 قسم التسويق الإلكتروني
-- سوق إلكتروني شامل للمنتجات
-- عرض وطلب المنتجات والسلع
-- التحقق من رقم الهاتف الحقيقي
-- إشارة "تم البيع" للمنتجات المباعة
-
-💻 قسم البرمجيات
-- تطوير تطبيقات الهاتف
-- تصميم مواقع الويب
-- أنظمة إدارة محتوى
-- حلول تقنية متكاملة
-
-🎯 قسم العروض
-- عروض ترويجية حصرية
-- خصومات ومميزات خاصة
-- تحديثات لحظية
-
-🔐 أمان وخصوصية:
-- جميع البيانات مشفرة ومؤمنة
-- مراجعة إدارية قبل النشر
-- حماية كاملة للخصوصية
-
-📱 تحديث تلقائي:
-- تحديث التطبيق بدون حذف النسخة القديمة
-- إصدارات منتظمة مع تحسينات مستمرة
-
-🌐 ثنائي اللغة:
-- دعم كامل للعربية والإنجليزية
-- واجهة مستخدم متوافقة مع RTL
-
-📞 تواصل معنا:
-- البريد: ViPservicesYemen@gmail.com
-- واتساب: 00967711780999
-- الهاتف: 773597404
-
-© 2026 ViP Yemen. جميع الحقوق محفوظة.
-المهندس علي درهم الدحان
-```
+- **Contact Info:** الاسم، رقم الهاتف، البريد — مرتبطة بالمستخدم، لأغراض
+  التشغيل وخدمة العملاء.
+- **User Content:** الصور والمستندات المرفوعة — مرتبطة بالمستخدم، لعرض الإعلان
+  أو التوثيق.
+- **Identifiers:** معرّفات الجلسات والأجهزة عند الحاجة الأمنية.
+- **Diagnostics:** إن كانت مفعّلة، لأغراض الاستقرار فقط.
+- **Tracking:** لا تتبّع عبر التطبيقات أو المواقع الأخرى.
 
 ---
 
-## 🏷️ كلمات المفتاح للـ ASO
+## 5. سياسة الخصوصية والروابط الإلزامية
 
-### Android (Google Play):
-```
-yemen, jobs, employment, real estate, marketing, software, apps, ViP, business, freelance, وظائف, عقارات, تسويق, برمجيات, تطبيقات, فيب, أعمال, مستقل
-```
-
-### iOS (App Store):
-```
-yemen,jobs,employment,real,estate,marketing,software,ViP,business,freelance,وظائف,عقارات,تسويق,برمجيات,تطبيقات,فيب,أعمال,مستقل
-```
+| الرابط | الاستخدام |
+|---|---|
+| `https://vipyemen.com/privacy` | سياسة الخصوصية (Google Play + App Store) |
+| `https://vipyemen.com/privacy-policy` | نسخة HTML ثابتة للمراجعين |
+| `https://vipyemen.com/data-deletion` | حذف البيانات (Google Play + Meta) |
+| `https://vipyemen.com/terms` | الشروط والأحكام |
+| `https://vipyemen.com/emergency` | الدعم والتواصل |
+| `https://vipyemen.com/apps` | صفحة التحميل الرسمية |
 
 ---
 
-## 🔄 سير العمل للإصدار الجديد
+## 6. ملفات المتجر الموجودة
 
-### 1. تحديث الإصدار
+| الملف | الاستخدام |
+|---|---|
+| `store-listing.json` | نصوص المتجرين + الإصدار + الروابط |
+| `store-graphics/icon-512.png` | أيقونة Google Play |
+| `store-graphics/feature-graphic.png` | Feature graphic |
+| `store-graphics/screenshots/` | لقطات الشاشة |
+| `native/assets/icon.png` | أيقونة التطبيق الأصلية |
+| `native/assets/adaptive-icon.png` | أيقونة Android التكيفية |
+| `PRIVACY-POLICY.md` / `PRIVACY-POLICY-APP.md` | نص السياسة |
+| `IOS-APPSTORE-GUIDE.md` | تفاصيل iOS |
+| `SIGNING-AND-OWNERSHIP.md` | التوقيع والملكية |
 
-```bash
-# تحديث إصدار Android
-node scripts/set-android-version.mjs 1.2.0
+---
 
-# تحديث إصدار capacitor-app
-cd capacitor-app
-npm version 1.2.0 --no-git-tag-version
-```
+## 7. سير الإصدار الآلي
 
-### 2. الالتزام بالتغييرات
-
-```bash
-git add .
-git commit -m "chore: update version to 1.2.0"
-```
-
-### 3. إنشاء وسم (Tag)
+### GitHub Actions
 
 ```bash
-git tag v1.2.0
-```
-
-### 4. الرفع التلقائي
-
-```bash
+git tag v6.20.3
 git push origin main
-git push origin v1.2.0
+git push origin v6.20.3
 ```
 
-### 5. البناء التلقائي
+`.github/workflows/release.yml` يبني:
 
-سيقوم GitHub Actions تلقائياً بـ:
-1. بناء تطبيق الويب
-2. مزامنة Capacitor Android
-3. بناء APK و AAB
-4. إنشاء إصدار GitHub مع الملفات
+- PWA + ملفات المصدر
+- Android APK + AAB موقّعين
+- iOS IPA (غير موقّع)
+- يرفعها إلى GitHub Release ثم ينشرها
+
+### Codemagic (احتياطي)
+
+`codemagic.yaml` يبني نفس التطبيق الأصلي:
+
+- `android-native` → APK + AAB موقّعين
+- `ios-native-unsigned` → IPA غير موقّع
+- `ios-native-signed` → IPA لتوزيع App Store (يدوي بعد إضافة الشهادة)
+
+لربط المستودع: Codemagic → Add application → GitHub → اختر
+`vipyemen1/ViPYemen` → اختر `codemagic.yaml`. أضف signing identity باسم
+`keystore_reference` وكلمات المرور في متغيرات البيئة.
 
 ---
 
-## 📊 هيكل أرقام الإصدار
+## 8. الاستضافة
 
-```
-versionCode = Major × 1,000,000 + Minor × 1,000 + Patch
+| المنصة | الملف | ملاحظات |
+|---|---|---|
+| Vercel | `vercel.json` | نشر تلقائي من المستودع |
+| Render | `render.yaml` | Blueprint → static site |
+| Netlify | `netlify.toml` | Build: `npm run build` · Publish: `dist` |
+| EdgeOne | `edgeone.json` | Build: `npm run build` · Output: `dist` |
 
-أمثلة:
-1.0.0 → 1000000
-1.0.1 → 1000001
-1.1.0 → 1010000
-1.1.1 → 1010001
-1.2.0 → 1020000
-2.0.0 → 2000000
-```
+جميعها تخدم نفس بناء Vite ونفس نشر Convex. لا تحتاج مفاتيح إضافية في
+التطبيق؛ عنوان Convex مثبت في `native/src/lib/convex.ts` مع متغير بناء اختياري
+`EXPO_PUBLIC_CONVEX_URL`.
 
 ---
 
-## 🛡️ حماية التوقيع
-
-### ⚠️ تحذيرات مهمة:
-
-1. **لا ترفع ملف الـ Keystore إلى GitHub**
-2. **لا تشارك كلمة المرور مع أي شخص**
-3. **احفظ نسخة احتياطية في مكان آمن**
-4. **لا تحذف ملف الـ Keystore أبداً**
-
-### حماية الملفات:
+## 9. قبل كل إصدار
 
 ```bash
-# تأكد من وجود هذه الملفات في .gitignore:
-capacitor-app/keystore.properties
-capacitor-app/*.jks
-capacitor-app/*.keystore
+cd native && npx tsc --noEmit && npx expo-doctor
+cd .. && npx tsc -b --noEmit
+npm run guard:anonymity
+npm run store:check
 ```
 
----
-
-## 📞 معلومات الاتصال
-
-### للمستخدمين:
-- **البريد:** ViPservicesYemen@gmail.com
-- **واتساب:** 00967711780999
-- **الهاتف:** 773597404
-
-### للمطورين:
-- **GitHub:** https://github.com/vipyemen1/ViPYemen
-- **Issues:** https://github.com/vipyemen1/ViPYemen/issues
+- [ ] رقم الإصدار في `package.json` و`native/package.json` و`app.json` و`store-listing.json` متطابق.
+- [ ] `versionCode` جديد وأكبر من الإصدار السابق.
+- [ ] APK موقّع بنفس البصمة.
+- [ ] AAB جاهز لـ Play Console.
+- [ ] سياسة الخصوصية وحذف البيانات تعملان (HTTP 200).
+- [ ] لا توجد أسرار أو كلمات مرور في المستودع.
+- [ ] لا توجد شارات أو إشارات مضللة في واجهة التطبيق.
 
 ---
 
-## 📝 ملاحظات نهائية
-
-1. **تثبيت التطبيق**: المستخدم لا يحتاج لحذف النسخة القديمة عند التحديث
-2. **توقيع واحد**: نفس التوقيع لكل الإصدارات لضمان التوافق
-3. **النشر التلقائي**: GitHub Actions يبني ويرفع التطبيق تلقائياً
-4. **الخصوصية**: جميع البيانات مشفرة ومؤمنة
-
----
-
-**جميع الحقوق محفوظة © 2026 ViP Yemen**
-**المهندس علي درهم الدحان**
+**© 2026 ViP Yemen — جميع الحقوق محفوظة للمهندس علي درهم الدحان.**

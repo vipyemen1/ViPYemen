@@ -32,8 +32,8 @@
 | **Convex** | المقر الخلفي: قاعدة بيانات حيّة + دوال + جدولة + تخزين + HTTP | 1.x |
 | **Supabase** | مرآة البيانات ووجهة النشر السحابية الثانوية | 2.x |
 | **React Router** | التنقل بين الصفحات | 7.x |
-| **Capacitor** | التطبيقات المحمولة (Android/iOS) | 8.x |
-| **capacitor-native-biometric** | بوابة البصمة والوجه | 4.x |
+| **React Native + Expo** | التطبيقات المحمولة الأصلية (Android/iOS) | RN 0.88 · Expo SDK 58 |
+| **expo-local-authentication** | بوابة البصمة والوجه | 58.x |
 | **vite-plugin-pwa (Workbox)** | تطبيق ويب تقدّمي + عمل دون اتصال | 1.x |
 | **Framer Motion** | الحركات | 12.x |
 | **Lucide React** | الأيقونات | 0.525.x |
@@ -143,7 +143,7 @@ ViPYemen/
 
 **التقنيات المدعومة:**
 - React / Next.js
-- Capacitor
+- React Native / Expo
 - Android / iOS
 - قواعد البيانات السحابية
 

@@ -93,8 +93,8 @@
 
 | المنصة | التقنية | الحزمة |
 |---|---|---|
-| أندرويد | Capacitor 8 + Gradle 8 | `com.vip.yemen` — APK + AAB موقّعان |
-| iOS | Capacitor 8 + Xcode | حزمة IPA + ملفات المتجر (بلا توقيع حتى تُضاف مفاتيح Apple) |
+| أندرويد | React Native 0.88 + Expo SDK 58 + Gradle | `com.vip.yemen` — APK + AAB موقّعان |
+| iOS | React Native 0.88 + Expo SDK 58 + Xcode | حزمة IPA + ملفات المتجر (بلا توقيع حتى تُضاف مفاتيح Apple) |
 | الويب | Vite + PWA (Service Worker) | مجلد `web-pwa` جاهز للاستضافة |
 
 ### مميزات التطبيق
@@ -121,7 +121,7 @@
 | المصادقة | جلسات مُهشّرة + PBKDF2 (120,000 تكرار) + OTP للهاتف | لا تُخزَّن كلمات المرور أو الرموز صريحة |
 | الذكاء الاصطناعي | Gemini عبر `convex/ai.ts` | المساعد الذكي وتلخيص الطلبات |
 | البريد | مزوّد بريد عبر `convex/email.ts` | إشعارات وتنبيهات فورية |
-| التطبيقات الأصلية | Capacitor 8 (Android/iOS) | كود واحد لتطبيقين أصليين |
+| التطبيقات الأصلية | React Native 0.88 + Expo SDK 58 (Android/iOS) | واجهات native حقيقية بلا WebView |
 | الأدوات | Bun + npm | سرعة تثبيت وتشغيل |
 | التشغيل الآلي | GitHub Actions (15 سير عمل) | بناء وإصدار ومراقبة بلا تدخل |
 

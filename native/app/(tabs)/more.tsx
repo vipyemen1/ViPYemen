@@ -6,15 +6,19 @@ import {
   Briefcase,
   ChevronLeft,
   Code2,
+  CreditCard,
   FileText,
   Globe,
   Home,
   Info,
   LockKeyhole,
   MessageCircle,
+  Radio,
+  Search,
+  ShieldAlert,
   ShieldCheck,
   ShoppingBag,
-  Sparkles,
+  Trash2,
   Store,
 } from "lucide-react-native";
 import { Brand } from "@/components/Brand";
@@ -25,23 +29,28 @@ import { openUrl } from "@/lib/utils";
 import { useResponsive } from "@/lib/responsive";
 
 const LINKS = [
-  { icon: Sparkles, label: "العروض والخصومات", path: "/offers", color: colors.gold },
-  { icon: Briefcase, label: "إضافة إعلان توظيف", path: "/submit/jobs", color: colors.blue },
-  { icon: Home, label: "إضافة إعلان عقاري", path: "/submit/real_estate", color: colors.green },
-  { icon: ShoppingBag, label: "إضافة منتج للسوق", path: "/submit/emarket", color: colors.amber },
-  { icon: Code2, label: "طلب خدمة برمجية", path: "/submit/software", color: colors.violet },
+  { icon: Radio, label: "قنوات المنصة", path: "/channels", color: colors.blue },
+  { icon: Search, label: "البحث الشامل", path: "/search", color: colors.gold },
+  { icon: Briefcase, label: "تصفح الوظائف", path: "/(tabs)/jobs", color: colors.blue },
+  { icon: Home, label: "تصفح العقارات", path: "/(tabs)/estate", color: colors.green },
+  { icon: ShoppingBag, label: "تصفح السوق", path: "/(tabs)/market", color: colors.amber },
+  { icon: Code2, label: "البرمجيات والخدمات", path: "/(tabs)/software", color: colors.violet },
+  { icon: Store, label: "العروض والخصومات", path: "/offers", color: colors.gold },
+  { icon: CreditCard, label: "المدفوعات وسندات الدفع", path: "/payment", color: colors.green },
+  { icon: ShieldAlert, label: "وضع الطوارئ", path: "/emergency", color: colors.red },
   { icon: Store, label: "الإدارة على الويب", url: `${SITE_URL}/admin`, color: colors.text },
   { icon: Globe, label: "الموقع الرسمي", url: SITE_URL, color: colors.blue },
   { icon: MessageCircle, label: "تواصل واتساب", url: `https://wa.me/${PLATFORM_WHATSAPP}`, color: colors.green },
   { icon: Info, label: "عن المنصة", path: "/about", color: colors.gold },
   { icon: LockKeyhole, label: "سياسة الخصوصية", path: "/privacy", color: colors.green },
+  { icon: Trash2, label: "حذف البيانات", path: "/data-deletion", color: colors.amber },
   { icon: FileText, label: "الشروط والأحكام", path: "/terms", color: colors.muted },
 ];
 
 export default function MoreTab() {
   const router = useRouter();
   const { pagePadding } = useResponsive();
-  const version = Constants.expoConfig?.version || "6.20.2";
+  const version = Constants.expoConfig?.version || "6.20.3";
 
   return (
     <Screen>

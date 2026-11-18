@@ -52,6 +52,12 @@ export default function RootLayout() {
           <Stack.Screen name="submit/[category]" />
           <Stack.Screen name="offers" />
           <Stack.Screen name="offer/[id]" />
+          <Stack.Screen name="channels" />
+          <Stack.Screen name="search" />
+          <Stack.Screen name="payment" />
+          <Stack.Screen name="messages" />
+          <Stack.Screen name="data-deletion" />
+          <Stack.Screen name="emergency" />
           <Stack.Screen name="about" />
           <Stack.Screen name="privacy" />
           <Stack.Screen name="terms" />

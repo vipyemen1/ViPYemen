@@ -6,7 +6,7 @@
 ## الهوية
 
 - الحزمة: `com.vip.yemen`
-- الإصدار الحالي: `6.20.2` / `6200002`
+- الإصدار الحالي: `6.20.3` / `6200003`
 - مفتاح التوقيع: نفس مفتاح الإصدارات السابقة
   (`FDAE0D2593F79646DD077C2352D1682CBE9FCC3D27172A6D8EF9153EA765F48B`)
 - الملكية: المهندس علي درهم الدحان — جميع الحقوق محفوظة.
@@ -44,12 +44,12 @@ npx expo export --platform android
 
 ```bash
 cd native
-VIP_VERSION_NAME=6.20.2 VIP_VERSION_CODE=6200002 npm run version:set
+VIP_VERSION_NAME=6.20.3 VIP_VERSION_CODE=6200003 npm run version:set
 npx expo prebuild --platform android --no-install --clean
 VIP_KEYSTORE_FILE="$PWD/android/keystore/vipyemen-release.p12" \
 VIP_KEYSTORE_PASSWORD="<secret>" VIP_KEY_ALIAS="vipyemen" \
-VIP_KEY_PASSWORD="<secret>" VIP_VERSION_NAME=6.20.2 \
-VIP_VERSION_CODE=6200000 npm run android:configure
+VIP_KEY_PASSWORD="<secret>" VIP_VERSION_NAME=6.20.3 \
+VIP_VERSION_CODE=6200003 npm run android:configure
 cd android && ./gradlew assembleRelease bundleRelease
 ```
 
@@ -59,8 +59,10 @@ cd android && ./gradlew assembleRelease bundleRelease
 
 ## ما هو أصلي وما هو ويب
 
-- **أصلي:** الرئيسية، الأقسام، البحث، التفاصيل، العروض، التقييمات، المفضلة،
-  نموذج التقديم، OTP، رفع الملفات، التوقيع المرسوم، التحقق الحيوي.
+- **أصلي:** الرئيسية، الأقسام، البحث الشامل، القنوات الرسمية، التفاصيل،
+  العروض، التقييمات، المفضلة، نموذج التقديم، OTP، رفع الملفات، التوقيع
+  المرسوم، التحقق الحيوي، المدفوعات وسندات الدفع، المحادثات الخاصة، حذف
+  البيانات، وضع الطوارئ.
 - **ويب:** لوحة التحكم الكاملة، العقود، الأرشفة، إدارة العمليات — حسب اختيار
   «تطبيق عام أصلي + الإدارة على الويب».
 

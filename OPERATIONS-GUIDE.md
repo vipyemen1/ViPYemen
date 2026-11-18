@@ -73,7 +73,7 @@
 
 ### المكدس التقني
 Vite 7 · React 19 · TypeScript · Tailwind 4 · Convex (قاعدة بيانات + تخزين +
-اشتراكات لحظية + Cron) · Capacitor 8 (Android/iOS) · PWA (Workbox).
+اشتراكات لحظية + Cron) · React Native 0.88 + Expo SDK 58 (Android/iOS) · PWA (Workbox).
 
 ### الأوامر
 ```bash

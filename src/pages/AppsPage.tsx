@@ -7,7 +7,6 @@ import {
   Fingerprint,
   ShieldCheck,
   Smartphone,
-  Sparkles,
 } from "lucide-react";
 import { LogoMark } from "@/components/Logo";
 import { useLang } from "@/lib/i18n";
@@ -130,7 +129,7 @@ export function AppsPage() {
 
         <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-gold-500/25 bg-gold-500/[0.06] px-6 py-5">
           <div className="flex items-center gap-3">
-            <Sparkles className="h-5 w-5 text-gold-300" />
+            <ShieldCheck className="h-5 w-5 text-gold-300" />
             <div>
               <p className="text-sm font-black text-cream">{ar ? "الإدارة الكاملة على الويب" : "Full admin on the web"}</p>
               <p className="text-[11px] text-ink-300">

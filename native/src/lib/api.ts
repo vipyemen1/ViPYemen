@@ -37,4 +37,17 @@ export const api = {
     generateUploadUrl: m("storage:generateUploadUrl"),
     registerUpload: m("storage:registerUpload"),
   },
+  payments: {
+    getQrUrls: q("payments:getQrUrls"),
+    submitPayment: m("payments:submitPayment"),
+    myPayments: q("payments:myPayments"),
+  },
+  chat: {
+    getConversation: q("chat:getConversation"),
+    sendMessage: m("chat:sendMessage"),
+    markRead: m("chat:markRead"),
+  },
+  ai: {
+    answer: a("ai:answer"),
+  },
 };

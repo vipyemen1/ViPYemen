@@ -10,16 +10,18 @@ import {
   CheckCircle2,
   ChevronLeft,
   Code2,
+  Gift,
   Home,
   Megaphone,
+  Radio,
   ShieldCheck,
   ShoppingBag,
-  Sparkles,
   Star,
   Users,
 } from "lucide-react-native";
 import { api } from "@/lib/api";
 import { CATEGORIES } from "@/lib/categories";
+import { CHANNELS } from "@/lib/channels";
 import { Brand } from "@/components/Brand";
 import { ListingCard } from "@/components/ListingCard";
 import { OfferCard } from "@/components/OfferCard";
@@ -106,7 +108,7 @@ export default function HomeTab() {
               style={{ flex: 1 }}
             />
             <Pressable onPress={() => router.push("/offers" as any)} style={styles.heroGhost}>
-              <Sparkles size={16} color={colors.goldSoft} />
+              <Gift size={16} color={colors.goldSoft} />
               <Text style={styles.heroGhostText}>العروض</Text>
             </Pressable>
           </View>
@@ -258,6 +260,39 @@ export default function HomeTab() {
           </View>
         </Card>
 
+        <View style={[styles.section, { paddingHorizontal: pagePadding }]}>
+          <SectionHeader
+            title="قنوات المنصة"
+            subtitle="تابع الجديد عبر القنوات الرسمية"
+            action="الكل"
+            onAction={() => router.push("/channels" as any)}
+          />
+          <View style={styles.channels}>
+            {CHANNELS.map((channel) => {
+              const Icon = channel.icon;
+              return (
+                <Pressable
+                  key={channel.id}
+                  onPress={() => openUrl(channel.href)}
+                  style={({ pressed }) => [
+                    styles.channelChip,
+                    { borderColor: `${channel.color}44` },
+                    pressed && { transform: [{ scale: 0.97 }] },
+                  ]}
+                >
+                  <Icon size={14} color={channel.color} />
+                  <Text style={styles.channelChipText}>{channel.name}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <Pressable onPress={() => router.push("/channels" as any)} style={styles.channelsAll}>
+            <Radio size={15} color={colors.gold} />
+            <Text style={styles.channelsAllText}>عرض كل القنوات الرسمية</Text>
+            <ArrowLeft size={14} color={colors.gold} />
+          </Pressable>
+        </View>
+
         <View style={{ marginHorizontal: pagePadding }}>
           <AppFooter />
         </View>
@@ -306,4 +341,9 @@ const styles = StyleSheet.create({
   trustTitle: { fontFamily: fonts.black, fontSize: 16, color: colors.text },
   trustItem: { flexDirection: "row-reverse", alignItems: "center", gap: 8 },
   trustText: { fontFamily: fonts.regular, fontSize: 11.5, color: colors.muted },
+  channels: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 7 },
+  channelChip: { flexDirection: "row-reverse", alignItems: "center", gap: 5, borderWidth: 1, borderRadius: radius.pill, backgroundColor: "rgba(255,255,255,0.04)", paddingHorizontal: 10, paddingVertical: 7 },
+  channelChipText: { fontFamily: fonts.bold, fontSize: 10.5, color: colors.text },
+  channelsAll: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "center", gap: 6, marginTop: 10, borderWidth: 1, borderColor: colors.lineStrong, borderRadius: radius.md, paddingVertical: 11, backgroundColor: "rgba(212,175,55,0.06)" },
+  channelsAllText: { fontFamily: fonts.bold, fontSize: 11.5, color: colors.goldSoft },
 });
