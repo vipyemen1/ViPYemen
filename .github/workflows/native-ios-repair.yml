@@ -7,10 +7,6 @@ on:
         description: "Existing release tag to attach the IPA to"
         required: true
         default: "v6.20.2"
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/native-ios-repair.yml"
 
 permissions:
   contents: write
