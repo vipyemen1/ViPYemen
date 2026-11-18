@@ -114,8 +114,8 @@ Transporter أو Xcode Organizer.
    - الاسم: `ViP Yemen — توظيف وعقارات`
    - الوصف القصير والكامل
    - أيقونة 512×512، Feature graphic 1024×500، لقطات شاشة
-4. **Privacy policy:** `https://vipyemen.com/privacy`
-5. **Data deletion:** `https://vipyemen.com/data-deletion`
+4. **Privacy policy:** `https://vi-p-yemen.vercel.app/privacy`
+5. **Data deletion:** `https://vi-p-yemen.vercel.app/data-deletion`
 6. **Data safety:** صرّح بالبيانات التي يجمعها التطبيق:
    - الاسم، الهاتف، البريد، العنوان عند إرسال إعلان أو طلب
    - الصور والمستندات التي يرفعها المستخدم
@@ -136,9 +136,9 @@ Transporter أو Xcode Organizer.
 
 1. **App Store Connect → My Apps → +** بالمعرّف `com.vip.yemen`.
 2. أكمل **App Information** و**Pricing** و**App Privacy**.
-3. **Privacy Policy URL:** `https://vipyemen.com/privacy`
-4. **Support URL:** `https://vipyemen.com/emergency`
-5. **Marketing URL:** `https://vipyemen.com`
+3. **Privacy Policy URL:** `https://vi-p-yemen.vercel.app/privacy`
+4. **Support URL:** `https://vi-p-yemen.vercel.app/emergency`
+5. **Marketing URL:** `https://vi-p-yemen.vercel.app`
 6. ارفع IPA موقّعاً بتوزيع App Store.
 7. أضف لقطات iPhone 6.9" وiPad 13" إن أبقيت `supportsTablet: true`.
 8. اذكر في **Review Notes** أن التطبيق منصة إعلانات يمنية، وأن المحادثات
@@ -161,12 +161,16 @@ Transporter أو Xcode Organizer.
 
 | الرابط | الاستخدام |
 |---|---|
-| `https://vipyemen.com/privacy` | سياسة الخصوصية (Google Play + App Store) |
-| `https://vipyemen.com/privacy-policy` | نسخة HTML ثابتة للمراجعين |
-| `https://vipyemen.com/data-deletion` | حذف البيانات (Google Play + Meta) |
-| `https://vipyemen.com/terms` | الشروط والأحكام |
-| `https://vipyemen.com/emergency` | الدعم والتواصل |
-| `https://vipyemen.com/apps` | صفحة التحميل الرسمية |
+| `https://vi-p-yemen.vercel.app/privacy` | سياسة الخصوصية (Google Play + App Store) |
+| `https://vi-p-yemen.vercel.app/privacy-policy` | نسخة HTML ثابتة للمراجعين |
+| `https://vi-p-yemen.vercel.app/data-deletion` | حذف البيانات (Google Play + Meta) |
+| `https://vi-p-yemen.vercel.app/terms` | الشروط والأحكام |
+| `https://vi-p-yemen.vercel.app/emergency` | الدعم والتواصل |
+| `https://vipyemen1.github.io/ViPYemen/apps/` | صفحة التحميل الرسمية |
+
+> **ملاحظة تشغيلية:** النطاق `vipyemen.com` لا يملك سجل DNS عاملاً حالياً.
+> استخدم رابط Vercel أعلاه في المتاجر حتى يُعاد ربط النطاق. بعد ربطه،
+> استبدل الروابط في `store-listing.json` و`native/src/theme.ts` ثم أصدر نسخة جديدة.
 
 ---
 

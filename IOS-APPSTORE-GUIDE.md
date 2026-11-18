@@ -98,9 +98,9 @@ cd build && zip -qry ../vip-yemen-native.ipa Payload
 2. Platform: iOS · Name: `ViP Yemen` · Bundle ID: `com.vip.yemen`.
 3. SKU: `vip-yemen-ios`.
 4. أكمل:
-   - Privacy Policy: `https://vipyemen.com/privacy`
-   - Support: `https://vipyemen.com/emergency`
-   - Marketing: `https://vipyemen.com`
+   - Privacy Policy: `https://vi-p-yemen.vercel.app/privacy`
+   - Support: `https://vi-p-yemen.vercel.app/emergency`
+   - Marketing: `https://vi-p-yemen.vercel.app`
 5. أضف الوصف والكلمات المفتاحية من `store-listing.json`.
 6. ارفع لقطات iPhone وiPad (مطلوبة لأن iPad مدعوم).
 7. أكمل App Privacy.
