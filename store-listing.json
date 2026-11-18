@@ -2,8 +2,8 @@
   "app": {
     "packageId": "com.vip.yemen",
     "appName": "ViP Yemen",
-    "versionName": "6.20.0",
-    "versionCode": 6200000
+    "versionName": "6.20.1",
+    "versionCode": 6200001
   },
   "googlePlay": {
     "title": "ViP Yemen — توظيف وعقارات",

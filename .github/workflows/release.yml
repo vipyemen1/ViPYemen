@@ -271,7 +271,7 @@ jobs:
   build-native-ios:
     name: Build native iOS IPA
     needs: [prepare-release]
-    runs-on: macos-15
+    runs-on: macos-26
     permissions:
       contents: write
     steps:

@@ -38,7 +38,7 @@ const LINKS = [
 
 export default function MoreTab() {
   const router = useRouter();
-  const version = Constants.expoConfig?.version || "6.20.0";
+  const version = Constants.expoConfig?.version || "6.20.1";
 
   return (
     <Screen>
