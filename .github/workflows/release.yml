@@ -271,7 +271,7 @@ jobs:
   build-native-ios:
     name: Build native iOS IPA
     needs: [prepare-release]
-    runs-on: macos-26
+    runs-on: xcode-27
     permissions:
       contents: write
     steps:
@@ -348,7 +348,7 @@ jobs:
             -archivePath "$PWD/build/ViPYemen.xcarchive" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             archive
-          mkdir -p "$PWD/build/Payload" "$PWD/../../release"
+          mkdir -p "$PWD/build/Payload" "$PWD/../release"
           cp -R "$PWD/build/ViPYemen.xcarchive/Products/Applications/"*.app "$PWD/build/Payload/"
           cd "$PWD/build"
           zip -qry "../../release/vip-yemen-native-ios-${{ github.ref_name }}.ipa" Payload
