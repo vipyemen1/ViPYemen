@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation } from "convex/react";
+import { useOptionalQuery } from "@/lib/snapshot";
 import { api } from "../convex/_generated/api";
 import { motion } from "framer-motion";
 import {
@@ -94,7 +95,7 @@ export function PaymentPage() {
   const { lang, t } = useLang();
   const submit = useMutation(api.payments.submitPayment);
   const generateUploadUrl = useMutation(api.storage.generateUploadUrl);
-  const myReceipts = useQuery(api.payments.myPayments, { phone: "" });
+  const myReceipts = useOptionalQuery(api.payments.myPayments, { phone: "" });
 
   const [method, setMethod] = useState<MethodKey>("kuraimi");
   const [amount, setAmount] = useState("");
@@ -114,7 +115,7 @@ export function PaymentPage() {
   // Receipt lookup by phone
   const [lookupPhone, setLookupPhone] = useState("");
   const [lookup, setLookup] = useState("");
-  const lookupResults = useQuery(
+  const lookupResults = useOptionalQuery(
     api.payments.myPayments,
     lookup.trim().length >= 9 ? { phone: lookup } : "skip"
   );

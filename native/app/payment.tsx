@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation } from "convex/react";
+import { useOptionalQuery } from "@/lib/useOptionalQuery";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import * as FileSystem from "expo-file-system/legacy";
@@ -75,7 +76,7 @@ export default function PaymentScreen() {
   const insets = useSafeAreaInsets();
   const { pagePadding, isTablet } = useResponsive();
 
-  const qrUrls = (useQuery(api.payments.getQrUrls, {}) || {}) as Record<string, string | null>;
+  const qrUrls = (useOptionalQuery<Record<string, string | null>>(api.payments.getQrUrls, {}) || {}) as Record<string, string | null>;
   const submitPayment = useMutation(api.payments.submitPayment);
   const generateUploadUrl = useMutation(api.storage.generateUploadUrl);
 
@@ -96,7 +97,7 @@ export default function PaymentScreen() {
 
   const [lookupPhone, setLookupPhone] = useState("");
   const [lookup, setLookup] = useState("");
-  const receipts = useQuery(
+  const receipts = useOptionalQuery(
     api.payments.myPayments,
     lookup.trim().length >= 9 ? { phone: lookup } : "skip"
   ) as any[] | undefined;

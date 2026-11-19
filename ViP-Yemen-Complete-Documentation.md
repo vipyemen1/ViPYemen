@@ -177,7 +177,7 @@ ViPYemen/
 
 **رابط لوحة التحكم:**
 ```
-https://vipyemen.com/admin
+https://vi-p-yemen.vercel.app/admin
 ```
 
 ### بيانات الدخول
@@ -515,7 +515,7 @@ setLanguage(language === "ar" ? "en" : "ar");
 ### رابط سياسة الخصوصية
 
 ```
-https://vipyemen.com/privacy-policy
+https://vi-p-yemen.vercel.app/privacy-policy
 ```
 
 > النسخة الكاملة داخل التطبيق: `PRIVACY-POLICY.md` ولقطة HTML جاهزة للنشر في

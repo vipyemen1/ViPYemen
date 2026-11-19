@@ -36,7 +36,7 @@ const CORS = {
 
 /** مرايا الاستضافة المجانية — تُنشر آلياً من المستودع عند كل دفعة. */
 const MIRRORS: { label: string; url: string; role: string }[] = [
-  { label: "VIP Yemen", url: "https://vipyemen.com", role: "primary" },
+  { label: "VIP Yemen", url: "https://vi-p-yemen.vercel.app", role: "primary" },
   { label: "Vercel", url: "https://vi-p-yemen.vercel.app", role: "mirror" },
   { label: "Render", url: "https://vipyemen.onrender.com", role: "mirror" },
   { label: "GitHub Pages", url: "https://vipyemen1.github.io/ViPYemen/", role: "mirror" },

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { useQuery } from "convex/react";
+import { useOptionalQuery } from "@/lib/snapshot";
 import { api } from "../convex/_generated/api";
 import { ratingsSummariesRef } from "@/lib/ratings";
 import { useSnapshotQuery } from "@/lib/snapshot";
@@ -135,7 +135,7 @@ export function SectionPage({ category }: { category: CategoryConfig }) {
     () => items.map((i) => ({ subjectType: "submission", subjectId: i._id })),
     [items]
   );
-  const ratingMap = useQuery(ratingsSummariesRef, { subjects: ratingSubjects });
+  const ratingMap = useOptionalQuery(ratingsSummariesRef, { subjects: ratingSubjects });
 
   return (
     <div className="animate-fade-up">

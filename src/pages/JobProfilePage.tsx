@@ -1,5 +1,5 @@
 import { Link, useParams } from "react-router-dom";
-import { useQuery } from "convex/react";
+import { useOptionalQuery } from "@/lib/snapshot";
 import { ArrowRight, BadgeCheck, Briefcase, ExternalLink, MapPin, UserRound } from "lucide-react";
 import { api } from "../convex/_generated/api";
 import { EmptyState, Spinner } from "@/components/ui";
@@ -9,7 +9,7 @@ export function JobProfilePage() {
   const { id } = useParams<{ id: string }>();
   const { lang } = useLang();
   const ar = lang === "ar";
-  const profile = useQuery(api.submissions.getJobProfile, id ? { id: id as never } : "skip");
+  const profile = useOptionalQuery(api.submissions.getJobProfile, id ? { id: id as never } : "skip");
 
   if (profile === undefined) {
     return <div className="flex justify-center py-24 text-gold-400"><Spinner className="h-8 w-8" /></div>;

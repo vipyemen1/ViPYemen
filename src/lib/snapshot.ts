@@ -15,7 +15,7 @@
  * before. The service-role key never reaches this file.
  */
 import { useEffect, useState } from "react";
-import { useQuery } from "convex/react";
+import { useQuery_experimental } from "convex/react";
 import type { FunctionReference } from "convex/server";
 
 const PREFIX = "vip_snap_v1:";
@@ -76,16 +76,31 @@ function saveSnapshot(key: string, data: unknown): void {
  * `key` must be stable and unique per query + argument shape
  * (e.g. "subm.jobs.l3", "offers.published").
  */
+export function useOptionalQuery<Query extends FunctionReference<"query">>(
+  query: Query,
+  ...args: unknown[]
+): Query["_returnType"] | undefined {
+  // `useQuery` throws on a server error and takes the whole page down. The
+  // experimental form reports the error in `status` instead, so a disabled or
+  // over-quota backend degrades to the UI's normal empty state.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const state = (useQuery_experimental as any)({
+    query,
+    args: args.length > 0 ? args[0] : {},
+    throwOnError: false,
+  }) as
+    | { status: "pending" }
+    | { status: "success"; data: Query["_returnType"] }
+    | { status: "error"; error: Error };
+  return state.status === "success" ? state.data : undefined;
+}
+
 export function useSnapshotQuery<Query extends FunctionReference<"query">>(
   key: string,
   query: Query,
   ...args: unknown[]
 ): Query["_returnType"] | undefined {
-  // Forward the exact argument tuple (0 or 1 args, or "skip") to useQuery.
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const live = (useQuery as any)(query, ...args) as
-    | Query["_returnType"]
-    | undefined;
+  const live = useOptionalQuery(query, ...args);
 
   const [cached] = useState<Query["_returnType"] | undefined>(() =>
     loadSnapshot<Query["_returnType"]>(key)

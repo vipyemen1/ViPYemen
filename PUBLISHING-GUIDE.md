@@ -1,6 +1,6 @@
 # دليل النشر إلى Google Play وApp Store — ViP Yemen
 
-**آخر تحديث:** نوفمبر 2026 · **الإصدار:** `6.20.4` / `6200004`
+**آخر تحديث:** نوفمبر 2026 · **الإصدار:** `6.20.5` / `6200005`
 
 هذا الدليل يخص **التطبيق الأصلي** في `native/` (React Native + Expo).
 لا يوجد WebView ولا حزمة Capacitor في مسار البناء الحالي.
@@ -14,8 +14,8 @@
 | اسم التطبيق | ViP Yemen |
 | Android package | `com.vip.yemen` |
 | iOS Bundle ID | `com.vip.yemen` |
-| الإصدار الحالي | `6.20.4` |
-| versionCode / buildNumber | `6200004` |
+| الإصدار الحالي | `6.20.5` |
+| versionCode / buildNumber | `6200005` |
 | مفتاح التوقيع | `android/keystore/vipyemen-release.p12` (PKCS12) |
 | Key alias | `vipyemen` |
 | شهادة APK SHA-256 | `FDAE0D2593F79646DD077C2352D1682CBE9FCC3D27172A6D8EF9153EA765F48B` |
@@ -168,7 +168,7 @@ Transporter أو Xcode Organizer.
 | `https://vi-p-yemen.vercel.app/emergency` | الدعم والتواصل |
 | `https://vipyemen1.github.io/ViPYemen/apps/` | صفحة التحميل الرسمية |
 
-> **ملاحظة تشغيلية:** النطاق `vipyemen.com` لا يملك سجل DNS عاملاً حالياً.
+> **ملاحظة تشغيلية:** النطاق `vi-p-yemen.vercel.app` لا يملك سجل DNS عاملاً حالياً.
 > استخدم رابط Vercel أعلاه في المتاجر حتى يُعاد ربط النطاق. بعد ربطه،
 > استبدل الروابط في `store-listing.json` و`native/src/theme.ts` ثم أصدر نسخة جديدة.
 

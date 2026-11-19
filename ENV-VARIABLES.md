@@ -5,8 +5,8 @@
 # NEVER commit actual secrets to the repository.
 
 ## SITE IDENTITY (public build)
-- `VITE_SITE_URL` — `https://vipyemen.com` (canonical origin used by SEO/route pages)
-- `VITE_FINAL_DOMAIN` — `https://vipyemen.com`
+- `VITE_SITE_URL` — `https://vi-p-yemen.vercel.app` (canonical origin used by SEO/route pages)
+- `VITE_FINAL_DOMAIN` — `https://vi-p-yemen.vercel.app`
 - `VITE_APP_NAME` — `VIP Yemen`
 - `VITE_BRAND_NAME` — `VIP Yemen`
 - `VITE_GITHUB_ORG` — `vipyemen1`

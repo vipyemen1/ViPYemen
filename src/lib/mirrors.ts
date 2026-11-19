@@ -16,7 +16,7 @@ import { CONVEX_URL } from "./convex";
 /** Public origin baked into the current build (Pages uses its repository path). */
 const BUILT_SITE_URL = (
   (import.meta.env.VITE_SITE_URL as string | undefined)?.trim() ||
-  "https://vipyemen.com"
+  "https://vi-p-yemen.vercel.app"
 ).replace(/\/+$/, "");
 
 // اسم المستودع والمالك يُحقنان وقت البناء من GitHub Actions، فلا تبقى

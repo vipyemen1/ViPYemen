@@ -137,7 +137,7 @@ function buildHtml(op: OperationDocument, kind: "invoice" | "receipt"): string {
   </div>
 
   <footer>
-    <span>vipyemen.com · ViP Yemen</span>
+    <span>vi-p-yemen.vercel.app · ViP Yemen</span>
     <span>أُنشئت: ${esc(new Date().toLocaleString("ar-YE"))}</span>
   </footer>
 </div>

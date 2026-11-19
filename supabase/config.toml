@@ -25,13 +25,13 @@ pop3_port = 54326
 
 [auth]
 enabled = true
-site_url = "https://vipyemen.com"
+site_url = "https://vi-p-yemen.vercel.app"
 additional_redirect_urls = [
-  "https://vipyemen.com",
-  "https://vipyemen.com/**",
-  "https://www.vipyemen.com/**",
-  "https://vipyemen1.github.io/ViPYemen/",
   "https://vi-p-yemen.vercel.app",
+  "https://vi-p-yemen.vercel.app/**",
+  "https://vipyemen.onrender.com",
+  "https://vipyemen.onrender.com/**",
+  "https://vipyemen1.github.io/ViPYemen/",
   "http://localhost:5173"
 ]
 jwt_expiry = 3600

@@ -11,7 +11,8 @@ import {
   View,
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation } from "convex/react";
+import { useOptionalQuery } from "@/lib/useOptionalQuery";
 import { ArrowRight, LockKeyhole, MessageCircle, Send, ShieldCheck } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "@/lib/api";
@@ -27,7 +28,7 @@ export default function MessagesScreen() {
   const params = useLocalSearchParams<{ token?: string }>();
   const token = typeof params.token === "string" ? params.token : "";
 
-  const conversation = useQuery(api.chat.getConversation, token ? { token } : "skip") as any;
+  const conversation = useOptionalQuery(api.chat.getConversation, token ? { token } : "skip") as any;
   const sendMessage = useMutation(api.chat.sendMessage);
   const markRead = useMutation(api.chat.markRead);
 

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation } from "convex/react";
 import {
   ArrowRight,
   Briefcase,
@@ -15,7 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { api } from "../convex/_generated/api";
-import { useSnapshotQuery } from "@/lib/snapshot";
+import { useOptionalQuery, useSnapshotQuery } from "@/lib/snapshot";
 import type { PublicSubmission } from "@/components/SubmissionCard";
 import { JobCard } from "@/components/JobCard";
 import { EmptyState, Spinner } from "@/components/ui";
@@ -33,7 +33,7 @@ function JobMatchCard({ item, ar }: { item: any; ar: boolean }) {
   const [city, setCity] = useState(item.address ?? "");
   const [salary, setSalary] = useState("");
   const [ready, setReady] = useState(false);
-  const result = useQuery(
+  const result = useOptionalQuery(
     api.matching.scoreForJob,
     ready && profession.trim()
       ? {
@@ -124,7 +124,7 @@ export function JobPage() {
   const [shared, setShared] = useState(false);
   const createRequest = useMutation(api.requests.create);
   const applyToJob = useMutation(api.jobApplications.submit);
-  const rating = useQuery(ratingsSummaryRef, { subjectType: "submission", subjectId: id ?? "" });
+  const rating = useOptionalQuery(ratingsSummaryRef, { subjectType: "submission", subjectId: id ?? "" });
 
   if (!published && !item) {
     return (

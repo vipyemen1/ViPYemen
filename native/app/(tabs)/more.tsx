@@ -11,6 +11,7 @@ import {
   Globe,
   Home,
   Info,
+  Download,
   LockKeyhole,
   MessageCircle,
   Radio,
@@ -24,7 +25,16 @@ import {
 import { Brand } from "@/components/Brand";
 import { AppFooter } from "@/components/AppFooter";
 import { Badge, Card, Screen } from "@/components/ui";
-import { colors, fonts, radius, RELEASES_URL, SITE_URL, PLATFORM_WHATSAPP } from "@/theme";
+import {
+  APK_PURE_URL,
+  colors,
+  fonts,
+  radius,
+  RELEASES_URL,
+  RENDER_SITE_URL,
+  SITE_URL,
+  PLATFORM_WHATSAPP,
+} from "@/theme";
 import { openUrl } from "@/lib/utils";
 import { useResponsive } from "@/lib/responsive";
 
@@ -40,6 +50,8 @@ const LINKS = [
   { icon: ShieldAlert, label: "وضع الطوارئ", path: "/emergency", color: colors.red },
   { icon: Store, label: "الإدارة على الويب", url: `${SITE_URL}/admin`, color: colors.text },
   { icon: Globe, label: "الموقع الرسمي", url: SITE_URL, color: colors.blue },
+  { icon: Globe, label: "الموقع الثاني", url: RENDER_SITE_URL, color: colors.green },
+  { icon: Download, label: "أحدث إصدار (APKPure)", url: APK_PURE_URL, color: colors.gold },
   { icon: MessageCircle, label: "تواصل واتساب", url: `https://wa.me/${PLATFORM_WHATSAPP}`, color: colors.green },
   { icon: Info, label: "عن المنصة", path: "/about", color: colors.gold },
   { icon: LockKeyhole, label: "سياسة الخصوصية", path: "/privacy", color: colors.green },
@@ -50,7 +62,7 @@ const LINKS = [
 export default function MoreTab() {
   const router = useRouter();
   const { pagePadding } = useResponsive();
-  const version = Constants.expoConfig?.version || "6.20.4";
+  const version = Constants.expoConfig?.version || "6.20.5";
 
   return (
     <Screen>
@@ -92,13 +104,28 @@ export default function MoreTab() {
           })}
         </Card>
 
-        <Pressable onPress={() => openUrl(RELEASES_URL)} style={styles.releaseCard}>
-          <ArrowLeft size={17} color={colors.gold} />
-          <View style={{ flex: 1, alignItems: "flex-end" }}>
-            <Text style={styles.releaseTitle}>أحدث الإصدارات</Text>
-            <Text style={styles.releaseText}>تحميل APK وAAB وملفات التثبيت</Text>
+        <Pressable onPress={() => openUrl(APK_PURE_URL)} style={styles.releaseCard}>
+          <View style={styles.releaseIcon}>
+            <Store size={21} color={colors.gold} />
           </View>
-          <Store size={21} color={colors.gold} />
+          <View style={styles.releaseBody}>
+            <Text style={styles.releaseTitle}>أحدث إصدار — APKPure</Text>
+            <Text style={styles.releaseText} numberOfLines={2}>
+              اضغط للتحميل من متجر APKPure — com.vip.yemen
+            </Text>
+          </View>
+          <ArrowLeft size={17} color={colors.gold} />
+        </Pressable>
+
+        <Pressable onPress={() => openUrl(RELEASES_URL)} style={styles.releaseCard}>
+          <View style={styles.releaseIcon}>
+            <Download size={21} color={colors.blue} />
+          </View>
+          <View style={styles.releaseBody}>
+            <Text style={styles.releaseTitle}>ملفات الإصدارات الرسمية</Text>
+            <Text style={styles.releaseText} numberOfLines={2}>APK وAAB وسجل التغييرات</Text>
+          </View>
+          <ArrowLeft size={17} color={colors.blue} />
         </Pressable>
 
         <AppFooter />
@@ -118,6 +145,8 @@ const styles = StyleSheet.create({
   rowIcon: { width: 34, height: 34, borderRadius: 12, alignItems: "center", justifyContent: "center" },
   rowLabel: { flex: 1, fontFamily: fonts.medium, fontSize: 13, color: colors.text, textAlign: "right" },
   releaseCard: { flexDirection: "row-reverse", alignItems: "center", gap: 10, backgroundColor: colors.panel, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.lineStrong, padding: 15 },
+  releaseIcon: { width: 40, height: 40, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(212,175,55,0.10)" },
+  releaseBody: { flex: 1, minWidth: 0, alignItems: "flex-end" },
   releaseTitle: { fontFamily: fonts.bold, fontSize: 13, color: colors.goldSoft, textAlign: "right" },
-  releaseText: { fontFamily: fonts.regular, fontSize: 10, color: colors.faint, textAlign: "right", marginTop: 2 },
+  releaseText: { fontFamily: fonts.regular, fontSize: 10, color: colors.faint, textAlign: "right", marginTop: 2, lineHeight: 16 },
 });

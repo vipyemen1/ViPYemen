@@ -46,4 +46,10 @@ jobs:
           CONVEX_DEPLOY_KEY="${CONVEX_DEPLOY_KEY//\"/}"
           CONVEX_DEPLOY_KEY="${CONVEX_DEPLOY_KEY//\'/}"
           export CONVEX_DEPLOY_KEY
+          # لا تنشر إلى نشر آخر بالخطأ: مفتاح قديم قد يشير إلى مشروع مختلف.
+          TARGET=$(./node_modules/.bin/convex deploy --dry-run --typecheck disable 2>&1 | grep -oE 'https://[a-z0-9-]+\.convex\.cloud' | head -1 || true)
+          if [[ "$TARGET" != "https://necessary-whale-126.convex.cloud" ]]; then
+            echo "::warning::مفتاح النشر لا يستهدف necessary-whale-126.convex.cloud (الهدف: ${TARGET:-غير معروف}) — تُخطّي النشر لحماية نشر آخر."
+            exit 0
+          fi
           ./node_modules/.bin/convex deploy --yes

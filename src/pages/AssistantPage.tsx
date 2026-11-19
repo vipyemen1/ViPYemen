@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LogoMark } from "@/components/Logo";
 import { knowledgeAI } from "@/lib/gemini";
-import { useQuery } from "convex/react";
+import { useOptionalQuery } from "@/lib/snapshot";
 import { useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
@@ -60,12 +60,12 @@ export function AssistantPage() {
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
 
-  const jobs = useQuery(api.submissions.listPublished, { category: "jobs" });
-  const realEstate = useQuery(api.submissions.listPublished, { category: "real_estate" });
-  const emarket = useQuery(api.submissions.listPublished, { category: "emarket" });
-  const software = useQuery(api.submissions.listPublished, { category: "software" });
-  const offers = useQuery(api.offers.listPublished);
-  const ads = useQuery(api.ads.listActive);
+  const jobs = useOptionalQuery(api.submissions.listPublished, { category: "jobs" });
+  const realEstate = useOptionalQuery(api.submissions.listPublished, { category: "real_estate" });
+  const emarket = useOptionalQuery(api.submissions.listPublished, { category: "emarket" });
+  const software = useOptionalQuery(api.submissions.listPublished, { category: "software" });
+  const offers = useOptionalQuery(api.offers.listPublished);
+  const ads = useOptionalQuery(api.ads.listActive);
 
   const allListings = useMemo(() => {
     return [

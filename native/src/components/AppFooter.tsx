@@ -2,9 +2,29 @@ import { ReactNode } from "react";
 import { Pressable, StyleProp, StyleSheet, Text, TextStyle, View } from "react-native";
 import { useRouter } from "expo-router";
 import Constants from "expo-constants";
-import { FileText, Globe2, ShieldCheck, Smartphone } from "lucide-react-native";
+import {
+  Download,
+  FileText,
+  Globe2,
+  Mail,
+  MessageCircle,
+  Phone,
+  ShieldCheck,
+  Smartphone,
+} from "lucide-react-native";
 import { Brand } from "./Brand";
-import { colors, fonts, radius, RELEASES_URL, SITE_URL } from "@/theme";
+import {
+  APK_PURE_URL,
+  colors,
+  fonts,
+  PLATFORM_EMAIL,
+  PLATFORM_PHONE,
+  PLATFORM_WHATSAPP,
+  radius,
+  RELEASES_URL,
+  RENDER_SITE_URL,
+  SITE_URL,
+} from "@/theme";
 import { openUrl } from "@/lib/utils";
 
 export const OWNERSHIP_TEXT =
@@ -40,7 +60,7 @@ function FooterLink({
 
 export function AppFooter() {
   const router = useRouter();
-  const version = Constants.expoConfig?.version || "6.20.4";
+  const version = Constants.expoConfig?.version || "6.20.5";
 
   return (
     <View style={styles.footer}>
@@ -51,11 +71,48 @@ export function AppFooter() {
         </Text>
       </View>
 
+      <View style={styles.contact}>
+        <Text style={styles.contactTitle}>تواصل معنا</Text>
+        <View style={styles.links}>
+          <FooterLink
+            icon={<MessageCircle size={15} color={colors.green} />}
+            label="واتساب · 711780999"
+            onPress={() => openUrl(`https://wa.me/${PLATFORM_WHATSAPP}`)}
+          />
+          <FooterLink
+            icon={<Phone size={15} color={colors.blue} />}
+            label="اتصال · 773597404"
+            onPress={() => openUrl(`tel:${PLATFORM_PHONE}`)}
+          />
+        </View>
+        <Pressable
+          onPress={() => openUrl(`mailto:${PLATFORM_EMAIL}`)}
+          accessibilityRole="link"
+          accessibilityLabel={`البريد الإلكتروني ${PLATFORM_EMAIL}`}
+          style={({ pressed }) => [styles.email, pressed && { backgroundColor: "rgba(212,175,55,0.14)" }]}
+        >
+          <Mail size={14} color={colors.gold} />
+          <Text style={styles.emailText} selectable>
+            {PLATFORM_EMAIL}
+          </Text>
+        </Pressable>
+      </View>
+
       <View style={styles.links}>
         <FooterLink
           icon={<Globe2 size={15} color={colors.blue} />}
           label="الموقع"
           onPress={() => openUrl(SITE_URL)}
+        />
+        <FooterLink
+          icon={<Globe2 size={15} color={colors.green} />}
+          label="الموقع الثاني"
+          onPress={() => openUrl(RENDER_SITE_URL)}
+        />
+        <FooterLink
+          icon={<Download size={15} color={colors.gold} />}
+          label="أحدث إصدار"
+          onPress={() => openUrl(APK_PURE_URL)}
         />
         <FooterLink
           icon={<Smartphone size={15} color={colors.gold} />}
@@ -99,6 +156,38 @@ const styles = StyleSheet.create({
     lineHeight: 21,
     color: colors.muted,
     textAlign: "right",
+  },
+  contact: {
+    gap: 9,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.lineStrong,
+    backgroundColor: "rgba(212,175,55,0.06)",
+    padding: 12,
+  },
+  contactTitle: {
+    fontFamily: fonts.black,
+    fontSize: 12.5,
+    color: colors.goldSoft,
+    textAlign: "right",
+  },
+  email: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    gap: 7,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: "rgba(255,255,255,0.04)",
+    paddingHorizontal: 11,
+    paddingVertical: 9,
+  },
+  emailText: {
+    flex: 1,
+    fontFamily: fonts.bold,
+    fontSize: 11,
+    color: colors.text,
+    textAlign: "left",
   },
   links: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 7 },
   link: {

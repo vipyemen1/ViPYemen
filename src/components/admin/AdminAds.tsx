@@ -179,7 +179,7 @@ export function AdminAds({ token }: { token: string }) {
                                   buildWhatsAppChannelMessage(
                                     ad.title,
                                     ad.message,
-                                    ad.link || "https://vipyemen.com"
+                                    ad.link || "https://vi-p-yemen.vercel.app"
                                   )
                                 );
                               }}

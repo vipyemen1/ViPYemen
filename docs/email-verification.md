@@ -3,7 +3,7 @@
 ## المسار
 1. عند إرسال إعلان يحتوي بريداً، يُنشأ رمز عشوائي يُخزَّن **مجزّأً** في
    `emailVerifications` مع مدة صلاحية 48 ساعة.
-2. يُرسل رابط `https://vipyemen.com/verify-email?token=...` عبر
+2. يُرسل رابط `https://vi-p-yemen.vercel.app/verify-email?token=...` عبر
    `email.sendEmail` (Resend أو المزوّد المهيأ من لوحة التحكم).
 3. صفحة `/verify-email` تتحقق من الرمز مرة واحدة وتضع `emailVerified = true`
    على الإعلان.

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { useQuery } from "convex/react";
+import { useQuery_experimental } from "convex/react";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import {
@@ -33,6 +33,16 @@ import { useResponsive } from "@/lib/responsive";
 
 const ICONS = { briefcase: Briefcase, home: Home, "shopping-bag": ShoppingBag, code: Code2 };
 
+/**
+ * Reads a public query without letting a disabled/over-quota backend reject
+ * the whole screen. Errors become `undefined`, so the UI shows its normal
+ * empty/loading state instead of a fatal error page.
+ */
+function useOptionalQuery<T>(query: any, args: any = {}): T | undefined {
+  const result = (useQuery_experimental as any)({ query, args, throwOnError: false });
+  return result.status === "success" ? result.data : undefined;
+}
+
 function Stat({
   icon,
   label,
@@ -56,13 +66,13 @@ function Stat({
 export default function HomeTab() {
   const router = useRouter();
   const { isTablet, pagePadding, maxContentWidth } = useResponsive();
-  const state = useQuery(api.controlPanel.publicState, {}) as any;
-  const ads = (useQuery(api.ads.listActive, {}) || []) as any[];
-  const offers = (useQuery(api.offers.listPublished, {}) || []) as any[];
-  const jobs = (useQuery(api.submissions.listPublished, { category: "jobs", limit: 8 }) || []) as any[];
-  const estate = (useQuery(api.submissions.listPublished, { category: "real_estate", limit: 8 }) || []) as any[];
-  const market = (useQuery(api.submissions.listPublished, { category: "emarket", limit: 8 }) || []) as any[];
-  const software = (useQuery(api.submissions.listPublished, { category: "software", limit: 8 }) || []) as any[];
+  const state = useOptionalQuery(api.controlPanel.publicState, {}) as any;
+  const ads = (useOptionalQuery(api.ads.listActive, {}) || []) as any[];
+  const offers = (useOptionalQuery(api.offers.listPublished, {}) || []) as any[];
+  const jobs = (useOptionalQuery(api.submissions.listPublished, { category: "jobs", limit: 8 }) || []) as any[];
+  const estate = (useOptionalQuery(api.submissions.listPublished, { category: "real_estate", limit: 8 }) || []) as any[];
+  const market = (useOptionalQuery(api.submissions.listPublished, { category: "emarket", limit: 8 }) || []) as any[];
+  const software = (useOptionalQuery(api.submissions.listPublished, { category: "software", limit: 8 }) || []) as any[];
 
   const latest = useMemo(() => {
     const all = [...jobs, ...estate, ...market, ...software];

@@ -599,7 +599,7 @@ export const submit = mutation({
         used: false,
         createdAt: now,
       });
-      const link = `https://vipyemen.com/verify-email?token=${encodeURIComponent(rawToken)}`;
+      const link = `https://vi-p-yemen.vercel.app/verify-email?token=${encodeURIComponent(rawToken)}`;
       await ctx.scheduler.runAfter(0, api.email.sendEmail, {
         to: args.email.trim(),
         subject: "تأكيد بريدك — ViP Yemen",
@@ -1277,7 +1277,7 @@ export const resendEmailVerification = mutation({
       used: false,
       createdAt: now,
     });
-    const link = `https://vipyemen.com/verify-email?token=${encodeURIComponent(rawToken)}`;
+    const link = `https://vi-p-yemen.vercel.app/verify-email?token=${encodeURIComponent(rawToken)}`;
     await ctx.scheduler.runAfter(0, api.email.sendEmail, {
       to: row.email.trim(),
       subject: "إعادة إرسال: تأكيد بريدك — ViP Yemen",

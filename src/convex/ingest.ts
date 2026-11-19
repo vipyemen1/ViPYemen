@@ -86,7 +86,7 @@ export const VISIBLE_DAYS_WHILE_LISTED = 30;
 /** مدة الإخفاء بعد اكتشاف انتهاء/بيع الإعلان في مصدره (القسم ٤.هـ). */
 export const VISIBLE_DAYS_AFTER_GONE = 7;
 
-// 🌐 نطاق حيّ ومُتحقَّق (vipyemen.com غير مُسجّل حالياً — الروابط الميتة
+// 🌐 نطاق حيّ ومُتحقَّق (vi-p-yemen.vercel.app غير مُسجّل حالياً — الروابط الميتة
 // تُرفض في Google Play وتُفشل تجربة المستخدم).
 const PLATFORM_BASE = "https://vipyemen.onrender.com";
 

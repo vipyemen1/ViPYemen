@@ -6,7 +6,7 @@ import { Trash2, Mail, MessageCircle, ShieldCheck, Clock, FileText, ListChecks }
  *     في لوحة المطوّرين (حقل: Data Deletion Instructions URL).
  *   • Google Play تشترطه ضمن سياسة البيانات عند وجود حسابات.
  *
- * الرابط الثابت: https://vipyemen.com/data-deletion
+ * الرابط الثابت: https://vi-p-yemen.vercel.app/data-deletion
  */
 export function DataDeletionPage() {
   const STEPS = [
@@ -14,7 +14,7 @@ export function DataDeletionPage() {
       icon: MessageCircle,
       title: "١) أرسل طلب الحذف",
       body:
-        "من واتساب المنصة 00967711780999 أو من البريد info@vipyemen.com، واذكر «طلب حذف بيانات» مع رقم هاتفك أو بريد حسابك في المنصة. وإن سجّلت الدخول عبر فيسبوك، أرسل الطلب من نفس الحساب كي نتحقق منه.",
+        "من واتساب المنصة 00967711780999 أو من البريد ViPYemen1@outlook.com، واذكر «طلب حذف بيانات» مع رقم هاتفك أو بريد حسابك في المنصة. وإن سجّلت الدخول عبر فيسبوك، أرسل الطلب من نفس الحساب كي نتحقق منه.",
     },
     {
       icon: ListChecks,
@@ -80,11 +80,11 @@ export function DataDeletionPage() {
             واتساب المنصة: 00967711780999
           </a>
           <a
-            href="mailto:info@vipyemen.com?subject=%D8%B7%D9%84%D8%A8%20%D8%AD%D8%B0%D9%81%20%D8%A8%D9%8A%D8%A7%D9%86%D8%A7%D8%AA"
+            href="mailto:ViPYemen1@outlook.com?subject=%D8%B7%D9%84%D8%A8%20%D8%AD%D8%B0%D9%81%20%D8%A8%D9%8A%D8%A7%D9%86%D8%A7%D8%AA"
             className="card-surface flex items-center gap-3 p-4 text-sm font-bold text-cream transition-colors hover:border-gold-500/40"
           >
             <Mail className="h-5 w-5 text-gold-300" />
-            info@vipyemen.com
+            ViPYemen1@outlook.com
           </a>
         </div>
 

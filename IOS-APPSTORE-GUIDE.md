@@ -1,6 +1,6 @@
 # دليل iOS وApp Store — ViP Yemen
 
-**آخر تحديث:** نوفمبر 2026 · **الإصدار:** `6.20.4` / `6200004`
+**آخر تحديث:** نوفمبر 2026 · **الإصدار:** `6.20.5` / `6200005`
 
 التطبيق الأصلي موجود في `native/` ويُبنى بـ Expo / React Native.
 مسار البناء الحالي لا يستخدم Capacitor أو WebView.
@@ -18,7 +18,7 @@
 | `native/assets/` | الأيقونة وSplash |
 
 - Bundle ID: `com.vip.yemen`
-- buildNumber: `6200004`
+- buildNumber: `6200005`
 - MinimumOSVersion: `16.4`
 - الجهات: iPhone وiPad (`supportsTablet: true`)
 

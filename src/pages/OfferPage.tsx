@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation } from "convex/react";
 import {
   ArrowRight,
   BadgePercent,
@@ -13,7 +13,7 @@ import {
   ShoppingBag,
 } from "lucide-react";
 import { api } from "../convex/_generated/api";
-import { useSnapshotQuery } from "@/lib/snapshot";
+import { useOptionalQuery, useSnapshotQuery } from "@/lib/snapshot";
 import { OfferCard, type PublicOffer } from "@/components/OfferCard";
 import { EmptyState, Spinner } from "@/components/ui";
 import { useLang } from "@/lib/i18n";
@@ -57,7 +57,7 @@ export function OfferPage() {
   const [shared, setShared] = useState(false);
   const createRequest = useMutation(api.requests.createForOffer);
   const { remaining, expired } = useCountdown(offer?.platformExpiresAt);
-  const rating = useQuery(ratingsSummaryRef, { subjectType: "offer", subjectId: id ?? "" });
+  const rating = useOptionalQuery(ratingsSummaryRef, { subjectType: "offer", subjectId: id ?? "" });
 
   if (!offers && !offer) {
     return (

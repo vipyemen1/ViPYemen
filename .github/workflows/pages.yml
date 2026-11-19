@@ -25,7 +25,7 @@ jobs:
       # GitHub Pages is a mirror of this repository. Owner, repository name
       # and base path are resolved from the actual checkout below, so the
       # mirror keeps working before and after any account/repository rename.
-      VITE_FINAL_DOMAIN: "https://vipyemen.com"
+      VITE_FINAL_DOMAIN: "https://vi-p-yemen.vercel.app"
       VITE_APP_NAME: "VIP Yemen"
       VITE_BRAND_NAME: "VIP Yemen"
       VITE_GITHUB_ORG: "${{ github.repository_owner }}"
@@ -104,7 +104,7 @@ jobs:
 
       # GitHub Pages serves this repo under /ViPYemen/, so the Pages build
       # must use that base for assets to resolve. The main site (Vercel /
-      # vipyemen.com) keeps the default root base — only this build is
+      # vi-p-yemen.vercel.app) keeps the default root base — only this build is
       # re-based for the /ViPYemen/ subpath.
       # Bake the app version into the bundle from package.json so the in-app
       # update notifier can compare the running build against the latest

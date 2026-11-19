@@ -23,7 +23,7 @@ const SITE_NAME = "VIP Yemen";
 const SITE_ORIGIN = (
   (import.meta.env.VITE_SITE_URL as string | undefined) ||
   (import.meta.env.VITE_FINAL_DOMAIN as string | undefined) ||
-  "https://vipyemen.com"
+  "https://vi-p-yemen.vercel.app"
 ).replace(/\/+$/, "");
 const SITE_BASE_PATH = (() => {
   try {

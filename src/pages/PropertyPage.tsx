@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation } from "convex/react";
 import {
   ArrowRight,
   BadgeCheck,
@@ -21,7 +21,7 @@ import {
   X,
 } from "lucide-react";
 import { api } from "../convex/_generated/api";
-import { useSnapshotQuery } from "@/lib/snapshot";
+import { useOptionalQuery, useSnapshotQuery } from "@/lib/snapshot";
 import type { PublicSubmission } from "@/components/SubmissionCard";
 import { RealEstateCard } from "@/components/RealEstateCard";
 import { EmptyState, Spinner } from "@/components/ui";
@@ -84,7 +84,7 @@ export function PropertyPage() {
   const [orderError, setOrderError] = useState("");
   const createRequest = useMutation(api.requests.create);
   const favorites = useStoredIds("favorites");
-  const rating = useQuery(ratingsSummaryRef, {
+  const rating = useOptionalQuery(ratingsSummaryRef, {
     subjectType: "submission",
     subjectId: id ?? "",
   });

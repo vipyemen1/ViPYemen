@@ -37,15 +37,16 @@ if (!existsSync(indexPath)) {
 const ORIGIN = (
   process.env.VITE_SITE_URL ||
   process.env.VITE_FINAL_DOMAIN ||
-  "https://vipyemen.com"
+  "https://vi-p-yemen.vercel.app"
 ).replace(/\/+$/, "");
 const SITE = process.env.VITE_BRAND_NAME || "ViP Yemen";
 
 // كل عنوان عام قديم/ثابت يُعاد كتابته إلى أصل البناء الحالي. هذا يجعل
 // صفحات GitHub Pages تحت /ViPYemen/ صحيحة، ويُبقي Vercel على النطاق النهائي.
 const KNOWN_ORIGINS = [
-  "https://www.vipyemen.com",
-  "https://vipyemen.com",
+  "https://vi-p-yemen.vercel.app",
+  "https://vipyemen.onrender.com",
+  "https://vi-p-yemen.vercel.app",
   "https://vipyemen1.github.io/ViPYemen",
   "https://vipyemen-com.github.io/ViPYemen-",
   "https://vipyemen-com.github.io/ViPYemen",
@@ -195,7 +196,7 @@ const FULL_CSP = [
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data: blob: https:",
   "media-src 'self' blob: https:",
-  "connect-src 'self' https://*.convex.cloud https://*.convex.site wss://*.convex.cloud wss://*.convex.site https://*.supabase.co https://api.telegram.org https://graph.facebook.com https://api.github.com https://text.pollinations.ai https://*.wikipedia.org https://api.resend.com https://*.onrender.com https://*.netlify.app https://*.pages.dev https://vipyemen.com https://www.vipyemen.com https://vipyemen1.github.io https://vipyemen-com.github.io https://vi-p-yemen.vercel.app https://oauth2.googleapis.com https://www.googleapis.com",
+  "connect-src 'self' https://*.convex.cloud https://*.convex.site wss://*.convex.cloud wss://*.convex.site https://*.supabase.co https://api.telegram.org https://graph.facebook.com https://api.github.com https://text.pollinations.ai https://*.wikipedia.org https://api.resend.com https://*.onrender.com https://*.netlify.app https://*.pages.dev https://vi-p-yemen.vercel.app https://vipyemen.onrender.com https://vipyemen1.github.io https://vipyemen-com.github.io https://vi-p-yemen.vercel.app https://oauth2.googleapis.com https://www.googleapis.com",
   "worker-src 'self' blob:",
   "manifest-src 'self'",
   "object-src 'none'",

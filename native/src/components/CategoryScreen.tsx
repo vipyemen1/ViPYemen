@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import { useQuery } from "convex/react";
+import { useOptionalQuery } from "@/lib/useOptionalQuery";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { Briefcase, Code2, Home, Plus, Search, ShoppingBag, WifiOff } from "lucide-react-native";
@@ -25,7 +25,7 @@ export function CategoryScreen({ categoryKey }: { categoryKey: string }) {
   const [type, setType] = useState("all");
   const favorites = useFavorites();
 
-  const live = useQuery(api.submissions.listPublished, { category: category.key, limit: 250 });
+  const live = useOptionalQuery<any[]>(api.submissions.listPublished, { category: category.key, limit: 250 });
   const { data, offline } = useCachedList<any[]>(`submissions:${category.key}`, live as any);
 
   const rows = useMemo(() => {
@@ -44,7 +44,7 @@ export function CategoryScreen({ categoryKey }: { categoryKey: string }) {
     () => rows.slice(0, 60).map((row: any) => ({ subjectType: "submission", subjectId: row._id })),
     [rows]
   );
-  const ratings = useQuery(api.ratings.summaries, subjects.length ? { subjects } : "skip") as
+  const ratings = useOptionalQuery(api.ratings.summaries, subjects.length ? { subjects } : "skip") as
     | Record<string, { average: number; count: number }>
     | undefined;
 

@@ -1,5 +1,5 @@
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
-import { useQuery } from "convex/react";
+import { useOptionalQuery } from "@/lib/useOptionalQuery";
 import { useRouter } from "expo-router";
 import { ArrowRight, Crown } from "lucide-react-native";
 import { api } from "@/lib/api";
@@ -11,7 +11,7 @@ import { useResponsive } from "@/lib/responsive";
 export default function OffersScreen() {
   const router = useRouter();
   const { isTablet, pagePadding, maxContentWidth } = useResponsive();
-  const offers = (useQuery(api.offers.listPublished, {}) || []) as any[];
+  const offers = (useOptionalQuery<any[]>(api.offers.listPublished, {}) || []) as any[];
 
   return (
     <Screen>

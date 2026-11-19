@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation } from "convex/react";
+import { useOptionalQuery } from "@/lib/snapshot";
 import { api } from "../convex/_generated/api";
 import { LogoMark } from "@/components/Logo";
 import { UpdateBadge } from "./UpdateNotice";
@@ -44,8 +45,7 @@ import {
   YOUTUBE_URL,
 } from "@/lib/socialLinks";
 
-const NATIVE_APK_URL =
-  "https://github.com/vipyemen1/ViPYemen/releases/latest/download/vip-yemen-native.apk";
+const NATIVE_APK_URL = "https://apkpure.com/vipyemen/com.vip.yemen";
 
 /** نموذج تواصل سريع يحفظ الرسالة في لوحة الإدارة وينشئ إشعاراً فورياً. */
 function FooterContactForm() {
@@ -142,7 +142,7 @@ function FooterContactForm() {
  */
 function StoreBadges() {
   const { t, lang } = useLang();
-  const publicSettings = useQuery(
+  const publicSettings = useOptionalQuery(
     api.settings.getPublicSettings,
     (import.meta as any).env?.VITE_CONVEX_URL ? {} : "skip"
   );

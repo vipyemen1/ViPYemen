@@ -33,7 +33,7 @@ import { requireAdmin } from "./auth";
 const BATCH_SIZE = 25;
 const MAX_ATTEMPTS = 3;
 const DAY = 86_400_000;
-const PLATFORM_BASE = "https://vipyemen.com";
+const PLATFORM_BASE = "https://vi-p-yemen.vercel.app";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 /** مفاتيح إعدادات البريد في جدول settings (يكتبها المشرف من اللوحة). */

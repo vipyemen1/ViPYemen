@@ -81,7 +81,7 @@ export default function ChannelsScreen() {
           })}
         </View>
 
-        <Pressable onPress={() => openUrl("https://vipyemen.com/channels")} style={styles.siteLink}>
+        <Pressable onPress={() => openUrl("https://vi-p-yemen.vercel.app/channels")} style={styles.siteLink}>
           <ArrowLeft size={16} color={colors.gold} />
           <Text style={styles.siteLinkText}>عرض صفحة القنوات على الموقع</Text>
         </Pressable>

@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
-import { useAction, useQuery } from "convex/react";
+import { useAction } from "convex/react";
+import { useOptionalQuery } from "@/lib/useOptionalQuery";
 import { ArrowRight, ChevronLeft, Search, ShieldCheck } from "lucide-react-native";
 import { api } from "@/lib/api";
 import { useResponsive } from "@/lib/responsive";
@@ -23,11 +24,11 @@ export default function SearchScreen() {
   const [answerError, setAnswerError] = useState<string | null>(null);
   const ask = useAction(api.ai.answer);
 
-  const jobs = (useQuery(api.submissions.listPublished, { category: "jobs" }) || []) as any[];
-  const estate = (useQuery(api.submissions.listPublished, { category: "real_estate" }) || []) as any[];
-  const market = (useQuery(api.submissions.listPublished, { category: "emarket" }) || []) as any[];
-  const software = (useQuery(api.submissions.listPublished, { category: "software" }) || []) as any[];
-  const offers = (useQuery(api.offers.listPublished, {}) || []) as any[];
+  const jobs = (useOptionalQuery<any[]>(api.submissions.listPublished, { category: "jobs" }) || []) as any[];
+  const estate = (useOptionalQuery<any[]>(api.submissions.listPublished, { category: "real_estate" }) || []) as any[];
+  const market = (useOptionalQuery<any[]>(api.submissions.listPublished, { category: "emarket" }) || []) as any[];
+  const software = (useOptionalQuery<any[]>(api.submissions.listPublished, { category: "software" }) || []) as any[];
+  const offers = (useOptionalQuery<any[]>(api.offers.listPublished, {}) || []) as any[];
 
   const listings = useMemo(() => [...jobs, ...estate, ...market, ...software], [jobs, estate, market, software]);
   const q = query.trim().toLowerCase();

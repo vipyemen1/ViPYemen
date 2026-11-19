@@ -2,7 +2,8 @@ import { useMemo, useState } from "react";
 import { Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-native";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation } from "convex/react";
+import { useOptionalQuery } from "@/lib/useOptionalQuery";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   ArrowRight,
@@ -48,13 +49,13 @@ export default function ListingDetail() {
   const [ratingBusy, setRatingBusy] = useState(false);
   const [rated, setRated] = useState(false);
 
-  const live = useQuery(api.submissions.listPublished, { category: category.key, limit: 300 }) as any[] | undefined;
+  const live = useOptionalQuery<any[]>(api.submissions.listPublished, { category: category.key, limit: 300 });
   const row = useMemo(() => (live || []).find((item) => item._id === id), [live, id]);
-  const profile = useQuery(
+  const profile = useOptionalQuery(
     api.submissions.getJobProfile,
     category.key === "jobs" && id ? { id: id as any } : "skip"
   ) as any;
-  const rating = useQuery(api.ratings.summary, id ? { subjectType: "submission", subjectId: String(id) } : "skip") as
+  const rating = useOptionalQuery(api.ratings.summary, id ? { subjectType: "submission", subjectId: String(id) } : "skip") as
     | { average: number; count: number }
     | undefined;
   const submitRating = useMutation(api.ratings.submit);
@@ -120,7 +121,7 @@ export default function ListingDetail() {
               <Heart size={18} color={favorites.has(String(id)) ? colors.red : colors.text} fill={favorites.has(String(id)) ? colors.red : "transparent"} />
             </Pressable>
             <Pressable
-              onPress={() => Share.share({ message: `${row.title}\nhttps://vipyemen.com/${category.key === "real_estate" ? "real-estate" : category.key}` })}
+              onPress={() => Share.share({ message: `${row.title}\nhttps://vi-p-yemen.vercel.app/${category.key === "real_estate" ? "real-estate" : category.key}` })}
               style={styles.iconButton}
               hitSlop={10}
             >

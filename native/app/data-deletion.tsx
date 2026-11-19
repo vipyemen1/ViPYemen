@@ -9,7 +9,7 @@ const STEPS = [
     icon: MessageCircle,
     title: "١) أرسل طلب الحذف",
     body:
-      "من واتساب المنصة 00967711780999 أو من البريد info@vipyemen.com، واذكر «طلب حذف بيانات» مع رقم هاتفك أو بريد حسابك في المنصة. وإن سجّلت الدخول عبر فيسبوك، أرسل الطلب من نفس الحساب كي نتحقق منه.",
+      "من واتساب المنصة 00967711780999 أو من البريد ViPYemen1@outlook.com، واذكر «طلب حذف بيانات» مع رقم هاتفك أو بريد حسابك في المنصة. وإن سجّلت الدخول عبر فيسبوك، أرسل الطلب من نفس الحساب كي نتحقق منه.",
   },
   {
     icon: ListChecks,
@@ -60,12 +60,12 @@ export default function DataDeletionScreen() {
       </Pressable>
       <Pressable
         onPress={() =>
-          openUrl("mailto:info@vipyemen.com?subject=%D8%B7%D9%84%D8%A8%20%D8%AD%D8%B0%D9%81%20%D8%A8%D9%8A%D8%A7%D9%86%D8%A7%D8%AA")
+          openUrl("mailto:ViPYemen1@outlook.com?subject=%D8%B7%D9%84%D8%A8%20%D8%AD%D8%B0%D9%81%20%D8%A8%D9%8A%D8%A7%D9%86%D8%A7%D8%AA")
         }
         style={styles.contact}
       >
         <Mail size={18} color={colors.gold} />
-        <Text style={styles.contactText}>info@vipyemen.com</Text>
+        <Text style={styles.contactText}>ViPYemen1@outlook.com</Text>
       </Pressable>
 
       <InfoBlock title="ملاحظة لمستخدمي فيسبوك">
@@ -74,7 +74,7 @@ export default function DataDeletionScreen() {
 
       <View style={styles.note}>
         <FileText size={16} color={colors.gold} />
-        <Text style={styles.noteText}>رابط سياسة الخصوصية: vipyemen.com/privacy</Text>
+        <Text style={styles.noteText}>رابط سياسة الخصوصية: vi-p-yemen.vercel.app/privacy</Text>
       </View>
     </InfoPage>
   );

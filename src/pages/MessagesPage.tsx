@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation } from "convex/react";
+import { useOptionalQuery } from "@/lib/snapshot";
 import { ArrowRight, LockKeyhole, MessageCircle, Send, ShieldCheck } from "lucide-react";
 import { api } from "../convex/_generated/api";
 import { Button, Spinner, Textarea } from "@/components/ui";
@@ -15,7 +16,7 @@ export function MessagesPage() {
   const token = params.get("token") ?? "";
   const { lang } = useLang();
   const ar = lang === "ar";
-  const conversation = useQuery(api.chat.getConversation, token ? { token } : "skip");
+  const conversation = useOptionalQuery(api.chat.getConversation, token ? { token } : "skip");
   const send = useMutation(api.chat.sendMessage);
   const markRead = useMutation(api.chat.markRead);
   const bottomRef = useRef<HTMLDivElement | null>(null);

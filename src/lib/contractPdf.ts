@@ -208,7 +208,7 @@ export function buildContractPdfHtml(contract: PrintableContract): string {
   </div>
 
   <footer>
-    <span>vipyemen.com · وثيقة مُولّدة آلياً من نظام التوثيق الإلكتروني</span>
+    <span>vi-p-yemen.vercel.app · وثيقة مُولّدة آلياً من نظام التوثيق الإلكتروني</span>
     <span>أُنشئ: ${fmtDate(Date.now())}</span>
   </footer>
 </div>

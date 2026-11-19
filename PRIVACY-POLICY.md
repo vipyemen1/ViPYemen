@@ -110,7 +110,7 @@
 ## 🌐 رابط سياسة الخصوصية
 
 ```
-https://vipyemen.com/privacy-policy
+https://vi-p-yemen.vercel.app/privacy-policy
 ```
 
 ---

@@ -493,7 +493,7 @@ type ProfileGuardExpectation = {
 export const SAFE_BOT_PROFILE = {
   name: "ViP Yemen",
   description:
-    "منصة ViP Yemen للتوظيف والعقارات والتسويق الإلكتروني والبرمجيات — انشر طلباتك، اعرض خدماتك، وتابع العروض والتحديثات اليومية. الموقع الرسمي: vipyemen.com",
+    "منصة ViP Yemen للتوظيف والعقارات والتسويق الإلكتروني والبرمجيات — انشر طلباتك، اعرض خدماتك، وتابع العروض والتحديثات اليومية. الموقع الرسمي: vi-p-yemen.vercel.app",
   shortDescription: "توظيف · عقارات · تسويق · برمجيات",
 };
 

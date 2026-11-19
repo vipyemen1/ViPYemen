@@ -11,7 +11,7 @@
 
 | العنصر | البيان |
 |---|---|
-| الاسم التجاري / العلامة | **VIP Yemen** (vipyemen.com · vipyemen1) |
+| الاسم التجاري / العلامة | **VIP Yemen** (vi-p-yemen.vercel.app · vipyemen1) |
 | المالك والمطوّر | **المهندس علي درهم الدحان** |
 | الصفة | مالك المنصة، مالك حقوق الملكية الفكرية، المسؤول عن النشر |
 | البريد الرسمي | ViPYemen1@outlook.com |
@@ -35,7 +35,7 @@
 
 | النوع | العنوان |
 |---|---|
-| الموقع الأساسي | https://vipyemen.com |
+| الموقع الأساسي | https://vi-p-yemen.vercel.app |
 | مرآة Vercel | https://vi-p-yemen.vercel.app |
 | مرآة Render | https://vipyemen.onrender.com |
 | مرآة GitHub Pages | https://vipyemen1.github.io/ViPYemen/ |

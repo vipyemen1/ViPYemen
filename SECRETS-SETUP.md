@@ -215,7 +215,7 @@ sh scripts/vault-import.sh
 | واتساب الأعمال | `+967 711 780 999` |
 | المالك | المهندس علي درهم الدحان — VIP Yemen |
 | iOS Bundle ID | `com.vip.yemen` |
-| صفحة الخصوصية | `https://vipyemen.com/privacy-policy` |
+| صفحة الخصوصية | `https://vi-p-yemen.vercel.app/privacy-policy` |
 
 ---
 

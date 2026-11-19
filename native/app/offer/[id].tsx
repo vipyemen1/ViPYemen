@@ -2,7 +2,8 @@ import { useMemo, useState } from "react";
 import { Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-native";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation } from "convex/react";
+import { useOptionalQuery } from "@/lib/useOptionalQuery";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ArrowRight, Flame, MessageCircle, Share2, Star } from "lucide-react-native";
 import { api } from "@/lib/api";
@@ -16,9 +17,9 @@ export default function OfferDetail() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { isTablet } = useResponsive();
-  const offers = (useQuery(api.offers.listPublished, {}) || []) as any[];
+  const offers = (useOptionalQuery<any[]>(api.offers.listPublished, {}) || []) as any[];
   const offer = useMemo(() => offers.find((item) => item._id === id), [offers, id]);
-  const rating = useQuery(api.ratings.summary, id ? { subjectType: "offer", subjectId: String(id) } : "skip") as
+  const rating = useOptionalQuery(api.ratings.summary, id ? { subjectType: "offer", subjectId: String(id) } : "skip") as
     | { average: number; count: number }
     | undefined;
   const submitRating = useMutation(api.ratings.submit);
@@ -66,7 +67,7 @@ export default function OfferDetail() {
           </Pressable>
           <Text style={styles.topTitle}>عرض خاص</Text>
           <Pressable
-            onPress={() => Share.share({ message: `${offer.title}\n${offer.description || ""}\nhttps://vipyemen.com/offers` })}
+            onPress={() => Share.share({ message: `${offer.title}\n${offer.description || ""}\nhttps://vi-p-yemen.vercel.app/offers` })}
             style={styles.iconButton}
             hitSlop={10}
           >

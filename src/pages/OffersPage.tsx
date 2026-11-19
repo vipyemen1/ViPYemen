@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { useQuery } from "convex/react";
+import { useOptionalQuery } from "@/lib/snapshot";
 import { LogoMark } from "@/components/Logo";
 import { RatingStars } from "@/components/Rating";
 import { ratingsSummariesRef } from "@/lib/ratings";
@@ -42,7 +42,7 @@ export function OffersPage() {
     () => rows.map((o) => ({ subjectType: "offer", subjectId: o._id })),
     [rows]
   );
-  const ratingMap = useQuery(ratingsSummariesRef, { subjects: ratingSubjects });
+  const ratingMap = useOptionalQuery(ratingsSummariesRef, { subjects: ratingSubjects });
 
   return (
     <div className="animate-fade-up">

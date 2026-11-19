@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation } from "convex/react";
+import { useOptionalQuery } from "@/lib/snapshot";
 import { Link } from "react-router-dom";
 import { MailCheck, CheckCircle2, XCircle, Home } from "lucide-react";
 import { api } from "../convex/_generated/api";
@@ -12,7 +13,7 @@ import { Spinner } from "@/components/ui";
  */
 export function UnsubscribePage() {
   const t = new URLSearchParams(window.location.search).get("t") || "";
-  const check = useQuery(api.campaigns.checkUnsubscribe, { token: t });
+  const check = useOptionalQuery(api.campaigns.checkUnsubscribe, { token: t });
   const unsubscribe = useMutation(api.campaigns.unsubscribe);
   const [done, setDone] = useState<{ ok: boolean; message: string } | null>(null);
   const [busy, setBusy] = useState(false);
