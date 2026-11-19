@@ -420,6 +420,17 @@ let bootTimer: number | undefined;
 function looksBenign(message: string): boolean {
   const m = message.toLowerCase();
   if (/resizeobserver/i.test(m)) return true;
+  // أخطاء طبقة البيانات ليست عطلاً في الواجهة: Convex قد يعيد "Server Error"
+  // لكل استعلام (خطة مجانية موقوفة، تجاوز حصة، أو إعادة نشر جارية) بينما
+  // الواجهة تعمل من لقطة Supabase المحلية. إظهار شاشة تعافٍ وإعادة تحميل
+  // لا يصلح شيئاً — فقط يحجب المنصة عن المستخدم.
+  if (
+    /\[convex|convexerror|server error|called by client|request id|not authenticated|unauthorized|forbidden|too many requests|rate ?limit/i.test(
+      m
+    )
+  ) {
+    return true;
+  }
   // غياب قدرة أصلية على المنصة = فجوة تحسين اختياري لا عطل في المنصة.
   // رسالة Capacitor المعتادة `"X.method()" is not implemented on android`
   // لا تُحوِّل الإقلاع إلى شاشة تعافي وإعادة تحميل متكررة (حدثت في v6.14.3).

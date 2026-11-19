@@ -38,11 +38,16 @@ export interface Mirror {
   free: boolean;
 }
 
-/** المرايا الرسمية — تُنشر آلياً من المستودع. */
+/**
+ * المرايا الرسمية — تُنشر آلياً من المستودع.
+ *
+ * Render أُزيل من التحويل التلقائي: نسخته المنشورة قديمة (بناء سابق) وتفتح
+ * شاشة عطل Convex، فتحويل المستخدم إليها كان يبدو كعطل جديد في المنصة.
+ * المرايا الحقيقية هي Vercel وGitHub Pages، وكلتاهما تُنشر مع كل دفعة.
+ */
 const OFFICIAL_MIRRORS: Mirror[] = [
   { label: "VIP Yemen", url: `${BUILT_SITE_URL}/`, tag: "primary", free: true },
   { label: "Vercel", url: "https://vi-p-yemen.vercel.app", tag: "mirror", free: true },
-  { label: "Render", url: "https://vipyemen.onrender.com", tag: "mirror", free: true },
   {
     label: "GitHub Pages",
     url: GITHUB_PAGES_URL,

@@ -46,7 +46,20 @@ export const listActive = query({
   args: {},
   handler: async (ctx) => {
     const now = Date.now();
-    const all = await ctx.db.query("ads").withIndex("by_status").collect();
+    // سقف صريح لكل حالة: لا نمسح جدول الإعلانات كاملاً في كل اشتراك. هذا
+    // يقلّل القراءات (بند أساسي في خطة Convex المجانية) ويُبقي الاستجابة
+    // سريعة مهما كبر الجدول، ولا يؤثر على الإعلانات الظاهرة (50 كحد أقصى).
+    const [active, scheduled] = await Promise.all([
+      ctx.db
+        .query("ads")
+        .withIndex("by_status", (q) => q.eq("status", "active"))
+        .take(200),
+      ctx.db
+        .query("ads")
+        .withIndex("by_status", (q) => q.eq("status", "scheduled"))
+        .take(100),
+    ]);
+    const all = [...active, ...scheduled];
     return all
       .filter((a) => {
         if (a.status === "paused" || a.status === "draft") return false;

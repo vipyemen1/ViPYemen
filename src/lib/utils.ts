@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { isNativeApp } from "./native";
 
 export function cn(...parts: Array<string | false | null | undefined>) {
   return parts.filter(Boolean).join(" ");
@@ -66,10 +67,41 @@ export const PLATFORM_WHATSAPP_LINK = "https://wa.me/967711780999";
 /**
  * Opens an external URL in a new tab (web) or the system browser (mobile app)
  * with noopener isolation — the app shell is never navigated away from.
+ *
+ * Inside the Capacitor WebView `window.open()` is a no-op (no multiple
+ * windows), so store badges and social icons silently did nothing. Assigning
+ * the location there lets Capacitor hand the URL to the system browser, which
+ * is the only reliable way out of the app shell.
  */
 export function openExternal(url: string): void {
-  const win = window.open(url, "_blank", "noopener,noreferrer");
-  if (win) win.opener = null;
+  if (!/^https?:\/\//i.test(url)) return;
+
+  if (isNativeApp()) {
+    window.location.href = url;
+    return;
+  }
+
+  let win: Window | null = null;
+  try {
+    win = window.open(url, "_blank", "noopener,noreferrer");
+  } catch {
+    win = null;
+  }
+  if (win) {
+    win.opener = null;
+    return;
+  }
+
+  // Popup blocked (common on mobile browsers): a real anchor click still opens
+  // the link in a new context instead of failing silently.
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.target = "_blank";
+  anchor.rel = "noopener noreferrer";
+  anchor.style.display = "none";
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
 }
 
 /**
@@ -94,8 +126,9 @@ export function useExternalLinkGuard(): void {
         return;
       }
       if (url.origin === window.location.origin) return;
-      // target="_blank" links already open in a new context (tab / system browser).
-      if (anchor.target === "_blank") return;
+      // target="_blank" links already open in a new context on the web, but the
+      // native WebView cannot open one — route those through openExternal too.
+      if (anchor.target === "_blank" && !isNativeApp()) return;
       event.preventDefault();
       openExternal(url.href);
     }

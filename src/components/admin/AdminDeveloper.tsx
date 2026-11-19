@@ -72,8 +72,8 @@ function StoreLinks({ token }: { token: string }) {
         </h3>
         <p className="mt-2 text-xs leading-relaxed text-ink-300">
           {L(
-            "أيقونة أندرويد في تذييل الموقع والتطبيق تشير الآن إلى APKPure. عند نشر التطبيق على App Store، الصق رابط التطبيق هنا واحفظه — أيقونة iOS ستُفعَّل تلقائياً وتوجّه المستخدمين لتنزيل أحدث إصدار، دون أي تعديل في الكود.",
-            "The Android icon in the footer now points to APKPure. Once the app is live on the App Store, paste its URL here and save — the iOS icon activates automatically and directs users to the latest release, with zero code changes."
+            "أيقونة أندرويد في تذييل الموقع والتطبيق تفتح صفحة آخر إصدار على GitHub (تحمل أحدث APK). بعد نشر التطبيق في APKPure أو Google Play الصق رابط المتجر هنا واحفظه. عند نشر التطبيق على App Store، الصق رابط iOS — الأيقونة تُفعَّل تلقائياً وتوجّه المستخدمين لتنزيل أحدث إصدار، دون أي تعديل في الكود.",
+            "The Android icon now opens the latest GitHub release (which carries the newest APK). Paste the store URL here once the app is published on APKPure or Google Play. The iOS icon activates automatically once its App Store URL is saved — zero code changes."
           )}
         </p>
 
@@ -82,10 +82,10 @@ function StoreLinks({ token }: { token: string }) {
             <Label>
               <span className="inline-flex items-center gap-1.5">
                 <Smartphone className="h-3.5 w-3.5 text-emerald-400" />
-                {L("رابط تحميل Android (APKPure متفعل افتراضياً)", "Android download URL (APKPure active by default)")}
+                {L("رابط تحميل Android (آخر إصدار على GitHub افتراضياً)", "Android download URL (latest GitHub release by default)")}
               </span>
             </Label>
-            <Input dir="ltr" value={android} onChange={(e) => setAndroid(e.target.value)} placeholder="https://apkpure.com/vipyemen/com.vip.yemen/download" />
+            <Input dir="ltr" value={android} onChange={(e) => setAndroid(e.target.value)} placeholder="https://github.com/vipyemen1/ViPYemen/releases/latest" />
           </div>
           <div>
             <Label>

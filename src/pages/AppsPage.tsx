@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Apple,
@@ -11,10 +12,60 @@ import {
 import { LogoMark } from "@/components/Logo";
 import { useLang } from "@/lib/i18n";
 
-const RELEASE = "https://github.com/vipyemen1/ViPYemen/releases/latest";
-const APK = `${RELEASE}/download/vip-yemen-native.apk`;
-const AAB = `${RELEASE}/download/vip-yemen-native.aab`;
-const IPA = `${RELEASE}/download/vip-yemen-native.ipa`;
+const REPO =
+  (import.meta.env.VITE_GITHUB_REPO as string | undefined)?.trim() ||
+  "vipyemen1/ViPYemen";
+const RELEASE = `https://github.com/${REPO}/releases/latest`;
+
+/**
+ * أسماء ملفات الإصدار تحمل رقم النسخة (vip-yemen-native-android-v6.20.5.apk)،
+ * لذلك الروابط الثابتة القديمة كانت 404. نقرأ أصول آخر إصدار من GitHub API
+ * ونستخدم رابط الأصل الحقيقي، ونسقط إلى صفحة الإصدار إن تعذّر الوصول.
+ */
+function useReleaseDownloads() {
+  const [links, setLinks] = useState<{ apk: string; aab: string; ipa: string }>({
+    apk: RELEASE,
+    aab: RELEASE,
+    ipa: RELEASE,
+  });
+
+  useEffect(() => {
+    let alive = true;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 8000);
+    fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
+      headers: { Accept: "application/vnd.github+json" },
+      signal: controller.signal,
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((release: { assets?: Array<{ name?: string; browser_download_url?: string }> } | null) => {
+        if (!alive || !Array.isArray(release?.assets)) return;
+        const pick = (ext: string) =>
+          release.assets!.find(
+            (asset) =>
+              typeof asset?.name === "string" &&
+              asset.name.toLowerCase().endsWith(ext) &&
+              typeof asset.browser_download_url === "string"
+          )?.browser_download_url;
+        setLinks({
+          apk: pick(".apk") ?? RELEASE,
+          aab: pick(".aab") ?? RELEASE,
+          ipa: pick(".ipa") ?? RELEASE,
+        });
+      })
+      .catch(() => {
+        /* offline / rate-limited — the release page stays the fallback */
+      })
+      .finally(() => window.clearTimeout(timer));
+    return () => {
+      alive = false;
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, []);
+
+  return links;
+}
 
 const STEPS = [
   "نزّل ملف APK من الزر أعلاه.",
@@ -26,6 +77,7 @@ const STEPS = [
 export function AppsPage() {
   const { lang } = useLang();
   const ar = lang === "ar";
+  const { apk: APK, aab: AAB, ipa: IPA } = useReleaseDownloads();
 
   return (
     <div className="container-app py-12 md:py-20">
