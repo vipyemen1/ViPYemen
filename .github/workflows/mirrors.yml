@@ -57,6 +57,25 @@ jobs:
       - name: بناء نسخة الإنتاج
         run: npm run build
 
+      # ── Render (اختياري — يحتاج Deploy Hook؛ يتخطى بسلاسة إن لم يُضبط) ──
+      # Render لا يعيد النشر دائماً عند الدفع، وقد يظل يخدم بناءً قديماً يعرض
+      # شاشة خطأ. وجود الـHook يضمن أن كل دفع يحدّث المرآة تلقائياً.
+      - name: تحديث Render
+        id: render
+        continue-on-error: true
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL || secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          set -uo pipefail
+          if [ -z "${RENDER_DEPLOY_HOOK_URL:-}" ]; then
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "⏭️  Render — لا Deploy Hook (تعطيل اختياري)"
+            exit 0
+          fi
+          curl --fail --silent --show-error --max-time 30 -X POST "$RENDER_DEPLOY_HOOK_URL" > /dev/null
+          echo "enabled=true" >> "$GITHUB_OUTPUT"
+          echo "✅ Render — أُرسل طلب إعادة نشر"
+
       # ── Netlify (اختياري — يتخطى بسلاسة إن لم تُضبط المفاتيح) ──────────
       - name: نشر إلى Netlify
         id: netlify
@@ -172,4 +191,4 @@ jobs:
       - name: تقرير الخلاصة
         run: |
           echo "مرايا غير صحية: ${{ steps.verify.outputs.unhealthy }}"
-          echo "Netlify: ${{ steps.netlify.outputs.enabled || 'false' }} · Cloudflare: ${{ steps.cloudflare.outputs.enabled || 'false' }} · EdgeOne: ${{ steps.edgeone.outputs.enabled || 'false' }}"
+          echo "Render: ${{ steps.render.outputs.enabled || 'false' }} · Netlify: ${{ steps.netlify.outputs.enabled || 'false' }} · Cloudflare: ${{ steps.cloudflare.outputs.enabled || 'false' }} · EdgeOne: ${{ steps.edgeone.outputs.enabled || 'false' }}"

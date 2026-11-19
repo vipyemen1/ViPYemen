@@ -351,6 +351,9 @@ export function triggerRecovery(options?: {
 
   const origin = options?.origin ?? "unknown";
   const message = options?.message ?? "";
+  // انقطاع Convex/Supabase/الشبكة ليس عطلاً في الواجهة: الصفحات تعمل من
+  // اللقطة المحلية، ولا يجوز أن يحوّله ErrorBoundary إلى شاشة تعافٍ كاملة.
+  if (looksBenign(message)) return;
   logCrash(origin, message);
   recovering = true;
 
@@ -395,6 +398,14 @@ export function markAppReady(): void {
     bootTimer = undefined;
   }
   ready = true;
+  // إذا كان التطبيق قد اكتمل إقلاعه بعد ظهور شاشة التعافي (جهاز بطيء أو
+  // شبكة متأخرة)، نغلق الشاشة ونلغي عدّاد الأعطال فوراً — لا نترك مستخدماً
+  // أمام خطأ قديم بينما المنصة تعمل خلفه.
+  if (recovering) {
+    recovering = false;
+    closeOverlay();
+    resetCount();
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -454,6 +465,13 @@ function installBootWatchdog() {
     if (ready || recovering) return;
     if (document.visibilityState !== "visible") {
       bootTimer = window.setTimeout(check, 5_000);
+      return;
+    }
+    // إذا كانت الواجهة قد رسمت فعلاً فالإقلاع نجح حتى لو تأخر تأثير React؛
+    // لا نعرض شاشة عطل بسبب مهلة قياس فقط.
+    const root = document.getElementById("root");
+    if (root && root.childElementCount > 0) {
+      markAppReady();
       return;
     }
     triggerRecovery({
