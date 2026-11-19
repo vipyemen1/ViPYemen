@@ -26,6 +26,7 @@
     "store:check": "node scripts/validate-store-listing.mjs",
     "store:sync": "node scripts/sync-store-listing-version.mjs",
     "guard:anonymity": "node scripts/check-source-anonymity.mjs",
+    "storage:prune": "node scripts/prune-supabase.mjs",
     "sources:check": "node scripts/check-trusted-sources.mjs"
   },
   "dependencies": {

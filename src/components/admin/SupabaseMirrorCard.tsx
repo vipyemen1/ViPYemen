@@ -23,6 +23,13 @@ type MirrorStatus = {
   reason?: string;
 };
 
+type GovernorState = {
+  pruned: number | null;
+  retentionDays: number | null;
+  prunedAt: number | null;
+  error: string | null;
+};
+
 const SOURCE_LABELS: Record<string, string> = {
   emailLog: "سجل البريد",
   archiveLog: "سجل الأرشفة",
@@ -33,7 +40,11 @@ const SOURCE_LABELS: Record<string, string> = {
 
 export function SupabaseMirrorCard({ token }: { token: string }) {
   const convex = useConvex();
-  const [status, setStatus] = useState<{ sources: string[]; status: MirrorStatus | null } | null>(null);
+  const [status, setStatus] = useState<{
+    sources: string[];
+    status: MirrorStatus | null;
+    governor?: GovernorState;
+  } | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -136,6 +147,14 @@ export function SupabaseMirrorCard({ token }: { token: string }) {
                   : "—"
           }
         />
+        <Stat
+          label="تقليم الأرشيف"
+          value={
+            status.governor?.retentionDays
+              ? `${status.governor.retentionDays} يوماً · ${status.governor.pruned ?? 0} صف`
+              : "بانتظار أول دورة"
+          }
+        />
       </div>
 
       {status.sources.length > 0 && (
@@ -165,6 +184,13 @@ export function SupabaseMirrorCard({ token }: { token: string }) {
             {s?.reason ?? "المفاتيح غير مضبوطة"} — لا يفعل النظام شيئاً الآن (لا خطأ ولا تأثير على
             التطبيق). يُفعَّل تلقائياً بمجرد مزامنة المفاتيح من أسرار المستودع.
           </span>
+        </Note>
+      )}
+
+      {status.governor?.error && (
+        <Note tone="amber">
+          <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          <span>تعذّر تقليم الأرشيف في آخر دورة: {status.governor.error}</span>
         </Note>
       )}
 

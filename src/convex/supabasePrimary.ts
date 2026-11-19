@@ -17,8 +17,9 @@
  *   • Missing Supabase config or a Supabase error never throws into a cron.
  */
 
+import { createHash } from "node:crypto";
 import { action, internalAction, type ActionCtx } from "./_generated/server";
-import { api } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import { resolve, rest, type Cfg } from "./supabaseSink";
 
 const CATEGORIES = ["jobs", "real_estate", "emarket", "software"] as const;
@@ -113,15 +114,54 @@ async function writeRows(cfg: Cfg, rows: CacheRow[]): Promise<void> {
   }
 }
 
-async function syncWith(cfg: Cfg, ctx: ActionCtx) {
+async function syncWith(cfg: Cfg, ctx: ActionCtx, force = false) {
   const startedAt = Date.now();
   const rows = await collect(ctx);
   const generation = rows[0]?.generation ?? startedAt;
+
+  // بصمة المحتوى العام فقط (من دون وقت التوليد) — لا نكتب إلى Supabase
+  // مرة كل 5 دقائق إذا لم يتغيّر شيء، فلا نحرق حصة الكتابة المجانية.
+  const hash = createHash("sha256")
+    .update(rows.map((row) => `${row.cache_key}:${JSON.stringify(row.payload)}`).sort().join("\n"))
+    .digest("hex");
+  let previous: Record<string, unknown> = {};
+  try {
+    previous = (await ctx.runQuery(internal.sinkSource.readSyncState, {})) as Record<string, unknown>;
+  } catch {
+    previous = {};
+  }
+  // إعادة كتابة تقوية مرة كل 24 ساعة حتى لو لم يتغيّر المحتوى، لاكتشاف أي
+  // صفوف ناقصة في Supabase دون استهلاك كتابة كل 5 دقائق.
+  const lastWrite = typeof previous.publicCacheAt === "number" ? previous.publicCacheAt : 0;
+  const needsRefresh = Date.now() - lastWrite > 24 * 60 * 60 * 1000;
+  if (!force && !needsRefresh && previous.publicCacheHash === hash) {
+    return {
+      ok: true,
+      skipped: true,
+      reason: "public-cache-unchanged",
+      generation,
+      total: rows.length,
+      latencyMs: Date.now() - startedAt,
+    };
+  }
 
   await writeRows(cfg, rows);
   // Only after every upsert succeeds: remove rows that left the public lists.
   for (const kind of KINDS) {
     await deleteOldGeneration(cfg, kind, generation);
+  }
+
+  try {
+    await ctx.runMutation(internal.sinkSource.saveSyncState, {
+      state: {
+        ...previous,
+        publicCacheHash: hash,
+        publicCacheGeneration: generation,
+        publicCacheAt: Date.now(),
+      },
+    });
+  } catch {
+    /* حالة اختيارية — فشلها لا يبطل الكتابة */
   }
 
   return {
@@ -187,7 +227,7 @@ export const ensurePublicCache = action({
       if (existing.length > 0) {
         return { ok: true, skipped: true, cached: existing.length };
       }
-      return { configured: true, ...(await syncWith(resolved.cfg, ctx)) };
+      return { configured: true, ...(await syncWith(resolved.cfg, ctx, true)) };
     } catch (error) {
       return {
         ok: false,

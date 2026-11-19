@@ -406,3 +406,78 @@ export const drain = internalAction({
     return { configured: true, mirrored: totalMirrored, perSource, error: firstError };
   },
 });
+
+/**
+ * 🧹 تقليم أرشيف Supabase — يُشغَّل يومياً بعد اكتمال المزامنة.
+ *
+ * `event_warehouse` طبقة قابلة لإعادة البناء من Convex، وليست مصدر حقيقة.
+ * نحتفظ افتراضياً بـ 180 يوماً فقط حتى لا تنمو قاعدة Supabase المجانية
+ * (0.5GB) بلا سقف. الحد قابل للتغيير عبر `WAREHOUSE_RETENTION_DAYS`.
+ * لا يلمس الجداول الحيّة ولا `public_cache` (الواجهة تعتمد عليها).
+ */
+export const pruneWarehouse = internalAction({
+  args: {},
+  handler: async (ctx: ActionCtx) => {
+    const startedAt = Date.now();
+    const resolved = await resolve();
+    if (!resolved.cfg) {
+      return { configured: false, pruned: 0, reason: resolved.reason };
+    }
+    const cfg = resolved.cfg;
+    const days = Math.min(
+      Math.max(Number(process.env.WAREHOUSE_RETENTION_DAYS || 180) || 180, 30),
+      730
+    );
+    const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
+    let pruned = 0;
+    let error: string | null = null;
+    try {
+      // PostgREST يقبل limit على DELETE؛ نكرر الدفعات حتى لا يثقل طلب واحد
+      // على قاعدة مجانية. 20 دفعة × 1000 = سقف 20 ألف صف في اليوم.
+      for (let i = 0; i < 20; i++) {
+        const res = await rest(
+          cfg,
+          `event_warehouse?created_at=lt.${cutoff}&select=id&limit=1000`,
+          {
+            method: "DELETE",
+            headers: { Prefer: "return=representation" },
+          }
+        );
+        if (!res.ok) {
+          error = `prune HTTP ${res.status}: ${(await res.text()).slice(0, 160)}`;
+          break;
+        }
+        const rows = (await res.json().catch(() => [])) as unknown[];
+        pruned += Array.isArray(rows) ? rows.length : 0;
+        if (!Array.isArray(rows) || rows.length < 1000) break;
+      }
+    } catch (e) {
+      error = String((e as Error)?.message ?? e).slice(0, 200);
+    }
+
+    let previous: Record<string, unknown> = {};
+    try {
+      previous = (await ctx.runQuery(internal.sinkSource.readSyncState, {})) as Record<string, unknown>;
+      await ctx.runMutation(internal.sinkSource.saveSyncState, {
+        state: {
+          ...previous,
+          warehousePruned: pruned,
+          warehouseRetentionDays: days,
+          warehousePrunedAt: Date.now(),
+          warehousePruneError: error,
+        },
+      });
+    } catch {
+      /* الحالة اختيارية */
+    }
+
+    return {
+      configured: true,
+      ok: error === null,
+      pruned,
+      retentionDays: days,
+      latencyMs: Date.now() - startedAt,
+      error,
+    };
+  },
+});

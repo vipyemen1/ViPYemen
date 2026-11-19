@@ -81,6 +81,33 @@ export const saveStatus = internalMutation({
   },
 });
 
+/** حالة الطبقات القابلة لإعادة البناء (بصمة public_cache وآخر تنظيف). */
+export const SYNC_STATE_KEY = "storageGovernorState";
+
+export const readSyncState = internalQuery({
+  args: {},
+  handler: async (ctx) => {
+    const row = await ctx.db
+      .query("settings")
+      .withIndex("by_key", (q) => q.eq("key", SYNC_STATE_KEY))
+      .first();
+    return (row?.value ?? {}) as Record<string, unknown>;
+  },
+});
+
+export const saveSyncState = internalMutation({
+  args: { state: v.any() },
+  handler: async (ctx, { state }) => {
+    const existing = await ctx.db
+      .query("settings")
+      .withIndex("by_key", (q) => q.eq("key", SYNC_STATE_KEY))
+      .first();
+    if (existing) await ctx.db.patch(existing._id, { value: state });
+    else await ctx.db.insert("settings", { key: SYNC_STATE_KEY, value: state });
+    return { ok: true as const };
+  },
+});
+
 /** قراءة الحالة داخل أكشن الفحص (بلا جلسة — لا تُعيد سوى ملخّص العدّادات). */
 export const readMirrorStatus = internalQuery({
   args: {},
@@ -102,9 +129,21 @@ export const mirrorStatus = query({
       .query("settings")
       .withIndex("by_key", (q) => q.eq("key", MIRROR_STATUS_KEY))
       .first();
+    const stateRow = await ctx.db
+      .query("settings")
+      .withIndex("by_key", (q) => q.eq("key", SYNC_STATE_KEY))
+      .first();
+    const state = (stateRow?.value ?? {}) as Record<string, unknown>;
     return {
       sources: [...MIRROR_SOURCES] as string[],
       status: (row?.value ?? null) as MirrorStatus | null,
+      governor: {
+        pruned: typeof state.warehousePruned === "number" ? state.warehousePruned : null,
+        retentionDays:
+          typeof state.warehouseRetentionDays === "number" ? state.warehouseRetentionDays : null,
+        prunedAt: typeof state.warehousePrunedAt === "number" ? state.warehousePrunedAt : null,
+        error: typeof state.warehousePruneError === "string" ? state.warehousePruneError : null,
+      },
     };
   },
 });

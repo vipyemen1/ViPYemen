@@ -20,6 +20,7 @@ export const FILE_LIMITS = {
 
 const STORAGE_QUOTA = 1_000_000_000; // الخطة المجانية في Convex
 const ORPHAN_AGE_MS = 30 * 60 * 1000; // الملف غير المرتبط يُحذف بعد 30 دقيقة
+const GOVERNOR_MAX_ASSETS = 500; // سقف الفحص في الدورة الواحدة — حماية الحصة
 const HASH_RE = /^[a-f0-9]{64}$/;
 
 type AttachmentLike = {
@@ -360,6 +361,81 @@ export const cleanupOrphansNow = mutation({
   },
 });
 
+/**
+ * 🧹 حاكم التخزين: يزيل السجلات التالفة والمكررة غير المرتبطة فقط.
+ *
+ * لا يلمس أي ملف مرتبط بإعلان (refs > 0) حتى لا يكسر مرفقاً حياً؛ الملفات
+ * المكررة التي لها ارتباطات تبقى كما هي لأنها قد تكون مرجعاً قديماً. يعمل
+ * مرة واحدة يومياً وبسقف 500 سجل، فلا يستهلك من حصة Convex المجانية شيئاً
+ * يُذكر. النتيجة تُسجَّل في عدّادات لوحة التخزين.
+ */
+export const dedupeAndRepair = internalMutation({
+  args: { limit: v.optional(v.number()) },
+  handler: async (ctx, { limit }) => {
+    const cap = Math.min(Math.max(Math.floor(limit ?? GOVERNOR_MAX_ASSETS), 1), 800);
+    const rows = await ctx.db.query("fileAssets").take(cap);
+    const keep = new Map<string, (typeof rows)[number]>();
+    let duplicates = 0;
+    let broken = 0;
+    let bytes = 0;
+
+    for (const row of rows) {
+      let url: string | null = null;
+      try {
+        url = await ctx.storage.getUrl(row.storageId as any);
+      } catch {
+        url = null;
+      }
+      if (!url || row.size <= 0) {
+        // الملف تالف/غير قابل للقراءة: نحاول تحرير كائن التخزين ثم الصف.
+        try {
+          await ctx.storage.delete(row.storageId as any);
+        } catch {
+          /* كائن مفقود أصلاً */
+        }
+        await ctx.db.delete(row._id);
+        broken += 1;
+        bytes += Math.max(0, row.size);
+        continue;
+      }
+
+      const existing = keep.get(row.sha256);
+      if (!existing) {
+        keep.set(row.sha256, row);
+        continue;
+      }
+      // الملف المرتبط ليس نسخة مكررة قابلة للحذف — قد تعتمد عليه واجهة قديمة.
+      if (existing.refs > 0 || row.refs > 0) continue;
+      const winner = existing.lastUsedAt >= row.lastUsedAt ? existing : row;
+      const loser = winner._id === existing._id ? row : existing;
+      if (winner.storageId !== loser.storageId) {
+        try {
+          await ctx.storage.delete(loser.storageId as any);
+          bytes += Math.max(0, loser.size);
+        } catch {
+          /* الملف قد يكون محذوفاً مسبقاً */
+        }
+      }
+      await ctx.db.delete(loser._id);
+      keep.set(row.sha256, winner);
+      duplicates += 1;
+    }
+
+    if (duplicates > 0) await bumpSetting(ctx, "storageDuplicatesRemoved", duplicates);
+    if (broken > 0) await bumpSetting(ctx, "storageBrokenRemoved", broken);
+    if (duplicates > 0 || broken > 0) {
+      await bumpSetting(ctx, "storageGovernorBytesFreed", bytes);
+      const at = await ctx.db
+        .query("settings")
+        .withIndex("by_key", (q) => q.eq("key", "storageGovernorAt"))
+        .first();
+      if (at) await ctx.db.patch(at._id, { value: Date.now() });
+      else await ctx.db.insert("settings", { key: "storageGovernorAt", value: Date.now() });
+    }
+    return { scanned: rows.length, duplicates, broken, bytes };
+  },
+});
+
 /** تسجيل ملف مرفوض في الواجهة (للإحصاء فقط — لا يخزن المحتوى). */
 export const recordRejected = mutation({
   args: { reason: v.string() },
@@ -400,6 +476,10 @@ export const stats = query({
       rejectedFiles: value("storageRejectedFiles"),
       orphansCleaned: value("storageOrphansCleaned"),
       orphanBytesCleaned: value("storageOrphanBytesCleaned"),
+      duplicatesRemoved: value("storageDuplicatesRemoved"),
+      brokenRemoved: value("storageBrokenRemoved"),
+      governorBytesFreed: value("storageGovernorBytesFreed"),
+      governorAt: value("storageGovernorAt") || null,
       quotaBytes: STORAGE_QUOTA,
       usedPercent: Math.min(100, Math.round((totalBytes / STORAGE_QUOTA) * 1000) / 10),
       warning: totalBytes >= STORAGE_QUOTA * 0.9 ? "danger" : totalBytes >= STORAGE_QUOTA * 0.8 ? "warning" : "ok",

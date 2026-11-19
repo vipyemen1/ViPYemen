@@ -259,6 +259,7 @@ export function FreePlanUsageCard({ token }: { token: string }) {
             <div className="rounded-lg bg-ink-950/50 p-2">مكررة مُنعت: <b className="text-sky-300">{storage.duplicatesPrevented}</b></div>
             <div className="rounded-lg bg-ink-950/50 p-2">مرفوضة: <b className="text-rose-300">{storage.rejectedFiles}</b></div>
             <div className="rounded-lg bg-ink-950/50 p-2">حُذفت يتيمة: <b className="text-emerald-300">{storage.orphansCleaned}</b></div>
+            <div className="rounded-lg bg-ink-950/50 p-2">تالفة/مكررة حُذفت: <b className="text-emerald-300">{storage.brokenRemoved + storage.duplicatesRemoved}</b></div>
             <div className="rounded-lg bg-ink-950/50 p-2">المساحة: <b className="text-cream">{(storage.totalBytes / 1024 / 1024).toFixed(1)}MB</b></div>
             <div className="rounded-lg bg-ink-950/50 p-2">مساحة يتيمة: <b className="text-amber-300">{(storage.orphanBytes / 1024 / 1024).toFixed(1)}MB</b></div>
           </div>
