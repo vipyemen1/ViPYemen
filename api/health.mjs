@@ -35,16 +35,19 @@ function deriveUrlFromKey(key) {
   }
 }
 
-function supabaseConfig() {
+function supabaseTargets() {
   const key =
     env("SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_SERVICE_ROLE", "SUPABASE_SERVICE_KEY") ||
     env("SUPABASE_ANON_KEY", "VITE_SUPABASE_ANON_KEY");
+  if (!key) return [];
   const explicit = env("SUPABASE_URL", "VITE_SUPABASE_URL", "SUPABASE_PROJECT_URL").replace(
     /\/+$/,
     ""
   );
-  const url = /^https:\/\//.test(explicit) ? explicit : deriveUrlFromKey(key);
-  return key && url ? { key, url } : null;
+  // قد يكون SUPABASE_URL في الاستضافة قديماً؛ نجرّب أيضاً المرجع المستخرج من
+  // المفتاح نفسه، فلا تعطّل قيمة قديمة فحص الجاهزية.
+  const urls = [...new Set([explicit, deriveUrlFromKey(key)].filter((u) => /^https:\/\//.test(u)))];
+  return urls.map((url) => ({ key, url }));
 }
 
 function redisConfig() {
@@ -53,18 +56,23 @@ function redisConfig() {
   return url && token ? { url, token } : null;
 }
 
-async function checkSupabase(cfg) {
-  if (!cfg) return "not_configured";
-  try {
-    const res = await fetch(`${cfg.url}/rest/v1/public_cache?select=kind&limit=1`, {
-      headers: { apikey: cfg.key, Authorization: `Bearer ${cfg.key}` },
-      // مهلة أطول من بقية الفحوص: أول طلب بعد cold start يدفع ثمن TLS/DNS.
-      signal: AbortSignal.timeout(6000),
-    });
-    return res.ok ? "ok" : `error_${res.status}`;
-  } catch {
-    return "unreachable";
+async function checkSupabase(targets) {
+  if (targets.length === 0) return "not_configured";
+  let last = "unreachable";
+  for (const cfg of targets) {
+    try {
+      const res = await fetch(`${cfg.url}/rest/v1/public_cache?select=kind&limit=1`, {
+        headers: { apikey: cfg.key, Authorization: `Bearer ${cfg.key}` },
+        // مهلة أطول من بقية الفحوص: أول طلب بعد cold start يدفع ثمن TLS/DNS.
+        signal: AbortSignal.timeout(6000),
+      });
+      if (res.ok) return "ok";
+      last = `error_${res.status}`;
+    } catch {
+      last = "unreachable";
+    }
   }
+  return last;
 }
 
 async function checkRedis(cfg) {
@@ -93,7 +101,7 @@ export default async function handler(req, res) {
   }
 
   const [supabase, redis] = await Promise.all([
-    checkSupabase(supabaseConfig()),
+    checkSupabase(supabaseTargets()),
     checkRedis(redisConfig()),
   ]);
 
