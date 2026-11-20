@@ -223,8 +223,9 @@ export default async function handler(req, res) {
       }
 
       const body = { rows: payloads, updatedAt, source: "supabase", host };
-      if (redis) await redisSet(redis, redisKey, body);
+      const stored = redis ? await redisSet(redis, redisKey, body) : false;
       res.setHeader("X-Cache", redis ? "MISS" : "BYPASS");
+      res.setHeader("X-Cache-Store", stored ? "1" : "0");
       res.status(200).json(body);
       return;
     } catch {
