@@ -77,14 +77,28 @@ async function checkSupabase(targets) {
 
 async function checkRedis(cfg) {
   if (!cfg) return "not_configured";
+  const key = `vip:v1:health:${Date.now()}`;
   try {
-    const res = await fetch(`${cfg.url}/ping`, {
-      headers: { Authorization: `Bearer ${cfg.token}` },
-      signal: AbortSignal.timeout(1500),
+    // PING يحقق الوصول فقط؛ النشر يحتاج كتابة أيضاً. التوكنز للقراءة فقط
+    // تُرجع NOPERM، وهي أشهر سبب لتعطّل الكاش بصمت.
+    const res = await fetch(`${cfg.url}/pipeline`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${cfg.token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify([
+        ["SET", key, "1", "EX", 30],
+        ["DEL", key],
+      ]),
+      signal: AbortSignal.timeout(2000),
     });
     if (!res.ok) return `error_${res.status}`;
-    const body = await res.json().catch(() => null);
-    return body?.result === "PONG" ? "ok" : "unexpected_response";
+    const body = await res.json();
+    const first = Array.isArray(body) ? body[0] : null;
+    if (first?.error && String(first.error).startsWith("NOPERM")) return "read_only";
+    if (first?.result === "OK") return "ok";
+    return "unexpected_response";
   } catch {
     return "unreachable";
   }

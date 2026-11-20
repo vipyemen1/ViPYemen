@@ -241,10 +241,12 @@ export default async function handler(req, res) {
       const body = { rows: payloads, updatedAt, source: "supabase", host };
       const stored = redis ? await redisSet(redis, redisKey, body) : false;
       res.setHeader("X-Cache", redis ? "MISS" : "BYPASS");
-      res.setHeader(
-        "X-Cache-Store",
-        redis ? (stored ? "1" : `fail:${redis.lastError ?? redis.lastStatus ?? "?"}`) : "noredis"
-      );
+      res.setHeader("X-Cache-Store", redis ? (stored ? "1" : "noredis-write") : "noredis");
+      if (redis && !stored) {
+        console.error(
+          `[public-cache] redis write failed: ${redis.lastError ?? redis.lastStatus ?? "unknown"}`
+        );
+      }
       res.status(200).json(body);
       return;
     } catch {
