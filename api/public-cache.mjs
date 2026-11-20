@@ -10,6 +10,61 @@
  * Without Redis the function still works and relies on the CDN cache header.
  */
 
+/**
+ * Per-IP rate limit shared across instances when Redis is available, with a
+ * per-instance fallback. One pipeline = one HTTP request, so the free plan's
+ * command allowance is respected even under traffic bursts.
+ */
+const RATE_LIMIT = 120;
+const RATE_WINDOW_SECONDS = 60;
+const rateBuckets = new Map();
+
+function clientIp(req) {
+  const forwarded = req.headers["x-forwarded-for"];
+  const raw = Array.isArray(forwarded) ? forwarded[0] : forwarded;
+  const first = String(raw ?? "").split(",")[0].trim();
+  return first || String(req.headers["x-real-ip"] ?? "") || "unknown";
+}
+
+async function rateLimit(redis, identifier) {
+  const key = `vip:v1:rl:${identifier}`;
+  if (redis) {
+    try {
+      const res = await fetch(`${redis.url}/pipeline`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${redis.token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify([
+          ["INCR", key],
+          ["EXPIRE", key, RATE_WINDOW_SECONDS, "NX"],
+        ]),
+        signal: AbortSignal.timeout(1500),
+      });
+      if (res.ok) {
+        const body = await res.json();
+        const count = Number(body?.[0]?.result ?? 0);
+        if (Number.isFinite(count) && count > 0) {
+          return { ok: count <= RATE_LIMIT, remaining: Math.max(0, RATE_LIMIT - count) };
+        }
+      }
+    } catch {
+      /* fall through to the in-memory bucket */
+    }
+  }
+
+  const now = Date.now();
+  const bucket = rateBuckets.get(identifier);
+  if (!bucket || bucket.resetAt <= now) {
+    if (rateBuckets.size > 5000) rateBuckets.clear();
+    rateBuckets.set(identifier, { count: 1, resetAt: now + RATE_WINDOW_SECONDS * 1000 });
+    return { ok: true, remaining: RATE_LIMIT - 1 };
+  }
+  bucket.count += 1;
+  return { ok: bucket.count <= RATE_LIMIT, remaining: Math.max(0, RATE_LIMIT - bucket.count) };
+}
+
 const KINDS = new Set(["submission", "offer", "ad", "release"]);
 const CATEGORIES = new Set(["jobs", "real_estate", "emarket", "software"]);
 const ALLOWED_KINDS = [...KINDS].join(",");
@@ -91,6 +146,14 @@ export default async function handler(req, res) {
     return;
   }
 
+  const limit = await rateLimit(redisConfig(), clientIp(req));
+  res.setHeader("X-RateLimit-Remaining", String(limit.remaining));
+  if (!limit.ok) {
+    res.setHeader("Retry-After", String(RATE_WINDOW_SECONDS));
+    res.status(429).json({ error: "rate_limited" });
+    return;
+  }
+
   const key =
     env("SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_SERVICE_ROLE", "SUPABASE_SERVICE_KEY") ||
     "";
@@ -107,7 +170,7 @@ export default async function handler(req, res) {
   }
 
   const redis = redisConfig();
-  const redisKey = `vip:public-cache:v1:${kind}:${category || "all"}`;
+  const redisKey = `vip:v1:cache:public:${kind}:${category || "all"}`;
   if (redis) {
     const cached = await redisGet(redis, redisKey);
     if (cached && Array.isArray(cached.rows)) {
