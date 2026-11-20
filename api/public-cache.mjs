@@ -111,9 +111,14 @@ async function redisCommand(redis, args) {
     body: JSON.stringify([args]),
     signal: AbortSignal.timeout(1500),
   });
-  if (!res.ok) return null;
+  if (!res.ok) {
+    redis.lastStatus = res.status;
+    return null;
+  }
   const data = await res.json();
-  return Array.isArray(data) ? (data[0]?.result ?? null) : null;
+  const entry = Array.isArray(data) ? data[0] : null;
+  if (entry?.error) redis.lastError = String(entry.error).slice(0, 40);
+  return entry ? (entry.result ?? null) : null;
 }
 
 async function redisGet(redis, key) {
@@ -131,7 +136,9 @@ async function redisSet(redis, key, value) {
     const payload = JSON.stringify(value);
     if (payload.length > 25_000) return false;
     const result = await redisCommand(redis, ["SET", key, payload, "EX", 60]);
-    return result === "OK";
+    if (result === "OK") return true;
+    redis.lastError = redis.lastError || `status_${redis.lastStatus ?? "?"}`;
+    return false;
   } catch {
     /* cache is best-effort — never fail the read because Redis is down */
     return false;
@@ -234,7 +241,10 @@ export default async function handler(req, res) {
       const body = { rows: payloads, updatedAt, source: "supabase", host };
       const stored = redis ? await redisSet(redis, redisKey, body) : false;
       res.setHeader("X-Cache", redis ? "MISS" : "BYPASS");
-      res.setHeader("X-Cache-Store", redis ? (stored ? "1" : "fail") : "noredis");
+      res.setHeader(
+        "X-Cache-Store",
+        redis ? (stored ? "1" : `fail:${redis.lastError ?? redis.lastStatus ?? "?"}`) : "noredis"
+      );
       res.status(200).json(body);
       return;
     } catch {
