@@ -105,7 +105,9 @@ export function AppsPage() {
             <Smartphone className="h-8 w-8 text-gold-300" />
             <h2 className="mt-4 text-xl font-black text-cream">{ar ? "Android — APK" : "Android — APK"}</h2>
             <p className="mt-1 text-xs leading-relaxed text-ink-300">
-              {ar ? "تثبيت مباشر على Android 7 وأحدث. موقّع بنفس مفتاح الإصدارات السابقة." : "Direct install on Android 7+. Signed with the same release key."}
+              {ar
+                ? "تثبيت مباشر على Android 7 وأحدث (arm64 / arm32). موقّع بنفس مفتاح الإصدارات السابقة. إن ظهرت رسالة «تعذر تحليل الحزمة» فالتنزيل لم يكتمل: أعد التنزيل وتأكد من الحجم والبصمة قبل التثبيت."
+                : "Direct install on Android 7+ (arm64 / arm32). Signed with the same release key. If Android reports a parse error, the download was incomplete — re-download and check the size and checksum first."}
             </p>
             <span className="mt-5 inline-flex items-center gap-2 rounded-xl bg-gold-500 px-4 py-2 text-xs font-black text-ink-950">
               <Download className="h-4 w-4" />

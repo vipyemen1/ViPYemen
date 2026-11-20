@@ -6,22 +6,22 @@ ViP Yemen is a comprehensive Yemeni platform for jobs, real estate, e-marketing,
 
 ## الأقسام | Sections
 
-- [الرئيسية | Home](https://vipyemen.com/): نظرة عامة على المنصة وخدماتها — Platform overview and services.
-- [التوظيف | Jobs](https://vipyemen.com/jobs): وظائف وفرص عمل مُدققة في جميع المجالات — Verified job opportunities.
-- [العقارات | Real Estate](https://vipyemen.com/real-estate): أراضي، منازل، عمارات، وفيلات للبيع والشراء — Land, houses, buildings and villas.
-- [التسويق الإلكتروني | E-Market](https://vipyemen.com/emarket): بيع وشراء السلع والأجهزة والمعدات — Buy and sell goods and equipment.
-- [البرمجيات | Software](https://vipyemen.com/software): خدمات برمجة المواقع وتطوير التطبيقات — Web and app development services.
-- [العروض | Offers](https://vipyemen.com/offers): عروض ترويجية حصرية من الإدارة — Exclusive promotional offers.
-- [قنواتنا | Channels](https://vipyemen.com/channels): تواصل عبر تيليجرام وواتساب وفيسبوك — Our social channels.
-- [المساعد الذكي | Assistant](https://vipyemen.com/assistant): بحث شامل في كل أقسام المنصة — Smart search across all sections.
-- [سياسة الخصوصية | Privacy Policy](https://vipyemen.com/privacy-policy): كيف نجمع بياناتك ونحميها — How we collect and protect your data.
-- [الشروط والأحكام | Terms](https://vipyemen.com/terms): شروط استخدام المنصة — Platform terms of use.
+- [الرئيسية | Home](https://vi-p-yemen.vercel.app/): نظرة عامة على المنصة وخدماتها — Platform overview and services.
+- [التوظيف | Jobs](https://vi-p-yemen.vercel.app/jobs): وظائف وفرص عمل مُدققة في جميع المجالات — Verified job opportunities.
+- [العقارات | Real Estate](https://vi-p-yemen.vercel.app/real-estate): أراضي، منازل، عمارات، وفيلات للبيع والشراء — Land, houses, buildings and villas.
+- [التسويق الإلكتروني | E-Market](https://vi-p-yemen.vercel.app/emarket): بيع وشراء السلع والأجهزة والمعدات — Buy and sell goods and equipment.
+- [البرمجيات | Software](https://vi-p-yemen.vercel.app/software): خدمات برمجة المواقع وتطوير التطبيقات — Web and app development services.
+- [العروض | Offers](https://vi-p-yemen.vercel.app/offers): عروض ترويجية حصرية من الإدارة — Exclusive promotional offers.
+- [قنواتنا | Channels](https://vi-p-yemen.vercel.app/channels): تواصل عبر تيليجرام وواتساب وفيسبوك — Our social channels.
+- [المساعد الذكي | Assistant](https://vi-p-yemen.vercel.app/assistant): بحث شامل في كل أقسام المنصة — Smart search across all sections.
+- [سياسة الخصوصية | Privacy Policy](https://vi-p-yemen.vercel.app/privacy-policy): كيف نجمع بياناتك ونحميها — How we collect and protect your data.
+- [الشروط والأحكام | Terms](https://vi-p-yemen.vercel.app/terms): شروط استخدام المنصة — Platform terms of use.
 
 ## التواصل | Contact
 
 - واتساب | WhatsApp: [00967711780999](https://wa.me/967711780999)
 - البريد | Email: ViPYemen1@outlook.com
-- الموقع | Website: https://vipyemen.com
+- الموقع | Website: https://vi-p-yemen.vercel.app
 - تيليجرام | Telegram: https://t.me/vipyemen77
 - فيسبوك | Facebook: https://www.facebook.com/vipyemen1
 

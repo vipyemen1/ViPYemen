@@ -231,6 +231,9 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk ../release/vip-yemen-native.apk
           cp app/build/outputs/bundle/release/app-release.aab "../release/vip-yemen-native-android-${{ github.ref_name }}.aab"
           cp app/build/outputs/bundle/release/app-release.aab ../release/vip-yemen-native.aab
+          # بصمة التحقق: تُمكّن المستخدم من التأكد أن التنزيل لم ينقطع.
+          ( cd ../release && sha256sum "vip-yemen-native-android-${{ github.ref_name }}.apk" | awk '{print $1}' > "vip-yemen-native-android-${{ github.ref_name }}.apk.sha256" )
+          ls -lh ../release/*.apk
 
       - name: Verify package, version and official signature
         run: |
@@ -259,7 +262,8 @@ jobs:
           cd native/release
           for attempt in 1 2 3 4; do
             if gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber \
-              "vip-yemen-native-android-${TAG}.apk" "vip-yemen-native-android-${TAG}.aab" \
+              "vip-yemen-native-android-${TAG}.apk" "vip-yemen-native-android-${TAG}.apk.sha256" \
+              "vip-yemen-native-android-${TAG}.aab" \
               vip-yemen-native.apk vip-yemen-native.aab; then
               echo "✔ native APK/AAB uploaded"
               break
