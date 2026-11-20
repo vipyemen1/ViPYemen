@@ -45,13 +45,9 @@ import {
   YOUTUBE_URL,
 } from "@/lib/socialLinks";
 
-// متجر APKPure لا يملك صفحة منشورة لهذا التطبيق بعد (تسليم المتجر يحتاج
-// بيانات حساب المطوّر)، لذلك الافتراضي هو صفحة إصدارات GitHub التي تحمل
-// أحدث APK فعلاً. أي رابط يضعه المشرف في لوحة المطوّر يتقدّم على هذا.
-const GITHUB_REPO =
-  (import.meta.env.VITE_GITHUB_REPO as string | undefined)?.trim() ||
-  "vipyemen1/ViPYemen";
-const NATIVE_APK_URL = `https://github.com/${GITHUB_REPO}/releases/latest`;
+// وجهة أيقونة أندرويد: متجر APKPure (تُنشر النسخة الأحدث هناك يدوياً).
+// أي رابط يضعه المشرف في لوحة المطوّر يتقدّم على هذا الافتراضي.
+const NATIVE_APK_URL = "https://apkpure.com/vipyemen/com.vip.yemen";
 
 /** نموذج تواصل سريع يحفظ الرسالة في لوحة الإدارة وينشئ إشعاراً فورياً. */
 function FooterContactForm() {

@@ -25,6 +25,7 @@ import {
   Eye,
   Globe2,
   Lock,
+  X,
 } from "lucide-react";
 import { api } from "../convex/_generated/api";
 import { CATEGORIES } from "@/lib/categories";
@@ -58,6 +59,8 @@ export function Landing() {
     category: "emarket",
     limit: 3,
   });
+  // إعلان مفتوح بالتفاصيل الكاملة + صورته (لا يغادر الزائر الصفحة).
+  const [openAd, setOpenAd] = useState<Record<string, any> | null>(null);
 
   const latest: PublicSubmission[] = [
     ...((jobs ?? []) as unknown as PublicSubmission[]),
@@ -248,21 +251,36 @@ export function Landing() {
           <SectionHeading icon={Megaphone} title={t("adsTitle")} subtitle={t("adsSub")} center />
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {(ads as any[]).slice(0, 6).map((ad) => (
-              <div
+              <button
+                type="button"
                 key={ad._id}
-                className="card-surface card-surface-hover relative overflow-hidden p-5"
+                onClick={() => setOpenAd(ad)}
+                aria-label={`${ad.title} — ${t("adsTitle")}`}
+                className="card-surface card-surface-hover relative w-full overflow-hidden p-5 text-right"
               >
                 <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-l from-gold-400 via-gold-500/60 to-transparent" />
+                {ad.imageUrl && (
+                  <img
+                    src={ad.imageUrl}
+                    alt={ad.title}
+                    loading="lazy"
+                    className="mb-3 h-36 w-full rounded-xl border border-ink-700/60 bg-ink-900 object-cover"
+                  />
+                )}
                 <div className="flex items-start gap-3">
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gold-500/40 bg-gold-500/10 text-gold-300">
                     <Crown className="h-5 w-5" />
                   </span>
                   <div className="min-w-0">
                     <p className="text-sm font-black text-cream">{ad.title}</p>
-                    <p className="mt-1 text-xs leading-relaxed text-ink-300">{ad.message}</p>
+                    <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-ink-300">{ad.message}</p>
+                    <span className="mt-2 inline-flex items-center gap-1 text-[11px] font-black text-gold-400">
+                      <Eye className="h-3.5 w-3.5" />
+                      {lang === "ar" ? "عرض التفاصيل" : "View details"}
+                    </span>
                   </div>
                 </div>
-              </div>
+              </button>
             ))}
           </div>
         </section>
@@ -455,6 +473,101 @@ export function Landing() {
           <NewsletterSection />
         </div>
       </section>
+
+      {openAd && <AdDetails ad={openAd} onClose={() => setOpenAd(null)} />}
+    </div>
+  );
+}
+
+/**
+ * 📣 تفاصيل الإعلان كاملة — تُفتح بالضغط على أي إعلان وتعرض صورته ونصه
+ * الكامل والمدة المتبقية ورابط جهة الإعلان، دون مغادرة الصفحة.
+ */
+function AdDetails({ ad, onClose }: { ad: Record<string, any>; onClose: () => void }) {
+  const { lang } = useLang();
+  const ar = lang === "ar";
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = previous;
+    };
+  }, [onClose]);
+
+  const ends = typeof ad.endsAt === "number" ? new Date(ad.endsAt) : null;
+  const platformEnds =
+    typeof ad.platformExpiresAt === "number" ? new Date(ad.platformExpiresAt) : null;
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={ad.title}
+      onClick={onClose}
+      className="fixed inset-0 z-[80] flex items-end justify-center bg-ink-950/80 backdrop-blur-sm sm:items-center sm:p-6"
+    >
+      <div
+        onClick={(event) => event.stopPropagation()}
+        className="relative flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border border-gold-500/30 bg-ink-950 shadow-[0_30px_90px_-30px_rgba(0,0,0,0.9)] sm:rounded-3xl"
+      >
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={ar ? "إغلاق" : "Close"}
+          className="absolute left-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-ink-600/60 bg-ink-950/85 text-cream transition-colors hover:border-gold-500/60 hover:text-gold-300"
+        >
+          <X className="h-4 w-4" />
+        </button>
+
+        {ad.imageUrl && (
+          <img
+            src={ad.imageUrl}
+            alt={ad.title}
+            className="max-h-[46vh] w-full bg-ink-900 object-contain"
+          />
+        )}
+
+        <div className="overflow-y-auto p-5 sm:p-7">
+          <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gold-500/40 bg-gold-500/10 text-gold-300">
+              <Crown className="h-5 w-5" />
+            </span>
+            <h2 className="text-lg font-black leading-relaxed text-cream sm:text-xl">
+              {ad.title}
+            </h2>
+          </div>
+
+          <p className="mt-4 whitespace-pre-line text-sm leading-8 text-ink-200">
+            {ad.message}
+          </p>
+
+          {(ends || platformEnds) && (
+            <p className="mt-4 text-[11px] font-bold text-ink-400">
+              {platformEnds
+                ? `${ar ? "ظاهر على المنصة حتى" : "On the platform until"}: ${platformEnds.toLocaleDateString("ar-YE", { year: "numeric", month: "long", day: "numeric" })}`
+                : `${ar ? "ينتهي" : "Ends"}: ${ends!.toLocaleDateString("ar-YE", { year: "numeric", month: "long", day: "numeric" })}`}
+            </p>
+          )}
+
+          {typeof ad.link === "string" && ad.link.trim() && (
+            <a
+              href={ad.link}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-gold mt-6 w-full justify-center"
+            >
+              {ar ? "انتقل إلى جهة الإعلان" : "Open the advertiser link"}
+              <ArrowLeft className="h-4 w-4" />
+            </a>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

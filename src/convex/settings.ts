@@ -85,11 +85,11 @@ export const ensureDefaults = mutation({
       linkedin: LINKEDIN_URL,
       youtube: YOUTUBE_URL,
       telegram: TELEGRAM_CHANNEL_URL,
-      // Android: صفحة آخر إصدار على GitHub (تحمل أحدث APK). رابط APKPure
-      // يُفعَّل فقط بعد نشر التطبيق في المتجر من لوحة المطوّر.
-      // iOS: empty until the App Store link is added from the Developer
-      // dashboard section — the footer icon waits silently.
-      androidDownloadUrl: "https://github.com/vipyemen1/ViPYemen/releases/latest",
+      // Android: متجر APKPure — النسخة الأحدث تُنشر هناك يدوياً من لوحة
+      // المطوّر، وتُحدَّث جديداً رابط المتجر. iOS: empty until the App Store
+      // link is added from the Developer dashboard section — the footer icon
+      // waits silently.
+      androidDownloadUrl: "https://apkpure.com/vipyemen/com.vip.yemen/download",
       iosDownloadUrl: "",
     };
     for (const [key, value] of Object.entries(defaults)) {

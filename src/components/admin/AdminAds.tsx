@@ -27,6 +27,7 @@ export function AdminAds({ token }: { token: string }) {
     status: "active",
     priority: 5,
     link: "",
+    imageUrl: "",
     startsAt: "",
     endsAt: "",
   });
@@ -46,10 +47,11 @@ export function AdminAds({ token }: { token: string }) {
         status: form.status,
         priority: Number(form.priority),
         link: form.link || undefined,
+        imageUrl: form.imageUrl.trim() || undefined,
         startsAt: form.startsAt ? new Date(form.startsAt).getTime() : undefined,
         endsAt: form.endsAt ? new Date(form.endsAt).getTime() : undefined,
       });
-      setForm({ title: "", message: "", status: "active", priority: 5, link: "", startsAt: "", endsAt: "" });
+      setForm({ title: "", message: "", status: "active", priority: 5, link: "", imageUrl: "", startsAt: "", endsAt: "" });
     } catch (err: any) {
       setError(err.message ?? "خطأ");
     } finally {
@@ -99,6 +101,15 @@ export function AdminAds({ token }: { token: string }) {
             <div>
               <Label>رابط (اختياري)</Label>
               <Input value={form.link} onChange={(e) => setForm({ ...form, link: e.target.value })} placeholder="https://..." dir="ltr" className="text-left" />
+            </div>
+            <div>
+              <Label>صورة الإعلان (اختياري)</Label>
+              <div className="flex items-center gap-2">
+                <Input value={form.imageUrl} onChange={(e) => setForm({ ...form, imageUrl: e.target.value })} placeholder="https://... (رابط صورة المنتج أو العقار)" dir="ltr" className="text-left" />
+                {form.imageUrl.trim() && (
+                  <img src={form.imageUrl} alt="" className="h-10 w-14 shrink-0 rounded-lg border border-ink-600/50 object-cover" />
+                )}
+              </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
@@ -247,6 +258,7 @@ function AdForm({ initial, onSave }: { initial: any; onSave: (patch: any) => Pro
   const [status, setStatus] = useState(initial.status);
   const [priority, setPriority] = useState(initial.priority);
   const [link, setLink] = useState(initial.link ?? "");
+  const [imageUrl, setImageUrl] = useState(initial.imageUrl ?? "");
   // ⏳ مدة ظهور الإعلان في واجهة المنصة (نشره في القنوات يبقى دائماً)
   const [platformVisibleDays, setPlatformVisibleDays] = useState<number>(
     typeof initial.platformVisibleDays === "number" ? initial.platformVisibleDays : 30
@@ -281,6 +293,13 @@ function AdForm({ initial, onSave }: { initial: any; onSave: (patch: any) => Pro
         <Label>الرابط</Label>
         <Input value={link} onChange={(e) => setLink(e.target.value)} dir="ltr" className="text-left" />
       </div>
+      <div>
+        <Label>صورة الإعلان</Label>
+        <div className="flex items-center gap-2">
+          <Input value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} dir="ltr" className="text-left" />
+          {imageUrl.trim() && <img src={imageUrl} alt="" className="h-10 w-14 shrink-0 rounded-lg border border-ink-600/50 object-cover" />}
+        </div>
+      </div>
       <PlatformDurationSelect value={platformVisibleDays} onChange={setPlatformVisibleDays} compact />
       <Button
         loading={saving}
@@ -293,6 +312,7 @@ function AdForm({ initial, onSave }: { initial: any; onSave: (patch: any) => Pro
               status,
               priority,
               link: link || undefined,
+              imageUrl: imageUrl.trim() || undefined,
               platformVisibleDays,
             });
           } finally {

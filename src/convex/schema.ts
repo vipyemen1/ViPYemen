@@ -417,6 +417,8 @@ export default defineSchema({
     status: v.string(),
     priority: v.number(),
     link: v.optional(v.string()),
+    /** صورة الإعلان (منتج/عقار/خدمة) — تُعرض كاملة عند الضغط على الإعلان */
+    imageUrl: v.optional(v.string()),
     startsAt: v.optional(v.number()),
     endsAt: v.optional(v.number()),
     /** ⏳ مدة ظهور الإعلان على واجهة المنصة فقط (أيام) — 0 = دائم */

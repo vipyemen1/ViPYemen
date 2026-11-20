@@ -1,8 +1,8 @@
-import { mutation, query } from "./_generated/server";
+import { internalMutation, mutation, query } from "./_generated/server";
 import { v } from "convex/values";
 import { ConvexError } from "convex/values";
 import { requireAdmin } from "./auth";
-import { api } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import { computeExpiry, isExpired } from "./platformExpiry";
 
 /** ⏳ المدة المسموحة: 0 (دائم) … 365 يوماً. */
@@ -26,6 +26,7 @@ const PUBLIC_AD_FIELDS = [
   "status",
   "priority",
   "link",
+  "imageUrl",
   "startsAt",
   "endsAt",
   "platformVisibleDays",
@@ -96,6 +97,7 @@ export const createAd = mutation({
     status: v.string(),
     priority: v.number(),
     link: v.optional(v.string()),
+    imageUrl: v.optional(v.string()),
     startsAt: v.optional(v.number()),
     endsAt: v.optional(v.number()),
     /** ⏳ مدة ظهور الإعلان على واجهة المنصة فقط (أيام) — 0 = دائم */
@@ -112,6 +114,7 @@ export const createAd = mutation({
       status: args.status,
       priority: args.priority,
       link: args.link || undefined,
+      imageUrl: args.imageUrl?.trim() || undefined,
       startsAt: args.startsAt,
       endsAt: args.endsAt,
       platformVisibleDays: args.platformVisibleDays,
@@ -143,6 +146,7 @@ export const updateAd = mutation({
       status: v.optional(v.string()),
       priority: v.optional(v.number()),
       link: v.optional(v.string()),
+      imageUrl: v.optional(v.string()),
       startsAt: v.optional(v.number()),
       endsAt: v.optional(v.number()),
       platformVisibleDays: v.optional(v.number()),
@@ -184,5 +188,39 @@ export const deleteAd = mutation({
     await requireAdmin(ctx, token);
     await ctx.db.delete(id);
     return { ok: true };
+  },
+});
+
+/**
+ * 🧹 حذف الإعلانات المنتهية آلياً (يومياً) — بعد مهلة سماح 7 أيام من انتهاء
+ * الظهور على المنصة أو من `endsAt`، فلا تبقى صفوف وصور إعلانات ميتة تستهلك
+ * مساحة الخطة المجانية. تُشغَّل من crons.ts وتحدّث مرآة Supabase بعدها.
+ */
+export const purgeExpired = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const now = Date.now();
+    const grace = 7 * 24 * 60 * 60 * 1000;
+    const rows = await ctx.db.query("ads").withIndex("by_status").take(500);
+    let removed = 0;
+
+    for (const ad of rows) {
+      if (ad.status === "draft") continue; // المسودات ملك الإدارة، لا تُحذف آلياً
+      const expiredOnPlatform =
+        ad.platformExpiresAt !== undefined &&
+        isExpired(ad.platformExpiresAt, now) &&
+        ad.platformExpiresAt < now - grace;
+      const ended =
+        ad.endsAt !== undefined && ad.endsAt < now - grace;
+      if (!expiredOnPlatform && !ended) continue;
+      await ctx.db.delete(ad._id);
+      removed += 1;
+    }
+
+    if (removed > 0) {
+      // نظّف مرآة القراءة العامة من الإعلانات المحذوفة.
+      await ctx.scheduler.runAfter(0, internal.supabaseSink.drain, {});
+    }
+    return { removed };
   },
 });
