@@ -58,7 +58,8 @@ async function checkSupabase(cfg) {
   try {
     const res = await fetch(`${cfg.url}/rest/v1/public_cache?select=kind&limit=1`, {
       headers: { apikey: cfg.key, Authorization: `Bearer ${cfg.key}` },
-      signal: AbortSignal.timeout(2500),
+      // مهلة أطول من بقية الفحوص: أول طلب بعد cold start يدفع ثمن TLS/DNS.
+      signal: AbortSignal.timeout(6000),
     });
     return res.ok ? "ok" : `error_${res.status}`;
   } catch {
