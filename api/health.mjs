@@ -1,0 +1,109 @@
+/**
+ * /api/health — فحص جاهزية المنصة (Vercel + Supabase + Upstash).
+ *
+ * يعيد 200 دائماً مع حالة واضحة لكل خدمة، حتى يستطيع أي مراقب (Uptime,
+ * Keep-alive, لوحة التحكم) قراءة الحالة دون تفسير رموز HTTP:
+ *
+ *   { status: "ok" | "degraded", checks: { vercel, supabase, redis } }
+ *
+ * - Vercel: يُعدّ سليماً بمجرد تنفيذ الدالة نفسها.
+ * - Supabase: طلب خفيف جداً (صف واحد) على public_cache — لا COUNT ولا SELECT *.
+ * - Upstash: PING واحد عند ضبط متغيراته فقط؛ غيابه لا يُسقط المنصة.
+ *
+ * لا يُطبع أي سر، وكل فحص بمهلة قصيرة حتى لا يتعلق الطلب.
+ */
+
+function env(...names) {
+  for (const name of names) {
+    const value = process.env[name];
+    if (typeof value === "string" && value.trim()) return value.trim();
+  }
+  return "";
+}
+
+function deriveUrlFromKey(key) {
+  const parts = key.split(".");
+  if (parts.length !== 3) return "";
+  try {
+    const b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = b64 + "=".repeat((4 - (b64.length % 4)) % 4);
+    const payload = JSON.parse(Buffer.from(padded, "base64").toString("utf8"));
+    const ref = typeof payload?.ref === "string" ? payload.ref.trim() : "";
+    return /^[a-z0-9]{10,40}$/.test(ref) ? `https://${ref}.supabase.co` : "";
+  } catch {
+    return "";
+  }
+}
+
+function supabaseConfig() {
+  const key =
+    env("SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_SERVICE_ROLE", "SUPABASE_SERVICE_KEY") ||
+    env("SUPABASE_ANON_KEY", "VITE_SUPABASE_ANON_KEY");
+  const explicit = env("SUPABASE_URL", "VITE_SUPABASE_URL", "SUPABASE_PROJECT_URL").replace(
+    /\/+$/,
+    ""
+  );
+  const url = /^https:\/\//.test(explicit) ? explicit : deriveUrlFromKey(key);
+  return key && url ? { key, url } : null;
+}
+
+function redisConfig() {
+  const url = env("UPSTASH_REDIS_REST_URL", "KV_REST_API_URL").replace(/\/+$/, "");
+  const token = env("UPSTASH_REDIS_REST_TOKEN", "KV_REST_API_TOKEN");
+  return url && token ? { url, token } : null;
+}
+
+async function checkSupabase(cfg) {
+  if (!cfg) return "not_configured";
+  try {
+    const res = await fetch(`${cfg.url}/rest/v1/public_cache?select=kind&limit=1`, {
+      headers: { apikey: cfg.key, Authorization: `Bearer ${cfg.key}` },
+      signal: AbortSignal.timeout(2500),
+    });
+    return res.ok ? "ok" : `error_${res.status}`;
+  } catch {
+    return "unreachable";
+  }
+}
+
+async function checkRedis(cfg) {
+  if (!cfg) return "not_configured";
+  try {
+    const res = await fetch(`${cfg.url}/ping`, {
+      headers: { Authorization: `Bearer ${cfg.token}` },
+      signal: AbortSignal.timeout(1500),
+    });
+    if (!res.ok) return `error_${res.status}`;
+    const body = await res.json().catch(() => null);
+    return body?.result === "PONG" ? "ok" : "unexpected_response";
+  } catch {
+    return "unreachable";
+  }
+}
+
+export default async function handler(req, res) {
+  res.setHeader("Cache-Control", "no-store, max-age=0");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
+
+  if (req.method !== "GET" && req.method !== "HEAD") {
+    res.status(405).json({ status: "error", error: "method_not_allowed" });
+    return;
+  }
+
+  const [supabase, redis] = await Promise.all([
+    checkSupabase(supabaseConfig()),
+    checkRedis(redisConfig()),
+  ]);
+
+  const checks = { vercel: "ok", supabase, redis };
+  // Upstash اختياري: غيابه يقلّل الأداء ولا يُسقط الجاهزية.
+  const ok = supabase === "ok" && (redis === "ok" || redis === "not_configured");
+
+  res.status(200).json({
+    status: ok ? "ok" : "degraded",
+    checks,
+    region: process.env.VERCEL_REGION || null,
+    timestamp: new Date().toISOString(),
+  });
+}
