@@ -101,18 +101,19 @@ function redisConfig() {
 // JSON command form (same transport as the rate-limit pipeline) — the path
 // form silently failed to persist on this Upstash instance.
 async function redisCommand(redis, args) {
-  const res = await fetch(redis.url, {
+  // /pipeline is the transport already proven to work for the rate limiter.
+  const res = await fetch(`${redis.url}/pipeline`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${redis.token}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify(args),
+    body: JSON.stringify([args]),
     signal: AbortSignal.timeout(1500),
   });
   if (!res.ok) return null;
   const data = await res.json();
-  return data?.result ?? null;
+  return Array.isArray(data) ? (data[0]?.result ?? null) : null;
 }
 
 async function redisGet(redis, key) {
