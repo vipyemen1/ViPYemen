@@ -98,16 +98,28 @@ function redisConfig() {
   return url && token ? { url, token } : null;
 }
 
+// JSON command form (same transport as the rate-limit pipeline) — the path
+// form silently failed to persist on this Upstash instance.
+async function redisCommand(redis, args) {
+  const res = await fetch(redis.url, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${redis.token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(args),
+    signal: AbortSignal.timeout(1500),
+  });
+  if (!res.ok) return null;
+  const data = await res.json();
+  return data?.result ?? null;
+}
+
 async function redisGet(redis, key) {
   try {
-    const res = await fetch(`${redis.url}/get/${encodeURIComponent(key)}`, {
-      headers: { Authorization: `Bearer ${redis.token}` },
-      signal: AbortSignal.timeout(1500),
-    });
-    if (!res.ok) return null;
-    const data = await res.json();
-    if (typeof data?.result !== "string") return null;
-    return JSON.parse(data.result);
+    const raw = await redisCommand(redis, ["GET", key]);
+    if (typeof raw !== "string" || raw.length === 0) return null;
+    return JSON.parse(raw);
   } catch {
     return null;
   }
@@ -115,17 +127,13 @@ async function redisGet(redis, key) {
 
 async function redisSet(redis, key, value) {
   try {
-    await fetch(`${redis.url}/set/${encodeURIComponent(key)}?EX=60`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${redis.token}`,
-        "Content-Type": "text/plain",
-      },
-      body: JSON.stringify(value),
-      signal: AbortSignal.timeout(1500),
-    });
+    const payload = JSON.stringify(value);
+    if (payload.length > 25_000) return false;
+    const result = await redisCommand(redis, ["SET", key, payload, "EX", 60]);
+    return result === "OK";
   } catch {
     /* cache is best-effort — never fail the read because Redis is down */
+    return false;
   }
 }
 
