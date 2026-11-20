@@ -61,17 +61,6 @@ gradle = gradle.replace(
 gradle = gradle.replace(/versionCode\s+\d+/, `versionCode ${versionCode}`);
 gradle = gradle.replace(/versionName\s+"[^"]+"/, `versionName "${versionName}"`);
 
-// هواتف حقيقية فقط: مكتبات x86/x86_64 تخصّ المحاكيات وتضخّم الحزمة بنحو 30MB،
-// والحزمة الضخمة تنقطع أثناء التنزيل على شبكات الجوال فيرفض أندرويد تحليلها.
-if (!gradle.includes("abiFilters")) {
-  gradle = gradle.replace(
-    /defaultConfig\s*\{/,
-    `defaultConfig {
-        ndk {
-            abiFilters "armeabi-v7a", "arm64-v8a"
-        }`
-  );
-}
 
 writeFileSync(androidApp, gradle);
 
@@ -79,6 +68,9 @@ let props = existsSync(gradleProps) ? readFileSync(gradleProps, "utf8") : "";
 const required = {
   "android.enableMinifyInReleaseBuilds": "true",
   "android.enableShrinkResourcesInReleaseBuilds": "true",
+  // هواتف حقيقية فقط: مكتبات x86/x86_64 للمحاكيات وحدها وتضخّم الحزمة بنحو
+  // 30MB، فتنقطع التنزيلات على شبكات الجوال ويرفض أندرويد تحليل الملف.
+  reactNativeArchitectures: "armeabi-v7a,arm64-v8a",
 };
 for (const [key, value] of Object.entries(required)) {
   const line = `${key}=${value}`;

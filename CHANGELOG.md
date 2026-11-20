@@ -4,6 +4,13 @@
 
 ---
 
+## v6.20.9 — بناء معماريات الهواتف فقط (تصحيح v6.20.8)
+
+- استبعاد `x86`/`x86_64` يُطبَّق عبر `reactNativeArchitectures` في
+  `gradle.properties`، وهو ما يتحكم فعلياً بما يُحزَم؛ v6.20.8 ضبط `abiFilters`
+  وحده فبقي الحجم 106MB.
+- المتوقع بعد هذا البناء: حزمة بنحو 70MB تُثبَّت على الهواتف دون خطأ تحليل الحزمة.
+
 ## v6.20.8 — حزمة Android أخف وتثبيت موثوق
 
 - **إصلاح «There was a problem parsing the package / packageInfo is null»:** كان
