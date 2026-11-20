@@ -19,6 +19,45 @@ const RATE_LIMIT = 120;
 const RATE_WINDOW_SECONDS = 60;
 const rateBuckets = new Map();
 
+// ── حماية الخطة المجانية ──────────────────────────────────────────────────
+// إن كان توكن Upstash للقراءة فقط (NOPERM) فلا معنى لإرسال أمر كتابة مع كل
+// طلب: نوقف محاولات الكتابة 5 دقائق في هذه النسخة ونخدم من ذاكرة العملية.
+const REDIS_DENIED_COOLDOWN_MS = 5 * 60 * 1000;
+let redisDeniedUntil = 0;
+let redisDeniedLogged = false;
+
+function redisWritable() {
+  return Date.now() >= redisDeniedUntil;
+}
+
+function noteRedisError(message) {
+  if (!String(message).includes("NOPERM")) return;
+  redisDeniedUntil = Date.now() + REDIS_DENIED_COOLDOWN_MS;
+  if (redisDeniedLogged) return;
+  redisDeniedLogged = true;
+  console.error("[public-cache] Upstash token is read-only — writes paused for 5m");
+}
+
+// ذاكرة قصيرة العمر داخل النسخة: تحمي Supabase عندما يتعذر الكاش المشترك.
+const MEMORY_TTL_MS = 30_000;
+const MEMORY_MAX_ENTRIES = 200;
+const memoryCache = new Map();
+
+function memoryGet(key) {
+  const entry = memoryCache.get(key);
+  if (!entry) return null;
+  if (entry.expiresAt <= Date.now()) {
+    memoryCache.delete(key);
+    return null;
+  }
+  return entry.body;
+}
+
+function memorySet(key, body) {
+  if (memoryCache.size >= MEMORY_MAX_ENTRIES) memoryCache.clear();
+  memoryCache.set(key, { body, expiresAt: Date.now() + MEMORY_TTL_MS });
+}
+
 function clientIp(req) {
   const forwarded = req.headers["x-forwarded-for"];
   const raw = Array.isArray(forwarded) ? forwarded[0] : forwarded;
@@ -28,7 +67,7 @@ function clientIp(req) {
 
 async function rateLimit(redis, identifier) {
   const key = `vip:v1:rl:${identifier}`;
-  if (redis) {
+  if (redis && redisWritable()) {
     try {
       const res = await fetch(`${redis.url}/pipeline`, {
         method: "POST",
@@ -44,6 +83,7 @@ async function rateLimit(redis, identifier) {
       });
       if (res.ok) {
         const body = await res.json();
+        if (body?.[0]?.error) noteRedisError(body[0].error);
         const count = Number(body?.[0]?.result ?? 0);
         if (Number.isFinite(count) && count > 0) {
           return { ok: count <= RATE_LIMIT, remaining: Math.max(0, RATE_LIMIT - count) };
@@ -117,11 +157,15 @@ async function redisCommand(redis, args) {
   }
   const data = await res.json();
   const entry = Array.isArray(data) ? data[0] : null;
-  if (entry?.error) redis.lastError = String(entry.error).slice(0, 40);
+  if (entry?.error) {
+    redis.lastError = String(entry.error).slice(0, 40);
+    noteRedisError(entry.error);
+  }
   return entry ? (entry.result ?? null) : null;
 }
 
 async function redisGet(redis, key) {
+  if (!redisWritable()) return null;
   try {
     const raw = await redisCommand(redis, ["GET", key]);
     if (typeof raw !== "string" || raw.length === 0) return null;
@@ -132,6 +176,7 @@ async function redisGet(redis, key) {
 }
 
 async function redisSet(redis, key, value) {
+  if (!redisWritable()) return false;
   try {
     const payload = JSON.stringify(value);
     if (payload.length > 25_000) return false;
@@ -196,6 +241,15 @@ export default async function handler(req, res) {
     }
   }
 
+  // طبقة الذاكرة داخل النسخة: تمنع ضرب Supabase مع كل طلب عندما يتعذر الكاش
+  // المشترك (توكن للقراءة فقط أو عطل Upstash).
+  const memoryCached = memoryGet(redisKey);
+  if (memoryCached) {
+    res.setHeader("X-Cache", "MEMORY");
+    res.status(200).json(memoryCached);
+    return;
+  }
+
   const params = new URLSearchParams({
     select: "payload,updated_at",
     kind: `eq.${kind}`,
@@ -240,13 +294,9 @@ export default async function handler(req, res) {
 
       const body = { rows: payloads, updatedAt, source: "supabase", host };
       const stored = redis ? await redisSet(redis, redisKey, body) : false;
+      memorySet(redisKey, body);
       res.setHeader("X-Cache", redis ? "MISS" : "BYPASS");
-      res.setHeader("X-Cache-Store", redis ? (stored ? "1" : "noredis-write") : "noredis");
-      if (redis && !stored) {
-        console.error(
-          `[public-cache] redis write failed: ${redis.lastError ?? redis.lastStatus ?? "unknown"}`
-        );
-      }
+      res.setHeader("X-Cache-Store", redis ? (stored ? "1" : "blocked") : "noredis");
       res.status(200).json(body);
       return;
     } catch {

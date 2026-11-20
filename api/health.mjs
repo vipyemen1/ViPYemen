@@ -104,6 +104,12 @@ async function checkRedis(cfg) {
   }
 }
 
+/** نتيجة الفحص تبقى 60 ثانية داخل النسخة: الفحص لا يجب أن يستهلك أوامر
+ * Upstash أو قراءات Supabase عند الاستدعاء كل دقيقة من المراقبة. */
+const RESULT_TTL_MS = 60_000;
+let cachedResult = null;
+let cachedAt = 0;
+
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store, max-age=0");
   res.setHeader("X-Content-Type-Options", "nosniff");
@@ -111,6 +117,13 @@ export default async function handler(req, res) {
 
   if (req.method !== "GET" && req.method !== "HEAD") {
     res.status(405).json({ status: "error", error: "method_not_allowed" });
+    return;
+  }
+
+  const now = Date.now();
+  if (cachedResult && now - cachedAt < RESULT_TTL_MS) {
+    res.setHeader("X-Health-Cache", "HIT");
+    res.status(200).json(cachedResult);
     return;
   }
 
@@ -123,10 +136,15 @@ export default async function handler(req, res) {
   // Upstash اختياري: غيابه يقلّل الأداء ولا يُسقط الجاهزية.
   const ok = supabase === "ok" && (redis === "ok" || redis === "not_configured");
 
-  res.status(200).json({
+  const body = {
     status: ok ? "ok" : "degraded",
     checks,
     region: process.env.VERCEL_REGION || null,
     timestamp: new Date().toISOString(),
-  });
+  };
+  cachedResult = body;
+  cachedAt = now;
+
+  res.setHeader("X-Health-Cache", "MISS");
+  res.status(200).json(body);
 }
