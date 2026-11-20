@@ -27,6 +27,8 @@
     "store:sync": "node scripts/sync-store-listing-version.mjs",
     "guard:anonymity": "node scripts/check-source-anonymity.mjs",
     "storage:prune": "node scripts/prune-supabase.mjs",
+    "cleanup": "node --experimental-strip-types scripts/cleanup.ts",
+    "health": "node --experimental-strip-types scripts/health-check.ts",
     "sources:check": "node scripts/check-trusted-sources.mjs"
   },
   "dependencies": {

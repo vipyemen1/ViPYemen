@@ -2,6 +2,12 @@
 node_modules/
 .pnpm-store/
 
+# Server/build caches (regenerated, never committed)
+.next/
+.vercel/
+.turbo/
+.cache/
+
 # Build output
 # ⚠️ dist/ مُقدَّم للمستودع عمداً (لا تُعِد تجاهيله): صفحة Render
 # (vipyemen.onrender.com) تنشر محتوى Git مباشرة، وكان غياب ملفات الأصول
@@ -17,6 +23,8 @@ release/
 # Secrets and signing material
 .env
 .env.*
+# القالب العام (بلا قيم) يبقى متعقَّباً ليعرف كل مطور المتغيرات المطلوبة
+!.env.example
 *.keystore
 *.jks
 *.p12
@@ -91,4 +99,7 @@ isolate/
 release/
 release-build/
 *.log
+*.tmp
+*.bak
+*.old
 
