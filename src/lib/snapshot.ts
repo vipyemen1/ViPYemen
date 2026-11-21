@@ -76,17 +76,19 @@ function saveSnapshot(key: string, data: unknown): void {
  * `key` must be stable and unique per query + argument shape
  * (e.g. "subm.jobs.l3", "offers.published").
  */
-export function useOptionalQuery<Query extends FunctionReference<"query">>(
+function useLiveQuery<Query extends FunctionReference<"query">>(
   query: Query,
-  ...args: unknown[]
+  args: unknown[],
+  enabled: boolean
 ): Query["_returnType"] | undefined {
   // `useQuery` throws on a server error and takes the whole page down. The
   // experimental form reports the error in `status` instead, so a disabled or
-  // over-quota backend degrades to the UI's normal empty state.
+  // over-quota backend degrades to the UI's normal empty state. `skip` tears
+  // the subscription down completely once the Supabase replica has answered.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const state = (useQuery_experimental as any)({
     query,
-    args: args.length > 0 ? args[0] : {},
+    args: !enabled ? "skip" : args.length > 0 ? args[0] : {},
     throwOnError: false,
   }) as
     | { status: "pending" }
@@ -95,19 +97,31 @@ export function useOptionalQuery<Query extends FunctionReference<"query">>(
   return state.status === "success" ? state.data : undefined;
 }
 
+export function useOptionalQuery<Query extends FunctionReference<"query">>(
+  query: Query,
+  ...args: unknown[]
+): Query["_returnType"] | undefined {
+  return useLiveQuery(query, args, true);
+}
+
 export function useSnapshotQuery<Query extends FunctionReference<"query">>(
   key: string,
   query: Query,
   ...args: unknown[]
 ): Query["_returnType"] | undefined {
-  const live = useOptionalQuery(query, ...args);
-
   const [cached] = useState<Query["_returnType"] | undefined>(() =>
     loadSnapshot<Query["_returnType"]>(key)
   );
   const [primary, setPrimary] = useState<Query["_returnType"] | undefined>(undefined);
   const [primaryFallbackReady, setPrimaryFallbackReady] = useState(false);
   const target = primaryTarget(key);
+  // Once the Supabase replica (or a saved snapshot) has content for a public
+  // query there is nothing to gain from a Convex subscription: it only emits
+  // errors while the backend is over quota and those errors are what reached
+  // the crash screen. Public reads become replica-first; Convex stays the
+  // write system and still serves public pages when the replica is empty.
+  const [replicaServed, setReplicaServed] = useState<boolean>(() => cached !== null && cached !== undefined);
+  const live = useLiveQuery(query, args, !(target && replicaServed));
 
   // Do not flash the replica over a normally-loading Convex query. Only use it
   // once Convex has been silent long enough to look like an outage, unless the
@@ -143,6 +157,7 @@ export function useSnapshotQuery<Query extends FunctionReference<"query">>(
         const limit = requestedLimit(args);
         const selected = limit ? rows.slice(0, limit) : rows;
         setPrimary(selected as Query["_returnType"]);
+        setReplicaServed(true);
       })
       .catch(() => {
         /* endpoint unavailable (Pages/Render or missing env) — Convex wins */
@@ -165,5 +180,6 @@ export function useSnapshotQuery<Query extends FunctionReference<"query">>(
   const preferPrimary =
     (import.meta.env as unknown as Record<string, string | undefined>)
       .VITE_SUPABASE_PRIMARY === "1";
-  return (preferPrimary ? primary ?? live : live ?? (primaryFallbackReady ? primary : undefined)) ?? cached;
+  const replica = replicaServed || primaryFallbackReady ? primary : undefined;
+  return (preferPrimary ? primary ?? live : live ?? replica) ?? cached;
 }

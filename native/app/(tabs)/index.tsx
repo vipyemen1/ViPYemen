@@ -1,6 +1,5 @@
-import { useMemo } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { useQuery_experimental } from "convex/react";
+import { useMemo, useState } from "react";
+import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import {
@@ -18,8 +17,10 @@ import {
   ShoppingBag,
   Star,
   Users,
+  X,
 } from "lucide-react-native";
 import { api } from "@/lib/api";
+import { useOptionalQuery } from "@/lib/useOptionalQuery";
 import { CATEGORIES } from "@/lib/categories";
 import { CHANNELS } from "@/lib/channels";
 import { Brand } from "@/components/Brand";
@@ -32,16 +33,6 @@ import { openUrl } from "@/lib/utils";
 import { useResponsive } from "@/lib/responsive";
 
 const ICONS = { briefcase: Briefcase, home: Home, "shopping-bag": ShoppingBag, code: Code2 };
-
-/**
- * Reads a public query without letting a disabled/over-quota backend reject
- * the whole screen. Errors become `undefined`, so the UI shows its normal
- * empty/loading state instead of a fatal error page.
- */
-function useOptionalQuery<T>(query: any, args: any = {}): T | undefined {
-  const result = (useQuery_experimental as any)({ query, args, throwOnError: false });
-  return result.status === "success" ? result.data : undefined;
-}
 
 function Stat({
   icon,
@@ -67,6 +58,7 @@ export default function HomeTab() {
   const router = useRouter();
   const { isTablet, pagePadding, maxContentWidth } = useResponsive();
   const state = useOptionalQuery(api.controlPanel.publicState, {}) as any;
+  const [selectedAd, setSelectedAd] = useState<any>(null);
   const ads = (useOptionalQuery(api.ads.listActive, {}) || []) as any[];
   const offers = (useOptionalQuery(api.offers.listPublished, {}) || []) as any[];
   const jobs = (useOptionalQuery(api.submissions.listPublished, { category: "jobs", limit: 8 }) || []) as any[];
@@ -81,7 +73,9 @@ export default function HomeTab() {
       .slice(0, 5);
   }, [jobs, estate, market, software]);
 
-  const counts = state?.counts || {};
+  // Convex returns { counts: {...} }; the Supabase replica returns the counters
+  // directly. Accept both so the stats row never falls back to dashes.
+  const counts = state?.counts || state || {};
 
   return (
     <Screen>
@@ -139,10 +133,14 @@ export default function HomeTab() {
             {ads.slice(0, 5).map((ad) => (
               <Pressable
                 key={ad._id}
-                onPress={() => ad.link && openUrl(String(ad.link))}
+                onPress={() => setSelectedAd(ad)}
                 style={styles.ad}
               >
-                <Megaphone size={16} color={colors.gold} />
+                {ad.imageUrl ? (
+                  <Image source={{ uri: String(ad.imageUrl) }} style={styles.adImage} resizeMode="cover" />
+                ) : (
+                  <Megaphone size={16} color={colors.gold} />
+                )}
                 <View style={{ flex: 1 }}>
                   <Text style={styles.adTitle} numberOfLines={1}>{ad.title}</Text>
                   <Text style={styles.adText} numberOfLines={2}>{ad.message}</Text>
@@ -307,6 +305,33 @@ export default function HomeTab() {
           <AppFooter />
         </View>
       </ScrollView>
+
+      <Modal visible={selectedAd !== null} transparent animationType="fade" onRequestClose={() => setSelectedAd(null)}>
+        <View style={styles.modalBackdrop}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setSelectedAd(null)} />
+          <View style={styles.modalCard}>
+            <View style={styles.modalHead}>
+              <Pressable onPress={() => setSelectedAd(null)} hitSlop={10} style={styles.modalClose}>
+                <X size={17} color={colors.text} />
+              </Pressable>
+              <Text style={styles.modalTitle}>{selectedAd?.title}</Text>
+            </View>
+            {selectedAd?.imageUrl ? (
+              <Image source={{ uri: String(selectedAd.imageUrl) }} style={styles.modalImage} resizeMode="cover" />
+            ) : null}
+            <ScrollView style={{ maxHeight: 280 }}>
+              <Text style={styles.modalText}>{selectedAd?.message}</Text>
+            </ScrollView>
+            {selectedAd?.link ? (
+              <GoldButton
+                label="انتقل إلى جهة الإعلان"
+                icon={<ArrowLeft size={16} color={colors.bg} />}
+                onPress={() => openUrl(String(selectedAd.link))}
+              />
+            ) : null}
+          </View>
+        </View>
+      </Modal>
     </Screen>
   );
 }
@@ -329,6 +354,14 @@ const styles = StyleSheet.create({
   statLabel: { fontFamily: fonts.regular, fontSize: 9.5, color: colors.faint },
   ads: { flexDirection: "row-reverse", gap: 9, paddingHorizontal: 12, paddingTop: 14 },
   ad: { flexDirection: "row-reverse", alignItems: "center", gap: 8, width: 292, backgroundColor: colors.panel, borderRadius: radius.md, borderWidth: 1, borderColor: colors.lineStrong, padding: 12 },
+  adImage: { width: 44, height: 44, borderRadius: 10, backgroundColor: colors.bg },
+  modalBackdrop: { flex: 1, backgroundColor: "rgba(4,6,26,0.86)", alignItems: "center", justifyContent: "center", padding: 18 },
+  modalCard: { width: "100%", maxWidth: 460, maxHeight: "86%", backgroundColor: colors.panel, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.lineStrong, padding: 16, gap: 12 },
+  modalHead: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between", gap: 10 },
+  modalTitle: { flex: 1, fontFamily: fonts.black, fontSize: 18, color: colors.text, textAlign: "right", lineHeight: 26 },
+  modalClose: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.line },
+  modalImage: { width: "100%", height: 200, borderRadius: radius.lg, backgroundColor: colors.bg },
+  modalText: { fontFamily: fonts.regular, fontSize: 13, color: colors.muted, textAlign: "right", lineHeight: 24 },
   adTitle: { fontFamily: fonts.bold, fontSize: 12, color: colors.goldSoft, textAlign: "right" },
   adText: { fontFamily: fonts.regular, fontSize: 10, color: colors.muted, textAlign: "right", marginTop: 2 },
   section: { paddingTop: 24, gap: 0 },

@@ -42,11 +42,19 @@ export function whatsappUrl(phone: string, message: string): string {
 }
 
 export async function openUrl(url: string): Promise<void> {
+  if (!/^(https?|tel|mailto):/i.test(url)) return;
+  // `canOpenURL` returns false for https/tel links on Android 11+ unless the
+  // app declares a <queries> block, which made every external button (website,
+  // APKPure, channels, WhatsApp) look frozen. Opening directly lets the system
+  // resolve the intent, and failures are still swallowed.
   try {
-    const supported = await Linking.canOpenURL(url);
-    if (supported) await Linking.openURL(url);
+    await Linking.openURL(url);
   } catch {
-    // A missing external handler must never crash the app.
+    try {
+      if (await Linking.canOpenURL(url)) await Linking.openURL(url);
+    } catch {
+      // A missing external handler must never crash the app.
+    }
   }
 }
 

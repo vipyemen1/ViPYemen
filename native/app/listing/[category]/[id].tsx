@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-native";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -48,6 +48,13 @@ export default function ListingDetail() {
   const favorites = useFavorites();
   const [ratingBusy, setRatingBusy] = useState(false);
   const [rated, setRated] = useState(false);
+  const [stalled, setStalled] = useState(false);
+
+  // لا نترك المستخدم أمام «جارٍ التحميل» إلى الأبد إن تعذر الوصول للمصدر.
+  useEffect(() => {
+    const timer = setTimeout(() => setStalled(true), 10000);
+    return () => clearTimeout(timer);
+  }, []);
 
   const live = useOptionalQuery<any[]>(api.submissions.listPublished, { category: category.key, limit: 300 });
   const row = useMemo(() => (live || []).find((item) => item._id === id), [live, id]);
@@ -93,13 +100,39 @@ export default function ListingDetail() {
   if (!row) {
     return (
       <View style={[styles.screen, { paddingTop: insets.top }]}>
-        <EmptyState title="جارٍ التحميل…" body="يتم جلب تفاصيل الإعلان من المنصة." />
+        <EmptyState
+          title={stalled ? "تعذر جلب تفاصيل الإعلان" : "جارٍ التحميل…"}
+          body={
+            stalled
+              ? "تحقق من اتصال الإنترنت ثم أعد المحاولة — الإعلان قد يكون مؤرشفاً."
+              : "يتم جلب تفاصيل الإعلان من المنصة."
+          }
+        />
+        {stalled ? (
+          <GhostButton
+            label="إعادة المحاولة"
+            onPress={() => router.replace(`/listing/${category.key}/${id}` as any)}
+            style={{ margin: 16 }}
+          />
+        ) : null}
       </View>
     );
   }
 
   const type = getType(category, row.type);
-  const images = (row.attachments || []).filter((a: any) => a?.kind === "image" && a?.url);
+  // الصور في الإعلانات المستوردة تُخزَّن في fields.imageUrl وليست مرفقات،
+  // فكانت صفحة التفاصيل تعرض «بلا صورة» رغم وجود صورة المنتج أو العقار.
+  const imageUrls: string[] = Array.from(
+    new Set(
+      [
+        ...((row.attachments || [])
+          .filter((a: any) => a?.kind === "image" && a?.url)
+          .map((a: any) => String(a.url))),
+        row.fields?.imageUrl,
+        ...(Array.isArray(row.fields?.images) ? row.fields.images : []),
+      ].filter((url): url is string => typeof url === "string" && /^https?:\/\//i.test(url))
+    )
+  );
   const docs = (row.attachments || []).filter((a: any) => a?.kind !== "image" && a?.url);
   const fields = type.fields
     .map((field) => ({ label: field.label, value: fieldValue(row, field.name) }))
@@ -130,17 +163,17 @@ export default function ListingDetail() {
           </View>
         </View>
 
-        {images.length > 0 ? (
+        {imageUrls.length > 0 ? (
           <ScrollView
             horizontal
             pagingEnabled
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={[styles.gallery, { paddingHorizontal: pagePadding }]}
           >
-            {images.map((image: any) => (
+            {imageUrls.map((url) => (
               <Image
-                key={image.url}
-                source={{ uri: image.url }}
+                key={url}
+                source={{ uri: url }}
                 style={[styles.heroImage, { width: Math.min(width - pagePadding * 2, 840) }]}
                 contentFit="cover"
                 transition={250}
