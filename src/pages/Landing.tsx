@@ -40,10 +40,6 @@ import { PLATFORM_WHATSAPP_DISPLAY, PLATFORM_WHATSAPP_LINK, cn } from "@/lib/uti
 
 export function Landing() {
   const { t, lang } = useLang();
-  const seed = useMutation(api.seed.ensureSeedData);
-  useEffect(() => {
-    seed().catch(() => {});
-  }, [seed]);
   const stats = useSnapshotQuery("stats.public", api.submissions.getPublicStats);
   const ads = useSnapshotQuery("ads.active", api.ads.listActive);
   const offers = useSnapshotQuery("offers.published", api.offers.listPublished);

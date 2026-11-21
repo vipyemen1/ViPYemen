@@ -23,14 +23,78 @@ const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 const MAX_CHARS = 400_000; // ~400 KB per snapshot guard
 const PRIMARY_TIMEOUT_MS = 3500;
 
-type PrimaryTarget = { kind: "submission" | "offer" | "ad"; category?: string };
+type PrimaryTarget = { kind: "submission" | "offer" | "ad" | "stats"; category?: string };
 
 function primaryTarget(key: string): PrimaryTarget | null {
   if (key === "offers.published") return { kind: "offer" };
   if (key === "ads.active") return { kind: "ad" };
+  if (key === "stats.public") return { kind: "stats" };
   const match = /^subm\.[^.]+\.(jobs|real_estate|emarket|software)$/.exec(key);
   if (match) return { kind: "submission", category: match[1] };
   return null;
+}
+
+const STATS_CATEGORIES = ["jobs", "real_estate", "emarket", "software"] as const;
+
+/**
+ * نفس أرقام `submissions.getPublicStats` محسوبة من نسخة Supabase العامة،
+ * حتى لا تحتاج الصفحة الرئيسية أي استعلام Convex لعدّاداتها.
+ */
+async function computePublicStats(signal: AbortSignal): Promise<Record<string, unknown> | null> {
+  const target = `api/public-cache`;
+  const urls = [
+    ...STATS_CATEGORIES.map(
+      (category) => `${target}?kind=submission&category=${category}`
+    ),
+    `${target}?kind=offer`,
+  ];
+  const responses = await Promise.all(
+    urls.map((url) =>
+      fetch(url, { headers: { Accept: "application/json" }, signal }).then((res) =>
+        res.ok ? res.json() : null
+      )
+    )
+  ).catch(() => null);
+  if (!responses) return null;
+
+  const rowsByCategory = STATS_CATEGORIES.map((_, index) => {
+    const rows = (responses[index] as { rows?: unknown } | null)?.rows;
+    return Array.isArray(rows) ? rows : [];
+  });
+  const offerRows = (responses[STATS_CATEGORIES.length] as { rows?: unknown } | null)?.rows;
+  if (rowsByCategory.every((rows) => rows.length === 0) && !Array.isArray(offerRows)) return null;
+
+  const counts: Record<string, number> = {};
+  let published = 0;
+  let sold = 0;
+  let hired = 0;
+  let jobsOpen = 0;
+
+  STATS_CATEGORIES.forEach((category, index) => {
+    const rows = rowsByCategory[index] as Array<{ status?: string }>;
+    const visible = rows.filter((row) => row.status === "published" || row.status === "sold");
+    counts[category] = visible.length;
+    const open = rows.filter((row) => row.status === "published");
+    const closed = rows.filter((row) => row.status === "sold");
+    published += open.length;
+    sold += closed.length;
+    if (category === "jobs") {
+      jobsOpen = open.length;
+      hired = closed.length;
+    }
+  });
+
+  return {
+    counts,
+    offers: Array.isArray(offerRows) ? offerRows.length : 0,
+    published,
+    total: published + sold,
+    sold,
+    hired,
+    soldItems: sold - hired,
+    jobsOpen,
+    updatedAt: Date.now(),
+  };
 }
 
 function requestedLimit(args: unknown[]): number | undefined {
@@ -141,6 +205,25 @@ export function useSnapshotQuery<Query extends FunctionReference<"query">>(
     let cancelled = false;
     const controller = new AbortController();
     const timer = window.setTimeout(() => controller.abort(), PRIMARY_TIMEOUT_MS);
+    if (target.kind === "stats") {
+      computePublicStats(controller.signal)
+        .then((value) => {
+          if (cancelled || !value) return;
+          setPrimary(value as unknown as Query["_returnType"]);
+          setReplicaServed(true);
+        })
+        .catch(() => {
+          /* endpoint unavailable — the saved snapshot stays on screen */
+        })
+        .finally(() => window.clearTimeout(timer));
+
+      return () => {
+        cancelled = true;
+        controller.abort();
+        window.clearTimeout(timer);
+      };
+    }
+
     const params = new URLSearchParams({ kind: target.kind });
     if (target.category) params.set("category", target.category);
 
