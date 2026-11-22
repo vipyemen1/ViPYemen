@@ -44,7 +44,7 @@ powershell -ExecutionPolicy Bypass -File scripts\install-autostart.ps1
    npm run pb:bootstrap
    npm run system:status
    ```
-3. **Vercel**: أضف `POCKETBASE_RENDER_URL=https://<اسم-خدمة-Render>.onrender.com` لتفعيل الطبقة الأولى هناك؛ بدونه يبقى المسار Supabase كما هو تماماً.
+3. **Vercel**: لا تحتاج أي متغير — العنوان الافتراضي هو خدمة Render الرسمية `https://vi-p-yemen-v3.onrender.com`. لتغييره أو تعطيله: `POCKETBASE_RENDER_URL=...` أو `POCKETBASE_REMOTE_DISABLED=1`.
 
 ---
 
@@ -92,6 +92,20 @@ npm run sync:once   # تمريرة واحدة
 | `pocketbase/Dockerfile` | صورة PocketBase لـ Render |
 | `scripts/serve.mjs` | سيرفر الموقع المحلي + وكيل `/api` |
 | `env.example` | أسماء المتغيرات فقط (أدوات المستودع تحجب تسمية `.env.example`) |
+
+## خدمة Render الحالية (vi-p-yemen-v3)
+
+- المستودع: `vipyemen1/vi-p-yemen-server`، الصورة تبني PocketBase **0.23.0** والقرص على `/pb/pb_data`.
+- الفحص الحيّ: `GET /api/health` → 200. لكن النسخة **بلا أي Collections** بعد، لذا لا تخدم قراءة حتى تُنشأ مخططاتها.
+- الخطوة المطلوبة مرة واحدة: افتح `https://vi-p-yemen-v3.onrender.com/_/` وأنشئ حساب المشرف (أو سجّل الدخول إن كان موجوداً)، ثم على جهازك:
+  ```
+  set POCKETBASE_ADMIN_EMAIL=...   (أو export على ماك/لينكس)
+  set POCKETBASE_ADMIN_PASSWORD=...
+  npm run pb:bootstrap
+  npm run sync
+  ```
+  بعدها تمتلئ `public_cache` والإعلانات تلقائياً من Supabase، ويصبح مسار القراءة: كمبيوترك ← Render ← Supabase.
+- تنبيه: `plan: free` مع `disk` غير مسموح في Render؛ إمّا خطة مدفوعة للقرص وعدم النوم، أو قبول أن الخدمة تنام وتفقد بياناتها عند إعادة النشر.
 
 ## ملاحظات صريحة
 
