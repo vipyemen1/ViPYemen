@@ -9,6 +9,12 @@
     }
   },
   "cleanUrls": false,
+  "crons": [
+    {
+      "path": "/api/sync",
+      "schedule": "0 3 * * *"
+    }
+  ],
   "rewrites": [
     {
       "source": "/privacy",
@@ -40,7 +46,7 @@
         { "key": "X-Permitted-Cross-Domain-Policies", "value": "none" },
         { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
         { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" },
-        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://*.convex.cloud https://*.convex.site https://api.telegram.org https://graph.facebook.com https://api.github.com https://text.pollinations.ai https://en.wikipedia.org https://*.supabase.co wss://*.convex.cloud; frame-ancestors 'none'; base-uri 'self'; form-action 'self'" }
+        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://*.convex.cloud https://*.convex.site https://api.telegram.org https://graph.facebook.com https://api.github.com https://text.pollinations.ai https://en.wikipedia.org https://*.supabase.co https://*.onrender.com wss://*.convex.cloud; frame-ancestors 'none'; base-uri 'self'; form-action 'self'" }
       ]
     },
     {

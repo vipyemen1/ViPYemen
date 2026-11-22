@@ -8,7 +8,14 @@
  * Optional Redis: when UPSTASH_REDIS_REST_URL/TOKEN (or Vercel KV's
  * KV_REST_API_URL/TOKEN) are configured, responses are cached for 60 seconds.
  * Without Redis the function still works and relies on the CDN cache header.
+ *
+ * Dual-mode: when a PocketBase API URL exists in the environment (Render copy or
+ * a public tunnel to the owner's computer), it is tried first with a 2000ms
+ * budget; Supabase remains the last-resort fallback. With no PocketBase URL the
+ * behaviour is exactly the previous Supabase-first path.
  */
+
+import { listPublicRows } from "../lib/db-client.js";
 
 /**
  * Per-IP rate limit shared across instances when Redis is available, with a
@@ -25,6 +32,10 @@ const rateBuckets = new Map();
 const REDIS_DENIED_COOLDOWN_MS = 5 * 60 * 1000;
 let redisDeniedUntil = 0;
 let redisDeniedLogged = false;
+
+// بعد فشل PocketBase نتوقف عن محاولته دقيقة كاملة بدل إضافة 2 ثانية لكل طلب.
+const POCKETBASE_SKIP_MS = 60 * 1000;
+let pocketBaseSkipUntil = 0;
 
 function redisWritable() {
   return Date.now() >= redisDeniedUntil;
@@ -225,11 +236,6 @@ export default async function handler(req, res) {
   // explicit URL first, then the project ref embedded in the service key.
   const candidates = [...new Set([explicitUrl, derivedUrl].filter((u) => /^https:\/\//.test(u)))];
 
-  if (!key || candidates.length === 0) {
-    res.status(503).json({ error: "supabase_not_configured" });
-    return;
-  }
-
   const redis = redisConfig();
   const redisKey = `vip:v1:cache:public:${kind}:${category || "all"}`;
   if (redis) {
@@ -247,6 +253,36 @@ export default async function handler(req, res) {
   if (memoryCached) {
     res.setHeader("X-Cache", "MEMORY");
     res.status(200).json(memoryCached);
+    return;
+  }
+
+  // ── الطبقة الأولى: PocketBase (محلي عبر نفق عام أو نسخة Render) ──────────
+  const pocketBaseUrl = env(
+    "POCKETBASE_RENDER_URL",
+    "POCKETBASE_URL",
+    "POCKETBASE_LOCAL_URL"
+  );
+  if (pocketBaseUrl && Date.now() >= pocketBaseSkipUntil) {
+    const pocketBase = await listPublicRows({ kind, category, limit: 500 });
+    if (pocketBase && pocketBase.rows.length > 0) {
+      const body = {
+        rows: pocketBase.rows,
+        updatedAt: pocketBase.updatedAt,
+        source: pocketBase.source,
+        host: pocketBase.host,
+      };
+      const cachedRedis = redis ? await redisSet(redis, redisKey, body) : false;
+      memorySet(redisKey, body);
+      res.setHeader("X-Source", body.source);
+      res.setHeader("X-Cache", cachedRedis ? "MISS" : "BYPASS");
+      res.status(200).json(body);
+      return;
+    }
+    if (!pocketBase) pocketBaseSkipUntil = Date.now() + POCKETBASE_SKIP_MS;
+  }
+
+  if (!key || candidates.length === 0) {
+    res.status(503).json({ error: "supabase_not_configured" });
     return;
   }
 

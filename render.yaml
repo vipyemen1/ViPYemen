@@ -87,3 +87,22 @@ services:
       - type: rewrite
         source: /*
         destination: /index.html
+
+  # ── PocketBase — النسخة السحابية الدائمة ──────────────────────────────────
+  # نسخة كاملة من قاعدة البيانات تعمل على Render مع قرص دائم في /pb_data.
+  # ملاحظة تشغيلية مهمة: قرص Render الدائم و«عدم النوم» يتطلبان خطة مدفوعة؛
+  # على الخطة المجانية ينام الخدمة بعد ~15 دقيقة خمول ولا يمكن تركيب قرص.
+  # متغيرات الدخول تُضبط من لوحة Render (لا قيم داخل المستودع).
+  - type: web
+    name: vipyemen-pocketbase
+    runtime: docker
+    dockerfilePath: ./pocketbase/Dockerfile
+    dockerContext: ./pocketbase
+    healthCheckPath: /api/health
+    autoDeploy: true
+    # حساب المشرف يُنشأ مرة واحدة من /_/ بعد أول نشر ثم يُحفظ في
+    # POCKETBASE_ADMIN_EMAIL / POCKETBASE_ADMIN_PASSWORD على جهازك (لا على Render).
+    disk:
+      name: pb-data
+      mountPath: /pb_data
+      sizeGB: 1

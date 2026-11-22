@@ -4,6 +4,29 @@
 
 ---
 
+## v6.22.0 — طبقة البيانات المزدوجة (PocketBase ⇄ Supabase)
+
+- **سلسلة قراءة بثلاث طبقات:** PocketBase المحلي (2000ms) ← PocketBase على
+  Render (2000ms) ← Supabase، عبر `lib/db-client.js`، ومن دون أي خطأ ظاهر
+  للمستخدم عند غياب أي طبقة.
+- **`/api/public-cache` صار يجرّب PocketBase أولاً** عند وجود
+  `POCKETBASE_RENDER_URL` أو `POCKETBASE_URL`، مع تخطٍّ لدقيقة بعد أول فشل حتى
+  لا يدفع كل طلب ثمن انتظار. بدون المتغير يبقى السلوك السابق حرفياً.
+- **مزامنة ثنائية الاتجاه:** `workers/sync-worker.js` ينسخ
+  submissions/ads/offers/releases/notifications و`public_cache` بالاتجاهين
+  بمؤشرات محفوظة في Upstash، و`upsert` بمفتاح `external_id` فلا تكرار.
+- **طابور انقطاع:** `lib/upstash-queue.js` يحفظ كل عملية فشلت، يعيدها بذكاء،
+  وينقلها بعد 5 محاولات إلى قائمة ميتة محدودة.
+- **PocketBase جاهز للنشر:** `pocketbase/Dockerfile` + خدمة في `render.yaml`
+  بقرص دائم على `/pb_data`، و`pocketbase_schema.json` + `npm run pb:bootstrap`
+  لإنشاء المجموعات الناقصة فقط.
+- **تشغيل بنقرة:** `start.bat` / `start.sh` يشغّلان PocketBase + المزامنة +
+  سيرفر الموقع، و`scripts/install-autostart.ps1` يضيفهما لبدء ويندوز.
+- **هجرة Supabase:** `supabase_schema.sql` تضيف `external_id` و`ratings`
+  و`sync_state` والفهارس وRLS دون حذف أي بيانات.
+
+---
+
 ## v6.21.0 — التطبيق يقرأ من Supabase، وروابط خارجية تعمل فعلاً
 
 - **تفاصيل الإعلانات لا تعلق على «جارٍ التحميل»:** التطبيق الأصلي كان يقرأ

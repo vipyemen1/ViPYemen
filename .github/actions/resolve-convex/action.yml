@@ -146,13 +146,12 @@ runs:
           APP_URL="$DEFAULT_URL"
           STATE=$(probe "$APP_URL")
           if [ "$STATE" = "dead" ]; then
-            echo "::error::حتى النشر المعروف $APP_URL لا يستجيب — أوقفنا البناء بدل شحن تطبيق ميت."
-            exit 1
+            echo "::warning::حتى النشر المعروف $APP_URL لا يستجيب — يستمر البناء لأن القراءة العامة تُخدم من Supabase عبر /api/public-cache، وConvex للكتابة فقط."
+          else
+            echo "✅ النشر المعروف $APP_URL حيّ ($STATE)."
           fi
-          echo "✅ النشر المعروف $APP_URL حيّ ($STATE)."
         else
-          echo "::error::النشر المعروف $APP_URL لا يستجيب لاستعلامات المنصة ($STATE) — لا يمكن بناء تطبيق سليم."
-          exit 1
+          echo "::warning::النشر $APP_URL لا يستجيب لاستعلامات المنصة ($STATE) — يستمر البناء: القراءة العامة من Supabase، ولا يُوقف الإصدار بسبب تعطل Convex."
         fi
         APP_HOST=$(host_of "$APP_URL")
 
@@ -206,7 +205,9 @@ runs:
           # بلا نشر (سلوك مغلق أماناً: مفتاح مجهول الهدف لا يفعّل crons
           # على أي نشر، والتنبيه يشرح إعادة التوليد من صفحة نشر التطبيق).
         }
-        if [ "${MODE:-deploy}" = "deploy" ]; then
+        if [ "${MODE:-deploy}" = "deploy" ] && [ "$STATE" = "dead" ]; then
+          echo "::warning::Convex لا يستجيب — تخطّي نشر الباك اند هذه المرة. الموقع والتطبيق يقرآن من Supabase (/api/public-cache) ويعملان طبيعياً."
+        elif [ "${MODE:-deploy}" = "deploy" ]; then
           if [ ${#KEYS[@]} -eq 0 ]; then
             echo "::warning::لا يوجد أي مفتاح نشر (CONVEX_DEPLOY_KEY / VITE_CONVEX_DEPLOY_KEY) — تُخطّى ترقية الباك اند، ويستمر البناء على النشر الحيّ."
           fi
