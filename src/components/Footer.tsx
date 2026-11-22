@@ -47,7 +47,7 @@ import {
 
 // وجهة أيقونة أندرويد: متجر APKPure (تُنشر النسخة الأحدث هناك يدوياً).
 // أي رابط يضعه المشرف في لوحة المطوّر يتقدّم على هذا الافتراضي.
-const NATIVE_APK_URL = "https://apkpure.com/vipyemen/com.vip.yemen";
+const NATIVE_APK_URL = "https://apkpure.com/vipyemen/com.vip.yemen/download";
 
 /** نموذج تواصل سريع يحفظ الرسالة في لوحة الإدارة وينشئ إشعاراً فورياً. */
 function FooterContactForm() {

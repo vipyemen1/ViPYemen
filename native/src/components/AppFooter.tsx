@@ -21,10 +21,10 @@ import {
   PLATFORM_PHONE,
   PLATFORM_WHATSAPP,
   radius,
-  RELEASES_URL,
   RENDER_SITE_URL,
   SITE_URL,
 } from "@/theme";
+import { PRIMARY_STORE_URL } from "@/lib/storeLinks";
 import { openUrl } from "@/lib/utils";
 
 export const OWNERSHIP_TEXT =
@@ -117,7 +117,7 @@ export function AppFooter() {
         <FooterLink
           icon={<Smartphone size={15} color={colors.gold} />}
           label="التطبيقات"
-          onPress={() => openUrl(RELEASES_URL)}
+          onPress={() => openUrl(PRIMARY_STORE_URL)}
         />
         <FooterLink
           icon={<ShieldCheck size={15} color={colors.green} />}
