@@ -399,6 +399,33 @@ export type Database = {
         }
         Relationships: []
       }
+      public_cache: {
+        Row: {
+          cache_key: string
+          category: string | null
+          generation: number
+          kind: string
+          payload: Json
+          updated_at: string
+        }
+        Insert: {
+          cache_key: string
+          category?: string | null
+          generation: number
+          kind: string
+          payload: Json
+          updated_at?: string
+        }
+        Update: {
+          cache_key?: string
+          category?: string | null
+          generation?: number
+          kind?: string
+          payload?: Json
+          updated_at?: string
+        }
+        Relationships: []
+      }
       releases: {
         Row: {
           created_at: string
