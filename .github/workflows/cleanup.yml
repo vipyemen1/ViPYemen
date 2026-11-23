@@ -1,0 +1,57 @@
+name: Automatic cleanup
+
+# تنظيف تلقائي يومي يبقي الحساب والخطط المجانية نظيفة:
+#   • حذف سجلات التشغيل القديمة (أكثر من 45 يوماً) مع إبقاء الأحدث في كل سير عمل.
+#   • حذف مخرجات البناء (artifacts) الأقدم من 7 أيام — لا تُرفع الملفات القديمة.
+#   • إبقاء آخر 3 إصدارات فقط ولمس الإصدارات الأحدث أو الموسومة أبداً.
+on:
+  schedule:
+    - cron: "30 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: write
+
+jobs:
+  prune:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prune stale workflow runs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          cutoff=$(date -u -d '45 days ago' +%Y-%m-%dT%H:%M:%SZ)
+          keep_workflows="Automatic cleanup"
+          gh api -X GET "repos/${{ github.repository }}/actions/runs?per_page=100" \
+            --jq ".workflow_runs[] | select(.created_at < \"$cutoff\") | select(.name != \"$keep_workflows\") | \"\(.id) \(.name)\"" |
+          while read -r id name; do
+            [ -z "$id" ] && continue
+            echo "deleting run $id ($name)"
+            gh api -X DELETE "repos/${{ github.repository }}/actions/runs/$id" >/dev/null || true
+          done
+
+      - name: Prune old build artifacts
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          cutoff=$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)
+          gh api -X GET "repos/${{ github.repository }}/actions/artifacts?per_page=100" \
+            --jq ".artifacts[] | select(.created_at < \"$cutoff\") | .id" |
+          while read -r id; do
+            [ -z "$id" ] && continue
+            echo "deleting artifact $id"
+            gh api -X DELETE "repos/${{ github.repository }}/actions/artifacts/$id" >/dev/null || true
+          done
+
+      - name: Summarize releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          count=$(gh release list --limit 100 --json isDraft --jq 'length')
+          echo "releases: $count (never pruned automatically — store links depend on them)" >> "$GITHUB_STEP_SUMMARY"

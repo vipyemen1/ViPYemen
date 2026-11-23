@@ -44,11 +44,11 @@ import {
   X_URL,
   YOUTUBE_URL,
 } from "@/lib/socialLinks";
+import { DEFAULT_APP_STORES, normalizeAppStores, resolveStore } from "@/lib/appStores";
 
 // وجهة أيقونة أندرويد: متجر APKPure (تُنشر النسخة الأحدث هناك يدوياً).
 // أي رابط يضعه المشرف في لوحة المطوّر يتقدّم على هذا الافتراضي.
 const NATIVE_APK_URL = "https://apkpure.com/vipyemen/com.vip.yemen/download";
-
 /** نموذج تواصل سريع يحفظ الرسالة في لوحة الإدارة وينشئ إشعاراً فورياً. */
 function FooterContactForm() {
   const { lang } = useLang();
@@ -138,9 +138,9 @@ function FooterContactForm() {
 }
 
 /**
- * Store badges: Android links to APKPure live; iOS waits for the App Store URL
- * saved from the Developer dashboard section — once saved, the icon activates
- * automatically (no code change needed).
+ * Store badges: the list comes from the Developer dashboard (settings.appStores,
+ * managed in src/lib/appStores.ts). Adding a store URL there activates it here
+ * instantly, and the primary store is what «Apps» opens.
  */
 function StoreBadges() {
   const { t, lang } = useLang();
@@ -148,8 +148,17 @@ function StoreBadges() {
     api.settings.getPublicSettings,
     (import.meta as any).env?.VITE_CONVEX_URL ? {} : "skip"
   );
-  const iosUrl = (publicSettings?.iosDownloadUrl as string | undefined)?.trim() || "";
-  const androidUrl = (publicSettings?.androidDownloadUrl as string | undefined)?.trim() || NATIVE_APK_URL;
+  const stores = normalizeAppStores(publicSettings?.appStores);
+  const list = stores.length ? stores : DEFAULT_APP_STORES;
+  const androidStore = resolveStore(list, "android");
+  const iosStore =
+    list.find((store) => store.platform === "ios" || store.platform === "both") ?? null;
+  const legacyIos = (publicSettings?.iosDownloadUrl as string | undefined)?.trim() || "";
+  const iosUrl = iosStore?.url || legacyIos;
+  const androidUrl =
+    androidStore?.url ||
+    (publicSettings?.androidDownloadUrl as string | undefined)?.trim() ||
+    NATIVE_APK_URL;
   const badge =
     "flex items-center gap-2 rounded-xl border border-gold-500/40 bg-gold-500/10 px-3.5 py-2 text-xs font-bold text-gold-300 transition-all hover:-translate-y-0.5 hover:border-gold-500/70 hover:bg-gold-500/15 disabled:cursor-not-allowed disabled:opacity-40";
   return (
@@ -168,7 +177,9 @@ function StoreBadges() {
           className={badge}
         >
           <Smartphone className="h-4 w-4" />
-          <span>{lang === "ar" ? "أندرويد — APK" : "Android — APK"}</span>
+          <span>
+            {lang === "ar" ? "أندرويد" : "Android"} — {androidStore?.name ?? "APK"}
+          </span>
         </button>
         <button
           type="button"

@@ -1,99 +1,56 @@
-# Dependabot — automatic dependency updates for ViP Yemen
-#
-# Weekly scan of npm packages and GitHub Actions versions. Outdated
-# dependencies open automatic Pull Requests, so no task/service ever stalls
-# because a library or workflow action went stale. Grouped minor/patch bumps
-# keep PRs small and reviewable.
-
 version: 2
 
+# تحديث التبعيات آلياً: Dependabot يفتح PR أسبوعياً، والدمج التلقائي (بدون
+# أي إعداد يدوي) يتم فقط بعد نجاح فحص الأنواع والبناء — انظر
+# .github/workflows/dependabot-auto-merge.yml
 updates:
-  # Application dependencies (React, Vite, Tailwind, Capacitor, Convex, ...)
-  - package-ecosystem: "npm"
+  - package-ecosystem: npm
     directory: "/"
     schedule:
-      interval: "weekly"
-      day: "saturday"
-      time: "06:00"
-      timezone: "Asia/Aden"
-    # Group minor+patch together: fewer, safer PRs. Major bumps stay separate
-    # so a breaking release never slips through silently.
-    groups:
-      minor-and-patch:
-        update-types:
-          - "minor"
-          - "patch"
-    open-pull-requests-limit: 10
-    labels:
-      - "dependencies"
+      interval: weekly
+      day: monday
+      time: "03:00"
+      timezone: Asia/Aden
+    open-pull-requests-limit: 6
+    versioning-strategy: increase
     commit-message:
-      prefix: "chore(deps)"
-    # Known-breaking major versions currently incompatible with this
-    # codebase (lucide-react 1.x removed brand icons; TS 7 / Vite 8 /
-    # plugin-react 6 / framer-motion 13 are untested here). Ignore majors
-    # for these — minors & patches still flow weekly.
+      prefix: "deps"
+      include: scope
+    groups:
+      production-minor-patch:
+        dependency-type: production
+        update-types: ["minor", "patch"]
+      development-minor-patch:
+        dependency-type: development
+        update-types: ["minor", "patch"]
     ignore:
-      - dependency-name: "lucide-react"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "typescript"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "vite"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "@vitejs/plugin-react"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "framer-motion"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "react"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "react-dom"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "vite-plugin-pwa"
+      # ترقيات كبرى تحتاج مراجعة يدوية (تكسر التوافق غالباً).
+      - dependency-name: "*"
         update-types: ["version-update:semver-major"]
 
-  # Android (Gradle) — plugins and libraries of the APK/AAB build
-  - package-ecosystem: "gradle"
-    directory: "/android"
+  - package-ecosystem: npm
+    directory: "/native"
     schedule:
-      interval: "weekly"
-      day: "saturday"
-      time: "06:00"
-      timezone: "Asia/Aden"
-    groups:
-      gradle-minor-and-patch:
-        update-types:
-          - "minor"
-          - "patch"
-    open-pull-requests-limit: 5
-    labels:
-      - "dependencies"
-      - "android"
+      interval: weekly
+      day: monday
+      time: "03:30"
+      timezone: Asia/Aden
+    open-pull-requests-limit: 4
     commit-message:
-      prefix: "chore(android-deps)"
-    # Gradle Wrapper majors move in lockstep with Android Gradle Plugin and
-    # Java requirements — a major bump there can break the signed APK/AAB
-    # build, so only minors/patches flow automatically.
+      prefix: "deps(native)"
+    groups:
+      native-minor-patch:
+        update-types: ["minor", "patch"]
     ignore:
-      - dependency-name: "gradle-wrapper"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "com.android.tools.build:gradle"
+      - dependency-name: "*"
         update-types: ["version-update:semver-major"]
 
-  # GitHub Actions used by the CI/CD workflows (checkout, setup-node, ...)
-  - package-ecosystem: "github-actions"
+  - package-ecosystem: github-actions
     directory: "/"
     schedule:
-      interval: "weekly"
-      day: "saturday"
-      time: "06:00"
-      timezone: "Asia/Aden"
-    groups:
-      actions-minor-and-patch:
-        update-types:
-          - "minor"
-          - "patch"
-    open-pull-requests-limit: 5
-    labels:
-      - "dependencies"
-      - "ci"
+      interval: weekly
+      day: monday
+      time: "04:00"
+      timezone: Asia/Aden
     commit-message:
-      prefix: "ci(deps)"
+      prefix: "ci"

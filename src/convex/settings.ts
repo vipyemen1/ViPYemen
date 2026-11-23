@@ -27,6 +27,7 @@ export const PUBLIC_KEYS = [
   "telegram",
   "androidDownloadUrl",
   "iosDownloadUrl",
+  "appStores",
 ] as const;
 
 export const getPublicSettings = query({
@@ -91,6 +92,17 @@ export const ensureDefaults = mutation({
       // waits silently.
       androidDownloadUrl: "https://apkpure.com/vipyemen/com.vip.yemen/download",
       iosDownloadUrl: "",
+      // قائمة متاجر التطبيقات التي يديرها المشرف من قسم المطور. أي متجر
+      // يُضاف هنا يصبح فعّالاً في كل الواجهات فوراً (see src/lib/appStores.ts).
+      appStores: [
+        {
+          id: "apkpure",
+          name: "APKPure",
+          platform: "android",
+          url: "https://apkpure.com/vipyemen/com.vip.yemen/download",
+          primary: true,
+        },
+      ],
     };
     for (const [key, value] of Object.entries(defaults)) {
       const existing = await ctx.db

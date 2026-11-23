@@ -9,6 +9,8 @@ import {
   Smartphone,
   Apple,
   Save,
+  Plus,
+  Trash2,
   Landmark,
   Wallet,
   CheckCircle2,
@@ -20,6 +22,14 @@ import { AdminFinance } from "./AdminFinance";
 import { AdminPayments } from "./AdminPayments";
 import { AdminSecureDocs } from "./AdminSecureDocs";
 import { AdminSettings } from "./AdminSettings";
+import {
+  type AppStoreLink,
+  type StorePlatform,
+  isValidStoreUrl,
+  normalizeAppStores,
+  resolveStore,
+  storeKey,
+} from "../../lib/appStores";
 
 /**
  * 👨‍💻 قسم المطور — كل ما يخص البنية التقنية والمالية والأمان في مكان واحد:
@@ -36,32 +46,85 @@ function StoreLinks({ token }: { token: string }) {
   const { lang } = useLang();
   const settings = useQuery(api.settings.getAll, { token });
   const update = useMutation(api.settings.updateSetting);
-  const [android, setAndroid] = useState("");
-  const [ios, setIos] = useState("");
+  const [stores, setStores] = useState<AppStoreLink[]>([]);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     if (!settings) return;
-    setAndroid((settings.androidDownloadUrl as string) ?? "");
-    setIos((settings.iosDownloadUrl as string) ?? "");
+    const managed = normalizeAppStores(settings.appStores);
+    if (managed.length) {
+      setStores(managed);
+      return;
+    }
+    // ترحيل تلقائي من الحقلين القديمين إلى القائمة الجديدة.
+    const legacy: AppStoreLink[] = [];
+    const android = String(settings.androidDownloadUrl ?? "").trim();
+    const ios = String(settings.iosDownloadUrl ?? "").trim();
+    if (isValidStoreUrl(android)) {
+      legacy.push({ id: "android", name: "APKPure", platform: "android", url: android, primary: true });
+    }
+    if (isValidStoreUrl(ios)) {
+      legacy.push({ id: "ios", name: "App Store", platform: "ios", url: ios });
+    }
+    setStores(legacy);
   }, [settings]);
 
+  function patchStore(index: number, patch: Partial<AppStoreLink>) {
+    setStores((current) => current.map((store, i) => (i === index ? { ...store, ...patch } : store)));
+  }
+
+  function addStore() {
+    setStores((current) => [
+      ...current,
+      { id: storeKey(`store-${current.length + 1}`), name: "", platform: "android", url: "" },
+    ]);
+  }
+
+  function removeStore(index: number) {
+    setStores((current) => normalizeAppStores(current.filter((_, i) => i !== index)));
+  }
+
+  function makePrimary(index: number) {
+    setStores((current) => current.map((store, i) => ({ ...store, primary: i === index })));
+  }
+
   async function save() {
+    setError("");
+    const clean = normalizeAppStores(stores);
+    if (stores.some((store) => store.url.trim() && !isValidStoreUrl(store.url))) {
+      setError(L("رابط غير صالح — يجب أن يبدأ بـ https:// ونطاق متجر حقيقي", "Invalid URL — must be https:// with a real store domain"));
+      return;
+    }
+    if (stores.some((store) => store.url.trim() && !store.name.trim())) {
+      setError(L("اكتب اسم المتجر لكل رابط", "Name every store that has a URL"));
+      return;
+    }
     setSaving(true);
     setSaved(false);
     try {
-      await update({ token, key: "androidDownloadUrl", value: android.trim() });
-      await update({ token, key: "iosDownloadUrl", value: ios.trim() });
+      // تُحفظ القائمة لحظياً، وتُزامَن الحقول القديمة حتى تتبعها كل الواجهات.
+      await update({ token, key: "appStores", value: clean });
+      await update({ token, key: "androidDownloadUrl", value: resolveStore(clean, "android")?.url ?? "" });
+      await update({
+        token,
+        key: "iosDownloadUrl",
+        value: clean.find((store) => store.platform !== "android")?.url ?? "",
+      });
+      setStores(clean);
       setSaved(true);
       setTimeout(() => setSaved(false), 2500);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : L("تعذر الحفظ", "Could not save"));
     } finally {
       setSaving(false);
     }
   }
 
   const L = (ar: string, en: string) => (lang === "ar" ? ar : en);
-  const iosActive = ios.trim().length > 0;
+  const activeStores = stores.filter((store) => isValidStoreUrl(store.url));
+  const primaryStore = resolveStore(activeStores, "android");
 
   return (
     <div className="space-y-5">
@@ -72,51 +135,100 @@ function StoreLinks({ token }: { token: string }) {
         </h3>
         <p className="mt-2 text-xs leading-relaxed text-ink-300">
           {L(
-            "أيقونة أندرويد في تذييل الموقع والتطبيق تفتح متجر APKPure (نزّل أحدث نسخة يدوياً هناك). بعد نشر التطبيق على App Store، الصق رابط iOS هنا واحفظه — الأيقونة تُفعَّل تلقائياً وتوجّه المستخدمين لتنزيل أحدث إصدار، دون أي تعديل في الكود.",
-            "The Android icon opens the APKPure store listing (publish the newest build there manually). Save the App Store URL here once available — the iOS icon activates automatically, with zero code changes."
+            "أضف كل متجر تنشر فيه التطبيق: الاسم، رابط تنزيل vipyemen من المتجر، والمنصة. يُحفظ فوراً ويصبح زر «التطبيقات» وتذييل الموقع والتطبيق يوجّهان إليه تلقائياً — المتجر المعلَّم «أساسي» هو أول ما يُفتح، وبقية المتاجر تبقى ظاهرة. لا يُقبل أي رابط لمستودع كود.",
+            "Add every store you publish in: name, the vipyemen download URL and its platform. Saving applies instantly — the Apps button and site/app footer point to it automatically, the store marked primary opens first. Repository links are rejected."
           )}
         </p>
 
         <div className="mt-5 space-y-4">
-          <div>
-            <Label>
-              <span className="inline-flex items-center gap-1.5">
-                <Smartphone className="h-3.5 w-3.5 text-emerald-400" />
-                {L("رابط تحميل Android (APKPure افتراضياً)", "Android download URL (APKPure by default)")}
-              </span>
-            </Label>
-            <Input dir="ltr" value={android} onChange={(e) => setAndroid(e.target.value)} placeholder="https://apkpure.com/vipyemen/com.vip.yemen/download" />
+          {stores.map((store, index) => (
+            <div
+              key={`${store.id}-${index}`}
+              className={`space-y-2 rounded-xl border p-3.5 ${
+                store.primary ? "border-gold-500/50 bg-gold-500/5" : "border-ink-600/60 bg-ink-950/40"
+              }`}
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <Input
+                  value={store.name}
+                  onChange={(e) => patchStore(index, { name: e.target.value, id: store.id || storeKey(e.target.value) })}
+                  placeholder={L("ASM اسم المتجر", "Store name")}
+                  className="!w-40"
+                />
+                <select
+                  value={store.platform}
+                  onChange={(e) => patchStore(index, { platform: e.target.value as StorePlatform })}
+                  className="rounded-lg border border-ink-600/70 bg-ink-900 px-2 py-2 text-xs text-cream"
+                  aria-label={L("منصة المتجر", "Store platform")}
+                >
+                  <option value="android">Android</option>
+                  <option value="ios">iOS</option>
+                  <option value="both">{L("كلتاهما", "Both")}</option>
+                </select>
+                <label className="inline-flex items-center gap-1.5 text-[11px] font-bold text-ink-300">
+                  <input
+                    type="radio"
+                    name="primary-store"
+                    checked={store.primary === true}
+                    onChange={() => makePrimary(index)}
+                  />
+                  {L("أساسي", "Primary")}
+                </label>
+                <button
+                  type="button"
+                  onClick={() => removeStore(index)}
+                  className="ms-auto inline-flex items-center gap-1 rounded-lg border border-red-500/40 px-2 py-1.5 text-[11px] font-bold text-red-300 hover:bg-red-500/10"
+                  aria-label={L("حذف المتجر", "Remove store")}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  {L("حذف", "Remove")}
+                </button>
+              </div>
+              <Input
+                dir="ltr"
+                value={store.url}
+                onChange={(e) => patchStore(index, { url: e.target.value })}
+                placeholder="https://apkpure.com/vipyemen/com.vip.yemen/download"
+              />
+            </div>
+          ))}
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="ghost" onClick={addStore}>
+              <Plus className="h-4 w-4" />
+              {L("إضافة متجر", "Add store")}
+            </Button>
+            <Button onClick={save} loading={saving}>
+              <Save className="h-4 w-4" />
+              {L("حفظ المتاجر", "Save stores")}
+            </Button>
           </div>
-          <div>
-            <Label>
-              <span className="inline-flex items-center gap-1.5">
-                <Apple className="h-3.5 w-3.5 text-ink-300" />
-                {L("رابط تحميل iOS (App Store) — اتركه فارغاً ليبقى الزر بانتظار", "iOS download URL (App Store) — leave empty to keep the button waiting")}
-              </span>
-            </Label>
-            <Input dir="ltr" value={ios} onChange={(e) => setIos(e.target.value)} placeholder="https://apps.apple.com/app/idXXXXXXXXXX" />
-            {ios.trim() ? (
-              <p className="mt-1.5 flex items-center gap-1.5 text-[11px] font-bold text-emerald-400">
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                {L("أيقونة iOS مُفعّلة الآن في التذييل — توجّه لأحدث إصدار تلقائياً", "iOS footer icon is now active — points to the latest release automatically")}
-              </p>
-            ) : (
-              <p className="mt-1.5 text-[11px] text-ink-400">
-                {L("الزر جاهز وينتظر فقط حفظ الرابط — كل ملفات النشر مكتملة في قسم المطور.", "The button is ready and waits only for the URL — all publishing files are complete in the Developer section.")}
-              </p>
-            )}
-          </div>
-          <Button onClick={save} loading={saving}>
-            <Save className="h-4 w-4" />
-            {L("حفظ الروابط", "Save links")}
-          </Button>
+
+          {error && <p className="text-xs font-bold text-red-400">{error}</p>}
           {saved && <p className="text-xs font-bold text-emerald-400">{L("تم الحفظ ✓ — يعمل فوراً على كل الواجهات", "Saved ✓ — live across all interfaces instantly")}</p>}
+
           <div className="rounded-xl border border-ink-600/60 bg-ink-950/50 p-3.5 text-[11px] leading-relaxed text-ink-400">
             <span className="font-bold text-ink-200">{L("الحالة الحالية:", "Current status:")}</span>{" "}
-            Android: <span className="font-bold text-emerald-400">{L("مفعّل", "active")}</span> · iOS:{" "}
-            <span className={iosActive ? "font-bold text-emerald-400" : "font-bold text-amber-400"}>
-              {iosActive ? L("مفعّل", "active") : L("بانتظار رابط App Store", "waiting for App Store URL")}
-            </span>
+            {activeStores.length ? (
+              <>
+                {activeStores.map((store) => (
+                  <span key={store.id} className="me-2">
+                    {store.name} ({store.platform}){store.primary ? " ★" : ""}
+                  </span>
+                ))}
+                · {L("زر التطبيقات →", "Apps button →")}{" "}
+                <span className="font-bold text-emerald-400">{primaryStore?.name}</span>
+                {!activeStores.some((store) => store.platform !== "android") && (
+                  <span className="ms-2 font-bold text-amber-400">
+                    {L("· iOS بانتظار رابط App Store", "· iOS waiting for the App Store URL")}
+                  </span>
+                )}
+              </>
+            ) : (
+              <span className="font-bold text-amber-400">
+                {L("لا متجر مضبوط — التذييل يعود إلى APKPure", "No store set — footer falls back to APKPure")}
+              </span>
+            )}
           </div>
         </div>
       </div>
