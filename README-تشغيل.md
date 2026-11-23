@@ -97,15 +97,40 @@ npm run sync:once   # تمريرة واحدة
 
 - المستودع: `vipyemen1/vi-p-yemen-server`، الصورة تبني PocketBase **0.23.0** والقرص على `/pb/pb_data`.
 - الفحص الحيّ: `GET /api/health` → 200. لكن النسخة **بلا أي Collections** بعد، لذا لا تخدم قراءة حتى تُنشأ مخططاتها.
-- الخطوة المطلوبة مرة واحدة: افتح `https://vi-p-yemen-v3.onrender.com/_/` وأنشئ حساب المشرف (أو سجّل الدخول إن كان موجوداً)، ثم على جهازك:
-  ```
-  set POCKETBASE_ADMIN_EMAIL=...   (أو export على ماك/لينكس)
-  set POCKETBASE_ADMIN_PASSWORD=...
-  npm run pb:bootstrap
-  npm run sync
-  ```
-  بعدها تمتلئ `public_cache` والإعلانات تلقائياً من Supabase، ويصبح مسار القراءة: كمبيوترك ← Render ← Supabase.
 - تنبيه: `plan: free` مع `disk` غير مسموح في Render؛ إمّا خطة مدفوعة للقرص وعدم النوم، أو قبول أن الخدمة تنام وتفقد بياناتها عند إعادة النشر.
+
+### إنشاء حساب المشرف على Render (مرة واحدة)
+
+PocketBase ≥0.23 يرفض إنشاء أول مشرف بلا مصادقة (يرد `403 Only superusers can perform this action`)، لذلك يُنشأ من entrypoint عند الإقلاع. ملفاته جاهزة في `pocketbase/render-server/` داخل هذا المستودع.
+
+1. **انسخ الملفين إلى مستودع السيرفر** (`vipyemen1/vi-p-yemen-server`): `entrypoint.sh` و`Dockerfile` من `pocketbase/render-server/`. (أو امنح تطبيق Freebuff صلاحية على ذلك المستودع ليدفعها تلقائياً.)
+2. **المتغيرات في Render وليس في GitHub**: Render → خدمة `vi-p-yemen-v3` → **Environment** → أضف `PB_ADMIN_EMAIL` و`PB_ADMIN_PASSWORD`. أسرار GitHub Secrets **لا تُحقن** في حاويات Render، فهي للـ Actions فقط.
+3. **Deploy**: بعد الحفظ أعد النشر. ابحث في **Logs** عن `[pb] superuser ready`. عندها يفتح `https://vi-p-yemen-v3.onrender.com/_/` بالبريد وكلمة المرور المضبوطين، ويُنشأ ملف `.admin-provisioned` فلا تُغيَّر كلمة المرور عند أي إعادة تشغيل لاحقة (غيّرها من داخل اللوحة متى شئت).
+4. **بعد إنشاء الحساب** شغّل من جهازك:
+   ```
+   set POCKETBASE_ADMIN_EMAIL=...
+   set POCKETBASE_ADMIN_PASSWORD=...
+   npm run pb:bootstrap
+   npm run sync:once
+   ```
+   فيمتلئ `public_cache` وتصبح الطبقة الثانية تخدم القراءة فعلياً.
+
+بديل بلا تعديل الملفات: Render → Settings → **Docker Command** = 
+`/bin/sh -c "/pb/pocketbase superuser upsert $PB_ADMIN_EMAIL $PB_ADMIN_PASSWORD --dir=/pb/pb_data; exec /pb/pocketbase serve --http=0.0.0.0:8090 --dir=/pb/pb_data"` مع نفس متغيري البيئة.
+
+## خطة الكمبيوتر كسيرفر أساسي (عند تشغيله لاحقاً)
+
+الهدف: PocketBase على جهازك = الطبقة الأولى، Render = الثانية، Supabase = الثالثة، والطابور على Upstash لا يفقد شيئاً.
+
+1. **تثبيت PocketBase محلياً** (مرة واحدة): `powershell -ExecutionPolicy Bypass -File scripts/install-pocketbase.ps1`
+   ثم أنشئ مشرف الجهاز: `.\pocketbase\pocketbase.exe superuser upsert البريد كلمة_المرور --dir=.\pocketbase\pb_data`
+2. **المخطط**: `npm run pb:bootstrap` (ينشئ المجموعات الثماني الناقصة فقط، آمن للتكرار).
+3. **التشغيل اليومي**: `start.bat` — يشغّل PocketBase + الموقع المحلي + عامل المزامنة.
+4. **التشغيل التلقائي مع ويندوز**: `powershell -ExecutionPolicy Bypass -File scripts/install-autostart.ps1` (مهمة مجدولة عند تسجيل الدخول).
+5. **التحقق**: `npm run system:status` → `active_layer = PocketBase محلي` و`pocketbase_health.local = ok`.
+6. **وصول Vercel إلى جهازك**: PocketBase المحلي غير قابل للوصول من الإنترنت مباشرة. إن أردت أن يخدمه الموقع السحابي فعلاً فأنشئ نفقاً عاماً (Cloudflare Tunnel) وحدّد `POCKETBASE_URL` على عنوانه؛ بدونه يبدأ Vercel من Render ثم Supabase بلا أي خطأ للمستخدم.
+7. **عند إطفاء الجهاز**: لا تفعل شيئاً — المهلة 2000ms تُسقط الطبقة الأولى تلقائياً وينتقل الطلب إلى Render/Supabase، والعمليات تُحفظ في `vip:sync:ops`.
+8. **عند عودته**: `npm run sync` (أو `start.bat`) يعيد تطبيق العمليات المؤجلة بمؤشرات Upstash وبـ`external_id` فريد — بلا فقدان ولا تكرار.
 
 ## ملاحظات صريحة
 
