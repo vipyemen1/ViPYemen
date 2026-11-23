@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation } from "convex/react";
 import { useOptionalQuery } from "@/lib/snapshot";
@@ -148,16 +148,36 @@ function StoreBadges() {
     api.settings.getPublicSettings,
     (import.meta as any).env?.VITE_CONVEX_URL ? {} : "skip"
   );
-  const stores = normalizeAppStores(publicSettings?.appStores);
+  // عند تعطّل Convex نقرأ الإعدادات من Supabase مباشرة (/api/public-settings)
+  // فتبقى روابط المتاجر فعّالة بلا أي اعتماد على Backend ثانٍ.
+  const [remoteSettings, setRemoteSettings] = useState<Record<string, unknown> | null>(null);
+  useEffect(() => {
+    if (Object.keys(publicSettings ?? {}).length) return;
+    let alive = true;
+    fetch("/api/public-settings", { headers: { Accept: "application/json" } })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        if (alive && data && typeof data.settings === "object") setRemoteSettings(data.settings);
+      })
+      .catch(() => {
+        /* الشبكة فقط — الافتراضي في appStores يكفي */
+      });
+    return () => {
+      alive = false;
+    };
+  }, [publicSettings]);
+
+  const source = Object.keys(publicSettings ?? {}).length ? publicSettings : remoteSettings;
+  const stores = normalizeAppStores(source?.appStores);
   const list = stores.length ? stores : DEFAULT_APP_STORES;
   const androidStore = resolveStore(list, "android");
   const iosStore =
     list.find((store) => store.platform === "ios" || store.platform === "both") ?? null;
-  const legacyIos = (publicSettings?.iosDownloadUrl as string | undefined)?.trim() || "";
+  const legacyIos = (source?.iosDownloadUrl as string | undefined)?.trim() || "";
   const iosUrl = iosStore?.url || legacyIos;
   const androidUrl =
     androidStore?.url ||
-    (publicSettings?.androidDownloadUrl as string | undefined)?.trim() ||
+    (source?.androidDownloadUrl as string | undefined)?.trim() ||
     NATIVE_APK_URL;
   const badge =
     "flex items-center gap-2 rounded-xl border border-gold-500/40 bg-gold-500/10 px-3.5 py-2 text-xs font-bold text-gold-300 transition-all hover:-translate-y-0.5 hover:border-gold-500/70 hover:bg-gold-500/15 disabled:cursor-not-allowed disabled:opacity-40";

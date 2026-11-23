@@ -1,4 +1,4 @@
-import { ReactNode } from "react";
+import { ReactNode, useEffect, useState } from "react";
 import { Pressable, StyleProp, StyleSheet, Text, TextStyle, View } from "react-native";
 import { useRouter } from "expo-router";
 import Constants from "expo-constants";
@@ -24,7 +24,7 @@ import {
   RENDER_SITE_URL,
   SITE_URL,
 } from "@/theme";
-import { PRIMARY_STORE_URL } from "@/lib/storeLinks";
+import { STORE_LINKS, loadRemoteStores, primaryStoreUrl, type StoreLink } from "@/lib/storeLinks";
 import { openUrl } from "@/lib/utils";
 
 export const OWNERSHIP_TEXT =
@@ -61,6 +61,23 @@ function FooterLink({
 export function AppFooter() {
   const router = useRouter();
   const version = Constants.expoConfig?.version || "6.20.5";
+  // القائمة تأتي من لوحة التحكم عند توفرها (/api/public-settings) وتعود إلى
+  // القائمة المضمّنة عند أي فشل — فيتغيّر متجر التوجيه بلا تحديث التطبيق.
+  const [stores, setStores] = useState<StoreLink[]>(STORE_LINKS);
+  useEffect(() => {
+    let alive = true;
+    loadRemoteStores()
+      .then((rows) => {
+        if (alive && rows.length) setStores(rows);
+      })
+      .catch(() => {
+        /* الافتراضي المضمّن يكفي */
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const appsUrl = primaryStoreUrl(stores);
 
   return (
     <View style={styles.footer}>
@@ -117,7 +134,7 @@ export function AppFooter() {
         <FooterLink
           icon={<Smartphone size={15} color={colors.gold} />}
           label="التطبيقات"
-          onPress={() => openUrl(PRIMARY_STORE_URL)}
+          onPress={() => openUrl(appsUrl)}
         />
         <FooterLink
           icon={<ShieldCheck size={15} color={colors.green} />}

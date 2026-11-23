@@ -118,6 +118,19 @@ PocketBase ≥0.23 يرفض إنشاء أول مشرف بلا مصادقة (ير
 بديل بلا تعديل الملفات: Render → Settings → **Docker Command** = 
 `/bin/sh -c "/pb/pocketbase superuser upsert $PB_ADMIN_EMAIL $PB_ADMIN_PASSWORD --dir=/pb/pb_data; exec /pb/pocketbase serve --http=0.0.0.0:8090 --dir=/pb/pb_data"` مع نفس متغيري البيئة.
 
+## المسار الذي لا يعتمد على Convex (Supabase أولاً)
+
+- `GET /api/public-settings` يقرأ جدول `settings` في Supabase بمفاتيح بيضاء
+  (`brandName`, `androidDownloadUrl`, `iosDownloadUrl`, `appStores`, …) بلا أي
+  اعتماد على Convex. يحتاج فقط `SUPABASE_URL` + `SUPABASE_ANON_KEY`
+  (أو `SUPABASE_SERVICE_ROLE_KEY`). عند غيابها يعيد `settings: {}` بدل الخطأ
+  وتعمل الواجهة بالقيم الافتراضية المضمّنة.
+- جدول `settings` يُنشأ ويُبذر من `supabase_schema.sql` (مفتاح/قيمة JSONB،
+  قراءة عامة، كتابة لـ`service_role` فقط).
+- الويب يقرأ الإعدادات من Convex إن كان حياً، وإلا يتحول تلقائياً إلى
+  `/api/public-settings`، وكذلك تطبيق الجوال (`loadRemoteStores`) — فيتغير
+  متجر التوجيه من بيانات Supabase بلا بناء جديد.
+
 ## خطة الكمبيوتر كسيرفر أساسي (عند تشغيله لاحقاً)
 
 الهدف: PocketBase على جهازك = الطبقة الأولى، Render = الثانية، Supabase = الثالثة، والطابور على Upstash لا يفقد شيئاً.
