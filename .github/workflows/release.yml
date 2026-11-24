@@ -230,7 +230,7 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk "../release/vip-yemen-native-android-${{ github.ref_name }}.apk"
           cp app/build/outputs/apk/release/app-release.apk ../release/vip-yemen-native.apk
           cp app/build/outputs/bundle/release/app-release.aab "../release/vip-yemen-native-android-${{ github.ref_name }}.aab"
-          cp app/build/outputs/bundle/release/app-release.aab ../release/vip-yemen-native.aab
+          # لا نسخة ثانية من AAB: التكرار يضاعف حجم الإصدار بلا فائدة (متجر Play يأخذ الملف النسخي).
           # بصمة التحقق: تُمكّن المستخدم من التأكد أن التنزيل لم ينقطع.
           ( cd ../release && sha256sum "vip-yemen-native-android-${{ github.ref_name }}.apk" | awk '{print $1}' > "vip-yemen-native-android-${{ github.ref_name }}.apk.sha256" )
           ls -lh ../release/*.apk
@@ -264,7 +264,7 @@ jobs:
             if gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber \
               "vip-yemen-native-android-${TAG}.apk" "vip-yemen-native-android-${TAG}.apk.sha256" \
               "vip-yemen-native-android-${TAG}.aab" \
-              vip-yemen-native.apk vip-yemen-native.aab; then
+              vip-yemen-native.apk; then
               echo "✔ native APK/AAB uploaded"
               break
             fi
@@ -356,7 +356,7 @@ jobs:
           cp -R "$PWD/build/ViPYemen.xcarchive/Products/Applications/"*.app "$PWD/build/Payload/"
           cd "$PWD/build"
           zip -qry "../../release/vip-yemen-native-ios-${{ github.ref_name }}.ipa" Payload
-          cp "../../release/vip-yemen-native-ios-${{ github.ref_name }}.ipa" "../../release/vip-yemen-native.ipa"
+          # لا نسخة ثانية من IPA: الملف النسخي وحده هو ما يُرفع للتوقيع/المتجر.
 
       - name: Attach native iOS assets to the release
         if: github.ref_type == 'tag'
@@ -368,7 +368,7 @@ jobs:
           cd native/release
           for attempt in 1 2 3 4; do
             if gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber \
-              "vip-yemen-native-ios-${TAG}.ipa" vip-yemen-native.ipa; then
+              "vip-yemen-native-ios-${TAG}.ipa"; then
               echo "✔ native iOS IPA uploaded"
               break
             fi
@@ -394,12 +394,21 @@ jobs:
           echo "$NAMES"
           fail() { echo "::error::$1"; exit 1; }
           echo "$NAMES" | grep -q '^vip-yemen-native\.apk$' || fail "native APK missing"
-          echo "$NAMES" | grep -q '^vip-yemen-native\.aab$' || fail "native AAB missing"
-          echo "$NAMES" | grep -q '^vip-yemen-native\.ipa$' || fail "native IPA missing"
+          echo "$NAMES" | grep -qE 'android.*\.aab$' || fail "native AAB missing"
+          echo "$NAMES" | grep -qE 'ios.*\.ipa$' || fail "native IPA missing"
           echo "$NAMES" | grep -qE 'web-pwa.*\.zip$' || fail "PWA zip missing"
           echo "$NAMES" | grep -qE 'source.*\.zip$' || fail "source zip missing"
           echo "$NAMES" | grep -qE '\.md$' || fail "documentation missing"
           echo "✔ all native + web assets present ($TAG)"
+
+      - name: Guard the payload (no junk, no duplicates, size caps)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh release view "${{ github.ref_name }}" --repo "$GITHUB_REPOSITORY" --json assets > /tmp/assets.json
+          node scripts/release-guard.mjs /tmp/assets.json
+          # مخرجات البناء لا تُخزَّن بعد النشر: تبقى 7 أيام كحد أقصى عبر cleanup.yml
 
       - name: Publish release with native notes
         env:

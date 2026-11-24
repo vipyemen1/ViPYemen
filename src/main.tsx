@@ -18,6 +18,7 @@ import { registerServiceWorker } from "./registerSW";
 import { startOutbox } from "./lib/outbox";
 // 🩺 Backend health probe — detects API outage independently of the device
 import { startHealthProbe } from "./lib/health";
+import { scheduleStorageHygiene } from "./lib/storageHygiene";
 import "./index.css";
 import "@fontsource/cairo/400.css";
 import "@fontsource/cairo/600.css";
@@ -63,6 +64,8 @@ whenIdle(() => {
     // apps keep accepting work even while the site/backend is unreachable.
     startOutbox();
     startHealthProbe();
+    // 🧹 كاش محلي نظيف: يحذف اللقطات القديمة/المكررة ويحفظ حصة التخزين.
+    scheduleStorageHygiene();
     registerServiceWorker().catch(() => {
       /* never let SW registration break the app */
     });

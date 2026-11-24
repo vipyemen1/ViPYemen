@@ -1,7 +1,7 @@
 {
   "name": "vip-yemen-platform",
   "private": true,
-  "version": "6.25.0",
+  "version": "6.26.0",
   "type": "module",
   "description": "ViP Yemen — منصة التوظيف والتسويق العقاري والإلكتروني والخدمات البرمجية",
   "homepage": ".",
@@ -31,6 +31,9 @@
     "store:check": "node scripts/validate-store-listing.mjs",
     "store:sync": "node scripts/sync-store-listing-version.mjs",
     "guard:anonymity": "node scripts/check-source-anonymity.mjs",
+    "guard:release": "node scripts/release-guard.mjs",
+    "clean": "node scripts/clean.mjs",
+    "clean:all": "node scripts/clean.mjs --all",
     "storage:prune": "node scripts/prune-supabase.mjs",
     "cleanup": "node --experimental-strip-types scripts/cleanup.ts",
     "health": "node --experimental-strip-types scripts/health-check.ts",

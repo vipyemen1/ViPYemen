@@ -49,9 +49,50 @@ jobs:
             gh api -X DELETE "repos/${{ github.repository }}/actions/artifacts/$id" >/dev/null || true
           done
 
-      - name: Summarize releases
+      - name: Prune Actions caches (keeps the free 10GB budget)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          count=$(gh release list --limit 100 --json isDraft --jq 'length')
-          echo "releases: $count (never pruned automatically — store links depend on them)" >> "$GITHUB_STEP_SUMMARY"
+          set -uo pipefail
+          # 1) كاشات أقدم من 7 أيام
+          cutoff=$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)
+          gh api -X GET "repos/${{ github.repository }}/actions/caches?per_page=100" \
+            --jq ".actions_caches[] | select(.created_at < \"$cutoff\") | .id" |
+          while read -r id; do
+            [ -z "$id" ] && continue
+            echo "deleting cache $id"
+            gh api -X DELETE "repos/${{ github.repository }}/actions/caches/$id" >/dev/null || true
+          done
+          # 2) ما زاد عن 5 كاشات لكل مفتاح (يُبقي الأحدث)
+          gh api -X GET "repos/${{ github.repository }}/actions/caches?per_page=100" \
+            --jq '[.actions_caches[]] | group_by(.key) | .[] | (sort_by(.created_at) | reverse | .[5:]) | .[] | .id' |
+          while read -r id; do
+            [ -z "$id" ] && continue
+            echo "deleting surplus cache $id"
+            gh api -X DELETE "repos/${{ github.repository }}/actions/caches/$id" >/dev/null || true
+          done
+
+      - name: Guard the newest release payload
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -uo pipefail
+          node scripts/release-guard.mjs <(gh release view --json assets) --soft || true
+
+      - name: Summarize storage and releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -uo pipefail
+          releases=$(gh release list --limit 100 --json tagName --jq 'length')
+          bytes=$(gh api "repos/${{ github.repository }}/releases?per_page=100" \
+            --jq '[.[].assets[].size] | add // 0')
+          mb=$(( bytes / 1024 / 1024 ))
+          {
+            echo "### تقرير التنظيف"
+            echo "- الإصدارات: $releases"
+            echo "- حجم أصول الإصدارات: ${mb} MB"
+            echo "- الكاشات: تُبقي الأحدث 5 لكل مفتاح وتحذف الأقدم من 7 أيام"
+            echo "- الأصول (artifacts): تُحذف بعد 7 أيام — لا تُخزَّن مخرجات بناء قديمة"
+          } >> "$GITHUB_STEP_SUMMARY"
+          [ "$mb" -gt 2048 ] && echo "::warning::أصول الإصدارات تجاوزت 2GB — احذف الإصدارات القديمة يدوياً" || true
