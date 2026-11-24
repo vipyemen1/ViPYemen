@@ -32,10 +32,10 @@ jobs:
           URL: ${{ secrets.SUPABASE_URL }}
         run: |
           set -euo pipefail
-          [ -n "${ANON:-}" ] || { echo "::error::SUPABASE_ANON_KEY غير موجود في أسرار المستودع"; exit 1; }
           [ -n "${SERVICE:-}" ] || { echo "::error::SUPABASE_SERVICE_ROLE_KEY غير موجود في أسرار المستودع"; exit 1; }
-          echo "anon_key: موجود (${#ANON} حرفاً)"
+          # مفتاح anon اختياري: /api/public-settings يعمل بمفتاح الخدمة أيضاً.
           echo "service_role_key: موجود (${#SERVICE} حرفاً)"
+          echo "anon_key: $([ -n "${ANON:-}" ] && echo "موجود (${#ANON} حرفاً)" || echo 'غير مضاف — سيُستخدم مفتاح الخدمة')"
           echo "supabase_url secret: $([ -n "${URL:-}" ] && echo موجود || echo 'غير موجود — سيُشتق من المفتاح')"
 
       - name: اشتقاق عنوان المشروع
@@ -57,15 +57,17 @@ jobs:
           echo "base=$BASE" >> "$GITHUB_OUTPUT"
           echo "المشروع: $BASE"
 
-      - name: قراءة الإعدادات العامة (anon)
+      - name: قراءة الإعدادات العامة (المسار العام)
         env:
           BASE: ${{ steps.base.outputs.base }}
           ANON: ${{ secrets.SUPABASE_ANON_KEY }}
+          SERVICE: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
           set -euo pipefail
+          KEY="${ANON:-$SERVICE}"
           out=$(curl -sS -m 30 -w '\n%{http_code}' \
             "$BASE/rest/v1/settings?select=key,value,updated_at" \
-            -H "apikey: $ANON" -H "Authorization: Bearer $ANON")
+            -H "apikey: $KEY" -H "Authorization: Bearer $KEY")
           code=$(printf '%s' "$out" | tail -n1)
           body=$(printf '%s' "$out" | sed '$d')
           echo "http=$code"
@@ -91,7 +93,6 @@ jobs:
       - name: تشغيل نفس منطق /api/public-settings
         env:
           BASE: ${{ steps.base.outputs.base }}
-          ANON: ${{ secrets.SUPABASE_ANON_KEY }}
           SUPABASE_URL: ${{ steps.base.outputs.base }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
