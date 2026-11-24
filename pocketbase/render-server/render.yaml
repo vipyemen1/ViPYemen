@@ -6,19 +6,25 @@
 # Disks → Add Disk: name=pb-data-v3-new, mount=/pb/pb_data, size=1GB.
 #
 # ملاحظة: تغيير نوع الخطة عملية فوترة في حسابك على Render ولا يمكن تنفيذها
-# من داخل المستودع أو من أدوات هذا المستودع.
+# من داخل المستودع أو من أدوات هذا المستودع. النسخة أدناه مضبوطة على free
+# لأن الاستضافة مجانية بالكامل مطلوبة الآن:
+#   - الخطة المجانية تنام بعد ~15 دقيقة بلا زيارات وتستيقظ تلقائياً عند أول طلب.
+#   - لا تقبل قرصاً دائماً، فتكون PocketBase طبقة تسريع مؤقتة لا مصدر حقيقة.
+#   - مصدر الحقيقة الدائم المجاني هو Supabase (يبقى بعد أي نوم أو إعادة نشر)،
+#     والقراءة العامة تخدم من /api/public-cache و /api/public-settings مباشرة.
 services:
   - type: web
     name: vi-p-yemen-v3
     runtime: docker
-    plan: starter # لا تنام + قرص دائم (free لا يسمح بقرص وينام بعد ~15 دقيقة)
+    plan: free # لا بطاقة ائتمان؛ عند توفر خطة مدفوعة لاحقاً بدّلها إلى starter وأضف القرص أدناه
     region: frankfurt
     healthCheckPath: /api/health
     autoDeploy: true
-    disk:
-      name: pb-data-v3-new
-      mountPath: /pb/pb_data
-      sizeGB: 1
+    # القرص الدائم غير مسموح على free — أزل التعليق عند الترقية إلى starter:
+    # disk:
+    #   name: pb-data-v3-new
+    #   mountPath: /pb/pb_data
+    #   sizeGB: 1
     envVars:
       - key: PB_ADMIN_EMAIL
         sync: false # ضع القيمة في لوحة Render → Environment
