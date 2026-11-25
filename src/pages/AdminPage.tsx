@@ -29,6 +29,7 @@ import {
   Inbox,
   Handshake,
   ClipboardList,
+  AlertTriangle,
 } from "lucide-react";
 import { api } from "../convex/_generated/api";
 import { getAdminToken, clearAdminToken, CONVEX_URL, CONVEX_DEPLOY_KEY } from "@/lib/convex";
@@ -165,19 +166,163 @@ export function AdminPage() {
     );
   }
 
+  if (!token) {
+    // لا يوجد رمز وصول — يُعاد التوجيه إلى صفحة الدخول مع إبقاء المسار المطلوب
+    return <Navigate to={`/auth?returnTo=/admin`} replace />;
+  }
   if (session === null) {
     return <Navigate to={`/auth?returnTo=/admin`} replace />;
   }
-  if (session === undefined) {
+  if (session?.mustChangePassword) {
+    return <Navigate to={`/auth?returnTo=/admin`} replace />;
+  }
+
+  if (session === undefined || requestStats === undefined) {
+    // تعطّل خدمة الإدارة (Convex/Supabase) — تبقي청약 الموقع وأزرار التصفّح
+    // تعمل، وتعرض centred card بدلاً من انهيار الصفحة أو بطاقة الخطأ الخام.
     return (
-      <div className="flex min-h-screen items-center justify-center text-gold-400">
-        <span className="h-8 w-8 animate-spin rounded-full border-2 border-gold-400 border-t-transparent" />
+      <div className="min-h-screen">
+        <div className="sticky top-0 z-40 border-b border-ink-700/50 bg-ink-950/90 backdrop-blur-lg">
+          <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6">
+            <div className="flex items-center gap-3">
+              <button
+                className="rounded-lg border border-ink-600/60 p-2 lg:hidden"
+                onClick={() => setMenuOpen((o) => !o)}
+                aria-label={t("adminAriaLabel")}
+              >
+                {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              </button>
+              <Logo compact />
+              <span className="hidden rounded-lg border border-gold-500/30 bg-gold-500/10 px-2.5 py-1 text-[10px] font-black text-gold-300 sm:block">
+                {t("adminLabel")}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Link
+                to="/"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-ink-600/60 px-3 py-1.5 text-xs font-bold text-ink-200 transition-colors hover:border-gold-500/50 hover:text-gold-300"
+              >
+                <Globe className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">{t("adminPublicSite")}</span>
+              </Link>
+              {isBiometricEnrolled() && biometricUnlocked && (
+                <button
+                  onClick={() => setBiometricUnlocked(false)}
+                  title={t("adminLockTitle")}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-gold-500/40 bg-gold-500/10 px-3 py-1.5 text-xs font-bold text-gold-300 transition-colors hover:bg-gold-500/20"
+                >
+                  <Lock className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">{t("adminLock")}</span>
+                </button>
+              )}
+              <button
+                onClick={handleLogout}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-xs font-bold text-rose-300 transition-colors hover:bg-rose-500/20"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                {t("logout")}
+              </button>
+            </div>
+          </div>
+        </div>
+        <div className="flex">
+          <aside
+            className={cn(
+              "sticky top-16 h-[calc(100vh-4rem)] w-64 shrink-0 overflow-y-auto border-l border-ink-700/50 bg-ink-950/60 p-3",
+              "hidden lg:block"
+            )}
+          >
+            <AdminSidebar tabs={TABS} tab={tab} setTab={setTab} />
+          </aside>
+          {menuOpen && (
+            <div className="fixed inset-0 z-50 lg:hidden">
+              <button
+                type="button"
+                aria-label={t("menuClose")}
+                onClick={() => setMenuOpen(false)}
+                className="absolute inset-0 cursor-default bg-ink-950/80 backdrop-blur-sm"
+              />
+              <aside className="absolute right-0 top-0 h-full w-72 overflow-y-auto border-l border-ink-700/60 bg-ink-950 p-3">
+                <AdminSidebar tabs={TABS} tab={tab} setTab={setTab} />
+              </aside>
+            </div>
+          )}
+          <main className="min-w-0 flex-1 p-4 sm:p-6">
+            <div className="mb-4 flex flex-wrap items-center gap-2">
+              <button
+                onClick={goBack}
+                disabled={historyRef.current.length === 0}
+                title={t("adminBackTitle")}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-ink-600/60 px-3 py-1.5 text-xs font-bold text-ink-200 transition-colors hover:border-gold-500/50 hover:text-gold-300 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <Undo2 className="h-3.5 w-3.5" />
+                {t("adminBack")}
+              </button>
+              <div className="hidden items-center gap-1 overflow-x-auto rounded-lg border border-ink-600/60 px-2 py-1.5 md:flex">
+                <ArrowDownToLine className="h-3.5 w-3.5 shrink-0 text-ink-400" />
+                <select
+                  value={tab}
+                  onChange={(e) => goToTab(e.target.value as AdminTab)}
+                  className="bg-transparent text-xs font-bold text-ink-200 outline-none"
+                  aria-label={t("adminSectionNav")}
+                >
+                  {TABS.map((t) => (
+                    <option key={t.key} value={t.key} className="bg-ink-950">
+                      {t.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="flex flex-1 items-center gap-1 overflow-x-auto pb-1 md:hidden">
+                {TABS.map((t) => (
+                  <button
+                    key={t.key}
+                    onClick={() => goToTab(t.key)}
+                    className={`shrink-0 rounded-full px-3 py-1.5 text-[11px] font-bold transition-colors ${
+                      tab === t.key
+                        ? "bg-gold-500/15 text-gold-300"
+                        : "border border-ink-600/60 text-ink-300 hover:text-cream"
+                    }`}
+                  >
+                    {t.label}
+                    {!!(t as { badge?: number }).badge && (
+                      <span className="mr-1 rounded-full bg-rose-500 px-1.5 text-[10px] font-black text-white">
+                        {(t as { badge?: number }).badge}
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="mb-6 flex items-center justify-between gap-3">
+              <h1 className="text-xl font-black text-cream">
+                <AlertTriangle className="mb-1 ml-2 inline h-5 w-5 text-amber-400" />
+                {lang === "ar" ? "خدمة الإدارة مؤقتاً غير متاحة" : "Admin service temporarily unavailable"}
+              </h1>
+            </div>
+            <div className="card-surface max-w-lg mx-auto text-center py-10">
+              <AlertTriangle className="mx-auto h-10 w-10 text-amber-400" />
+              <p className="mt-3 text-sm leading-relaxed text-ink-300">
+                {lang === "ar"
+                  ? "تعذّر الربط مع خدمة الإدارة مؤقتاً (Convex/Supabase). البيانات عامة تُقرأ من النسخة الاحتياطية تلقائياً، ويمكنك إعادة المحاولة أو العودة للرئيسية."
+                  : "Admin backend is temporarily unreachable (Convex/Supabase). Public data stays online from the backup — please retry in a moment."}
+              </p>
+              <div className="mt-6 flex flex-col gap-2">
+                <button onClick={() => window.location.reload()} className="btn-gold w-full">
+                  {t("adminRetry") || "إعادة المحاولة"}
+                </button>
+                <button onClick={() => navigate("/")} className="btn-ghost w-full">
+                  {t("goHome")}
+                </button>
+              </div>
+            </div>
+          </main>
+        </div>
       </div>
     );
   }
-  if (session.mustChangePassword) {
-    return <Navigate to={`/auth?returnTo=/admin`} replace />;
-  }
+
+  const activeTab = TABS.find((t) => t.key === tab)!;
 
   // Biometric gate: when enrolled on this device, the dashboard unlocks
   // only after a successful fingerprint/face verification.
@@ -231,8 +376,6 @@ export function AdminPage() {
     }
   }
 
-  const activeTab = TABS.find((t) => t.key === tab)!;
-
   return (
     <div className="min-h-screen">
       {/* Top bar */}
@@ -246,7 +389,8 @@ export function AdminPage() {
             >
               {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
-            <Logo compact />              <span className="hidden rounded-lg border border-gold-500/30 bg-gold-500/10 px-2.5 py-1 text-[10px] font-black text-gold-300 sm:block">
+            <Logo compact />
+            <span className="hidden rounded-lg border border-gold-500/30 bg-gold-500/10 px-2.5 py-1 text-[10px] font-black text-gold-300 sm:block">
               {t("adminLabel")}
             </span>
           </div>

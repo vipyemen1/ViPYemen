@@ -36,13 +36,24 @@ export class PageBoundary extends Component<Props, State> {
 
   render() {
     if (!this.state.hasError) return this.props.children;
+    const raw = this.state.message;
+    const isRtl = typeof window !== "undefined" && /ar/i.test((window.navigator.language ?? "").slice(0, 2));
+    const isConvexDown = typeof raw === "string" && /Server Error|Request failed/i.test(raw);
+    const displayMessage = isConvexDown
+      ? (isRtl
+          ? "تعذّر الوصول إلى خدمة الإدارة مؤقتاً — حاول مجدداً أو العودة للرئيسية"
+          : "Admin service is temporarily unavailable — please retry or go home")
+      : raw;
     return (
       <div className="mx-auto flex min-h-[50vh] max-w-xl flex-col items-center justify-center gap-4 px-6 py-16 text-center">
         <h1 className="text-lg font-black text-cream">تعذّر عرض هذا القسم الآن</h1>
-        <p className="text-sm leading-6 text-ink-300">
-          بقية الموقع تعمل بشكل طبيعي. البيانات العامة تُقرأ من النسخة الاحتياطية
-          (Supabase)، ويمكنك إعادة المحاولة أو العودة للرئيسية.
-        </p>
+                  <p className="text-sm leading-6 text-ink-300">
+            {typeof displayMessage === "string" && displayMessage.length > 60
+              ? displayMessage
+              : isRtl
+              ? "تعذّر عرض هذا القسم الآن"
+              : "This section could not be loaded"}
+          </p>
         <div className="flex flex-wrap justify-center gap-3">
           <button
             type="button"
