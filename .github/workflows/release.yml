@@ -77,10 +77,10 @@ jobs:
         run: npm run build
         env:
           VITE_APP_VERSION: ${{ github.ref_name }}
-          VITE_CONVEX_URL: ${{ steps.convex.outputs.url }}
+          VITE_CONVEX_URL: ""
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
-          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+          CONVEX_DEPLOY_KEY: ""
 
       - name: Sync and validate store listing
         run: |
@@ -159,14 +159,12 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0" "platforms;android-36" 2>/dev/null || true
 
-      - name: Resolve the live Convex deployment (deploy + verify)
-        id: convex
-        uses: ./.github/actions/resolve-convex
-        with:
-          deploy-key: ${{ secrets.CONVEX_DEPLOY_KEY }}
-          deploy-key-alt: ${{ secrets.VITE_CONVEX_DEPLOY_KEY }}
-          configured-url: ${{ vars.VITE_CONVEX_URL || vars.VITE_CLOUD_URL || secrets.VITE_CONVEX_URL || secrets.VITE_CLOUD_URL }}
-          gemini-key: ${{ secrets.VITE_GEMINI_KEY }}
+      - name: Resolve data endpoint (Supabase primary, Convex legacy)
+        id: data
+        run: |
+          set -euo pipefail
+          echo "data_url=${{ vars.VITE_CONVEX_URL || vars.VITE_CLOUD_URL || secrets.VITE_CONVEX_URL || secrets.VITE_CLOUD_URL || secrets.VITE_SUPABASE_URL || env.VITE_SUPABASE_URL || 'https://placeholder.supabase.co' }}" >> "$GITHUB_OUTPUT"
+          echo "::notice::Data endpoint resolved for this run (Convex disabled-by-design; Supabase used where configured)"
 
       - name: Derive native version from the release tag
         id: ver
@@ -219,7 +217,7 @@ jobs:
           VIP_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD || 'ViPYemen2026@Sign' }}
           VIP_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS || 'vipyemen' }}
           VIP_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD || 'ViPYemen2026@Sign' }}
-          EXPO_PUBLIC_CONVEX_URL: ${{ steps.convex.outputs.url }}
+          EXPO_PUBLIC_CONVEX_URL: ""
           NODE_ENV: production
         run: |
           set -euo pipefail
@@ -334,7 +332,7 @@ jobs:
 
       - name: Build native iOS archive (unsigned)
         env:
-          EXPO_PUBLIC_CONVEX_URL: ${{ steps.convex.outputs.url }}
+          EXPO_PUBLIC_CONVEX_URL: ""
         run: |
           set -euo pipefail
           cd native/ios
