@@ -2,6 +2,7 @@ import { Component, Suspense, lazy, useEffect, useState, type ReactNode } from "
 import { BrowserRouter, Routes, Route, Link, useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { useLang } from "./lib/i18n";
 import { Analytics } from "@vercel/analytics/react";
+import { SpeedInsights } from "@vercel/speed-insights/react";
 import { AppLayout } from "./components/AppLayout";
 import { LogoMark } from "./components/Logo";
 import { useExternalLinkGuard } from "./lib/utils";
@@ -255,6 +256,7 @@ export default function App() {
           </Routes>
         </Suspense>
         <Analytics />
+        <SpeedInsights />
       </ErrorBoundary>
     </BrowserRouter>
   );
