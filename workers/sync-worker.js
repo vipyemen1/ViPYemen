@@ -98,6 +98,16 @@ const SYNC_TABLES = [
     table: "notifications",
     columns: ["title", "message", "category", "is_read", "created_at"],
   },
+  {
+    collection: "ratings",
+    table: "ratings",
+    columns: ["target_type", "target_id", "phone", "stars", "comment", "created_at", "updated_at"],
+  },
+  {
+    collection: "settings",
+    table: "settings",
+    columns: ["key", "value", "updated_at"],
+  },
 ];
 
 const PAGE_SIZE = Math.min(Math.max(Number(process.env.SYNC_PAGE_SIZE) || 200, 1), 500);

@@ -96,12 +96,19 @@ services:
   - type: web
     name: vipyemen-pocketbase
     runtime: docker
+    plan: starter # Persistent disks require a paid Render instance
     dockerfilePath: ./pocketbase/Dockerfile
     dockerContext: ./pocketbase
     healthCheckPath: /api/health
     autoDeploy: true
-    # حساب المشرف يُنشأ مرة واحدة من /_/ بعد أول نشر ثم يُحفظ في
-    # POCKETBASE_ADMIN_EMAIL / POCKETBASE_ADMIN_PASSWORD على جهازك (لا على Render).
+    envVars:
+      - key: PB_DATA_DIR
+        value: /pb_data
+      - key: PB_ADMIN_EMAIL
+        sync: false
+      - key: PB_ADMIN_PASSWORD
+        sync: false
+    # حساب المشرف يُنشأ تلقائياً من متغيرات Render Environment ويُحفظ marker على القرص الدائم.
     disk:
       name: pb-data
       mountPath: /pb_data

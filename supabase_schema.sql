@@ -22,6 +22,7 @@ alter table if exists public.offers         add column if not exists external_id
 alter table if exists public.releases       add column if not exists external_id text;
 alter table if exists public.notifications  add column if not exists external_id text;
 alter table if exists public.ads            add column if not exists image_url text;
+alter table if exists public.settings       add column if not exists external_id text;
 
 create unique index if not exists uq_submissions_external_id on public.submissions(external_id)
   where external_id is not null;
@@ -129,6 +130,8 @@ create table if not exists public.settings (
   updated_at timestamptz not null default now()
 );
 
+alter table public.settings add column if not exists external_id text;
+create unique index if not exists uq_settings_external_id on public.settings(external_id) where external_id is not null;
 create index if not exists settings_updated_idx on public.settings (updated_at desc);
 
 alter table public.settings enable row level security;
