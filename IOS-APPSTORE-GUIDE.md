@@ -85,10 +85,12 @@ cd build && zip -qry ../vip-yemen-native.ipa Payload
 
 ### عبر GitHub Actions
 
-`build-native-ios` ينتج IPA غير موقّع. لإنتاج موقّع أضف السرّ:
+سير `.github/workflows/release.yml` يبني IPA موقّعاً لتوزيع App Store عبر
+`xcodebuild -exportArchive` عند تشغيل إصدار موسوم. يتطلب الأسرار
 `APPLE_CERTIFICATE_B64` و`APPLE_CERTIFICATE_PASSWORD` و
-`APPLE_PROVISIONING_PROFILE_B64` و`APPLE_TEAM_ID`، ثم استخدم مسار توقيع
-`xcodebuild -exportArchive` مع `ExportOptions.plist` (طريقة app-store).
+`APPLE_PROVISIONING_PROFILE_B64` و`APPLE_TEAM_ID` في GitHub Actions. يتحقق
+السير من توقيع Apple Distribution والفريق ومعرّف الحزمة وملف التوزيع؛ إذا
+غاب توقيع صالح يفشل إصدار المتجر ولا يرفق IPA غير موقّع على أنه جاهز للرفع.
 
 ---
 

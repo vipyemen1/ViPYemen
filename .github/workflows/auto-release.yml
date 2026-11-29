@@ -1,0 +1,159 @@
+name: Automatic release after Pages deployment
+
+on:
+  workflow_run:
+    workflows:
+      - Deploy PWA to GitHub Pages
+      - Build & Release ViP Yemen
+    types: [completed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vipyemen-auto-release
+  cancel-in-progress: false
+
+jobs:
+  build-test-and-tag:
+    name: Build, test, and start the tagged release
+    if: >-
+      github.event.workflow_run.name == 'Deploy PWA to GitHub Pages' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_branch == 'main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - name: Checkout the exact commit deployed to Pages
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Calculate the next patch release tag
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --force --tags origin
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import { execFileSync } from 'node:child_process';
+          const packageVersion = JSON.parse(fs.readFileSync('package.json', 'utf8')).version;
+          const parse = (value) => {
+            const match = String(value).match(/^v?(\d+)\.(\d+)\.(\d+)$/);
+            return match ? match.slice(1).map(Number) : null;
+          };
+          const versions = [parse(packageVersion)];
+          const tags = execFileSync('git', ['tag', '--list', 'v*'], { encoding: 'utf8' });
+          for (const tag of tags.split(/\r?\n/)) versions.push(parse(tag));
+          const valid = versions.filter(Boolean);
+          if (!valid.length) throw new Error('No valid package version or release tags found');
+          valid.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
+          const [major, minor, patch] = valid.at(-1);
+          const tag = `v${major}.${minor}.${patch + 1}`;
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `tag=${tag}\n`);
+          console.log(`Next release tag: ${tag}`);
+          NODE
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Source anonymity guard
+        run: npm run guard:anonymity
+
+      - name: Trusted sources guard
+        run: npm run sources:check
+
+      - name: Production build
+        run: npm run build
+        env:
+          VITE_APP_VERSION: ${{ steps.version.outputs.tag }}
+
+      - name: Validate the production artifact
+        run: test -s dist/index.html && test -s dist/404.html
+
+      - name: Create the release tag and dispatch the existing release workflow
+        env:
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if git ls-remote --exit-code --tags origin "refs/tags/${RELEASE_TAG}" >/dev/null 2>&1; then
+            echo "::error::Release tag ${RELEASE_TAG} already exists; refusing to overwrite it."
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$RELEASE_TAG" "$SOURCE_SHA" -m "ViP Yemen ${RELEASE_TAG}"
+          git push origin "refs/tags/${RELEASE_TAG}"
+          gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref "$RELEASE_TAG"
+          {
+            echo "### Automatic release started"
+            echo "- Source commit: \`${SOURCE_SHA}\`"
+            echo "- Release tag: \`${RELEASE_TAG}\`"
+            echo "- Pages was successfully built and published before this workflow started."
+            echo "- The existing native/web release workflow was dispatched for the new tag."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  verify-release-and-pages:
+    name: Verify the published release and Pages
+    if: >-
+      github.event.workflow_run.name == 'Build & Release ViP Yemen' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      startsWith(github.event.workflow_run.head_branch, 'v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      RELEASE_TAG: ${{ github.event.workflow_run.head_branch }}
+    steps:
+      - name: Verify the release is published with a PWA asset
+        run: |
+          set -euo pipefail
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,assets,tagName > /tmp/release.json
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const release = JSON.parse(fs.readFileSync('/tmp/release.json', 'utf8'));
+          if (release.isDraft) throw new Error(`Release ${release.tagName} is still a draft`);
+          if (!release.assets.some((asset) => /web-pwa.*\.zip$/i.test(asset.name))) {
+            throw new Error(`Release ${release.tagName} is missing the PWA ZIP asset`);
+          }
+          console.log(`Published release verified: ${release.tagName}`);
+          NODE
+
+      - name: Verify the GitHub Pages site responds
+        env:
+          PAGES_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3 4 5 6; do
+            if curl --fail --silent --show-error --location --max-time 20 "$PAGES_URL" -o /tmp/pages.html; then
+              grep -qi '<html' /tmp/pages.html
+              echo "GitHub Pages responded successfully: $PAGES_URL"
+              {
+                echo "### Release and Pages verification passed"
+                echo "- Release: \`${RELEASE_TAG}\` (published, with PWA asset)"
+                echo "- Pages: ${PAGES_URL}"
+              } >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            echo "Pages is not ready yet (attempt ${attempt}/6); retrying in 15 seconds."
+            sleep 15
+          done
+          echo "::error::GitHub Pages did not return a successful HTML response: $PAGES_URL"
+          exit 1

@@ -70,4 +70,5 @@ cd android && ./gradlew assembleRelease bundleRelease
 
 يُبنى IPA من كود native عبر Xcode. التوقيع للنشر في App Store يحتاج
 `APPLE_CERTIFICATE_B64` و`APPLE_CERTIFICATE_PASSWORD` و`APPLE_PROVISIONING_PROFILE_B64`
-و`APPLE_TEAM_ID`؛ بدونها يبقى IPA غير موقّع للاختبار والتوقيع اليدوي.
+و`APPLE_TEAM_ID`. يبقى البناء المحلي اليدوي بلا توقيع للاختبار فقط؛ أما إصدار
+GitHub فيلزم الأسرار الأربعة ويتوقف إذا تعذر إنشاء IPA موقّع والتحقق منه.
