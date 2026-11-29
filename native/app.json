@@ -60,7 +60,9 @@
         {
           "faceIDPermission": "يُستخدم التحقق بالبصمة أو الوجه لتأكيد توقيعك الإلكتروني."
         }
-      ]
+      ],
+      "expo-image",
+      "expo-sharing"
     ],
     "extra": {
       "router": {},
