@@ -375,6 +375,15 @@ jobs:
           CERTIFICATE_PATH="$RUNNER_TEMP/vipyemen-distribution.p12"
           PROFILE_PATH="$RUNNER_TEMP/vipyemen-appstore.mobileprovision"
           PROFILE_PLIST="$RUNNER_TEMP/vipyemen-profile.plist"
+          PROFILE_DIR="$HOME/Library/MobileDevice/Provisioning Profiles"
+          cleanup_signing_material() {
+            security delete-keychain "$KEYCHAIN_PATH" >/dev/null 2>&1 || true
+            rm -f "$CERTIFICATE_PATH" "$PROFILE_PATH" "$PROFILE_PLIST"
+            if [[ -n "${PROFILE_UUID:-}" ]]; then
+              rm -f "$PROFILE_DIR/$PROFILE_UUID.mobileprovision"
+            fi
+          }
+          trap cleanup_signing_material EXIT
           python3 -c 'import base64,sys; data=b"".join(sys.stdin.buffer.read().split()); open(sys.argv[1],"wb").write(base64.b64decode(data, validate=True))' "$CERTIFICATE_PATH" <<< "$APPLE_CERTIFICATE_B64"
           python3 -c 'import base64,sys; data=b"".join(sys.stdin.buffer.read().split()); open(sys.argv[1],"wb").write(base64.b64decode(data, validate=True))' "$PROFILE_PATH" <<< "$APPLE_PROVISIONING_PROFILE_B64"
 
@@ -389,9 +398,10 @@ jobs:
           PROFILE_UUID=$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$PROFILE_PLIST")
           PROFILE_NAME=$(/usr/libexec/PlistBuddy -c 'Print :Name' "$PROFILE_PLIST")
           export PROFILE_NAME
+          PROFILE_TEAM=$(/usr/libexec/PlistBuddy -c 'Print :TeamIdentifier:0' "$PROFILE_PLIST")
           PROFILE_APP_ID=$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:application-identifier' "$PROFILE_PLIST")
+          [[ "$PROFILE_TEAM" == "$APPLE_TEAM_ID" ]] || { echo "::error::Provisioning profile belongs to a different Apple team"; exit 1; }
           [[ "$PROFILE_APP_ID" == *".com.vip.yemen" ]] || { echo "::error::Provisioning profile is not for com.vip.yemen"; exit 1; }
-          PROFILE_DIR="$HOME/Library/MobileDevice/Provisioning Profiles"
           mkdir -p "$PROFILE_DIR"
           cp "$PROFILE_PATH" "$PROFILE_DIR/$PROFILE_UUID.mobileprovision"
 
