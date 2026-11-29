@@ -1,35 +1,38 @@
 #!/usr/bin/env node
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const nativeRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const repoRoot = resolve(nativeRoot, "..");
 const androidApp = resolve(nativeRoot, "android/app/build.gradle");
 const gradleProps = resolve(nativeRoot, "android/gradle.properties");
 const keystoreDir = resolve(nativeRoot, "android/keystore");
 const keystorePath = resolve(keystoreDir, "vipyemen-release.p12");
-const sourceKeystore = resolve(repoRoot, "android/keystore/vipyemen-release.p12");
 
 if (!existsSync(androidApp)) {
   console.error("[native] android/app/build.gradle is missing — run expo prebuild first.");
   process.exit(1);
 }
 
-if (process.env.VIP_KEYSTORE_B64) {
-  mkdirSync(keystoreDir, { recursive: true });
-  writeFileSync(keystorePath, Buffer.from(process.env.VIP_KEYSTORE_B64, "base64"));
-  console.log("[native] release keystore restored from VIP_KEYSTORE_B64");
-} else if (!existsSync(keystorePath) && existsSync(sourceKeystore)) {
-  mkdirSync(keystoreDir, { recursive: true });
-  copyFileSync(sourceKeystore, keystorePath);
-  console.log("[native] release keystore copied from the repository");
-}
-
-if (!existsSync(keystorePath)) {
-  console.error("[native] no release keystore found.");
+const signingEnv = [
+  "VIP_KEYSTORE_B64",
+  "VIP_KEYSTORE_PASSWORD",
+  "VIP_KEY_ALIAS",
+  "VIP_KEY_PASSWORD",
+];
+const missingSigningEnv = signingEnv.filter((name) => !process.env[name]);
+if (missingSigningEnv.length) {
+  console.error(`[native] missing required signing environment variables: ${missingSigningEnv.join(", ")}`);
   process.exit(1);
 }
+
+mkdirSync(keystoreDir, { recursive: true });
+writeFileSync(keystorePath, Buffer.from(process.env.VIP_KEYSTORE_B64, "base64"), { mode: 0o600 });
+if (!existsSync(keystorePath) || readFileSync(keystorePath).length === 0) {
+  console.error("[native] release keystore from VIP_KEYSTORE_B64 is empty or invalid.");
+  process.exit(1);
+}
+console.log("[native] release keystore restored from VIP_KEYSTORE_B64");
 
 const versionName = process.env.VIP_VERSION_NAME?.replace(/^v/, "") || "6.20.5";
 const versionCode = process.env.VIP_VERSION_CODE || "6200005";
