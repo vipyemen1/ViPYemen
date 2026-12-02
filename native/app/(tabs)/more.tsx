@@ -11,7 +11,6 @@ import {
   Globe,
   Home,
   Info,
-  Download,
   LockKeyhole,
   MessageCircle,
   Radio,
@@ -30,7 +29,6 @@ import {
   colors,
   fonts,
   radius,
-  RELEASES_URL,
   RENDER_SITE_URL,
   SITE_URL,
   PLATFORM_WHATSAPP,
@@ -115,17 +113,6 @@ export default function MoreTab() {
             </Text>
           </View>
           <ArrowLeft size={17} color={colors.gold} />
-        </Pressable>
-
-        <Pressable onPress={() => openUrl(RELEASES_URL)} style={styles.releaseCard}>
-          <View style={styles.releaseIcon}>
-            <Download size={21} color={colors.blue} />
-          </View>
-          <View style={styles.releaseBody}>
-            <Text style={styles.releaseTitle}>ملفات الإصدارات الرسمية</Text>
-            <Text style={styles.releaseText} numberOfLines={2}>APK وAAB وسجل التغييرات</Text>
-          </View>
-          <ArrowLeft size={17} color={colors.blue} />
         </Pressable>
 
         <AppFooter />
