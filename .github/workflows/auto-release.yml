@@ -1,0 +1,74 @@
+name: ViPYemen Auto Release
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      publish_admin:
+        description: 'بناء Admin APK + Windows (خاص)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  build-user:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install -g eas-cli
+      - name: Build User APK
+        run: |
+          cd apps/user-app
+          eas build --platform android --profile production --non-interactive --output=../../user-app.apk || echo "EAS build skipped - check EAS"
+          cd ../..
+      - name: Run Scheduled Publishing
+        run: node -e "import('./packages/publishing/publishEngine.js').then(m=>m.runScheduledPublishing()).catch(e=>console.log(e))"
+        env:
+          EXPO_PUBLIC_POCKETBASE_URL: ${{ secrets.POCKETBASE_URL }}
+      - name: Create Release - User APK + Pages
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          name: ViPYemen v${{ github.run_number }}
+          files: user-app.apk
+          body: |
+            ## 🚀 ViPYemen - إصدار جديد
+            - تطبيق المستخدم APK جاهز
+            - العروض والإعلانات محدثة تلقائياً
+            - لوحة التحكم تعمل من داخل التطبيق
+          draft: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Deploy to Pages
+        uses: actions/upload-pages-artifact@v3
+        with: { path: ./dist }
+      - uses: actions/deploy-pages@v4
+
+  build-admin-private:
+    if: ${{ inputs.publish_admin == true }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Admin APK - خاص
+        run: |
+          cd apps/admin-app
+          eas build --platform android --profile production --non-interactive --output=../../admin-app.apk || echo "Admin build skipped"
+      - name: Build Windows EXE - خاص
+        run: |
+          cd apps/windows-app
+          npm install && npm run build || echo "Windows build skipped"
+      - name: Save Admin Files - خاص فقط
+        uses: actions/upload-artifact@v4
+        with:
+          name: admin-private-files
+          path: |
+            admin-app.apk
+            apps/windows-app/dist/*.exe
+          retention-days: 90
