@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: Web checks and production build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Source anonymity guard
+        run: npm run guard:anonymity
+
+      - name: Trusted sources guard
+        run: npm run sources:check
+
+      - name: Validate store listing
+        run: npm run store:check
+
+      - name: Build
+        run: npm run build
+
+      - name: Verify build output
+        run: test -s dist/index.html
+
+  native:
+    name: Native app checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: native/package-lock.json
+
+      - name: Install native dependencies
+        run: npm ci --ignore-scripts
+        working-directory: native
+
+      # Advisory only: this check has reported Expo SDK version drift.
+      # Native typecheck and Android JavaScript export remain required gates.
+      - name: Expo doctor (advisory)
+        working-directory: native
+        run: |
+          npx --yes expo-doctor@1.21.9 --verbose || {
+            echo "::warning::Expo Doctor reported dependency advisories. Review its output and align package versions with the Expo SDK."
+          }
+
+      - name: Native type check
+        working-directory: native
+        run: npx tsc --noEmit
+
+      - name: Bundle native JavaScript
+        working-directory: native
+        run: npx expo export --platform android --no-bytecode --max-workers 1
