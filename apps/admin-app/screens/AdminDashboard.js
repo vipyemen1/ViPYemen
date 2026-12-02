@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { View, Text, Button, FlatList, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, Button, FlatList, ActivityIndicator, Alert, TextInput } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import PocketBase from 'pocketbase';
 import { checkIsAdmin, adminLogin, adminLogout } from '../lib/adminGuard';
@@ -26,8 +26,10 @@ export default function AdminDashboard() {
       const cached = await AsyncStorage.getItem('vipyemen_admin_cache');
       if (cached) { setData(JSON.parse(cached)); setStatus('offline - من الجهاز'); }
     } catch {}
+    const url = process.env.EXPO_PUBLIC_POCKETBASE_URL;
+    if (!url) { setStatus('offline - لا يوجد رابط سيرفر'); return; }
     try {
-      const pb = new PocketBase(process.env.EXPO_PUBLIC_POCKETBASE_URL);
+      const pb = new PocketBase(url);
       const records = await pb.collection('users').getList(1, 20, { requestKey: null });
       setData(records.items);
       setStatus('متصل - PocketBase');
@@ -44,9 +46,25 @@ export default function AdminDashboard() {
       <View style={{ flex: 1, padding: 20, justifyContent: 'center' }}>
         <Text style={{ fontSize: 20, fontWeight: 'bold', textAlign: 'center' }}>دخول الإدارة</Text>
         <Text style={{ textAlign: 'center', marginVertical: 10, color: '#666' }}>هذه الشاشة للمسؤولين فقط</Text>
+        <TextInput
+          style={{ borderWidth: 1, borderColor: '#ddd', borderRadius: 10, padding: 12, marginBottom: 10, textAlign: 'left' }}
+          placeholder="بريد الأدمن"
+          autoCapitalize="none"
+          keyboardType="email-address"
+          value={email}
+          onChangeText={setEmail}
+        />
+        <TextInput
+          style={{ borderWidth: 1, borderColor: '#ddd', borderRadius: 10, padding: 12, marginBottom: 15, textAlign: 'left' }}
+          placeholder="كلمة المرور"
+          secureTextEntry
+          value={password}
+          onChangeText={setPassword}
+        />
         <Button title="دخول" onPress={async () => {
-          try { await adminLogin(email, password); setIsAdmin(true); loadAdmin(); }
-          catch { Alert.alert('خطأ', 'بيانات الدخول غير صحيحة'); }
+          if (!email.trim() || !password) { Alert.alert('تنبيه', 'أدخل البريد وكلمة المرور أولاً'); return; }
+          try { await adminLogin(email.trim(), password); setIsAdmin(true); loadAdmin(); }
+          catch (e) { Alert.alert('خطأ', 'بيانات الدخول غير صحيحة'); }
         }} />
       </View>
     );
@@ -67,7 +85,7 @@ export default function AdminDashboard() {
         )}
         ListEmptyComponent={<Text style={{ marginTop: 20, textAlign: 'center' }}>لا توجد بيانات - يعمل Offline</Text>}
       />
-      <Button title="تسجيل خروج" color="red" onPress={async () => { await adminLogout(); setIsAdmin(false); }} />
+      <Button title="تسجيل خروج" color="red" onPress={async () => { await adminLogout(); setIsAdmin(false); setData([]); }} />
     </View>
   );
-    }
+}
