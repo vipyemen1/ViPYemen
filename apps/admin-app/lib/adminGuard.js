@@ -11,15 +11,20 @@ export async function checkIsAdmin() {
     const user = JSON.parse(userJson);
     const pb = getPb();
     pb.authStore.save(token, user);
-    // تحقق أن التوكن ما زال صالح، إذا فشل، اعتبره غير أدمن
-    try { await pb.collection('admins').authRefresh(); } catch { return false; }
-    return user.role === 'admin' || user.isAdmin === true || true;
-  } catch { return false; }
+    try {
+      await pb.collection('_superusers').authRefresh();
+    } catch {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export async function adminLogin(email, password) {
   const pb = getPb();
-  const auth = await pb.collection('admins').authWithPassword(email, password);
+  const auth = await pb.collection('_superusers').authWithPassword(email, password);
   await SecureStore.setItemAsync('admin_token', auth.token);
   await SecureStore.setItemAsync('admin_user', JSON.stringify(auth.record));
   return auth.record;
