@@ -1,0 +1,81 @@
+name: ViPYemen Auto Release
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      publish_admin:
+        description: 'بناء Admin APK (خاص)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  build-user:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Create dist for Pages
+        run: |
+          mkdir -p dist
+          echo '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ViPYemen</title></head><body style="font-family:sans-serif;text-align:center;padding:40px"><h1>ViPYemen</h1><p>التطبيق قيد التحديث - آخر إصدار في Releases</p><a href="https://github.com/vipyemen1/ViPYemen/releases">تحميل التطبيق - Releases</a></body></html>' > dist/index.html
+          ls -la dist/
+
+      - name: Try Build User APK - لا يوقف الإصدار إذا فشل
+        run: |
+          npm install -g eas-cli || true
+          cd apps/user-app || exit 0
+          eas build --platform android --profile production --non-interactive --output=../../user-app.apk || echo "EAS skipped - no EAS token, continue"
+          cd ../..
+          ls -la *.apk || echo "No APK yet - release will be created without APK"
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          name: ViPYemen v${{ github.run_number }}
+          files: |
+            user-app.apk
+          body: |
+            ## ViPYemen - إصدار جديد
+            - تحديث تلقائي من main
+            - تحميل التطبيق من Releases
+            - لوحة التحكم تعمل من داخل التطبيق
+          draft: false
+          fail_on_unmatched_files: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Deploy to Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./dist
+
+      - name: Publish Pages
+        uses: actions/deploy-pages@v4
+
+  build-admin-private:
+    if: ${{ inputs.publish_admin == true }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Save Admin Note
+        run: |
+          echo "Admin build is manual from phone - download from Artifacts" > admin-note.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: admin-private-files
+          path: admin-note.txt
+          retention-days: 90
