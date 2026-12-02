@@ -1,0 +1,19 @@
+{
+  "expo": {
+    "name": "ViPYemen Admin",
+    "slug": "vipyemen-admin",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "vipyemen-admin",
+    "android": {
+      "package": "com.vipyemen.admin",
+      "versionCode": 1
+    },
+    "ios": {
+      "bundleIdentifier": "com.vipyemen.admin"
+    },
+    "extra": {
+      "isAdminApp": true
+    }
+  }
+}
