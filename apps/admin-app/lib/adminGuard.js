@@ -1,7 +1,17 @@
 import * as SecureStore from 'expo-secure-store';
 import PocketBase from 'pocketbase';
 
-const getPb = () => new PocketBase(process.env.EXPO_PUBLIC_POCKETBASE_URL);
+function getUrl() {
+  const url = process.env.EXPO_PUBLIC_POCKETBASE_URL;
+  if (!url || url === 'undefined' || url === '') {
+    throw new Error('NO_URL');
+  }
+  return url.replace(/\/$/, '');
+}
+
+function getPb() {
+  return new PocketBase(getUrl());
+}
 
 export async function checkIsAdmin() {
   try {
@@ -23,14 +33,24 @@ export async function checkIsAdmin() {
 }
 
 export async function adminLogin(email, password) {
-  const pb = getPb();
+  let url;
+  try {
+    url = getUrl();
+  } catch {
+    throw new Error('NO_URL');
+  }
+  const pb = new PocketBase(url);
   const auth = await pb.collection('_superusers').authWithPassword(email, password);
-  await SecureStore.setItemAsync('admin_token', auth.token);
-  await SecureStore.setItemAsync('admin_user', JSON.stringify(auth.record));
+  try {
+    await SecureStore.setItemAsync('admin_token', auth.token);
+    await SecureStore.setItemAsync('admin_user', JSON.stringify(auth.record));
+  } catch {}
   return auth.record;
 }
 
 export async function adminLogout() {
-  await SecureStore.deleteItemAsync('admin_token');
-  await SecureStore.deleteItemAsync('admin_user');
+  try {
+    await SecureStore.deleteItemAsync('admin_token');
+    await SecureStore.deleteItemAsync('admin_user');
+  } catch {}
 }
