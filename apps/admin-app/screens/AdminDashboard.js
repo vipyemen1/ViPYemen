@@ -11,14 +11,20 @@ export default function AdminDashboard() {
   const [status, setStatus] = useState('offline');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => { init(); }, []);
 
   async function init() {
-    const ok = await checkIsAdmin();
-    setIsAdmin(ok);
-    setChecked(true);
-    if (ok) loadAdmin();
+    try {
+      const ok = await checkIsAdmin();
+      setIsAdmin(ok);
+      if (ok) loadAdmin();
+    } catch {
+      setIsAdmin(false);
+    } finally {
+      setChecked(true);
+    }
   }
 
   async function loadAdmin() {
@@ -27,15 +33,37 @@ export default function AdminDashboard() {
       if (cached) { setData(JSON.parse(cached)); setStatus('offline - من الجهاز'); }
     } catch {}
     const url = process.env.EXPO_PUBLIC_POCKETBASE_URL;
-    if (!url) { setStatus('offline - لا يوجد رابط سيرفر'); return; }
+    if (!url) { setStatus('offline - لم يتم ضبط رابط السيرفر'); return; }
     try {
-      const pb = new PocketBase(url);
+      const pb = new PocketBase(url.replace(/\/$/, ''));
       const records = await pb.collection('users').getList(1, 20, { requestKey: null });
       setData(records.items);
       setStatus('متصل - PocketBase');
       await AsyncStorage.setItem('vipyemen_admin_cache', JSON.stringify(records.items));
     } catch {
       setStatus('offline - يعمل من الجهاز');
+    }
+  }
+
+  async function handleLogin() {
+    if (loading) return;
+    if (!email.trim() || !password) {
+      Alert.alert('تنبيه', 'أدخل البريد وكلمة المرور أولاً');
+      return;
+    }
+    setLoading(true);
+    try {
+      await adminLogin(email.trim(), password);
+      setIsAdmin(true);
+      loadAdmin();
+    } catch (e) {
+      if (e && e.message === 'NO_URL') {
+        Alert.alert('رابط السيرفر غير مضبوط', 'EXPO_PUBLIC_POCKETBASE_URL غير موجود في التطبيق. ضعه في app.json ثم أعد التشغيل.');
+      } else {
+        Alert.alert('خطأ', 'بيانات الدخول غير صحيحة أو السيرفر نائم. افتح رابط Render في المتصفح أولاً ثم حاول.');
+      }
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -47,7 +75,7 @@ export default function AdminDashboard() {
         <Text style={{ fontSize: 20, fontWeight: 'bold', textAlign: 'center' }}>دخول الإدارة</Text>
         <Text style={{ textAlign: 'center', marginVertical: 10, color: '#666' }}>هذه الشاشة للمسؤولين فقط</Text>
         <TextInput
-          style={{ borderWidth: 1, borderColor: '#ddd', borderRadius: 10, padding: 12, marginBottom: 10, textAlign: 'left' }}
+          style={{ borderWidth: 1, borderColor: '#ddd', borderRadius: 10, padding: 12, marginBottom: 10 }}
           placeholder="بريد الأدمن"
           autoCapitalize="none"
           keyboardType="email-address"
@@ -55,17 +83,13 @@ export default function AdminDashboard() {
           onChangeText={setEmail}
         />
         <TextInput
-          style={{ borderWidth: 1, borderColor: '#ddd', borderRadius: 10, padding: 12, marginBottom: 15, textAlign: 'left' }}
+          style={{ borderWidth: 1, borderColor: '#ddd', borderRadius: 10, padding: 12, marginBottom: 15 }}
           placeholder="كلمة المرور"
           secureTextEntry
           value={password}
           onChangeText={setPassword}
         />
-        <Button title="دخول" onPress={async () => {
-          if (!email.trim() || !password) { Alert.alert('تنبيه', 'أدخل البريد وكلمة المرور أولاً'); return; }
-          try { await adminLogin(email.trim(), password); setIsAdmin(true); loadAdmin(); }
-          catch (e) { Alert.alert('خطأ', 'بيانات الدخول غير صحيحة'); }
-        }} />
+        <Button title={loading ? 'جارٍ الدخول...' : 'دخول'} onPress={handleLogin} disabled={loading} />
       </View>
     );
   }
