@@ -1,0 +1,20 @@
+{
+  "name": "vipyemen-admin",
+  "version": "1.0.0",
+  "main": "App.js",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo run:android",
+    "build:apk": "eas build --platform android --profile production"
+  },
+  "dependencies": {
+    "expo": "~51.0.0",
+    "react-native": "0.74.2",
+    "@react-navigation/native": "^6.1.17",
+    "@react-navigation/native-stack": "^6.9.26",
+    "@react-native-async-storage/async-storage": "1.23.1",
+    "expo-secure-store": "~12.8.1",
+    "expo-notifications": "~14.0.0",
+    "pocketbase": "^0.21.0"
+  }
+}
