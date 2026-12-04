@@ -1,115 +1,34 @@
-# Render — ViP Yemen static site (PWA)
-#
-# Deploys the Vite build as a static site with proper SPA routing.
-# Create/reconnect the site once via Render Blueprint pointing at this
-# repository — Render reads this file and applies the settings below.
-#
-# The build bakes the production Convex URL so the deployed site talks to
-# the live backend without needing any dashboard configuration.
-#
-# NOTE: `staticPublishPath` is Render's real key for static sites (the
-# service must ALSO be set to Build = `npm ci && npm run build` and
-# Publish Directory = `./dist` in the dashboard when it was created manually;
-# scripts/postinstall-build.mjs additionally mirrors the output so a service
-# created with any other publish dir still deploys successfully).
-
 services:
   - type: web
-    name: vipyemen
-    runtime: static
-    buildCommand: npm ci && npm run build
-    staticPublishPath: ./dist
-    pullRequestPreviewsEnabled: false
-    envVars:
-      - key: NODE_VERSION
-        value: "22"
-      - key: VITE_CONVEX_URL
-        value: https://necessary-whale-126.convex.cloud
-    headers:
-      - path: /*
-        name: X-Frame-Options
-        value: DENY
-      - path: /*
-        name: X-Content-Type-Options
-        value: nosniff
-      - path: /*
-        name: Strict-Transport-Security
-        value: max-age=63072000; includeSubDomains; preload
-      - path: /*
-        name: Cross-Origin-Opener-Policy
-        value: same-origin-allow-popups
-      - path: /*
-        name: Cross-Origin-Resource-Policy
-        value: same-origin
-      - path: /*
-        name: X-DNS-Prefetch-Control
-        value: off
-      - path: /*
-        name: X-Permitted-Cross-Domain-Policies
-        value: none
-      - path: /*
-        name: Referrer-Policy
-        value: strict-origin-when-cross-origin
-      - path: /*
-        name: Permissions-Policy
-        value: camera=(), microphone=(), geolocation=()
-      # سياسة الأمان الكاملة كترويسة HTTP (تحمي HTML والأصول معاً).
-      - path: /*
-        name: Content-Security-Policy
-        value: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://*.convex.cloud https://*.convex.site wss://*.convex.cloud wss://*.convex.site https://*.supabase.co https://api.telegram.org https://graph.facebook.com https://api.github.com https://text.pollinations.ai https://*.wikipedia.org https://api.resend.com https://*.onrender.com https://*.netlify.app https://*.pages.dev https://vi-p-yemen.vercel.app https://vipyemen.onrender.com https://vipyemen1.github.io https://vipyemen-com.github.io https://vi-p-yemen.vercel.app https://oauth2.googleapis.com https://www.googleapis.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
-      # Immutable hashed assets + long-lived icons: instant repeat visits.
-      - path: /assets/*
-        name: Cache-Control
-        value: public, max-age=31536000, immutable
-      - path: /icons/*
-        name: Cache-Control
-        value: public, max-age=604800
-      # PWA manifest: يُصدَّر بصيغة .json (application/json) لأن Render يخدم
-      # .webmanifest كـ binary/octet-stream فيتجاهله Chrome.
-      - path: /manifest.json
-        name: Content-Type
-        value: application/manifest+json; charset=utf-8
-    routes:
-      # صفحات المتاجر كملفات HTML حقيقية (لا تعتمد على JS ولا على SPA)
-      - type: rewrite
-        source: /privacy
-        destination: /privacy/index.html
-      - type: rewrite
-        source: /privacy-policy
-        destination: /privacy-policy.html
-      - type: rewrite
-        source: /data-deletion
-        destination: /data-deletion.html
-      # إعادة توجيه كل المسارات غير الملفات الحقيقية إلى index.html (SPA)
-      # ملاحظة: google48285d98c7bd5f52.html يُخدم مباشرة من dist/ لأنه ملف HTML
-      # حقيقي موجود بالمجلد ولا يحتاج إلى JavaScript، لذا لن يُطبق عليه هذا الـ rewrite
-      # (وكذلك مسارات dist/<route>/index.html التي يولّدها npm run build).
-      - type: rewrite
-        source: /*
-        destination: /index.html
-
-  # ── PocketBase — النسخة السحابية الدائمة ──────────────────────────────────
-  # نسخة كاملة من قاعدة البيانات تعمل على Render مع قرص دائم في /pb_data.
-  # ملاحظة تشغيلية مهمة: قرص Render الدائم و«عدم النوم» يتطلبان خطة مدفوعة؛
-  # على الخطة المجانية ينام الخدمة بعد ~15 دقيقة خمول ولا يمكن تركيب قرص.
-  # متغيرات الدخول تُضبط من لوحة Render (لا قيم داخل المستودع).
-  - type: web
     name: vipyemen-pocketbase
-    runtime: docker
-    plan: starter # Persistent disks require a paid Render instance
-    dockerfilePath: ./pocketbase/Dockerfile
-    dockerContext: ./pocketbase
+    env: docker
+    region: oregon
+    plan: free
+    envVars:
+      - key: POCKETBASE_DATA_DIR
+        value: ./pb_data
+      - key: POCKETBASE_SECRET
+        value: ${POCKETBASE_SECRET}
+      - key: VITE_SUPABASE_URL
+        value: ${VITE_SUPABASE_URL}
+      - key: VITE_SUPABASE_ANON_KEY
+        value: ${VITE_SUPABASE_ANON_KEY}
+      - key: UPSTASH_REDIS_REST_URL
+        value: ${UPSTASH_REDIS_REST_URL}
+      - key: UPSTASH_REDIS_REST_TOKEN
+        value: ${UPSTASH_REDIS_REST_TOKEN}
+      - key: USE_UPSTASH
+        value: "true"
+      - key: FAILOVER_TIMEOUT_MS
+        value: "2000"
+      - key: SYNC_RETRY
+        value: "3"
+      - key: SYNC_INTERVAL_MS
+        value: "60000"
+    dockerfilePath: ./Dockerfile.pocketbase
     healthCheckPath: /api/health
     autoDeploy: true
-    envVars:
-      - key: PB_DATA_DIR
-        value: /pb_data
-      - key: PB_ADMIN_EMAIL
-        sync: false
-      - key: PB_ADMIN_PASSWORD
-        sync: false
-    # حساب المشرف يُنشأ تلقائياً من متغيرات Render Environment ويُحفظ marker على القرص الدائم.
     disk:
-      name: pb-data
+      name: vipyemen-pb-data
       mountPath: /pb_data
       sizeGB: 1

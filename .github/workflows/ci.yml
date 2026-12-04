@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Web build and checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Source anonymity guard
+        run: npm run guard:anonymity
+
+      - name: Trusted sources guard
+        run: npm run sources:check
+
+      - name: Build
+        run: npm run build
+
+  native:
+    name: Native app checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: native/package-lock.json
+
+      - name: Install native dependencies
+        run: cd native && npm ci --ignore-scripts
+
+      - name: Expo doctor
+        run: cd native && npx expo-doctor
+
+      - name: Native type check
+        run: cd native && npx tsc --noEmit
+
+      - name: Bundle native JavaScript
+        run: cd native && npx expo export --platform android --no-bytecode --max-workers 1
