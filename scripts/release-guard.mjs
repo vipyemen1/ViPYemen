@@ -26,6 +26,7 @@ const raw = JSON.parse(readFileSync(file, "utf8"));
 const assets = Array.isArray(raw) ? raw : (raw.assets ?? []);
 
 const ALLOWED_EXT = /\.(apk|aab|ipa|zip|md|png|jpe?g|json|sha256|txt)$/i;
+const ALLOWED_NAMES = /^(LICENSE|NOTICE)$/i;
 const FORBIDDEN = /(^|\/)(\.DS_Store|Thumbs\.db|node_modules|\.env(\..*)?|.*\.(log|bak|tmp|map))$/i;
 const LIMITS = [
   { test: /\.(apk|aab)$/i, max: 120 * 1024 * 1024 },
@@ -48,7 +49,7 @@ for (const asset of assets) {
 
   if (!name) problems.push("أصل بلا اسم");
   if (FORBIDDEN.test(name)) problems.push(`ملف مخلفات: ${name}`);
-  else if (!ALLOWED_EXT.test(name)) problems.push(`امتداد غير مسموح: ${name}`);
+  else if (!ALLOWED_EXT.test(name) && !ALLOWED_NAMES.test(name)) problems.push(`امتداد غير مسموح: ${name}`);
 
   if (seenNames.has(name)) problems.push(`اسم مكرر: ${name}`);
   seenNames.add(name);
