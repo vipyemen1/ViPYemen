@@ -1,0 +1,9 @@
+ViP Yemen is a unified platform for jobs, real estate, offers, and digital services.
+
+Features:
+- Browse jobs and real estate listings.
+- View offers and service updates.
+- Manage your account and notifications.
+- Arabic and English support.
+
+The user app does not include an admin dashboard. Administrative controls are in a separate internal admin app not distributed to users.

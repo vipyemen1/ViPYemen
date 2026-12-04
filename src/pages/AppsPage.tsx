@@ -12,59 +12,15 @@ import {
 import { LogoMark } from "@/components/Logo";
 import { useLang } from "@/lib/i18n";
 
-const REPO =
-  (import.meta.env.VITE_GITHUB_REPO as string | undefined)?.trim() ||
-  "vipyemen1/ViPYemen";
-const RELEASE = `https://github.com/${REPO}/releases/latest`;
+// Official store links only. No GitHub/repository download links in user-facing app.
+const APKPURE_URL = "https://apkpure.net/p/com.vip.yemen";
+const GOOGLE_PLAY_URL = "https://play.google.com/store/apps/details?id=com.vip.yemen";
+const APP_STORE_URL = ""; // Add when App Store listing is live
+const RELEASE = APKPURE_URL;
 
-/**
- * أسماء ملفات الإصدار تحمل رقم النسخة (vip-yemen-native-android-v6.20.5.apk)،
- * لذلك الروابط الثابتة القديمة كانت 404. نقرأ أصول آخر إصدار من GitHub API
- * ونستخدم رابط الأصل الحقيقي، ونسقط إلى صفحة الإصدار إن تعذّر الوصول.
- */
 function useReleaseDownloads() {
-  const [links, setLinks] = useState<{ apk: string; aab: string; ipa: string }>({
-    apk: RELEASE,
-    aab: RELEASE,
-    ipa: RELEASE,
-  });
-
-  useEffect(() => {
-    let alive = true;
-    const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), 8000);
-    fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
-      headers: { Accept: "application/vnd.github+json" },
-      signal: controller.signal,
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((release: { assets?: Array<{ name?: string; browser_download_url?: string }> } | null) => {
-        if (!alive || !Array.isArray(release?.assets)) return;
-        const pick = (ext: string) =>
-          release.assets!.find(
-            (asset) =>
-              typeof asset?.name === "string" &&
-              asset.name.toLowerCase().endsWith(ext) &&
-              typeof asset.browser_download_url === "string"
-          )?.browser_download_url;
-        setLinks({
-          apk: pick(".apk") ?? RELEASE,
-          aab: pick(".aab") ?? RELEASE,
-          ipa: pick(".ipa") ?? RELEASE,
-        });
-      })
-      .catch(() => {
-        /* offline / rate-limited — the release page stays the fallback */
-      })
-      .finally(() => window.clearTimeout(timer));
-    return () => {
-      alive = false;
-      controller.abort();
-      window.clearTimeout(timer);
-    };
-  }, []);
-
-  return links;
+  // Store-only distribution policy: never point to GitHub releases/assets.
+  return { apk: APKPURE_URL, aab: GOOGLE_PLAY_URL || APKPURE_URL, ipa: APP_STORE_URL || APKPURE_URL };
 }
 
 const STEPS = [

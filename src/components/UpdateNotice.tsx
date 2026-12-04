@@ -21,10 +21,9 @@ import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { useLang } from "@/lib/i18n";
 
-const REPO =
-  (import.meta.env.VITE_GITHUB_REPO as string | undefined)?.trim() ||
-  "vipyemen1/ViPYemen";
-const LATEST_API = `https://api.github.com/repos/${REPO}/releases/latest`;
+// Update checks must not depend on GitHub releases.
+// Store-distributed native apps use store update channels; web updates use the service worker.
+const LATEST_API = "";
 const CHECK_KEY = "vip_update_check_v1";
 const DISMISS_KEY = "vip_update_dismissed_v1";
 const CHECK_EVERY_MS = 6 * 60 * 60 * 1000; // 6 hours
@@ -58,37 +57,9 @@ function useUpdateAvailable(): UpdateInfo | null {
   const [info, setInfo] = useState<UpdateInfo | null>(null);
 
   useEffect(() => {
-    // Only release builds know their own version (dev / plain web builds skip).
-    if (!current || current === "main" || !/^v?\d+\.\d+/.test(current)) return;
-
-    try {
-      const last = Number(localStorage.getItem(CHECK_KEY) ?? 0);
-      if (Number.isFinite(last) && Date.now() - last < CHECK_EVERY_MS) return;
-      localStorage.setItem(CHECK_KEY, String(Date.now()));
-    } catch {
-      /* storage unavailable — still fine to check once per session */
-    }
-
-    let cancelled = false;
-    fetch(LATEST_API, { headers: { Accept: "application/vnd.github+json" } })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((release: { tag_name?: string } | null) => {
-        if (cancelled || !release?.tag_name) return;
-        if (!isNewer(release.tag_name, current)) return;
-        try {
-          if (localStorage.getItem(DISMISS_KEY) === release.tag_name) return;
-        } catch {
-          /* ignore */
-        }
-        setInfo({ tag: release.tag_name });
-      })
-      .catch(() => {
-        /* offline or API unreachable — never disturb the app */
-      });
-
-    return () => {
-      cancelled = true;
-    };
+    // Disabled: user-facing updates must go through official stores, not GitHub.
+    // Web/PWA updates are handled by the service worker.
+    return;
   }, [current]);
 
   return info;

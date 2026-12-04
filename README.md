@@ -10,10 +10,10 @@
 
 [![CI](https://img.shields.io/github/actions/workflow/status/vipyemen1/ViPYemen/pages.yml?branch=main&label=Build&logo=github-actions&logoColor=white)](https://github.com/vipyemen1/ViPYemen/actions/workflows/pages.yml)
 [![Release](https://img.shields.io/github/actions/workflow/status/vipyemen1/ViPYemen/release.yml?label=Release&logo=github-actions&logoColor=white)](https://github.com/vipyemen1/ViPYemen/actions/workflows/release.yml)
-[![Latest Release](https://img.shields.io/github/v/release/vipyemen1/ViPYemen?logo=github&color=gold)](https://github.com/vipyemen1/ViPYemen/releases/latest)
+[![Android](https://img.shields.io/badge/Android-APKPure-3DDC84?logo=android&logoColor=white)](https://apkpure.net/p/com.vip.yemen)
 [![GitHub Pages](https://img.shields.io/badge/Live-PWA%20Ready-121685?logo=googlechrome&logoColor=white)](https://vi-p-yemen.vercel.app)
 [![License](https://img.shields.io/badge/License-Proprietary-947222)](#-الترخيص)
-[![Platform](https://img.shields.io/badge/Platform-Web%20%7C%20Android%20%7C%20iOS-545dba)](https://github.com/vipyemen1/ViPYemen/releases)
+[![Platform](https://img.shields.io/badge/Platform-Web%20%7C%20Android%20%7C%20iOS-545dba)](https://vipyemen.online)
 [![PRs](https://img.shields.io/badge/PRs-welcome-2ea44f?logo=github)](https://github.com/vipyemen1/ViPYemen/pulls)
 
 **العربية** · [English](#-english-summary)

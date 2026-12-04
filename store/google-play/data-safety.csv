@@ -1,0 +1,7 @@
+Data type,Collected,Shared,Required,Purpose,Notes
+Personal info (name/email/phone),Yes,No,Optional/feature-based,Account and service delivery,Provided by user
+App activity (in-app actions),Yes,No,Yes,App functionality and reliability,Minimal operational data
+Messages/support content,Yes,No,Optional,Customer support and service requests,User-submitted
+Device or other IDs,Limited,No,Yes,Security and diagnostics,As provided by platform/services
+Financial info,No,No,No,Not collected,Payments handled via approved channels where applicable
+Location,No,No,No,Not collected,Not required for core listing browsing

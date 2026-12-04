@@ -73,4 +73,8 @@ export const PLATFORM_EMAIL = "ViPYemen1@outlook.com";
 export const SITE_URL = "https://vi-p-yemen.vercel.app";
 export const RENDER_SITE_URL = "https://vipyemen.onrender.com";
 export const APK_PURE_URL = "https://apkpure.com/vipyemen/com.vip.yemen/download";
-export const RELEASES_URL = "https://github.com/vipyemen1/ViPYemen/releases/latest";
+// Store links only (no GitHub). Update these when official store listings are live.
+export const APKPURE_APP_URL = "https://apkpure.net/p/com.vip.yemen";
+export const GOOGLE_PLAY_URL = "https://play.google.com/store/apps/details?id=com.vip.yemen";
+export const APP_STORE_URL = ""; // set when App Store listing is live
+export const STORE_UPDATE_URL = APKPURE_APP_URL;
