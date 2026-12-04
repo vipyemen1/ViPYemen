@@ -7,6 +7,7 @@ import {
   ChevronLeft,
   Code2,
   CreditCard,
+  Download,
   FileText,
   Globe,
   Home,

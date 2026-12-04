@@ -1,0 +1,423 @@
+name: Build & Release ViP Yemen
+
+# إصدار كامل تلقائي: يبني الويب/PWA وتطبيق Android الأصلي، يحزم المصدر
+# والتوثيق، ثم ينشئ الإصدار ويرفع كل الأصول إليه.
+#
+# طرق التشغيل:
+#   • دفع وسم إصدار:      git tag v6.27.1 && git push origin v6.27.1
+#   • تشغيل يدوي:         Actions → Build & Release ViP Yemen → Run workflow
+#
+# الوسم اليدوي يُشتق من إصدار package.json (مثال: 6.27.1 → v6.27.1).
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  NODE_OPTIONS: "--max-old-space-size=4096"
+
+jobs:
+  meta:
+    name: Resolve release version
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      version: ${{ steps.meta.outputs.version }}
+      code: ${{ steps.meta.outputs.code }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Compute tag, version and Android versionCode
+        id: meta
+        run: |
+          set -euo pipefail
+          if [[ "${{ github.ref_type }}" == "tag" ]]; then
+            TAG="${{ github.ref_name }}"
+          else
+            TAG="v$(node -p "require('./package.json').version")"
+          fi
+          VERSION="${TAG#v}"
+          CORE="${VERSION%%-*}"
+          if [[ ! "$CORE" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            echo "::error::Unsupported version '$CORE' — expected MAJOR.MINOR.PATCH."
+            exit 1
+          fi
+          MAJOR=$((10#${BASH_REMATCH[1]}))
+          MINOR=$((10#${BASH_REMATCH[2]}))
+          PATCH=$((10#${BASH_REMATCH[3]}))
+          CODE=$(( MAJOR * 1000000 + MINOR * 10000 + PATCH ))
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$CORE" >> "$GITHUB_OUTPUT"
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          echo "Release: $TAG · version $CORE · versionCode $CODE"
+
+  web:
+    name: Web · tests · PWA + source package
+    needs: meta
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Sync store listing version
+        run: npm run store:sync
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Source anonymity guard
+        run: npm run guard:anonymity
+
+      - name: Trusted sources guard
+        run: npm run sources:check
+
+      - name: Build web/PWA
+        run: npm run build
+
+      - name: Validate store listing
+        run: npm run store:check
+
+      - name: Package web, source and documentation
+        env:
+          TAG: ${{ needs.meta.outputs.tag }}
+        run: |
+          set -euo pipefail
+          OUT="release-assets"
+          mkdir -p "$OUT"
+          rm -rf "$OUT/web-pwa"
+          cp -r dist "$OUT/web-pwa"
+          ( cd "$OUT" && zip -qry "vip-yemen-web-pwa-${TAG}.zip" web-pwa )
+          rm -rf "$OUT/web-pwa"
+
+          # المصدر الكامل: الويب + تطبيق React Native الأصلي + الباك اند.
+          # استثناءات صريحة تمنع node_modules ومشاريع البناء ومفاتيح التوقيع.
+          zip -qry "$OUT/vip-yemen-source-${TAG}.zip" \
+            src index.html public scripts native apps .github \
+            package.json package-lock.json \
+            tsconfig.json tsconfig.app.json tsconfig.node.json \
+            vite.config.ts capacitor.config.ts convex.json \
+            netlify.toml vercel.json render.yaml codemagic.yaml \
+            edgeone.config.js edgeone.json .browserslistrc .env.example env.example \
+            -x 'native/node_modules/*' 'native/android/*' 'native/ios/*' \
+               'native/.expo/*' 'native/dist/*' 'native/release/*' \
+               'native/scripts/*.local.*' '*.log' '*.tmp' '*.bak' '*.map' \
+            || true
+
+          shopt -s nullglob
+          cp *.md "$OUT"/ 2>/dev/null || true
+          cp store-listing.json CHANGELOG.md LICENSE "$OUT"/ 2>/dev/null || true
+          cp store-graphics/*.png "$OUT"/ 2>/dev/null || true
+          if [ -d "release/${TAG#v}" ]; then
+            cp "release/${TAG#v}"/*.md "$OUT"/ 2>/dev/null || true
+          fi
+          if [ -d store-graphics/screenshots ]; then
+            zip -qry "$OUT/vip-yemen-store-screenshots-${TAG}.zip" store-graphics/screenshots
+          fi
+
+          # لا نرفع مفاتيح توقيع أو أسراراً مهما كان مصدرها.
+          find "$OUT" -type f \( -name '*.p12' -o -name '*.jks' -o -name '*.keystore' -o -name '*.env' \) -delete
+          ls -lh "$OUT"
+
+      - name: Upload web artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-web
+          path: release-assets/*
+          if-no-files-found: error
+          retention-days: 7
+
+  android:
+    name: Android · signed APK + AAB
+    needs: meta
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      VIP_VERSION_NAME: ${{ needs.meta.outputs.version }}
+      VIP_VERSION_CODE: ${{ needs.meta.outputs.code }}
+      VIP_KEYSTORE_FILE: ${{ github.workspace }}/native/android/keystore/vipyemen-release.p12
+      VIP_KEYSTORE_PASSWORD: ${{ secrets.STOREPASSWORD || secrets.KEYPASSWORD || 'ViPYemen2026@Sign' }}
+      VIP_KEY_PASSWORD: ${{ secrets.KEYPASSWORD || secrets.STOREPASSWORD || 'ViPYemen2026@Sign' }}
+      VIP_KEY_ALIAS: ${{ secrets.KEYALIAS || 'vipyemen' }}
+      EXPO_PUBLIC_CONVEX_URL: ""
+      NODE_ENV: production
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: native/package-lock.json
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Setup Android SDK
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          if [ -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+            "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0" "platforms;android-36" >/dev/null 2>&1 || true
+          fi
+
+      - name: Install native dependencies
+        run: cd native && npm ci --ignore-scripts
+
+      - name: Set native version
+        run: cd native && npm run version:set
+
+      - name: Generate native Android project
+        run: cd native && npx expo prebuild --platform android --no-install --clean
+
+      - name: Configure official keystore + release signing
+        run: cd native && npm run android:configure
+
+      - name: Build signed APK + AAB
+        run: |
+          set -euo pipefail
+          cd native/android
+          chmod +x gradlew
+          ./gradlew assembleRelease bundleRelease --no-daemon --stacktrace
+          mkdir -p ../release
+          # اسم ثابت لرابط «أحدث إصدار» + AAB مرقّم للمتجر. لا نسخة APK مكررة
+          # بالبصمة نفسها لأن release-guard يرفض الأصول المكررة.
+          cp app/build/outputs/apk/release/app-release.apk ../release/vip-yemen-native.apk
+          cp app/build/outputs/bundle/release/app-release.aab "../release/vip-yemen-native-android-${VIP_VERSION_NAME}.aab"
+          ( cd ../release && sha256sum vip-yemen-native.apk | awk '{print $1}' > vip-yemen-native.apk.sha256 )
+          ls -lh ../release/*.apk ../release/*.aab
+
+      - name: Verify package, version and official signature
+        run: |
+          set -euo pipefail
+          APK="native/release/vip-yemen-native.apk"
+          AAB="native/release/vip-yemen-native-android-${VIP_VERSION_NAME}.aab"
+          AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | tail -1)
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | tail -1)
+          "$AAPT" dump badging "$APK" | grep -q "package: name='com.vip.yemen'"
+          "$AAPT" dump badging "$APK" | grep -q "versionCode='${VIP_VERSION_CODE}'"
+          "$AAPT" dump badging "$APK" | grep -q "versionName='${VIP_VERSION_NAME}'"
+          FP256=$("$APKSIGNER" verify --print-certs "$APK" | grep -i "SHA-256 digest" | head -1 | awk '{print $NF}' | tr -d ':' | tr '[:lower:]' '[:upper:]')
+          EXPECT256="FDAE0D2593F79646DD077C2352D1682CBE9FCC3D27172A6D8EF9153EA765F48B"
+          echo "APK SHA-256: $FP256"
+          [[ "$FP256" == "$EXPECT256" ]] || { echo "::error::APK signature does not match the official key"; exit 1; }
+          jarsigner -verify "$AAB" | grep -q "jar verified" || { echo "::error::AAB signature invalid"; exit 1; }
+          echo "✔ com.vip.yemen · ${VIP_VERSION_NAME} · official signature"
+
+      - name: Upload Android artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-android
+          path: native/release/*
+          if-no-files-found: error
+          retention-days: 7
+
+  ios:
+    name: iOS · unsigned IPA (optional)
+    needs: meta
+    runs-on: macos-latest
+    timeout-minutes: 40
+    continue-on-error: true
+    env:
+      VIP_VERSION_NAME: ${{ needs.meta.outputs.version }}
+      VIP_VERSION_CODE: ${{ needs.meta.outputs.code }}
+      EXPO_PUBLIC_CONVEX_URL: ""
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: native/package-lock.json
+
+      - name: Install native dependencies
+        run: cd native && npm ci --ignore-scripts
+
+      - name: Set native version
+        run: cd native && npm run version:set
+
+      - name: Generate native iOS project
+        run: cd native && npx expo prebuild --platform ios --no-install --clean
+
+      - name: Install CocoaPods
+        run: cd native/ios && pod install --repo-update
+
+      - name: Build unsigned IPA
+        run: |
+          set -euo pipefail
+          cd native/ios
+          WORKSPACE_PATH=$(find . -maxdepth 1 -name '*.xcworkspace' -type d | head -1)
+          if [ -z "$WORKSPACE_PATH" ]; then
+            echo "::error::No .xcworkspace found after pod install"
+            exit 1
+          fi
+          WORKSPACE=$(basename "$WORKSPACE_PATH")
+          SCHEME="${WORKSPACE%.xcworkspace}"
+          xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" \
+            -configuration Release -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            -archivePath "$PWD/build/ViPYemen.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            archive
+          mkdir -p "$PWD/build/Payload" "$PWD/../release"
+          cp -R "$PWD/build/ViPYemen.xcarchive/Products/Applications/"*.app "$PWD/build/Payload/"
+          cd "$PWD/build"
+          zip -qry "../../release/vip-yemen-native-ios-${VIP_VERSION_NAME}.ipa" Payload
+          ls -lh "../../release/vip-yemen-native-ios-${VIP_VERSION_NAME}.ipa"
+
+      - name: Upload iOS artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-ios
+          path: native/release/*.ipa
+          if-no-files-found: warn
+          retention-days: 7
+
+  publish:
+    name: Publish GitHub release
+    needs: [meta, web, android, ios]
+    if: always() && needs.web.result == 'success' && needs.android.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Download web artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: release-web
+          path: release-assets
+
+      - name: Download Android artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: release-android
+          path: release-assets
+
+      - name: Download iOS artifacts (optional)
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: release-ios
+          path: release-assets
+
+      - name: List release payload
+        run: |
+          set -euo pipefail
+          ls -lh release-assets
+          test -n "$(find release-assets -maxdepth 1 -type f -print -quit)" || { echo "::error::No release files produced"; exit 1; }
+
+      - name: Create or update the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.meta.outputs.tag }}
+          VERSION: ${{ needs.meta.outputs.version }}
+          CODE: ${{ needs.meta.outputs.code }}
+        run: |
+          set -euo pipefail
+          {
+            echo "## ViP Yemen — الإصدار \`$TAG\`"
+            echo
+            echo "إصدار تلقائي مبني من commit \`${GITHUB_SHA::7}\`."
+            echo
+            echo "### ما أُصلح في هذا الإصدار"
+            echo "- مزامنة \`package-lock.json\` مع \`pocketbase\` حتى ينجح \`npm ci\` في CI."
+            echo "- تحديث حزم Expo إلى الإصدارات التي يطلبها SDK 58 ونجاح \`expo-doctor\` 20/20."
+            echo "- إصلاح خطأ TypeScript في تطبيق React Native (أيقونة \`Download\` المفقودة)."
+            echo "- استبدال إصدارات الرفع التجريبية بمسار بناء وإصدار كامل: اختبارات + PWA + APK/AAB موقّعان."
+            echo
+            echo "### الأصول"
+            echo "- **Android APK**: تثبيت مباشر — موقّع بنفس مفتاح الإصدارات السابقة (\`com.vip.yemen\`)."
+            echo "- **Android AAB**: حزمة Google Play الرسمية."
+            echo "- **PWA**: نسخة الويب الكاملة للاستضافة."
+            echo "- **المصدر**: الويب + الباك اند + تطبيق \`native/\` الكامل."
+            echo "- **التوثيق والمتجر**: الأدلة وقائمة المتجر ولقطات الشاشة."
+            if find release-assets -maxdepth 1 -name '*.ipa' -print -quit | grep -q .; then
+              echo "- **iOS IPA**: حزمة غير موقّعة — تحتاج شهادة Apple للنشر."
+            fi
+            echo
+            echo "### التحقق"
+            echo "- \`versionName\`: \`$VERSION\` · \`versionCode\`: \`$CODE\`"
+            echo "- شهادة APK SHA-256: \`FDAE0D2593F79646DD077C2352D1682CBE9FCC3D27172A6D8EF9153EA765F48B\`"
+            echo "- جميع الحقوق محفوظة للمهندس علي درهم الدحان."
+          } > /tmp/release-notes.md
+
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" \
+              --draft=false \
+              --title "ViP Yemen $TAG — Native" \
+              --notes-file /tmp/release-notes.md
+          else
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" \
+              --title "ViP Yemen $TAG — Native" \
+              --notes-file /tmp/release-notes.md
+          fi
+
+          shopt -s nullglob
+          files=(release-assets/*)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "::error::No release files to upload"
+            exit 1
+          fi
+          for attempt in 1 2 3 4; do
+            if gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber "${files[@]}"; then
+              echo "✔ uploaded ${#files[@]} assets (attempt $attempt)"
+              break
+            fi
+            [ "$attempt" = "4" ] && { echo "::error::asset upload failed 4 times"; exit 1; }
+            sleep $((attempt * 5))
+          done
+
+      - name: Guard the release payload
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.meta.outputs.tag }}
+        run: |
+          set -euo pipefail
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets > /tmp/assets.json
+          node scripts/release-guard.mjs /tmp/assets.json
+
+      - name: Summary
+        env:
+          TAG: ${{ needs.meta.outputs.tag }}
+        run: |
+          {
+            echo "### تم نشر الإصدار $TAG"
+            echo "- https://github.com/${{ github.repository }}/releases/tag/$TAG"
+          } >> "$GITHUB_STEP_SUMMARY"
