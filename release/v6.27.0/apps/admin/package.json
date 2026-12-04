@@ -1,0 +1,36 @@
+{
+  "name": "vip-yemen-admin",
+  "private": true,
+  "version": "6.27.0",
+  "type": "module",
+  "description": "ViP Yemen - تطبيق الإدارة",
+  "homepage": ".",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/vipyemen1/ViPYemen.git"
+  },
+  "bugs": {
+    "url": "https://github.com/vipyemen1/ViPYemen/issues"
+  },
+  "scripts": {
+    "start": "expo start",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
+    "web": "expo start --web"
+  },
+  "dependencies": {
+    "expo": "^50.0.0",
+    "expo-status-bar": "~1.11.1",
+    "react": "18.2.0",
+    "react-native": "0.73.4",
+    "react-native-web": "~0.19.10",
+    "expo-secure-store": "~12.8.1",
+    "pocketbase": "^0.23.0"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.20.0",
+    "@types/react": "^18.2.0",
+    "@types/react-native": "^0.73.0",
+    "typescript": "^5.3.0"
+  }
+}

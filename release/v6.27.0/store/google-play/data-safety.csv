@@ -1,0 +1,6 @@
+Data Type,Collection,Critical, Sharing,Security
+Personal info,Yes,No,No,Encrypted
+Device info,No,No,No,N/A
+App activity,Yes,No,No,Encrypted
+Purchases,No,No,No,N/A
+Ads,No,No,No,N/A

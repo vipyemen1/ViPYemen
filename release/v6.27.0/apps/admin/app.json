@@ -1,0 +1,40 @@
+{
+  "name": "ViP Yemen Admin",
+  "slug": "vip-yemen-admin",
+  "version": "6.27.0",
+  "orientation": "default",
+  "scheme": "vipyemenadmin",
+  "userInterfaceStyle": "dark",
+  "icon": "./assets/icon.png",
+  "assetBundlePatterns": ["**/*"],
+  "ios": {
+    "supportsTablet": true,
+    "bundleIdentifier": "com.vip.yemen.admin",
+    "buildNumber": "6270000",
+    "infoPlist": {
+      "CFBundleDevelopmentRegion": "ar",
+      "CFBundleAllowMixedLocalizations": true,
+      "NSFaceIDUsageDescription": "يُستخدم التحقق بالبصمة أو الوجه لتأكيد توقيعك الإلكتروني وحماية بياناتك.",
+      "NSPhotoLibraryUsageDescription": "نحتاج الوصول إلى الصور لإرفاقها بإعلانك أو طلبك.",
+      "NSCameraUsageDescription": "نحتاج الكاميرا لالتقاط صور الإعلان أو المستندات."
+    }
+  },
+  "android": {
+    "package": "com.vip.yemen.admin",
+    "versionCode": 6270000,
+    "predictiveBackGestureEnabled": true,
+    "adaptiveIcon": {
+      "foregroundImage": "./assets/adaptive-icon.png",
+      "backgroundColor": "#121685"
+    },
+    "permissions": [
+      "CAMERA",
+      "READ_MEDIA_IMAGES",
+      "USE_BIOMETRIC",
+      "VIBRATE"
+    ]
+  },
+  "web": {
+    "bundler": "metro"
+  }
+}
