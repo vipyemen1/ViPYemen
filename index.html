@@ -10,19 +10,6 @@
     <meta http-equiv="X-Frame-Options" content="DENY" />
     <meta http-equiv="X-XSS-Protection" content="1; mode=block" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
-    <!--
-      🔐 سياسة الأمان في المصدر تبقى **ضيّقة بلا استثناءات**: object-src
-      وbase-uri وform-action وframe-ancestors — لا 'unsafe-inline' ولا
-      'unsafe-eval' ولا مضيفين متعددين (تحليل الأمان يرفضها في الكود المصدري).
-      السياسة الكاملة (مضيفو Convex/Supabase/المرايا) تُحقن في مخرجات البناء
-      بواسطة scripts/generate-route-pages.mjs، وتُرسل أيضاً كترويسات HTTP من
-      Vercel وNetlify وCloudflare Pages وRender — وهي الطريقة الصحيحة لأن
-      الترويسة تحمي أيضاً الأصول غير HTML التي لا يقدر <meta> على حمايتها.
-    -->
-    <meta
-      http-equiv="Content-Security-Policy"
-      content="object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
-    />
     <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), clipboard-write=(self)" />
     <link rel="canonical" href="https://vi-p-yemen.vercel.app/" />
     <title>ViP Yemen — منصة التوظيف والتسويق العقاري والإلكتروني والخدمات البرمجية</title>
@@ -32,9 +19,9 @@
     />
     <meta
       name="keywords"
-      content="ViP Yemen, vipyemen, توظيف اليمن, وظائف صنعاء, وظائف عدن, عقارات اليمن, بيع اراضي صنعاء, شقق للايجار صنعاء, تسويق إلكتروني, بيع وشراء, برمجة تطبيقات, تطوير مواقع, خدمات برمجية, سوق يمني, وظائف السعودية, عقارات السعودية, وظائف مصر, عقارات مصر, عروض وخصومات, منصة إعلانات عربية"
+      content="ViP Yemen, vipservicesyemen, توظيف اليمن, وظائف صنعاء, عقارات اليمن, بيع اراضي صنعاء, تسويق إلكتروني, بيع وشراء, برمجة تطبيقات, تطوير مواقع, خدمات برمجية, سوق يمني"
     />
-    <meta name="author" content="VIP Yemen — Eng. Ali Al-Dahan" />
+    <meta name="author" content="المهندس علي درهم الدحان" />
     <meta name="geo.region" content="YE" />
     <meta name="geo.placename" content="Sanaa, Yemen" />
     <meta name="application-name" content="ViP Yemen" />
@@ -48,10 +35,7 @@
       content="توظيف · عقارات · تسويق إلكتروني · برمجة وتطوير تطبيقات — منصة يمنية شاملة بمعايير عالمية، كل طلب يُراجع ويُدقَّق قبل النشر."
     />
     <meta property="og:url" content="https://vi-p-yemen.vercel.app/" />
-    <meta property="og:locale" content="ar_YE" />
-    <meta property="og:locale:alternate" content="ar_SA" />
-    <meta property="og:locale:alternate" content="ar_EG" />
-    <meta property="og:locale:alternate" content="en_US" />
+    <meta property="og:locale" content="ar_AR" />
     <meta property="og:image" content="https://vi-p-yemen.vercel.app/icons/icon-512.png" />
     <meta property="og:image:width" content="512" />
     <meta property="og:image:height" content="512" />
@@ -73,46 +57,29 @@
     <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg" />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
 
-    <!-- Performance: warm up the backend + update-check connections early -->
-    <link rel="preconnect" href="https://necessary-whale-126.convex.cloud" crossorigin />
-    <link rel="dns-prefetch" href="https://api.github.com" />
-
     <!-- Structured data: Organization + WebSite -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "Organization",
         "name": "ViP Yemen",
-        "alternateName": "vipyemen",
+        "alternateName": "vipservicesyemen",
         "url": "https://vi-p-yemen.vercel.app",
         "logo": "https://vi-p-yemen.vercel.app/icons/icon-512.png",
-        "email": "ViPYemen1@outlook.com",
+        "email": "vipservicesyemen@gmail.com",
         "telephone": "+967711780999",
         "address": {
           "@type": "PostalAddress",
           "addressLocality": "Sanaa",
           "addressCountry": "YE"
         },
-        "areaServed": [
-          { "@type": "Country", "name": "Yemen" },
-          { "@type": "Country", "name": "Saudi Arabia" },
-          { "@type": "Country", "name": "Egypt" }
-        ],
-        "knowsAbout": [
-          "التوظيف وفرص العمل",
-          "العقارات والاستثمار العقاري",
-          "التسويق الإلكتروني والبيع والشراء",
-          "الخدمات البرمجية وتطوير التطبيقات"
-        ],
         "sameAs": [
-          "https://www.facebook.com/vipyemen1",
-          "https://www.facebook.com/groups/346010664332427",
-          "https://www.instagram.com/vipyemen1",
-          "https://www.tiktok.com/@vip_yemen7",
-          "https://x.com/Vipyemen7",
+          "https://www.facebook.com/ViPservicesYemen/",
+          "https://www.tiktok.com/@vipservicesyemen1",
+          "https://www.instagram.com/vipservicesyemen",
+          "https://twitter.com/ViPservicesYeme",
           "https://www.linkedin.com/in/ali-aldahan-57b5a2231",
-          "https://www.youtube.com/@vipyemen1",
-          "https://t.me/vipyemen77"
+          "https://youtube.com/channel/UCJGfi4S63-Nm2rSXpBqzHtw"
         ],
         "contactPoint": {
           "@type": "ContactPoint",
@@ -137,7 +104,9 @@
         }
       }
     </script>
-  </head>
+    <script type="module" crossorigin src="/ViPYemen-/assets/index-DU9mk5h8.js"></script>
+    <link rel="stylesheet" crossorigin href="/ViPYemen-/assets/index-DgPJbkUm.css">
+  <link rel="manifest" href="/ViPYemen-/manifest.webmanifest"></head>
   <body>
     <div id="root"></div>
     <noscript>
@@ -146,6 +115,5 @@
         <p>يتطلب تشغيل المنصة تمكين JavaScript في المتصفح.</p>
       </div>
     </noscript>
-    <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
