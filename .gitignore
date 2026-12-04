@@ -18,7 +18,6 @@ build/
 # Render publish-dir mirror created by scripts/postinstall-build.mjs
 e.g.build/
 .expo/
-release/
 
 # Secrets and signing material
 .env
@@ -96,7 +95,6 @@ capacitor-app/
 # نسخة مخرجات بناء معزولة (dist مكرر — ليست مصدر كود)
 isolate/
 # أرشيف البناء والنشر المؤقت
-release/
 release-build/
 *.log
 *.tmp
