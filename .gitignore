@@ -101,3 +101,4 @@ release-build/
 *.bak
 *.old
 
+dist/

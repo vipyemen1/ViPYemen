@@ -1,2 +1,0 @@
-const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/web-Dc5a8UXm.js","assets/index-CSlLQLIe.js"])))=>i.map(i=>d[i]);
-import{_ as t}from"./index-CtP0sw0F.js";import{registerPlugin as e}from"./index-CSlLQLIe.js";import"./vendor-react-DbA3k6nU.js";import"./vendor-icons-D6OzEhwf.js";const n=e("Printer",{web:()=>t(()=>import("./web-Dc5a8UXm.js"),__vite__mapDeps([0,1])).then(r=>new r.PrinterWeb)});export{n as Printer};
