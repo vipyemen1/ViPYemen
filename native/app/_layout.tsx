@@ -37,31 +37,27 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <ConvexProvider client={convex}>
-        <StatusBar style="light" />
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: colors.bg },
-            animation: "slide_from_left",
-          }}
-        >
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="listing/[category]/[id]" />
-          <Stack.Screen name="submit/[category]" />
-          <Stack.Screen name="offers" />
-          <Stack.Screen name="offer/[id]" />
-          <Stack.Screen name="channels" />
-          <Stack.Screen name="search" />
-          <Stack.Screen name="payment" />
-          <Stack.Screen name="messages" />
-          <Stack.Screen name="data-deletion" />
-          <Stack.Screen name="emergency" />
-          <Stack.Screen name="about" />
-          <Stack.Screen name="privacy" />
-          <Stack.Screen name="terms" />
-        </Stack>
-      </ConvexProvider>
+      <StatusBar style="light" />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.bg },
+          animation: "slide_from_left",
+        }}
+      >
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="listing/[category]/[id]" />
+        <Stack.Screen name="submit/[category]" />
+        <Stack.Screen name="offers" />
+        <Stack.Screen name="offer/[id]" />
+        <Stack.Screen name="channels" />
+        <Stack.Screen name="search" />
+        <Stack.Screen name="payment" />
+        <Stack.Screen name="messages" />
+        <Stack.Screen name="data-deletion" />
+        <Stack.Screen name="emergency" />
+        <Stack.Screen name="about" />
+      </Stack>
     </SafeAreaProvider>
   );
 }

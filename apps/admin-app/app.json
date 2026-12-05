@@ -2,7 +2,7 @@
   "expo": {
     "name": "ViP Yemen Admin",
     "slug": "vipyemen-admin",
-    "version": "6.28.0",
+    "version": "6.28.1",
     "orientation": "portrait",
     "scheme": "vipyemen-admin",
     "android": {

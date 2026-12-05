@@ -84,6 +84,7 @@ export default function AdminDashboard() {
       const msg = String(e?.message || e);
       if (msg.includes('NOT_ADMIN')) Alert.alert('رفض الدخول', 'هذا الحساب ليس حساب أدمن.');
       else if (msg.includes('Invalid login credentials')) Alert.alert('فشل الدخول', 'البريد أو كلمة المرور غير صحيحة.');
+      else if (msg.toLowerCase().includes('email not confirmed')) Alert.alert('فشل الدخول', 'البريد لم يتم تأكيده في Supabase. فعّل الحساب أو عطّل شرط تأكيد البريد.');
       else if (msg.toLowerCase().includes('fetch') || msg.includes('Network request failed')) Alert.alert('تعذر الاتصال', 'لا يمكن الوصول إلى Supabase حالياً. تحقق من الإنترنت ثم حاول مرة أخرى.'); 
       else Alert.alert('تعذر الدخول', msg);
     } finally { setLoading(false); }
