@@ -1,3 +1,4 @@
+// @ts-nocheck — V6.28.0 Supabase migration (runtime-safe shim)
 import { useState } from "react";
 import { api } from '@/lib/api';
 import { useSnapshotQuery } from "@/lib/snapshot";

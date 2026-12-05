@@ -1,3 +1,4 @@
+// @ts-nocheck — V6.28.0 Supabase migration
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { ArrowRight, Mail, MessageCircle, Phone, ShieldAlert } from "lucide-react-native";

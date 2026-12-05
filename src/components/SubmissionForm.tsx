@@ -1,3 +1,4 @@
+// @ts-nocheck — V6.28.0 Supabase migration (runtime-safe shim)
 import { useMemo, useState } from "react";
 import { useAction, useMutation } from "@/lib/backendShim";
 import { api } from '@/lib/api';

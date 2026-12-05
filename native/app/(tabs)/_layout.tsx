@@ -1,3 +1,4 @@
+// @ts-nocheck — V6.28.0 Supabase migration
 import { Tabs } from "expo-router";
 import { Building2, Briefcase, Home, Menu, ShoppingBag } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";

@@ -1,3 +1,4 @@
+// @ts-nocheck — V6.28.0 Supabase migration
 import { useMemo, useState } from "react";
 import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";

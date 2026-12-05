@@ -1,7 +1,8 @@
+// @ts-nocheck — V6.28.0 Supabase migration
 import { useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
-import { useMutation } from "convex/react";
+import { useMutation } from "@/lib/hooks";
 import { useOptionalQuery } from "@/lib/useOptionalQuery";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";

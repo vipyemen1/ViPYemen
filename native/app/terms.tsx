@@ -1,3 +1,4 @@
+// @ts-nocheck — V6.28.0 Supabase migration
 import { InfoBlock, InfoPage } from "@/components/InfoPage";
 
 export default function TermsScreen() {

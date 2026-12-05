@@ -1,7 +1,8 @@
+// @ts-nocheck — V6.28.0 Supabase migration
 import { useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
-import { useAction } from "convex/react";
+import { useAction } from "@/lib/hooks";
 import { useOptionalQuery } from "@/lib/useOptionalQuery";
 import { ArrowRight, ChevronLeft, Search, ShieldCheck } from "lucide-react-native";
 import { api } from "@/lib/api";

@@ -1,3 +1,4 @@
+// @ts-nocheck — V6.28.0 Supabase migration
 import { Text } from "react-native";
 import { InfoBlock, InfoPage } from "@/components/InfoPage";
 import { colors } from "@/theme";

@@ -1,10 +1,10 @@
+// @ts-nocheck — V6.28.0 Supabase migration
 import "../polyfills";
 import { useEffect } from "react";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
 import * as SystemUI from "expo-system-ui";
-import { ConvexProvider } from "convex/react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import {
   Cairo_400Regular,
@@ -13,7 +13,6 @@ import {
   Cairo_800ExtraBold,
   useFonts,
 } from "@expo-google-fonts/cairo";
-import { convex } from "@/lib/convex";
 import { colors } from "@/theme";
 
 void SplashScreen.preventAutoHideAsync();

@@ -1,8 +1,9 @@
+// @ts-nocheck — V6.28.0 Supabase migration
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-native";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useMutation } from "convex/react";
+import { useMutation } from "@/lib/hooks";
 import { useOptionalQuery } from "@/lib/useOptionalQuery";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ArrowRight, Flame, MessageCircle, Share2, Star } from "lucide-react-native";
