@@ -50,7 +50,7 @@ const AdminMasterScreen = LazyScreen(() => require('./screens/AdminMaster'), 'Ad
 const AdminDashboardScreen = LazyScreen(() => require('./screens/AdminDashboard'), 'AdminDashboard');
 const PublishingScreen = LazyScreen(() => require('./screens/PublishingScreen'), 'PublishingScreen');
 
-export default function App() {
+function App() {
   return (
     <ErrorBoundary>
       <NavigationContainer>
@@ -63,3 +63,18 @@ export default function App() {
     </ErrorBoundary>
   );
 }
+
+// Required: register the root component (Expo entry).
+try {
+  // Expo SDK 51
+  const { registerRootComponent } = require('expo');
+  registerRootComponent(App);
+} catch (e) {
+  // fallback for environments where expo module shape differs
+  try {
+    const { AppRegistry } = require('react-native');
+    AppRegistry.registerComponent('main', () => App);
+  } catch {}
+}
+
+export default App;
