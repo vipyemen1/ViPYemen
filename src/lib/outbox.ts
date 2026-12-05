@@ -16,8 +16,6 @@
  * Works identically on the PWA (browser), Android APK/AAB and iOS — all of
  * them share this WebView code path.
  */
-import { backendError } from "backend/values";
-import { backend } from '@/lib/api';
 import { api } from '@/lib/api';
 
 const QUEUE_KEY = "vip_outbox_v1";

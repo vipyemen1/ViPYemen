@@ -15,8 +15,8 @@
  * before. The service-role key never reaches this file.
  */
 import { useEffect, useState } from "react";
-import { useQuery_experimental } from "@/lib/backendShim";
-import type { FunctionReference } from "@/lib/backendServerShim";
+import { useQuery } from "@/lib/backendShim";
+type FunctionReference = any;
 
 const PREFIX = "vip_snap_v1:";
 const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000; // 30 days

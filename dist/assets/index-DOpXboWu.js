@@ -1,0 +1,2 @@
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/web-DgsEvYcL.js","assets/index-CSlLQLIe.js"])))=>i.map(i=>d[i]);
+import{_ as e}from"./index-CtP0sw0F.js";import{registerPlugin as o}from"./index-CSlLQLIe.js";import"./vendor-react-DbA3k6nU.js";import"./vendor-icons-D6OzEhwf.js";const p=o("Share",{web:()=>e(()=>import("./web-DgsEvYcL.js"),__vite__mapDeps([0,1])).then(r=>new r.ShareWeb)});export{p as Share};

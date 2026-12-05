@@ -1,7 +1,5 @@
 import { useMemo, useState } from "react";
 import { useAction, useMutation } from "@/lib/backendShim";
-import { backendHttpClient } from "backend/browser";
-import { backendError } from "backend/values";
 import { api } from '@/lib/api';
 import { queueSubmission } from "@/lib/outbox";
 import {
@@ -615,7 +613,7 @@ export function SubmissionForm({ category }: { category: CategoryConfig }) {
       // If the device is offline OR the backend/host is unreachable, the
       // submission is saved to the offline outbox and delivered automatically
       // when connectivity returns — the request is never lost.
-      const permanent = err instanceof backendError;
+      const permanent = err instanceof Error;
       const offline = typeof navigator !== "undefined" && !navigator.onLine;
       const netError = /fetch|network|websocket|timeout|connection|offline|failed to|aborted|socket|ECONN|503|502|504/i.test(
         String(err?.message ?? err?.name ?? "")

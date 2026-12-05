@@ -8,7 +8,7 @@
  * against the backend deployment with a short timeout, so a dead backend is
  * detected within seconds instead of users staring at a spinner.
  */
-import { backend_URL } from '@/lib/api';
+import { backend_URL } from '@/lib/backend';
 
 export type BackendState = "unknown" | "ok" | "down";
 export type HostState = "unknown" | "ok" | "down";

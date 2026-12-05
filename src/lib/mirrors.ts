@@ -11,7 +11,7 @@
  *
  *   VITE_EXTRA_MIRRORS="Netlify|https://vipyemen.netlify.app,Cloudflare|https://vipyemen.pages.dev"
  */
-import { backend_URL } from '@/lib/api';
+import { backend_URL } from '@/lib/backend';
 
 /** Public origin baked into the current build (Pages uses its repository path). */
 const BUILT_SITE_URL = (

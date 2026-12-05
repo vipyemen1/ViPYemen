@@ -1,0 +1,10 @@
+// Compatibility stub (V6.28.0) - replaces old Convex client module.
+export const backend_URL = (import.meta.env.EXPO_PUBLIC_SUPABASE_URL || import.meta.env.VITE_SUPABASE_URL || "").trim();
+export const CONVEX_URL = backend_URL;
+export const backend_DEPLOY_KEY = "";
+export const CONVEX_DEPLOY_KEY = "";
+
+const ADMIN_TOKEN_KEY = "vip_admin_token";
+export function getAdminToken(): string { try { return localStorage.getItem(ADMIN_TOKEN_KEY) || ""; } catch { return ""; } }
+export function setAdminToken(token: string) { try { localStorage.setItem(ADMIN_TOKEN_KEY, token); } catch {} }
+export function clearAdminToken() { try { localStorage.removeItem(ADMIN_TOKEN_KEY); } catch {} }
