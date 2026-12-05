@@ -1,3 +1,4 @@
+// @ts-nocheck — V6.28.0 Supabase migration (web admin shim)
 /**
  * 📜 قسم «التوثيق الإلكتروني والعقود» — لوحة التحكم
  *

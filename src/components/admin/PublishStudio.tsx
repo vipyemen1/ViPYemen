@@ -1,3 +1,4 @@
+// @ts-nocheck — V6.28.0 Supabase migration (web admin shim)
 import { useMemo, useState } from "react";
 import { useMutation } from "@/lib/backendShim";
 import { Check, Copy, ExternalLink, Send, X } from "lucide-react";

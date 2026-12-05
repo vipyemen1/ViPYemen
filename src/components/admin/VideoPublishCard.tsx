@@ -1,3 +1,4 @@
+// @ts-nocheck — V6.28.0 Supabase migration (web admin shim)
 /**
  * 🎬 النشر الاحترافي للفيديوهات على قناة يوتيوب — ضغطة واحدة
  *

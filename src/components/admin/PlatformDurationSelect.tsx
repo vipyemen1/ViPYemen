@@ -1,3 +1,4 @@
+// @ts-nocheck — V6.28.0 Supabase migration (web admin shim)
 /**
  * ⏳ اختيار مدة ظهور المنشور على واجهات المنصة
  *

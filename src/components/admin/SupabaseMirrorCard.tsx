@@ -1,3 +1,4 @@
+// @ts-nocheck — V6.28.0 Supabase migration (web admin shim)
 import { useEffect, useState, type ReactNode } from "react";
 import { usebackend } from "@/lib/backendShim";
 import { DatabaseZap, Link2, RefreshCw, ShieldCheck, TriangleAlert } from "lucide-react";

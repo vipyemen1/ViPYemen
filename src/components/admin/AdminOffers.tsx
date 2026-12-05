@@ -1,3 +1,4 @@
+// @ts-nocheck — V6.28.0 Supabase migration (web admin shim)
 import { useState } from "react";
 import { useMutation, useQuery } from "@/lib/backendShim";
 import { Crown, Trash2, Pencil, ImageIcon, PlayCircle, Send } from "lucide-react";

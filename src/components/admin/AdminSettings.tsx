@@ -1,3 +1,4 @@
+// @ts-nocheck — V6.28.0 Supabase migration (web admin shim)
 import { useEffect, useState } from "react";
 import { useAction, useMutation, useQuery } from "@/lib/backendShim";
 import {

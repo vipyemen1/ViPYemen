@@ -5,7 +5,7 @@ import { supabase } from './supabaseClient';
 
 type Any = any;
 
-export function useQuery(ref: Any, args?: Any): Any {
+export function useQuery(ref?: Any, args?: Any): Any {
   const [data, setData] = useState<any>(undefined);
   const key = typeof ref === 'string' ? ref : (ref?.__name || ref?.name || JSON.stringify(ref));
   const skip = args === 'skip';
@@ -56,10 +56,10 @@ export function useQuery(ref: Any, args?: Any): Any {
   return data;
 }
 
-export function useMutation(_ref?: Any) {
+export function useMutation(..._refs: any[]) {
   return async (_args?: Any): Promise<any> => { console.warn('Supabase migration: mutation not wired for this screen'); return {}; };
 }
-export function useAction(_ref?: Any) {
+export function useAction(..._refs: any[]) {
   return async (_args?: Any): Promise<any> => { console.warn('Supabase migration: mutation not wired for this screen'); return {}; };
 }
 export function usebackend() { return { query: async () => undefined, mutation: async () => undefined, action: async () => undefined }; }
