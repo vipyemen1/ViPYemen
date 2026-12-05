@@ -23,7 +23,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  NODE_OPTIONS: "--max-old-space-size=4096"
+  NODE_OPTIONS: "--max-old-space-size=6144"
 
 jobs:
   meta:
@@ -84,6 +84,8 @@ jobs:
         run: npm run store:sync
 
       - name: Type check
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
         run: npm run typecheck
 
       - name: Source anonymity guard

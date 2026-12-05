@@ -30,6 +30,8 @@ jobs:
         run: npm ci --ignore-scripts
 
       - name: Type check
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
         run: npm run typecheck
 
       - name: Source anonymity guard
@@ -60,6 +62,8 @@ jobs:
         run: cd native && npx expo-doctor
 
       - name: Native type check
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
         run: cd native && npx tsc --noEmit
 
       - name: Bundle native JavaScript
