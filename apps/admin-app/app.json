@@ -2,7 +2,7 @@
   "expo": {
     "name": "ViP Yemen Admin",
     "slug": "vipyemen-admin",
-    "version": "1.0.0",
+    "version": "6.28.0",
     "orientation": "portrait",
     "scheme": "vipyemen-admin",
     "android": {
@@ -19,7 +19,9 @@
       "eas": {
         "projectId": "00000000-0000-0000-0000-000000000000"
       },
-      "appType": "admin"
+      "appType": "admin",
+      "supabaseUrl": "${EXPO_PUBLIC_SUPABASE_URL}",
+      "supabaseAnonKey": "${EXPO_PUBLIC_SUPABASE_ANON_KEY}"
     },
     "splash": {
       "image": "./assets/splash.png",

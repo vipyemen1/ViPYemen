@@ -1,125 +1,191 @@
 import { useEffect, useState } from 'react';
-import { View, Text, TextInput, Pressable, Alert, Switch, ScrollView, ActivityIndicator } from 'react-native';
-import { createOffer, createAd, listOffers, listAds, publishOffer, publishAd } from '../lib/publish';
+import { View, Text, Pressable, ScrollView, TextInput, Alert, Switch } from 'react-native';
+import { getSupabase } from '../lib/supabaseClient';
+import { checkIsAdmin } from '../lib/adminGuard';
+
+const nowIso = () => new Date().toISOString();
+const plusDaysIso = (d) => new Date(Date.now() + d*24*60*60*1000).toISOString();
 
 export default function PublishingScreen() {
-  const [mode, setMode] = useState('offer'); // offer | ad
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [price, setPrice] = useState('');
-  const [discountPercent, setDiscountPercent] = useState('');
-  const [imageUrl, setImageUrl] = useState('');
-  const [link, setLink] = useState('');
-  const [durationDays, setDurationDays] = useState('7');
-  const [publishNow, setPublishNow] = useState(true);
+  const [tab, setTab] = useState('ads');
   const [busy, setBusy] = useState(false);
-  const [items, setItems] = useState([]);
-  const [loadingList, setLoadingList] = useState(false);
+  const [logs, setLogs] = useState([]);
+  const [ads, setAds] = useState([]);
+  const [offers, setOffers] = useState([]);
+  const [form, setForm] = useState({ title:'', message:'', image_url:'', link:'', is_featured:false, original_price:'', offer_price:'' });
 
-  async function load() {
-    setLoadingList(true);
+  useEffect(()=>{ loadAll(); }, []);
+
+  async function loadAll(){
     try {
-      const rows = mode === 'offer' ? await listOffers() : await listAds();
-      setItems(Array.isArray(rows) ? rows.slice(0, 15) : []);
-    } catch (e) {
-      // keep silent but visible
-      setItems([]);
-    } finally { setLoadingList(false); }
+      const sb = getSupabase();
+      const [a,o,l] = await Promise.all([
+        sb.from('ads').select('*').order('created_at',{ascending:false}).limit(30),
+        sb.from('offers').select('*').order('created_at',{ascending:false}).limit(30),
+        sb.from('publishing_logs').select('*').order('created_at',{ascending:false}).limit(30),
+      ]);
+      setAds(a.data||[]); setOffers(o.data||[]); setLogs(l.data||[]);
+    } catch(e) { /* shown on action */ }
   }
 
-  useEffect(() => { load(); }, [mode]);
+  async function guard(){
+    const r = await checkIsAdmin();
+    if (!r.ok) throw new Error(r.error || 'ليس لديك صلاحية أدمن');
+    return r.user;
+  }
 
-  async function handlePublish() {
+  async function log(actor, entity_type, entity_id, action, status, details={}){
+    try {
+      const sb = getSupabase();
+      await sb.from('publishing_logs').insert({ actor_id: actor?.id||null, entity_type, entity_id, action, channel:'app', status, details });
+    } catch {}
+  }
+
+  async function createAndPublish(){
     if (busy) return;
-    if (!title.trim()) { Alert.alert('تنبيه', 'العنوان مطلوب'); return; }
-    if (mode === 'offer' && !description.trim()) { Alert.alert('تنبيه', 'وصف العرض مطلوب'); return; }
+    if (!form.title.trim()) { Alert.alert('تنبيه','العنوان مطلوب'); return; }
     setBusy(true);
     try {
-      if (mode === 'offer') {
-        await createOffer({
-          title, description, imageUrl, price, discountPercent,
-          durationDays, isFeatured: false, publishNow,
-        });
+      const actor = await guard();
+      const sb = getSupabase();
+      if (tab === 'ads') {
+        const payload = {
+          title: form.title.trim(),
+          message: form.message.trim(),
+          image_url: form.image_url.trim() || null,
+          link: form.link.trim() || null,
+          status: 'active',
+          starts_at: nowIso(),
+          ends_at: plusDaysIso(7),
+          created_by: actor.id,
+        };
+        const { data, error } = await sb.from('ads').insert(payload).select().single();
+        if (error) throw error;
+        await log(actor,'ad',data.id,'publish_now','success',{title:data.title});
+        Alert.alert('تم','تم نشر الإعلان وسيظهر فوراً في تطبيق المستخدمين (Realtime).');
       } else {
-        await createAd({
-          title, message: description || title, imageUrl, link,
-          durationDays, publishNow, priority: 1,
-        });
+        const payload = {
+          title: form.title.trim(),
+          description: form.message.trim(),
+          image_url: form.image_url.trim() || null,
+          original_price: form.original_price ? Number(form.original_price) : null,
+          offer_price: form.offer_price ? Number(form.offer_price) : null,
+          is_featured: !!form.is_featured,
+          status: 'published',
+          starts_at: nowIso(),
+          ends_at: plusDaysIso(7),
+          created_by: actor.id,
+        };
+        const { data, error } = await sb.from('offers').insert(payload).select().single();
+        if (error) throw error;
+        await log(actor,'offer',data.id,'publish_now','success',{title:data.title});
+        Alert.alert('تم','تم نشر العرض وسيظهر فوراً في تطبيق المستخدمين (Realtime).');
       }
-      Alert.alert('تم ✅', publishNow ? 'تم النشر فوراً. سيظهر في تطبيق المستخدمين مباشرة.' : 'تم الحفظ كمسودة.');
-      setTitle(''); setDescription(''); setPrice(''); setDiscountPercent(''); setImageUrl(''); setLink('');
-      await load();
-    } catch (e) {
-      const msg = String(e?.message || e);
-      if (msg === 'NO_SESSION') Alert.alert('الجلسة منتهية', 'سجّل الدخول مرة أخرى.');
-      else Alert.alert('تعذر النشر', msg);
+      setForm({ title:'', message:'', image_url:'', link:'', is_featured:false, original_price:'', offer_price:'' });
+      await loadAll();
+    } catch(e) {
+      Alert.alert('فشل النشر', String(e?.message||e));
     } finally { setBusy(false); }
   }
 
-  async function quickPublish(item) {
+  async function toggleStatus(kind, item){
     try {
-      if (mode === 'offer') await publishOffer(item._id);
-      else await publishAd(item._id);
-      Alert.alert('تم', 'تم النشر.');
-      await load();
-    } catch (e) { Alert.alert('خطأ', String(e?.message || e)); }
+      const actor = await guard();
+      const sb = getSupabase();
+      if (kind==='ad') {
+        const next = item.status === 'active' ? 'paused' : 'active';
+        const { error } = await sb.from('ads').update({ status: next }).eq('id', item.id);
+        if (error) throw error;
+        await log(actor,'ad',item.id, next==='active'?'activate':'pause','success',{});
+      } else {
+        const next = item.status === 'published' ? 'archived' : 'published';
+        const { error } = await sb.from('offers').update({ status: next, starts_at: item.starts_at||nowIso(), ends_at: item.ends_at||plusDaysIso(7) }).eq('id', item.id);
+        if (error) throw error;
+        await log(actor,'offer',item.id, next==='published'?'publish':'archive','success',{});
+      }
+      await loadAll();
+    } catch(e){ Alert.alert('خطأ', String(e?.message||e)); }
   }
 
+  async function remove(kind, id){
+    try {
+      const actor = await guard();
+      const sb = getSupabase();
+      const table = kind==='ad' ? 'ads' : 'offers';
+      const { error } = await sb.from(table).delete().eq('id', id);
+      if (error) throw error;
+      await log(actor, kind==='ad'?'ad':'offer', id, 'delete', 'success', {});
+      await loadAll();
+    } catch(e){ Alert.alert('خطأ', String(e?.message||e)); }
+  }
+
+  const list = tab==='ads' ? ads : offers;
   return (
-    <ScrollView style={{ flex: 1, padding: 16, backgroundColor:'#fff' }} contentContainerStyle={{ paddingBottom: 40 }}>
-      <Text style={{ fontSize: 20, fontWeight: 'bold', marginBottom: 10 }}>النشر التلقائي (Convex)</Text>
-      <Text style={{ color:'#666', marginBottom: 12, fontSize: 12 }}>ينشر مباشرة إلى نفس قاعدة البيانات التي يقرأ منها تطبيق المستخدمين، فيظهر فوراً.</Text>
-
-      <View style={{ flexDirection:'row', marginBottom: 12 }}>
-        <Pressable onPress={() => setMode('offer')} style={{ flex:1, padding:10, backgroundColor: mode==='offer'?'#0b57d0':'#eee', borderRadius:8, marginRight:6 }}>
-          <Text style={{ textAlign:'center', color: mode==='offer'?'#fff':'#333', fontWeight:'700' }}>عرض</Text>
-        </Pressable>
-        <Pressable onPress={() => setMode('ad')} style={{ flex:1, padding:10, backgroundColor: mode==='ad'?'#0b57d0':'#eee', borderRadius:8 }}>
-          <Text style={{ textAlign:'center', color: mode==='ad'?'#fff':'#333', fontWeight:'700' }}>إعلان</Text>
-        </Pressable>
+    <ScrollView style={{flex:1,padding:16,backgroundColor:'#F6F7FB'}} contentContainerStyle={{paddingBottom:40}}>
+      <View style={{flexDirection:'row',marginBottom:12}}>
+        {['ads','offers'].map(t => (
+          <Pressable key={t} onPress={()=>setTab(t)} style={{flex:1,padding:12,borderRadius:10,marginRight:8,backgroundColor:tab===t?'#0B1B2B':'#fff',borderWidth:1,borderColor:'#E7EAF0'}}>
+            <Text style={{textAlign:'center',fontWeight:'700',color:tab===t?'#F5D76E':'#0B1B2B'}}>{t==='ads'?'إعلانات':'عروض'}</Text>
+          </Pressable>
+        ))}
       </View>
 
-      <TextInput placeholder={mode==='offer' ? 'عنوان العرض *' : 'عنوان الإعلان *'} value={title} onChangeText={setTitle} style={S.input} />
-      <TextInput placeholder={mode==='offer' ? 'وصف العرض *' : 'نص الإعلان'} value={description} onChangeText={setDescription} multiline style={[S.input,{minHeight:90}]} />
-      {mode==='offer' && <TextInput placeholder="سعر العرض (اختياري)" value={price} onChangeText={setPrice} keyboardType="numeric" style={S.input} />}
-      {mode==='offer' && <TextInput placeholder="نسبة الخصم % (اختياري)" value={discountPercent} onChangeText={setDiscountPercent} keyboardType="numeric" style={S.input} />}
-      {mode==='ad' && <TextInput placeholder="رابط عند الضغط (اختياري)" value={link} onChangeText={setLink} autoCapitalize='none' style={S.input} />}
-      <TextInput placeholder="رابط الصورة (اختياري)" value={imageUrl} onChangeText={setImageUrl} autoCapitalize='none' style={S.input} />
-      <TextInput placeholder="مدة الظهور بالأيام (0 = دائم)" value={durationDays} onChangeText={setDurationDays} keyboardType="numeric" style={S.input} />
-
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems:'center', marginVertical: 10 }}>
-        <Text>نشر فوري (يظهر للمستخدمين الآن)</Text>
-        <Switch value={publishNow} onValueChange={setPublishNow} />
-      </View>
-      <Pressable onPress={handlePublish} disabled={busy} style={{ backgroundColor: busy ? '#999' : '#0b57d0', padding: 14, borderRadius: 10 }}>
-        <Text style={{ color:'#fff', textAlign:'center', fontWeight:'bold' }}>{busy ? 'جارٍ النشر...' : (publishNow ? 'نشر الآن' : 'حفظ كمسودة')}</Text>
-      </Pressable>
-
-      <View style={{ marginTop: 22, borderTopWidth:1, borderColor:'#eee', paddingTop: 14 }}>
-        <View style={{ flexDirection:'row', justifyContent:'space-between', alignItems:'center' }}>
-          <Text style={{ fontSize: 16, fontWeight:'700' }}>{mode==='offer' ? 'آخر العروض' : 'آخر الإعلانات'}</Text>
-          <Pressable onPress={load}><Text style={{ color:'#0b57d0' }}>تحديث</Text></Pressable>
-        </View>
-        {loadingList ? <ActivityIndicator style={{ marginTop: 12 }} /> : null}
-        {!loadingList && items.length === 0 ? <Text style={{ color:'#666', marginTop: 10 }}>لا توجد عناصر أو تعذر التحميل.</Text> : null}
-        {items.map((it) => {
-          const status = it.status || '';
-          const published = status === 'published' || status === 'active';
-          return (
-            <View key={String(it._id)} style={{ paddingVertical:10, borderBottomWidth:1, borderColor:'#f0f0f0' }}>
-              <Text style={{ fontWeight:'600' }}>{it.title || '(بدون عنوان)'}</Text>
-              <Text style={{ color:'#666', fontSize:12, marginTop:2 }}>الحالة: {status || '-'} {it.platformVisibleDays ? `• ${it.platformVisibleDays} يوم` : ''}</Text>
-              {!published && (
-                <Pressable onPress={() => quickPublish(it)} style={{ marginTop:6, alignSelf:'flex-start', backgroundColor:'#16a34a', paddingHorizontal:10, paddingVertical:6, borderRadius:6 }}>
-                  <Text style={{ color:'#fff', fontSize:12 }}>نشر الآن</Text>
-                </Pressable>
-              )}
+      <View style={{backgroundColor:'#fff',padding:14,borderRadius:14,borderWidth:1,borderColor:'#E7EAF0',marginBottom:12}}>
+        <Text style={{fontWeight:'700',color:'#0B1B2B',marginBottom:10}}>إنشاء ونشر فوري ({tab==='ads'?'إعلان':'عرض'})</Text>
+        <TextInput style={S.input} placeholder="العنوان *" value={form.title} onChangeText={v=>setForm(f=>({...f,title:v}))} />
+        <TextInput style={[S.input,{height:90}]} multiline placeholder={tab==='ads'?'نص الإعلان':'وصف العرض'} value={form.message} onChangeText={v=>setForm(f=>({...f,message:v}))} />
+        <TextInput style={S.input} placeholder="رابط الصورة (اختياري)" value={form.image_url} onChangeText={v=>setForm(f=>({...f,image_url:v}))} />
+        {tab==='ads' ? (
+          <TextInput style={S.input} placeholder="رابط عند الضغط (اختياري)" value={form.link} onChangeText={v=>setForm(f=>({...f,link:v}))} />
+        ) : (
+          <View>
+            <View style={{flexDirection:'row',gap:8}}>
+              <TextInput style={[S.input,{flex:1}]} placeholder="السعر قبل" keyboardType="numeric" value={form.original_price} onChangeText={v=>setForm(f=>({...f,original_price:v}))} />
+              <TextInput style={[S.input,{flex:1}]} placeholder="سعر العرض" keyboardType="numeric" value={form.offer_price} onChangeText={v=>setForm(f=>({...f,offer_price:v}))} />
             </View>
-          );
-        })}
+            <View style={{flexDirection:'row',alignItems:'center',marginBottom:10}}>
+              <Switch value={form.is_featured} onValueChange={v=>setForm(f=>({...f,is_featured:v}))} />
+              <Text style={{marginLeft:8,color:'#0B1B2B'}}>عرض مميز</Text>
+            </View>
+          </View>
+        )}
+        <Pressable onPress={createAndPublish} disabled={busy} style={{backgroundColor:busy?'#999':'#D4AF37',padding:14,borderRadius:10}}>
+          <Text style={{textAlign:'center',fontWeight:'bold',color:'#0B1B2B'}}>{busy?'جارٍ النشر...':'نشر فوري (يظهر للمستخدمين الآن)'}</Text>
+        </Pressable>
+        <Text style={{marginTop:8,color:'#607080',fontSize:12}}>يُحفظ في Supabase + يُسجل في publishing_logs. ظهور فوري عبر Realtime.</Text>
+      </View>
+
+      <View style={{backgroundColor:'#fff',padding:14,borderRadius:14,borderWidth:1,borderColor:'#E7EAF0',marginBottom:12}}>
+        <Text style={{fontWeight:'700',color:'#0B1B2B',marginBottom:10}}>آخر العناصر ({tab==='ads'?'الإعلانات':'العروض'})</Text>
+        {list.length===0 ? <Text style={{color:'#666'}}>لا يوجد عناصر.</Text> : list.map(item => (
+          <View key={item.id} style={{paddingVertical:10,borderBottomWidth:1,borderColor:'#F0F2F5'}}>
+            <Text style={{fontWeight:'700',color:'#0B1B2B'}}>{item.title}</Text>
+            <Text style={{color:'#666',fontSize:12}}>الحالة: {item.status} • {item.created_at ? new Date(item.created_at).toLocaleString() : ''}</Text>
+            <View style={{flexDirection:'row',gap:8,marginTop:8}}>
+              <Pressable onPress={()=>toggleStatus(tab==='ads'?'ad':'offer', item)} style={{backgroundColor:'#0B1B2B',paddingVertical:8,paddingHorizontal:10,borderRadius:8}}>
+                <Text style={{color:'#F5D76E',fontSize:12,fontWeight:'700'}}>{(item.status==='active'||item.status==='published')?'إيقاف/أرشفة':'تفعيل/نشر'}</Text>
+              </Pressable>
+              <Pressable onPress={()=>remove(tab==='ads'?'ad':'offer', item.id)} style={{backgroundColor:'#fee4e2',paddingVertical:8,paddingHorizontal:10,borderRadius:8}}>
+                <Text style={{color:'#b42318',fontSize:12,fontWeight:'700'}}>حذف</Text>
+              </Pressable>
+            </View>
+          </View>
+        ))}
+      </View>
+
+      <View style={{backgroundColor:'#fff',padding:14,borderRadius:14,borderWidth:1,borderColor:'#E7EAF0'}}>
+        <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:8}}>
+          <Text style={{fontWeight:'700',color:'#0B1B2B'}}>سجل النشر</Text>
+          <Pressable onPress={loadAll}><Text style={{color:'#0B6B4F',fontWeight:'700'}}>تحديث</Text></Pressable>
+        </View>
+        {logs.length===0 ? <Text style={{color:'#666'}}>لا توجد سجلات.</Text> : logs.map(l => (
+          <View key={l.id} style={{paddingVertical:8,borderBottomWidth:1,borderColor:'#F0F2F5'}}>
+            <Text style={{color:'#0B1B2B',fontWeight:'600'}}>{l.action} • {l.entity_type} • {l.status}</Text>
+            <Text style={{color:'#666',fontSize:12}}>{l.channel} — {l.created_at ? new Date(l.created_at).toLocaleString() : ''}</Text>
+          </View>
+        ))}
       </View>
     </ScrollView>
   );
 }
-
-const S = { input: { borderWidth: 1, borderColor: '#ddd', padding: 12, borderRadius: 8, marginBottom: 10 } };
+const S = { input: { borderWidth:1,borderColor:'#D7DCE5',backgroundColor:'#fff',borderRadius:10,padding:12,marginBottom:10, textAlign:'right' } };

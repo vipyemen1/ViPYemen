@@ -4,6 +4,13 @@
 
 ---
 
+## V6.28.0 (2026-12-05) - Supabase migration foundation + Admin app migration (staged)
+- Added Supabase schema/RLS/Realtime migration for profiles/ads/offers/notifications/orders/app_config/publishing_logs.
+- Migrated Admin Expo app to Supabase (Auth + DB) for dashboard, ads/offers, publishing, notifications, users, settings, and publishing logs.
+- Kept admin crash protections (root component registration + ErrorBoundary + lazy screen loading).
+- Added Supabase setup/migration/QA docs and docs-only Pages workflow.
+- Golden rule preserved: user app `com.vip.yemen` signing/fingerprint unchanged; admin app `com.vipyemen.admin` is separate.
+
 ## v6.27.4 — إصلاح النشر التلقائي (تكامل Convex)
 
 - **إصلاح جذري للنشر التلقائي:** تطبيق الأدمن كان ينشر إلى PocketBase بينما تطبيق المستخدمين يقرأ من Convex؛ تم ربط الأدمن بـ Convex مباشرة (نفس المصدر) فالإعلانات/العروض تظهر فوراً.

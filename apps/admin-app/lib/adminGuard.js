@@ -1,83 +1,76 @@
 import { Platform } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { convexAction, convexMutation, convexQuery } from './convexApi';
+import { getSupabase, supabaseConfigError } from './supabaseClient';
 
-let SecureStore = null;
-try {
-  if (Platform.OS !== 'web') {
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
-    SecureStore = require('expo-secure-store');
-  }
-} catch {
-  SecureStore = null;
-}
-
-const TOKEN_KEY = 'admin_convex_token';
-const USER_KEY = 'admin_convex_user';
-
-async function getItem(key) {
-  try { if (SecureStore?.getItemAsync) return await SecureStore.getItemAsync(key); } catch {}
-  try { return await AsyncStorage.getItem(key); } catch { return null; }
-}
-async function setItem(key, value) {
-  try { if (SecureStore?.setItemAsync) { await SecureStore.setItemAsync(key, value); return; } } catch {}
-  try { await AsyncStorage.setItem(key, value); } catch {}
-}
-async function deleteItem(key) {
-  try { if (SecureStore?.deleteItemAsync) await SecureStore.deleteItemAsync(key); } catch {}
-  try { await AsyncStorage.removeItem(key); } catch {}
-}
-
-export async function getStoredToken() {
-  return (await getItem(TOKEN_KEY)) || '';
+export function getConfigError() {
+  return supabaseConfigError;
 }
 
 export async function checkIsAdmin() {
   try {
-    const token = await getItem(TOKEN_KEY);
-    const userJson = await getItem(USER_KEY);
-    if (!token) return { ok: false, reason: 'NO_SESSION' };
-    // validate session against Convex (real backend used by user app)
-    const session = await convexQuery('users:getSession', { token });
-    if (session && session.role === 'admin') {
-      return { ok: true, user: session, token };
+    if (supabaseConfigError) return { ok: false, reason: 'NO_CONFIG', error: supabaseConfigError };
+    const supabase = getSupabase();
+    const { data: { session }, error } = await supabase.auth.getSession();
+    if (error) return { ok: false, reason: 'SESSION_ERROR', error: error.message };
+    if (!session?.user) return { ok: false, reason: 'NO_SESSION' };
+
+    const { data: profile, error: pErr } = await supabase
+      .from('profiles')
+      .select('id,email,name,role,status')
+      .eq('id', session.user.id)
+      .maybeSingle();
+
+    if (pErr) {
+      // If profiles table not ready yet, fail safe
+      return { ok: false, reason: 'PROFILE_ERROR', error: pErr.message };
     }
-    // fallback to stored user for offline display only
-    if (userJson) return { ok: false, reason: 'SESSION_EXPIRED' };
-    return { ok: false, reason: 'SESSION_EXPIRED' };
+    if (!profile || profile.role !== 'admin' || profile.status !== 'active') {
+      await supabase.auth.signOut();
+      return { ok: false, reason: 'NOT_ADMIN' };
+    }
+    return { ok: true, user: profile, session };
   } catch (e) {
     const msg = String(e?.message || e);
-    if (msg.includes('Network request failed') || msg.includes('fetch')) {
-      // offline: trust local session for viewing cached data, but mark offline
-      const token = await getItem(TOKEN_KEY);
-      const userJson = await getItem(USER_KEY);
-      if (token && userJson) return { ok: true, user: JSON.parse(userJson), token, offline: true };
-      return { ok: false, reason: 'OFFLINE' };
+    if (msg.includes('Network request failed') || msg.toLowerCase().includes('fetch')) {
+      return { ok: false, reason: 'OFFLINE', error: 'لا يوجد اتصال بالسيرفر حالياً. حاول مرة أخرى.' };
     }
     return { ok: false, reason: 'ERROR', error: msg };
   }
 }
 
 export async function adminLogin(email, password) {
-  const res = await convexAction('users:loginAction', {
+  if (supabaseConfigError) {
+    const err = new Error(supabaseConfigError);
+    err.code = 'NO_CONFIG';
+    throw err;
+  }
+  const supabase = getSupabase();
+  const { data, error } = await supabase.auth.signInWithPassword({
     email: String(email || '').trim(),
     password: String(password || ''),
   });
-  if (res?.twoFactorRequired) {
-    const err = new Error('2FA_REQUIRED');
-    err.code = '2FA_REQUIRED';
-    err.challenge = res.challenge;
+  if (error) throw error;
+  const user = data?.user;
+  if (!user) throw new Error('NO_USER');
+
+  const { data: profile, error: pErr } = await supabase
+    .from('profiles')
+    .select('id,email,name,role,status')
+    .eq('id', user.id)
+    .maybeSingle();
+  if (pErr) throw pErr;
+  if (!profile || profile.role !== 'admin') {
+    await supabase.auth.signOut();
+    const err = new Error('NOT_ADMIN');
+    err.code = 'NOT_ADMIN';
     throw err;
   }
-  if (!res?.token) throw new Error('NO_TOKEN');
-  await setItem(TOKEN_KEY, res.token);
-  await setItem(USER_KEY, JSON.stringify({ name: res.name, email: res.email, role: 'admin' }));
-  return { token: res.token, name: res.name, email: res.email };
+  return { user: profile, session: data.session };
 }
 
 export async function adminLogout() {
-  const token = await getItem(TOKEN_KEY);
-  try { if (token) await convexMutation('users:logout', { token }); } catch {}
-  await deleteItem(TOKEN_KEY);
-  await deleteItem(USER_KEY);
+  try { const supabase = getSupabase(); await supabase.auth.signOut(); } catch {}
+}
+
+export async function getSession() {
+  try { const supabase = getSupabase(); const { data } = await supabase.auth.getSession(); return data.session || null; } catch { return null; }
 }

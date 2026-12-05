@@ -29,11 +29,11 @@ class ErrorBoundary extends React.Component {
   }
 }
 
-function LazyScreen(loader, name){
+function LazyScreen(loader){
   return function Lazy(props){
     try {
       const mod = loader();
-      const C = mod.default || mod[name] || mod;
+      const C = mod.default || mod;
       return <C {...props} />;
     } catch (e) {
       return (
@@ -46,35 +46,42 @@ function LazyScreen(loader, name){
   };
 }
 
-const AdminMasterScreen = LazyScreen(() => require('./screens/AdminMaster'), 'AdminMaster');
-const AdminDashboardScreen = LazyScreen(() => require('./screens/AdminDashboard'), 'AdminDashboard');
-const PublishingScreen = LazyScreen(() => require('./screens/PublishingScreen'), 'PublishingScreen');
+const AdminMasterScreen = LazyScreen(() => require('./screens/AdminMaster'));
+const AdminDashboardScreen = LazyScreen(() => require('./screens/AdminDashboard'));
+const AdsScreen = LazyScreen(() => require('./screens/AdsScreen'));
+const OffersScreen = LazyScreen(() => require('./screens/OffersScreen'));
+const PublishingScreen = LazyScreen(() => require('./screens/PublishingScreen'));
+const NotificationsScreen = LazyScreen(() => require('./screens/NotificationsScreen'));
+const UsersScreen = LazyScreen(() => require('./screens/UsersScreen'));
+const SettingsScreen = LazyScreen(() => require('./screens/SettingsScreen'));
 
-function App() {
+const navTheme = {
+  dark: false,
+  colors: { primary:'#D4AF37', background:'#F6F7FB', card:'#0B1B2B', text:'#FFFFFF', border:'#1f2f45', notification:'#D4AF37' },
+};
+
+export default function App() {
   return (
     <ErrorBoundary>
-      <NavigationContainer>
-        <Stack.Navigator initialRouteName="AdminMaster" screenOptions={{ headerShown: true }}>
+      <NavigationContainer theme={navTheme}>
+        <Stack.Navigator initialRouteName="AdminMaster" screenOptions={{ headerStyle:{backgroundColor:'#0B1B2B'}, headerTintColor:'#F5D76E', contentStyle:{backgroundColor:'#F6F7FB'} }}>
           <Stack.Screen name="AdminMaster" component={AdminMasterScreen} options={{ title: 'ViP Yemen Admin' }} />
           <Stack.Screen name="Dashboard" component={AdminDashboardScreen} options={{ title: 'لوحة التحكم' }} />
+          <Stack.Screen name="Ads" component={AdsScreen} options={{ title: 'الإعلانات' }} />
+          <Stack.Screen name="Offers" component={OffersScreen} options={{ title: 'العروض' }} />
           <Stack.Screen name="Publishing" component={PublishingScreen} options={{ title: 'النشر' }} />
+          <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ title: 'الإشعارات' }} />
+          <Stack.Screen name="Users" component={UsersScreen} options={{ title: 'المستخدمون' }} />
+          <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: 'الإعدادات' }} />
         </Stack.Navigator>
       </NavigationContainer>
     </ErrorBoundary>
   );
 }
 
-// Required: register the root component (Expo entry).
 try {
-  // Expo SDK 51
   const { registerRootComponent } = require('expo');
   registerRootComponent(App);
 } catch (e) {
-  // fallback for environments where expo module shape differs
-  try {
-    const { AppRegistry } = require('react-native');
-    AppRegistry.registerComponent('main', () => App);
-  } catch {}
+  try { const { AppRegistry } = require('react-native'); AppRegistry.registerComponent('main', () => App); } catch {}
 }
-
-export default App;
