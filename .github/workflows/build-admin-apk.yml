@@ -161,8 +161,18 @@ jobs:
           ls -lh admin-out/
           echo "apk=admin-out/vip-yemen-admin-${VERSION}.apk" >> $GITHUB_OUTPUT
 
+      - name: Upload artifact (backup)
+        uses: actions/upload-artifact@v7
+        with:
+          name: vip-yemen-admin-apk
+          path: admin-out/*
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Upload to release
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release upload "${{ inputs.tag }}" admin-out/* --clobber
+          ls -la admin-out/
+          gh release upload "${{ inputs.tag }}" admin-out/* --clobber --repo "${{ github.repository }}"
+          echo "uploaded" 
