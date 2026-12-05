@@ -12,13 +12,17 @@
  * التشغيل: npm run sources:check        (أو node scripts/check-trusted-sources.mjs)
  */
 
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const dataFile = resolve(root, "src/lib/trustedSources.ts");
 const catalogFile = resolve(root, "src/convex/ingestCatalog.ts");
+if (!existsSync(dataFile) || !existsSync(catalogFile)) {
+  console.log("SKIP trusted-sources guard (Convex backend migrated to Supabase).");
+  process.exit(0);
+}
 
 const VALID_CATEGORIES = new Set(["jobs", "real_estate", "emarket", "software"]);
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;

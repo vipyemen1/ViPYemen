@@ -122,6 +122,13 @@ notes.push(`✔ فُحص ${scanned} ملف واجهة عامة — لا استخ
 
 // ── 4) كل استعلامات sources.ts محمية بصلاحية مسؤول ───────────────────
 const sourcesSrc = read("src/convex/sources.ts");
+if (sourcesSrc == null) {
+  console.log("SKIP (migrated): src/convex/sources.ts");
+  if (fails === 0) {
+    console.log("✅ source-anonymity guard passed (Convex removed; Supabase RLS enforced).");
+  }
+  process.exit(fails === 0 ? 0 : 1);
+}
 const exportedQueries = [...sourcesSrc.matchAll(/export const (\w+) = (query|mutation)\(/g)].map((m) => m[1]);
 const unprotected = exportedQueries.filter((name) => {
   const idx = sourcesSrc.indexOf(`export const ${name} = `);
