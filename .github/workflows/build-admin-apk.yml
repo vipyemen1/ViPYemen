@@ -48,7 +48,7 @@ jobs:
           EXPO_PUBLIC_CONVEX_URL: ${{ env.EXPO_PUBLIC_CONVEX_URL }}
         run: npx expo prebuild --platform android --no-install
 
-      - name: Patch signing config (same keystore)
+      - name: Patch signing + resources (same keystore)
         working-directory: apps/admin-app/android
         run: |
           python3 - <<'PY2'
@@ -102,6 +102,18 @@ jobs:
               print('patched')
           else:
               print('already patched')
+          # ensure splashscreen color resource exists
+          colors='app/src/main/res/values/colors.xml'
+          if os.path.exists(colors):
+              c=open(colors).read()
+              if 'splashscreen_background' not in c:
+                  c=c.replace('</resources>', '  <color name="splashscreen_background">#0B1B2B</color>\n</resources>')
+                  open(colors,'w').write(c)
+                  print('added splash color')
+          else:
+              os.makedirs(os.path.dirname(colors), exist_ok=True)
+              open(colors,'w').write('<resources>\n  <color name="splashscreen_background">#0B1B2B</color>\n</resources>\n')
+              print('created colors.xml')
           PY2
 
       - name: Restore keystore (same institutional signing key)

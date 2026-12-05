@@ -7,13 +7,19 @@
     "scheme": "vipyemen-admin",
     "android": {
       "package": "com.vipyemen.admin",
-      "versionCode": 1
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#0b1b2b"
+      }
     },
     "ios": {
       "bundleIdentifier": "com.vipyemen.admin"
     },
     "extra": {
       "isAdminApp": true
+    },
+    "splash": {
+      "backgroundColor": "#0b1b2b"
     }
   }
 }
