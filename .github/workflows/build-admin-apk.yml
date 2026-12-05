@@ -176,5 +176,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           ls -la admin-out/
-          gh release upload "${{ inputs.tag }}" admin-out/* --clobber --repo "${{ github.repository }}"
+          TAG="${{ inputs.tag }}"
+          gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1 || gh release create "$TAG" --draft --title "ViP Yemen $TAG" --notes "Automated release $TAG" --repo "${{ github.repository }}"
+          gh release upload "$TAG" admin-out/* --clobber --repo "${{ github.repository }}"
           echo "uploaded" 
