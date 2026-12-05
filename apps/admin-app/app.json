@@ -1,25 +1,31 @@
 {
   "expo": {
-    "name": "ViPYemen Admin",
+    "name": "ViP Yemen Admin",
     "slug": "vipyemen-admin",
     "version": "1.0.0",
     "orientation": "portrait",
     "scheme": "vipyemen-admin",
     "android": {
       "package": "com.vipyemen.admin",
-      "versionCode": 1,
       "adaptiveIcon": {
-        "backgroundColor": "#0b1b2b"
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0B1B2B"
       }
     },
     "ios": {
       "bundleIdentifier": "com.vipyemen.admin"
     },
     "extra": {
-      "isAdminApp": true
+      "eas": {
+        "projectId": "00000000-0000-0000-0000-000000000000"
+      },
+      "appType": "admin"
     },
     "splash": {
-      "backgroundColor": "#0b1b2b"
-    }
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0B1B2B"
+    },
+    "icon": "./assets/icon.png"
   }
 }
