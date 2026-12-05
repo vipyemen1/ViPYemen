@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { useMutation } from "convex/react";
+import { useMutation } from "@/lib/backendShim";
 import { useOptionalQuery } from "@/lib/snapshot";
 import { Link } from "react-router-dom";
 import { MailCheck, CheckCircle2, XCircle, Home } from "lucide-react";
-import { api } from "../convex/_generated/api";
+import { api } from '@/lib/api';
 import { LogoMark } from "@/components/Logo";
 import { Spinner } from "@/components/ui";
 

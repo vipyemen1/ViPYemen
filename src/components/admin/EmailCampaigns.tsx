@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useAction, useMutation, useQuery } from "convex/react";
+import { useAction, useMutation, useQuery } from "@/lib/backendShim";
 import {
   Mail,
   Users2,
@@ -15,7 +15,7 @@ import {
   Calendar,
   PenLine,
 } from "lucide-react";
-import { api } from "../../convex/_generated/api";
+import { api } from '@/lib/api';
 import { Badge, Button, Card, Input, Label, Spinner, Textarea, EmptyState } from "@/components/ui";
 
 const STATUS_LABEL: Record<string, { text: string; className: string }> = {

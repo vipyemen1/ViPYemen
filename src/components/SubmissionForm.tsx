@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
-import { useAction, useMutation } from "convex/react";
-import { ConvexHttpClient } from "convex/browser";
-import { ConvexError } from "convex/values";
-import { api } from "../convex/_generated/api";
+import { useAction, useMutation } from "@/lib/backendShim";
+import { backendHttpClient } from "backend/browser";
+import { backendError } from "backend/values";
+import { api } from '@/lib/api';
 import { queueSubmission } from "@/lib/outbox";
 import {
   Camera,
@@ -38,11 +38,11 @@ import { isNativeApp, takeNativePhoto } from "@/lib/native";
 import { composeAddress, districtsOf, YEMEN_GOVERNORATES } from "@/lib/yemenLocations";
 import { formatBytes, FILE_LIMITS, sha256Blob, validateFile } from "@/lib/fileIntegrity";
 import { NeighborhoodPicker } from "@/components/NeighborhoodPicker";
-import { CONVEX_URL } from "@/lib/convex";
+import { backend_URL } from "@/lib/backend";
 
 // مرجع HTTP للفحص المسبق بالبصمة (لا اشتراك React) — يستخدم نفس رابط
-// النشر المُتحقَّق منه في lib/convex، فلا يتعطّل الإقلاع برابط بيئة تالف.
-const CONVEX_HTTP = new ConvexHttpClient(CONVEX_URL);
+// النشر المُتحقَّق منه في lib/backend، فلا يتعطّل الإقلاع برابط بيئة تالف.
+const backend_HTTP = new backendHttpClient(backend_URL);
 
 interface Attachment {
   name: string;
@@ -367,7 +367,7 @@ export function SubmissionForm({ category }: { category: CategoryConfig }) {
         // 🔎 فحص مسبق: إن كانت البصمة موجودة مسبقاً، أعد استخدام الملف نفسه.
         if (hash) {
           try {
-            const existing: any = await CONVEX_HTTP.query(api.storage.findBySha256, { sha256: hash });
+            const existing: any = await backend_HTTP.query(api.storage.findBySha256, { sha256: hash });
             if (existing?.storageId) {
               known.add(payload.name);
               knownHashes.add(hash);
@@ -615,7 +615,7 @@ export function SubmissionForm({ category }: { category: CategoryConfig }) {
       // If the device is offline OR the backend/host is unreachable, the
       // submission is saved to the offline outbox and delivered automatically
       // when connectivity returns — the request is never lost.
-      const permanent = err instanceof ConvexError;
+      const permanent = err instanceof backendError;
       const offline = typeof navigator !== "undefined" && !navigator.onLine;
       const netError = /fetch|network|websocket|timeout|connection|offline|failed to|aborted|socket|ECONN|503|502|504/i.test(
         String(err?.message ?? err?.name ?? "")

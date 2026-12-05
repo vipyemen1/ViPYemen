@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { useMutation, useQuery } from "convex/react";
-import { api } from "../../convex/_generated/api";
+import { useMutation, useQuery } from "@/lib/backendShim";
+import { api } from '@/lib/api';
 import {
   PackageOpen,
   Store,

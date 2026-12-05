@@ -5,7 +5,7 @@
  * التوافق والمطابقة · التنبيهات الحية · تقييم مقدمي التوظيف · العملاء العائدون.
  */
 import { useMemo, useState } from "react";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, useQuery } from "@/lib/backendShim";
 import {
   Activity,
   AlertTriangle,
@@ -30,7 +30,7 @@ import {
   Users2,
   Workflow,
 } from "lucide-react";
-import { api } from "../../convex/_generated/api";
+import { api } from '@/lib/api';
 import { Badge, Button, EmptyState, Input, Select, Spinner, StatCard, Textarea } from "@/components/ui";
 import { cn, formatDateTime, timeAgo, whatsappLink } from "@/lib/utils";
 import { getCategory } from "@/lib/categories";

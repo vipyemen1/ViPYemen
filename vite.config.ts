@@ -18,6 +18,7 @@ const APP_VERSION = process.env.VITE_APP_VERSION || JSON.parse(fs.readFileSync(n
 const BASE_PATH = (process.env.VITE_BASE_PATH || "/").replace(/\/?$/, "/");
 
 export default defineConfig(({ mode }) => ({
+  envPrefix: ['VITE_', 'EXPO_PUBLIC_'],
   base: BASE_PATH,
   resolve: {
     alias: {

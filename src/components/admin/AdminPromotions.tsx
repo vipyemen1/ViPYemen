@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, useQuery } from "@/lib/backendShim";
 import {
   Building2,
   CheckCircle2,
@@ -24,7 +24,7 @@ import {
   CheckCheck,
   Archive,
 } from "lucide-react";
-import { api } from "../../convex/_generated/api";
+import { api } from '@/lib/api';
 import { Badge, Card, EmptyState, Input, Modal, Spinner } from "@/components/ui";
 import { downloadContractPdf } from "@/lib/contractPdf";
 import { getCategory } from "@/lib/categories";

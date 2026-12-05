@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, useQuery } from "@/lib/backendShim";
 import { Bell, Send, Trash2, Info, CheckCircle2 } from "lucide-react";
-import { api } from "../../convex/_generated/api";
+import { api } from '@/lib/api';
 import { Button, Card, EmptyState, Input, Label, Select, Spinner, Textarea } from "@/components/ui";
 import { formatDateTime } from "@/lib/utils";
 

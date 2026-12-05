@@ -176,7 +176,7 @@ export type Database = {
       }
       event_warehouse: {
         Row: {
-          convex_id: string
+          backend_id: string
           created_at: number
           id: number
           mirrored_at: string
@@ -184,7 +184,7 @@ export type Database = {
           source: string
         }
         Insert: {
-          convex_id: string
+          backend_id: string
           created_at: number
           id?: never
           mirrored_at?: string
@@ -192,7 +192,7 @@ export type Database = {
           source: string
         }
         Update: {
-          convex_id?: string
+          backend_id?: string
           created_at?: number
           id?: never
           mirrored_at?: string

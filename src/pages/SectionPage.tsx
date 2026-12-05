@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useOptionalQuery } from "@/lib/snapshot";
-import { api } from "../convex/_generated/api";
+import { api } from '@/lib/api';
 import { ratingsSummariesRef } from "@/lib/ratings";
 import { useSnapshotQuery } from "@/lib/snapshot";
 import { motion } from "framer-motion";

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, useQuery } from "@/lib/backendShim";
 import {
   Briefcase,
   CheckCircle2,
@@ -13,7 +13,7 @@ import {
   Search,
   UserRound,
 } from "lucide-react";
-import { api } from "../../convex/_generated/api";
+import { api } from '@/lib/api';
 import { whatsappLink, timeAgo } from "@/lib/utils";
 
 const STATUSES: { key: string; ar: string; cls: string }[] = [

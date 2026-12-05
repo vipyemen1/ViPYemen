@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, useQuery } from "@/lib/backendShim";
 import {
   Inbox,
   Search,
@@ -20,7 +20,7 @@ import {
   ExternalLink,
   Clock,
 } from "lucide-react";
-import { api } from "../../convex/_generated/api";
+import { api } from '@/lib/api';
 import { Badge, EmptyState, Input, Modal, Select, Spinner, Textarea } from "@/components/ui";
 import { getCategory } from "@/lib/categories";
 import { formatDateTime, whatsappLink, cn } from "@/lib/utils";

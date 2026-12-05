@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useAction, useMutation, useQuery } from "convex/react";
+import { useAction, useMutation, useQuery } from "@/lib/backendShim";
 import {
   Save,
   Smartphone,
@@ -31,7 +31,7 @@ import {
 import { ChannelKeysCard } from "./ChannelKeysCard";
 import { FreePlanUsageCard } from "./FreePlanUsageCard";
 import { SupabaseMirrorCard } from "./SupabaseMirrorCard";
-import { api } from "../../convex/_generated/api";
+import { api } from '@/lib/api';
 import { Button, Card, Input, Label, Spinner, Textarea } from "@/components/ui";
 import { ChannelPublishCard } from "@/components/admin/ChannelPublishCard";
 
@@ -673,9 +673,9 @@ function FacebookConnectCard({ token }: { token: string }) {
             ))}
           </div>
           <p className="text-[10px] leading-relaxed text-ink-400">
-            متغيرات Convex الآن: توكن الوصول {status.accessTokenInEnv ? "موجود ✅" : "غائب ⛔"} · بيانات اعتماد
+            متغيرات backend الآن: توكن الوصول {status.accessTokenInEnv ? "موجود ✅" : "غائب ⛔"} · بيانات اعتماد
             التطبيق {status.appCredsInEnv ? "موجودة ✅" : "غائبة ⛔"} · توكن صفحة دائم{" "}
-            {status.pageTokenInEnv ? "موجود ✅" : "غائب"} — تُدار من Convex Dashboard ← Settings ← Environment
+            {status.pageTokenInEnv ? "موجود ✅" : "غائب"} — تُدار من backend Dashboard ← Settings ← Environment
             Variables؛ متغيرات GitHub/Vercel/Render لا تصل إلى مُنشر القنوات.
           </p>
         </div>
@@ -1340,7 +1340,7 @@ function ChannelSetupCard() {
             <pre className="whitespace-pre-wrap">{JSON.stringify(setup._diag, null, 2)}</pre>
             {setup._diag && !(setup._diag as Record<string, unknown>).fbTokenPresent && (
               <p className="mt-2 rounded border border-amber-500/30 bg-amber-500/10 p-2 text-[10px] font-bold text-amber-200">
-                ❌ FACEBOOK_ACCESS_TOKEN غير موجود في بيئة Convex الإنتاجية.<br/>
+                ❌ FACEBOOK_ACCESS_TOKEN غير موجود في بيئة backend الإنتاجية.<br/>
                 أضفه في: Production → Settings → Environment Variables<br/>
                 (وليس Development → Environment Variables)
               </p>
@@ -1359,7 +1359,7 @@ function ChannelSetupCard() {
             ⚠️ مهم: المتغيرات يجب أن تكون على بيئة <b>Production</b> وليس <b>Development</b>
           </p>
           <p className="mt-1 text-[10px] leading-relaxed text-amber-300/80">
-            1. افتح <b className="text-cream">dashboard.convex.dev</b> → مشروع VIPYemen<br/>
+            1. افتح <b className="text-cream">dashboard.backend.dev</b> → مشروع VIPYemen<br/>
             2. في الشريط العلوي اختر <b className="text-cream">Production</b> (وليس Development)<br/>
             3. اذهب إلى <b className="text-cream">Settings → Environment Variables</b><br/>
             4. أضف: <code className="text-[9px] text-cream" dir="ltr">FACEBOOK_ACCESS_TOKEN</code>

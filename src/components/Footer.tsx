@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { useMutation } from "convex/react";
+import { useMutation } from "@/lib/backendShim";
 import { useOptionalQuery } from "@/lib/snapshot";
-import { api } from "../convex/_generated/api";
+import { api } from '@/lib/api';
 import { LogoMark } from "@/components/Logo";
 import { UpdateBadge } from "./UpdateNotice";
 import {
@@ -146,9 +146,9 @@ function StoreBadges() {
   const { t, lang } = useLang();
   const publicSettings = useOptionalQuery(
     api.settings.getPublicSettings,
-    (import.meta as any).env?.VITE_CONVEX_URL ? {} : "skip"
+    (import.meta as any).env?.VITE_backend_URL ? {} : "skip"
   );
-  // عند تعطّل Convex نقرأ الإعدادات من Supabase مباشرة (/api/public-settings)
+  // عند تعطّل backend نقرأ الإعدادات من Supabase مباشرة (/api/public-settings)
   // فتبقى روابط المتاجر فعّالة بلا أي اعتماد على Backend ثانٍ.
   const [remoteSettings, setRemoteSettings] = useState<Record<string, unknown> | null>(null);
   useEffect(() => {

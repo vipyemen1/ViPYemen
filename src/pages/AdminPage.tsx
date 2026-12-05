@@ -1,5 +1,5 @@
 import { useRef, useState, useMemo } from "react";
-import { useQuery } from "convex/react";
+import { useQuery } from "@/lib/backendShim";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
@@ -31,8 +31,8 @@ import {
   ClipboardList,
   AlertTriangle,
 } from "lucide-react";
-import { api } from "../convex/_generated/api";
-import { getAdminToken, clearAdminToken, CONVEX_URL, CONVEX_DEPLOY_KEY } from "@/lib/convex";
+import { api } from '@/lib/api';
+import { getAdminToken, clearAdminToken, backend_URL, backend_DEPLOY_KEY } from "@/lib/backend";
 import { supabase } from "@/lib/supabase";
 import { isBiometricEnrolled, verifyBiometric } from "@/lib/biometric";
 import { Fingerprint } from "lucide-react";
@@ -141,14 +141,14 @@ export function AdminPage() {
     if (prev) setTab(prev);
   }
 
-  if (!CONVEX_URL) {
+  if (!backend_URL) {
     return (
       <div className="flex min-h-screen items-center justify-center px-6">
         <div className="card-surface max-w-md p-8 text-center">
           <Logo compact className="justify-center" />
           <h1 className="mt-4 text-lg font-black text-cream">{t("adminLabel")}</h1>
           <p className="mt-3 text-sm leading-relaxed text-ink-300">
-            {lang === "ar" ? "خدمات البيانات غير مُفعّلة في هذا الإصدار بعد — تُفعَّل لوحة التحكم تلقائياً بمجرد ربط المنصة بخادم البيانات السحابي (VITE_CONVEX_URL في إعدادات البناء)." : "Data services not yet enabled — admin panel activates automatically once connected to the cloud database (VITE_CONVEX_URL in build settings)."}
+            {lang === "ar" ? "خدمات البيانات غير مُفعّلة في هذا الإصدار بعد — تُفعَّل لوحة التحكم تلقائياً بمجرد ربط المنصة بخادم البيانات السحابي (VITE_backend_URL في إعدادات البناء)." : "Data services not yet enabled — admin panel activates automatically once connected to the cloud database (VITE_backend_URL in build settings)."}
           </p>
           <a
             href="https://wa.me/967711780999"
@@ -178,7 +178,7 @@ export function AdminPage() {
   }
 
   if (session === undefined || requestStats === undefined) {
-    // تعطّل خدمة الإدارة (Convex/Supabase) — تبقي청약 الموقع وأزرار التصفّح
+    // تعطّل خدمة الإدارة (backend/Supabase) — تبقي청약 الموقع وأزرار التصفّح
     // تعمل، وتعرض centred card بدلاً من انهيار الصفحة أو بطاقة الخطأ الخام.
     return (
       <div className="min-h-screen">
@@ -304,8 +304,8 @@ export function AdminPage() {
               <AlertTriangle className="mx-auto h-10 w-10 text-amber-400" />
               <p className="mt-3 text-sm leading-relaxed text-ink-300">
                 {lang === "ar"
-                  ? "تعذّر الربط مع خدمة الإدارة مؤقتاً (Convex/Supabase). البيانات عامة تُقرأ من النسخة الاحتياطية تلقائياً، ويمكنك إعادة المحاولة أو العودة للرئيسية."
-                  : "Admin backend is temporarily unreachable (Convex/Supabase). Public data stays online from the backup — please retry in a moment."}
+                  ? "تعذّر الربط مع خدمة الإدارة مؤقتاً (backend/Supabase). البيانات عامة تُقرأ من النسخة الاحتياطية تلقائياً، ويمكنك إعادة المحاولة أو العودة للرئيسية."
+                  : "Admin backend is temporarily unreachable (backend/Supabase). Public data stays online from the backup — please retry in a moment."}
               </p>
               <div className="mt-6 flex flex-col gap-2">
                 <button onClick={() => window.location.reload()} className="btn-gold w-full">

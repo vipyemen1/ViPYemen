@@ -5,10 +5,10 @@
  *
  * Used by the app shell to show an honest status banner and to let the
  * offline outbox know when delivery resumes. Runs a lightweight HTTP probe
- * against the Convex deployment with a short timeout, so a dead backend is
+ * against the backend deployment with a short timeout, so a dead backend is
  * detected within seconds instead of users staring at a spinner.
  */
-import { CONVEX_URL } from "./convex";
+import { backend_URL } from '@/lib/api';
 
 export type BackendState = "unknown" | "ok" | "down";
 export type HostState = "unknown" | "ok" | "down";
@@ -86,7 +86,7 @@ async function probe(): Promise<void> {
   const timeout = window.setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS);
   try {
     // Any HTTP response (even 404/405) proves the backend is reachable.
-    await fetch(CONVEX_URL, {
+    await fetch(backend_URL, {
       method: "GET",
       cache: "no-store",
       signal: controller.signal,

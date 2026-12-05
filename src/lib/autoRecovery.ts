@@ -351,7 +351,7 @@ export function triggerRecovery(options?: {
 
   const origin = options?.origin ?? "unknown";
   const message = options?.message ?? "";
-  // انقطاع Convex/Supabase/الشبكة ليس عطلاً في الواجهة: الصفحات تعمل من
+  // انقطاع backend/Supabase/الشبكة ليس عطلاً في الواجهة: الصفحات تعمل من
   // اللقطة المحلية، ولا يجوز أن يحوّله ErrorBoundary إلى شاشة تعافٍ كاملة.
   if (looksBenign(message)) return;
   logCrash(origin, message);
@@ -420,12 +420,12 @@ let bootTimer: number | undefined;
 function looksBenign(message: string): boolean {
   const m = message.toLowerCase();
   if (/resizeobserver/i.test(m)) return true;
-  // أخطاء طبقة البيانات ليست عطلاً في الواجهة: Convex قد يعيد "Server Error"
+  // أخطاء طبقة البيانات ليست عطلاً في الواجهة: backend قد يعيد "Server Error"
   // لكل استعلام (خطة مجانية موقوفة، تجاوز حصة، أو إعادة نشر جارية) بينما
   // الواجهة تعمل من لقطة Supabase المحلية. إظهار شاشة تعافٍ وإعادة تحميل
   // لا يصلح شيئاً — فقط يحجب المنصة عن المستخدم.
   if (
-    /\[convex|convexerror|server error|called by client|request id|not authenticated|unauthorized|forbidden|too many requests|rate ?limit/i.test(
+    /\[backend|backenderror|server error|called by client|request id|not authenticated|unauthorized|forbidden|too many requests|rate ?limit/i.test(
       m
     )
   ) {
@@ -437,7 +437,7 @@ function looksBenign(message: string): boolean {
   if (/is not implemented on (android|ios)/i.test(m)) return true;
   // Chunk/import failures ARE restartable — they usually mean a stale bundle.
   if (/dynamically imported|importing module script|error loading chunk/i.test(m)) return false;
-  return /failed to fetch|networkerror|network request failed|load failed|net::|err_connection|timeout|timed out|aborted|websocket|convex|offline|fetch/i.test(m);
+  return /failed to fetch|networkerror|network request failed|load failed|net::|err_connection|timeout|timed out|aborted|websocket|backend|offline|fetch/i.test(m);
 }
 
 function installGlobalListeners() {

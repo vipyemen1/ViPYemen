@@ -1,7 +1,7 @@
 /**
  * Snapshot cache + Supabase-first read path.
  *
- * Convex `useQuery` returns `undefined` forever while the backend is
+ * backend `useQuery` returns `undefined` forever while the backend is
  * unreachable (it keeps retrying internally). Every important public query
  * is therefore mirrored into localStorage after each successful load, and
  * this hook serves that last known snapshot the moment the live query stops
@@ -10,13 +10,13 @@
  *
  * On Vercel, public queries are also served by `/api/public-cache`, which
  * reads the Supabase public_cache replica server-side. That makes Supabase the
- * first read source for public listings while Convex remains the transactional
- * write system; if the endpoint is missing or empty, Convex is used exactly as
+ * first read source for public listings while backend remains the transactional
+ * write system; if the endpoint is missing or empty, backend is used exactly as
  * before. The service-role key never reaches this file.
  */
 import { useEffect, useState } from "react";
-import { useQuery_experimental } from "convex/react";
-import type { FunctionReference } from "convex/server";
+import { useQuery_experimental } from "@/lib/backendShim";
+import type { FunctionReference } from "@/lib/backendServerShim";
 
 const PREFIX = "vip_snap_v1:";
 const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
@@ -38,7 +38,7 @@ const STATS_CATEGORIES = ["jobs", "real_estate", "emarket", "software"] as const
 
 /**
  * نفس أرقام `submissions.getPublicStats` محسوبة من نسخة Supabase العامة،
- * حتى لا تحتاج الصفحة الرئيسية أي استعلام Convex لعدّاداتها.
+ * حتى لا تحتاج الصفحة الرئيسية أي استعلام backend لعدّاداتها.
  */
 async function computePublicStats(signal: AbortSignal): Promise<Record<string, unknown> | null> {
   const target = `api/public-cache`;
@@ -133,8 +133,8 @@ function saveSnapshot(key: string, data: unknown): void {
 }
 
 /**
- * Drop-in replacement for Convex `useQuery` with an offline backup:
- * returns Supabase-cached public data when available, live Convex data when
+ * Drop-in replacement for backend `useQuery` with an offline backup:
+ * returns Supabase-cached public data when available, live backend data when
  * the cache is empty/missing, or the last local snapshot when both are down.
  *
  * `key` must be stable and unique per query + argument shape
@@ -180,15 +180,15 @@ export function useSnapshotQuery<Query extends FunctionReference<"query">>(
   const [primaryFallbackReady, setPrimaryFallbackReady] = useState(false);
   const target = primaryTarget(key);
   // Once the Supabase replica (or a saved snapshot) has content for a public
-  // query there is nothing to gain from a Convex subscription: it only emits
+  // query there is nothing to gain from a backend subscription: it only emits
   // errors while the backend is over quota and those errors are what reached
-  // the crash screen. Public reads become replica-first; Convex stays the
+  // the crash screen. Public reads become replica-first; backend stays the
   // write system and still serves public pages when the replica is empty.
   const [replicaServed, setReplicaServed] = useState<boolean>(() => cached !== null && cached !== undefined);
   const live = useLiveQuery(query, args, !(target && replicaServed));
 
-  // Do not flash the replica over a normally-loading Convex query. Only use it
-  // once Convex has been silent long enough to look like an outage, unless the
+  // Do not flash the replica over a normally-loading backend query. Only use it
+  // once backend has been silent long enough to look like an outage, unless the
   // operator explicitly opted into Supabase-first reads.
   useEffect(() => {
     setPrimaryFallbackReady(false);
@@ -243,7 +243,7 @@ export function useSnapshotQuery<Query extends FunctionReference<"query">>(
         setReplicaServed(true);
       })
       .catch(() => {
-        /* endpoint unavailable (Pages/Render or missing env) — Convex wins */
+        /* endpoint unavailable (Pages/Render or missing env) — backend wins */
       })
       .finally(() => window.clearTimeout(timer));
 

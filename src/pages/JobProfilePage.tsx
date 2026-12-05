@@ -1,7 +1,7 @@
 import { Link, useParams } from "react-router-dom";
 import { useOptionalQuery } from "@/lib/snapshot";
 import { ArrowRight, BadgeCheck, Briefcase, ExternalLink, MapPin, UserRound } from "lucide-react";
-import { api } from "../convex/_generated/api";
+import { api } from '@/lib/api';
 import { EmptyState, Spinner } from "@/components/ui";
 import { useLang } from "@/lib/i18n";
 

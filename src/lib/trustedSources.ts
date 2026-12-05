@@ -8,7 +8,7 @@
  * ⛔ قاعدة منع التكرار:
  *   • لا يتكرر `id` ولا `url` (يفحصه `scripts/check-trusted-sources.mjs`).
  *   • لا تُضاف جهة موجودة مسبقاً في كتالوج المصادر الداخلي
- *     (`src/convex/ingestCatalog.ts`) كسجل جديد — نفس الجهة تبقى سجلاً واحداً.
+ *     (`src/backend/ingestCatalog.ts`) كسجل جديد — نفس الجهة تبقى سجلاً واحداً.
  *   • التحديث يستلزم تعديل `verifiedAt` و`verifiedFrom` معاً.
  */
 

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { api } from "../convex/_generated/api";
+import { api } from '@/lib/api';
 import { useSnapshotQuery } from "@/lib/snapshot";
 import { CalendarDays, Megaphone } from "lucide-react";
 import { useLang } from "@/lib/i18n";

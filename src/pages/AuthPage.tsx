@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useAction, useQuery } from "convex/react";
+import { useAction, useQuery } from "@/lib/backendShim";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
@@ -12,14 +12,14 @@ import {
   AlertTriangle,
   CheckCircle2,
 } from "lucide-react";
-import { api } from "../convex/_generated/api";
+import { api } from '@/lib/api';
 import { Button, Card, Input, Label } from "@/components/ui";
 import { LogoMark } from "@/components/Logo";
-import { getAdminToken, setAdminToken } from "@/lib/convex";
+import { getAdminToken, setAdminToken } from "@/lib/backend";
 import { useLang } from "@/lib/i18n";
 
 /**
- * رسالة خطأ عربية موثوقة من أي استدعاء خادم: بيانات ConvexError أولاً (وهي
+ * رسالة خطأ عربية موثوقة من أي استدعاء خادم: بيانات backendError أولاً (وهي
  * الرسالة الحقيقية)، ثم رسائل الخطأ الودّية، وأخيراً بديل واضح بدل نصّ
  * الخادم التقني («Server Error / Request ID / Called […]») الذي كان يظهر
  * مشوّحاً على شاشة الدخول دون أي معنى للمستخدم.
@@ -37,7 +37,7 @@ function authErrorMessage(err: unknown, fallback: string): string {
     }
   }
   const msg = typeof e?.message === "string" ? e.message.trim() : "";
-  if (msg && !/Server Error|Request ID|Called \[|Convex|\[CONVEX/i.test(msg)) {
+  if (msg && !/Server Error|Request ID|Called \[|backend|\[backend/i.test(msg)) {
     return msg;
   }
   return (
@@ -53,7 +53,7 @@ export function AuthPage() {
   const navigate = useNavigate();
 
   // ⚠️ الأربعة أدناه أكشنز لا معاملات: تجزئة PBKDF2 بـ 120,000 دورة تتجاوز
-  // سقف الثانية الخاص بالمعاملات في Convex، فتُنقل إلى الأكشنز (10 دقائق).
+  // سقف الثانية الخاص بالمعاملات في backend، فتُنقل إلى الأكشنز (10 دقائق).
   const login = useAction(api.users.loginAction);
   const verifyTwoFactor = useAction(api.twoFactor.verifyLogin);
   const changePassword = useAction(api.users.changePasswordAction);

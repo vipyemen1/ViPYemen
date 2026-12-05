@@ -8,7 +8,7 @@
  * Back returns to the home screen, not back into the session.
  */
 import { isNativeApp } from "@/lib/native";
-import { clearAdminToken } from "@/lib/convex";
+import { clearAdminToken } from "@/lib/backend";
 
 export function exitApp(): void {
   // 1. End any admin session.

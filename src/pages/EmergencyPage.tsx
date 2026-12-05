@@ -1,7 +1,7 @@
 import { Mail, MessageCircle, Phone, ShieldAlert } from "lucide-react";
 
 /**
- * 🚨 وضع الطوارئ — صفحة ثابتة خفيفة لا تعتمد على Convex أو أي API.
+ * 🚨 وضع الطوارئ — صفحة ثابتة خفيفة لا تعتمد على backend أو أي API.
  * تظهر روابط التواصل حتى لو تعطّل الباك اند أو الاستضافة الأساسية.
  */
 export function EmergencyPage() {

@@ -51,8 +51,8 @@ export function AppsPage() {
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-ink-200 md:text-base">
             {ar
-              ? "واجهات React Native أصلية، نفس بيانات Convex ونفس الحساب والتوقيع، مع تخزين محلي وعمل دون اتصال. الإدارة الكاملة تبقى على الويب."
-              : "Native React Native screens, the same Convex data, package and signature, plus offline caching. Full administration stays on the web."}
+              ? "واجهات React Native أصلية، نفس بيانات backend ونفس الحساب والتوقيع، مع تخزين محلي وعمل دون اتصال. الإدارة الكاملة تبقى على الويب."
+              : "Native React Native screens, the same backend data, package and signature, plus offline caching. Full administration stays on the web."}
           </p>
         </div>
 

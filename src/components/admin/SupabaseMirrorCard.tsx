@@ -1,11 +1,11 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { useConvex } from "convex/react";
+import { usebackend } from "@/lib/backendShim";
 import { DatabaseZap, Link2, RefreshCw, ShieldCheck, TriangleAlert } from "lucide-react";
-import { api } from "../../convex/_generated/api";
+import { api } from '@/lib/api';
 import { Button, Card, Spinner } from "@/components/ui";
 
 /**
- * 🏭 طبقة التوزيع — Convex → Supabase (مستودع الأحداث)
+ * 🏭 طبقة التوزيع — backend → Supabase (مستودع الأحداث)
  *
  * تعرض حالة المزامنة التلقائية: هل الإعداد موجود؟ أي رابط يُستخدم؟ متى آخر
  * دورة؟ كم سجلاً نُسِخ ولكل مصدر؟ وأي خطأ إن وُجد (منقّى من الروابط).
@@ -39,7 +39,7 @@ const SOURCE_LABELS: Record<string, string> = {
 };
 
 export function SupabaseMirrorCard({ token }: { token: string }) {
-  const convex = useConvex();
+  const backend = usebackend();
   const [status, setStatus] = useState<{
     sources: string[];
     status: MirrorStatus | null;
@@ -51,7 +51,7 @@ export function SupabaseMirrorCard({ token }: { token: string }) {
   async function load() {
     setBusy(true);
     try {
-      const r = await convex.query(api.sinkSource.mirrorStatus, { token });
+      const r = await backend.query(api.sinkSource.mirrorStatus, { token });
       setStatus(r);
       setLoadError(null);
     } catch (e: any) {
@@ -102,7 +102,7 @@ export function SupabaseMirrorCard({ token }: { token: string }) {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h3 className="flex items-center gap-2 text-sm font-extrabold text-cream">
           <DatabaseZap className="h-4 w-4 text-gold-400" />
-          طبقة التوزيع — Convex ← Supabase
+          طبقة التوزيع — backend ← Supabase
         </h3>
         <div className="flex items-center gap-2">
           <span
@@ -124,7 +124,7 @@ export function SupabaseMirrorCard({ token }: { token: string }) {
       </div>
 
       <p className="mb-4 rounded-xl border border-white/5 bg-white/[0.03] p-3 text-[11px] leading-relaxed text-cream/70">
-        Convex يبقى <span className="font-bold text-gold-300">مصدر الحقيقة الوحيد</span>؛ هذه الطبقة
+        backend يبقى <span className="font-bold text-gold-300">مصدر الحقيقة الوحيد</span>؛ هذه الطبقة
         تنسخ السجلات التجميعية (التي تنمو بلا سقف) إلى Supabase كل 5 دقائق، فتخرج من حصة
         التخزين المجانية — بلا أي تغيير على مسارات الكتابة في التطبيق.
       </p>

@@ -9,13 +9,13 @@
  * من الاتصال (هل البوت مشرف في القناة؟ هل رمز تحديث يوتيوب صالح؟).
  *
  * ⚠️ الأهم: تُحفظ المفاتيح هنا لتعمل المنصة فوراً، ولحماية النسخ الاحتياطية
- *    يجب إضافة نفس القيم إلى **أسرار المستودع** و**متغيرات Convex (Production)**
+ *    يجب إضافة نفس القيم إلى **أسرار المستودع** و**متغيرات backend (Production)**
  *    و**Supabase** — والتذكير معروض أسفل البطاقة دائماً.
  */
 import { useState } from "react";
-import { useAction, useMutation, useQuery } from "convex/react";
+import { useAction, useMutation, useQuery } from "@/lib/backendShim";
 import { KeyRound, Save, ShieldCheck, Stethoscope, Send, Radio, Bot, RefreshCw, LucidePlayCircle as Youtube } from "lucide-react";
-import { api } from "../../convex/_generated/api";
+import { api } from '@/lib/api';
 import { Button, Card, Input, Label, Textarea } from "@/components/ui";
 
 type TestResult = {
@@ -43,18 +43,18 @@ type BotMode = {
 /**
  * رسالة واضحة إذا كانت دوال البوت غير منشورة على هذا النشر بعد.
  * يحدث ذلك حين يُنشر الباك اند على نشر آخر (أو لم يُنشر إطلاقاً)، وكانت
- * اللوحة تُظهر خطأ Convex خاماً غامضاً بدل إخبار الإدارة بالحقيقة.
+ * اللوحة تُظهر خطأ backend خاماً غامضاً بدل إخبار الإدارة بالحقيقة.
  */
 function botErr(err: unknown): string {
   const raw = (err as { message?: string })?.message ?? String(err);
   if (/Could not find (public )?function|not found|Server Error/i.test(raw)) {
-    return "⏳ ميزة ردّ البوت تحتاج نشر الباك اند على هذا النشر (convex deploy) — تأكد أن مفتاح النشر يشير إلى نشر الإنتاج الصحيح ثم أعد النشر.";
+    return "⏳ ميزة ردّ البوت تحتاج نشر الباك اند على هذا النشر (backend deploy) — تأكد أن مفتاح النشر يشير إلى نشر الإنتاج الصحيح ثم أعد النشر.";
   }
   return `⛔ ${raw}`;
 }
 
 const SOURCE_LABEL: Record<string, string> = {
-  env: "متغير بيئة Convex",
+  env: "متغير بيئة backend",
   settings: "محفوظة في اللوحة",
   none: "غير مضبوطة",
   default: "افتراضية",
@@ -658,8 +658,8 @@ export function ChannelKeysCard({ token }: { token: string }) {
         <p className="mt-1 text-[10px] leading-relaxed text-sky-100/80">
           ما تحفظه هنا يعمل فوراً، لكن حفاظاً على النسخ الاحتياطية أضف نفس المفاتيح إلى:
           <b className="text-cream"> أسرار المستودع (GitHub Secrets)</b> ←{" "}
-          <b className="text-cream">متغيرات Convex (Production)</b> ←{" "}
-          <b className="text-cream">Supabase</b>. الأولوية دائماً لمتغير بيئة Convex إن وُجد،
+          <b className="text-cream">متغيرات backend (Production)</b> ←{" "}
+          <b className="text-cream">Supabase</b>. الأولوية دائماً لمتغير بيئة backend إن وُجد،
           فلوحة التحكم احتياط سريع لا بديل عن الأسرار.
         </p>
       </div>

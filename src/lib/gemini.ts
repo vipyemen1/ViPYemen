@@ -1,8 +1,8 @@
 // Knowledge AI client for the ViP Yemen assistant.
 //
 // ENGINE ORDER (never dead-ends):
-//   1. Server-side Gemini (Convex action `ai.answer`) — premium quality,
-//      key lives ONLY in the Convex environment. The client bundle never
+//   1. Server-side Gemini (backend action `ai.answer`) — premium quality,
+//      key lives ONLY in the backend environment. The client bundle never
 //      contains the key, so GitHub Push Protection / secret scanning can
 //      never block a publish again.
 //   2. Free keyless engine (Pollinations) — automatic fallback when the
@@ -11,8 +11,8 @@
 //
 // Usage: import { knowledgeAI } from "@/lib/gemini";
 
-import { convex } from "./convex";
-import { api } from "../convex/_generated/api";
+import { backend } from '@/lib/api';
+import { api } from '@/lib/api';
 
 // Network timeout for slow mobile connections: a hung request must never
 // freeze the assistant UI. 20s covers slow 3G round-trips plus generation.
@@ -64,10 +64,10 @@ export const knowledgeAI = {
     const prompt =
       `أنت مساعد ذكي لمنصة ViP Yemen الشاملة (التوظيف، التسويق العقاري، التسويق الإلكتروني، البرمجيات، العروض، الإعلانات).أجب بالعربية، موجز ودقيق:\n\n${question}`;
 
-    // 1) Server-side Gemini — key never leaves the Convex environment.
+    // 1) Server-side Gemini — key never leaves the backend environment.
     try {
       const server = (await Promise.race([
-        convex.action(api.ai.answer, { question, lang }),
+        backend.action(api.ai.answer, { question, lang }),
         new Promise((_, reject) =>
           setTimeout(() => reject(new Error("timeout")), REQUEST_TIMEOUT_MS)
         ),

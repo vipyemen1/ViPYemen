@@ -7,7 +7,7 @@
  * لكل منشور على حدة، والافتراضي هو الإخفاء الكامل.
  */
 import { useState } from "react";
-import { useAction, useMutation, useQuery } from "convex/react";
+import { useAction, useMutation, useQuery } from "@/lib/backendShim";
 import {
   EyeOff,
   Link2,
@@ -20,7 +20,7 @@ import {
   ToggleLeft,
   ToggleRight,
 } from "lucide-react";
-import { api } from "../../convex/_generated/api";
+import { api } from '@/lib/api';
 import { Badge, Button, Card, Input, Label, Select } from "@/components/ui";
 import { useLang } from "@/lib/i18n";
 

@@ -3,7 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { Menu, X, LayoutDashboard, LogOut, Power } from "lucide-react";
 import { Logo } from "./Logo";
 import { cn } from "@/lib/utils";
-import { getAdminToken, clearAdminToken } from "@/lib/convex";
+import { getAdminToken, clearAdminToken } from "@/lib/backend";
 import { LanguageToggle, useLang } from "@/lib/i18n";
 import { exitApp } from "@/lib/exit";
 

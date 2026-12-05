@@ -12,9 +12,9 @@
  *  • حساب الإدارة الرئيسي غير قابل للحذف أو تغيير صلاحياته من هنا.
  */
 import { useState } from "react";
-import { useAction, useQuery } from "convex/react";
+import { useAction, useQuery } from "@/lib/backendShim";
 import { UserPlus, Trash2, KeyRound, ShieldCheck, Fingerprint } from "lucide-react";
-import { api } from "../../convex/_generated/api";
+import { api } from '@/lib/api';
 import { Button, Card, Input, Label } from "@/components/ui";
 import { useLang } from "@/lib/i18n";
 

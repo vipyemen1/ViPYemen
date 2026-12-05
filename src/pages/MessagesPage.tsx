@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { useMutation } from "convex/react";
+import { useMutation } from "@/lib/backendShim";
 import { useOptionalQuery } from "@/lib/snapshot";
 import { ArrowRight, LockKeyhole, MessageCircle, Send, ShieldCheck } from "lucide-react";
-import { api } from "../convex/_generated/api";
+import { api } from '@/lib/api';
 import { Button, Spinner, Textarea } from "@/components/ui";
 import { useLang } from "@/lib/i18n";
 
 /**
  * 💬 محادثة المطابقة داخل المنصة — وصول برابط خاص لكل طرف، بلا حساب.
- * الرسائل تظهر فورياً عبر اشتراك Convex التفاعلي.
+ * الرسائل تظهر فورياً عبر اشتراك backend التفاعلي.
  */
 export function MessagesPage() {
   const [params] = useSearchParams();

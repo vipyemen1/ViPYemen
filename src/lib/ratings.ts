@@ -1,4 +1,4 @@
-import { makeFunctionReference } from "convex/server";
+import { makeFunctionReference } from "@/lib/backendServerShim";
 
 export type RatingSummary = { average: number; count: number };
 

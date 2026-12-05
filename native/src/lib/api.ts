@@ -1,53 +1,46 @@
-import { makeFunctionReference } from "convex/server";
-
-const q = <T = any>(name: string) =>
-  makeFunctionReference<"query", any, T>(name);
-const m = <T = any>(name: string) =>
-  makeFunctionReference<"mutation", any, T>(name);
-const a = <T = any>(name: string) =>
-  makeFunctionReference<"action", any, T>(name);
-
 /**
- * Stable references to the existing Convex functions. The native app shares
- * the exact same backend as the web app — no duplicate API and no WebView.
+ * Stable query keys for native screens.
+ * Migrated from Convex to Supabase/public-cache (V6.28.0).
  */
 export const api = {
   controlPanel: {
-    publicState: q("controlPanel:publicState"),
+    publicState: "controlPanel:publicState",
   },
   submissions: {
-    listPublished: q("submissions:listPublished"),
-    getJobProfile: q("submissions:getJobProfile"),
-    submit: m("submissions:submit"),
-    requestPhoneOtp: a("submissions:requestPhoneOtp"),
-    reactivate: m("submissions:reactivate"),
+    listPublished: "submissions:listPublished",
+    getJobProfile: "submissions:getJobProfile",
+    submit: "submissions:submit",
+    requestPhoneOtp: "submissions:requestPhoneOtp",
+    reactivate: "submissions:reactivate",
   },
   offers: {
-    listPublished: q("offers:listPublished"),
+    listPublished: "offers:listPublished",
   },
   ads: {
-    listActive: q("ads:listActive"),
+    listActive: "ads:listActive",
   },
   ratings: {
-    summary: q("ratings:summary"),
-    summaries: q("ratings:summaries"),
-    submit: m("ratings:submit"),
+    summary: "ratings:summary",
+    summaries: "ratings:summaries",
+    submit: "ratings:submit",
   },
   storage: {
-    generateUploadUrl: m("storage:generateUploadUrl"),
-    registerUpload: m("storage:registerUpload"),
+    generateUploadUrl: "storage:generateUploadUrl",
+    registerUpload: "storage:registerUpload",
   },
   payments: {
-    getQrUrls: q("payments:getQrUrls"),
-    submitPayment: m("payments:submitPayment"),
-    myPayments: q("payments:myPayments"),
+    getQrUrls: "payments:getQrUrls",
+    submitPayment: "payments:submitPayment",
+    myPayments: "payments:myPayments",
   },
   chat: {
-    getConversation: q("chat:getConversation"),
-    sendMessage: m("chat:sendMessage"),
-    markRead: m("chat:markRead"),
+    getConversation: "chat:getConversation",
+    sendMessage: "chat:sendMessage",
+    markRead: "chat:markRead",
   },
   ai: {
-    answer: a("ai:answer"),
+    answer: "ai:answer",
   },
-};
+} as const;
+
+export type ApiRef = string;

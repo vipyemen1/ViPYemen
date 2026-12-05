@@ -1,6 +1,6 @@
 /**
  * Offline outbox — guarantees the apps NEVER lose a submission, even when the
- * backend (Convex) or the whole web is down.
+ * backend (backend) or the whole web is down.
  *
  * Strategy:
  *  - Any write that fails for NETWORK reasons (device offline, backend down,
@@ -8,7 +8,7 @@
  *  - The queue flushes automatically: on the `online` event, when the app
  *    regains focus/visibility, and on a periodic retry timer with backoff.
  *  - Only genuine network failures are retried. Validation errors
- *    (ConvexError — bad phone, too long, rate limited…) are moved to a
+ *    (backendError — bad phone, too long, rate limited…) are moved to a
  *    dead-letter log so a permanently-invalid entry can never jam the queue.
  *  - Entries are kept for 7 days max; the queue is capped so it can never
  *    bloat storage on low-end devices.
@@ -16,9 +16,9 @@
  * Works identically on the PWA (browser), Android APK/AAB and iOS — all of
  * them share this WebView code path.
  */
-import { ConvexError } from "convex/values";
-import { convex } from "./convex";
-import { api } from "../convex/_generated/api";
+import { backendError } from "backend/values";
+import { backend } from '@/lib/api';
+import { api } from '@/lib/api';
 
 const QUEUE_KEY = "vip_outbox_v1";
 const DEAD_KEY = "vip_outbox_dead_v1";
@@ -126,7 +126,7 @@ export function queueSubmission(args: Record<string, unknown>): string {
 
 /** True when the error is a permanent/validation failure (don't retry). */
 function isPermanent(err: unknown): boolean {
-  return err instanceof ConvexError;
+  return err instanceof backendError;
 }
 
 function networkish(err: unknown): boolean {
@@ -183,11 +183,11 @@ async function deliver(entry: OutboxEntry): Promise<Delivery> {
   try {
     // `as never` satisfies the generated mutation args type without
     // hand-copying the whole arg schema into this module.
-    await convex.mutation(api.submissions.submit, entry.args as never);
+    await backend.mutation(api.submissions.submit, entry.args as never);
     return { outcome: "sent" };
   } catch (err) {
     if (isPermanent(err)) {
-      markDead(entry, err instanceof ConvexError ? String(err.data ?? err.message) : "invalid");
+      markDead(entry, err instanceof backendError ? String(err.data ?? err.message) : "invalid");
       return { outcome: "dead" };
     }
     return { outcome: "retry", err };

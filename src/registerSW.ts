@@ -8,7 +8,7 @@
 //   its own local server), giving the same offline guarantee. Stale-cache
 //   freezes are prevented because every version gets a distinct cache name
 //   and old caches are purged on activate.
-// - Backend data (Convex) is network-only: when offline, published pages
+// - Backend data (backend) is network-only: when offline, published pages
 //   simply show cached shell + content that was already rendered.
 // Cache hygiene: vite-plugin-pwa's cleanupOutdatedCaches removes precache
 // caches whose cacheId no longer matches the current versioned build

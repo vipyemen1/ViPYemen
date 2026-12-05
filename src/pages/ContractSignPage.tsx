@@ -4,10 +4,10 @@
  * فتُصدر الوثيقة وسند الدفع للإدارة استخراجاً كملف PDF.
  */
 import { useEffect, useState } from "react";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, useQuery } from "@/lib/backendShim";
 import { Link } from "react-router-dom";
 import { FileSignature, Fingerprint, Home, XCircle, CheckCircle2, ShieldCheck, ScrollText } from "lucide-react";
-import { api } from "../convex/_generated/api";
+import { api } from '@/lib/api';
 import { LogoMark } from "@/components/Logo";
 import { Button, Input, Label, Spinner } from "@/components/ui";
 import { SignaturePad } from "@/components/admin/ContractModal";

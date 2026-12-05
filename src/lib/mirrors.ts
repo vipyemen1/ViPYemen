@@ -11,7 +11,7 @@
  *
  *   VITE_EXTRA_MIRRORS="Netlify|https://vipyemen.netlify.app,Cloudflare|https://vipyemen.pages.dev"
  */
-import { CONVEX_URL } from "./convex";
+import { backend_URL } from '@/lib/api';
 
 /** Public origin baked into the current build (Pages uses its repository path). */
 const BUILT_SITE_URL = (
@@ -42,7 +42,7 @@ export interface Mirror {
  * المرايا الرسمية — تُنشر آلياً من المستودع.
  *
  * Render أُزيل من التحويل التلقائي: نسخته المنشورة قديمة (بناء سابق) وتفتح
- * شاشة عطل Convex، فتحويل المستخدم إليها كان يبدو كعطل جديد في المنصة.
+ * شاشة عطل backend، فتحويل المستخدم إليها كان يبدو كعطل جديد في المنصة.
  * المرايا الحقيقية هي Vercel وGitHub Pages، وكلتاهما تُنشر مع كل دفعة.
  */
 const OFFICIAL_MIRRORS: Mirror[] = [
@@ -114,7 +114,7 @@ export function otherMirrors(): Mirror[] {
 export const PLATFORM_URL = OFFICIAL_MIRRORS[0].url;
 
 /** عنوان الـ API الحالي (للتشخيص في لوحة الكنترول). */
-export const BACKEND_URL = CONVEX_URL;
+export const BACKEND_URL = backend_URL;
 
 /**
  * 🩺 فحص سريع لكل المرايا — يستخدمه زر «أسرع نسخة احتياطية» وشاشة

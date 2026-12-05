@@ -10,8 +10,6 @@ import { initSecurity } from "./lib/security";
 import { applyDeviceTier } from "./lib/compatibility";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { ConvexProvider } from "convex/react";
-import { convex } from "./lib/convex";
 import { LanguageProvider } from "./lib/i18n";
 import { registerServiceWorker } from "./registerSW";
 // 🛟 Offline outbox — queued submissions auto-deliver when connectivity returns
@@ -48,9 +46,7 @@ function whenIdle(fn: () => void) {
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <LanguageProvider>
-      <ConvexProvider client={convex}>
-        <App />
-      </ConvexProvider>
+      <App />
     </LanguageProvider>
   </StrictMode>
 );

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import { useMutation, useQuery } from "convex/react";
-import type { Id } from "../../convex/_generated/dataModel";
+import { useMutation, useQuery } from "@/lib/backendShim";
+import type { Id } from '@/lib/api';
 import {
   Users2,
   Search,
@@ -19,7 +19,7 @@ import {
   Save,
   Megaphone,
 } from "lucide-react";
-import { api } from "../../convex/_generated/api";
+import { api } from '@/lib/api';
 import {
   Badge,
   Button,

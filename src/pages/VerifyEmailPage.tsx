@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { useMutation } from "convex/react";
+import { useMutation } from "@/lib/backendShim";
 import { CheckCircle2, MailCheck, XCircle } from "lucide-react";
-import { api } from "../convex/_generated/api";
+import { api } from '@/lib/api';
 import { Spinner } from "@/components/ui";
 
 export function VerifyEmailPage() {

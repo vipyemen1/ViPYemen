@@ -4,7 +4,7 @@
  * يُظهر لحظياً ما هو مفتوح على المنصة وما أُنجز (شاغرة / تم التوظيف ·
  * متاح / تم البيع) مع عدد الإعلانات والعروض الحية — بلا أي بيانات شخصية.
  */
-import { api } from "../convex/_generated/api";
+import { api } from '@/lib/api';
 import { useSnapshotQuery } from "@/lib/snapshot";
 import { Badge, Card } from "./ui";
 import { Briefcase, BadgeCheck, CheckCircle2, Radio, ShoppingBag } from "lucide-react";

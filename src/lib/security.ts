@@ -4,7 +4,7 @@
  * Protects the platform against scraping, casual copying, and devtools
  * extraction — WITHOUT ever interfering with:
  *
- * ✅ The automatic channel publishing pipeline (Convex server → Telegram Bot
+ * ✅ The automatic channel publishing pipeline (backend server → Telegram Bot
  *    API / Facebook Graph API) — it runs server-side and is fully isolated
  *    from this client-side layer.
  * ✅ Link preview crawlers from the platform's channels (TelegramBot,

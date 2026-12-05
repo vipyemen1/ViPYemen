@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, useQuery } from "@/lib/backendShim";
 import { Link } from "react-router-dom";
 import {
   PackageOpen,
@@ -15,7 +15,7 @@ import {
   MessageCircle,
   Lock,
 } from "lucide-react";
-import { api } from "../../convex/_generated/api";
+import { api } from '@/lib/api';
 import { Badge, Button, Card, EmptyState, Input, Label, Modal, Select, Spinner, Textarea } from "@/components/ui";
 import { formatDate, PLATFORM_WHATSAPP_LINK } from "@/lib/utils";
 

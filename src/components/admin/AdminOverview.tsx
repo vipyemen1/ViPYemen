@@ -1,4 +1,4 @@
-import { useQuery } from "convex/react";
+import { useQuery } from "@/lib/backendShim";
 import {
   Inbox,
   CheckCircle2,
@@ -20,7 +20,7 @@ import {
   Radio,
   Archive,
 } from "lucide-react";
-import { api } from "../../convex/_generated/api";
+import { api } from '@/lib/api';
 import { StatCard, Spinner } from "@/components/ui";
 import type { AdminTab } from "@/pages/AdminPage";
 import { formatDateTime } from "@/lib/utils";

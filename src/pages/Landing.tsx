@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { LogoMark } from "@/components/Logo";
-import { useMutation } from "convex/react";
+import { useMutation } from "@/lib/backendShim";
 import { useSnapshotQuery } from "@/lib/snapshot";
 import { Link } from "react-router-dom";
 import { Reveal } from "@/components/Reveal";
@@ -27,7 +27,7 @@ import {
   Lock,
   X,
 } from "lucide-react";
-import { api } from "../convex/_generated/api";
+import { api } from '@/lib/api';
 import { CATEGORIES } from "@/lib/categories";
 import { SubmissionCard, type PublicSubmission } from "@/components/SubmissionCard";
 import { OfferCard } from "@/components/OfferCard";

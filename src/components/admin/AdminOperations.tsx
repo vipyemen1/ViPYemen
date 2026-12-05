@@ -6,7 +6,7 @@
  * مع إضافة/تعديل/حذف/أرشفة/بحث/فلترة/تصدير ومتابعة الحالة.
  */
 import { useMemo, useState } from "react";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, useQuery } from "@/lib/backendShim";
 import {
   Archive,
   ArchiveRestore,
@@ -21,7 +21,7 @@ import {
   Wallet,
   XCircle,
 } from "lucide-react";
-import { api } from "../../convex/_generated/api";
+import { api } from '@/lib/api';
 import {
   Badge,
   Button,

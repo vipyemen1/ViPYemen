@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { useMutation } from "convex/react";
+import { useMutation } from "@/lib/backendShim";
 import { MessageCircle, Phone, BadgeCheck, ImageIcon, FileText, CheckCircle2, Send } from "lucide-react";
-import { api } from "@/convex/_generated/api";
+import { api } from '@/lib/api';
 import { Badge, Card, ShareButton } from "./ui";
 import { getCategory, getType, TYPE_ICONS, PRODUCT_ICONS } from "@/lib/categories";
 import { formatPrice, whatsappLink } from "@/lib/utils";

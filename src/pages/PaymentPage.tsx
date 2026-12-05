@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
-import { useMutation } from "convex/react";
+import { useMutation } from "@/lib/backendShim";
 import { useOptionalQuery } from "@/lib/snapshot";
-import { api } from "../convex/_generated/api";
+import { api } from '@/lib/api';
 import { motion } from "framer-motion";
 import {
   Landmark,

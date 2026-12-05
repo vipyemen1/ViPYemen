@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { useMutation } from "convex/react";
+import { useMutation } from "@/lib/backendShim";
 import {
   ArrowRight,
   BadgeCheck,
@@ -20,7 +20,7 @@ import {
   Share2,
   X,
 } from "lucide-react";
-import { api } from "../convex/_generated/api";
+import { api } from '@/lib/api';
 import { useOptionalQuery, useSnapshotQuery } from "@/lib/snapshot";
 import type { PublicSubmission } from "@/components/SubmissionCard";
 import { RealEstateCard } from "@/components/RealEstateCard";

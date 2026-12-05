@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Scale, Trash2, X } from "lucide-react";
-import { api } from "../convex/_generated/api";
+import { api } from '@/lib/api';
 import { useSnapshotQuery } from "@/lib/snapshot";
 import type { PublicSubmission } from "@/components/SubmissionCard";
 import { EmptyState, Spinner } from "@/components/ui";

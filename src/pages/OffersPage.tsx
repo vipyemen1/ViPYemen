@@ -6,7 +6,7 @@ import { RatingStars } from "@/components/Rating";
 import { ratingsSummariesRef } from "@/lib/ratings";
 import { motion } from "framer-motion";
 import { Crown, MessageCircle, PlayCircle, BadgePercent, ShieldCheck } from "lucide-react";
-import { api } from "../convex/_generated/api";
+import { api } from '@/lib/api';
 import { OfferCard, type PublicOffer } from "@/components/OfferCard";
 import { Badge, EmptyState, Spinner } from "@/components/ui";
 import { PLATFORM_WHATSAPP_DISPLAY, PLATFORM_WHATSAPP_LINK } from "@/lib/utils";

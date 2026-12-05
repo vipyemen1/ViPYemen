@@ -12,9 +12,9 @@
  * بقية عمليات النشر.
  */
 import { useEffect, useState } from "react";
-import { useAction, useMutation } from "convex/react";
+import { useAction, useMutation } from "@/lib/backendShim";
 import { Film, Loader2, UploadCloud, LucidePlayCircle as Youtube } from "lucide-react";
-import { api } from "../../convex/_generated/api";
+import { api } from '@/lib/api';
 import { Button, Card, Input, Label, Select, Textarea } from "@/components/ui";
 import {
   convertToLandscape,

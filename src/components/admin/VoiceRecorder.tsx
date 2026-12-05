@@ -2,7 +2,7 @@
  * 🔊 مكوّن «الالتزام الصوتي» — ViP Yemen
  *
  * يسجّل صوت المستفيد وهو يقرأ نص الالتزام، ثم يرفع التسجيل إلى تخزين
- * المنصة الخاص (Convex Storage) ويعيد معرّفه ومدته لربطه بوثيقة التوثيق.
+ * المنصة الخاص (backend Storage) ويعيد معرّفه ومدته لربطه بوثيقة التوثيق.
  *
  *  • يعرض نص الالتزام كي يقرأه المستخدم أثناء التسجيل.
  *  • MediaRecorder بصيغة webm/opus (مضغوطة وصغيرة الحجم).
@@ -12,9 +12,9 @@
  * اختياري تماماً (لا يمنع إتمام التوثيق) لكنه يقوّي الإثبات.
  */
 import { useEffect, useRef, useState } from "react";
-import { useMutation } from "convex/react";
+import { useMutation } from "@/lib/backendShim";
 import { Mic, Square, Play, Trash2, Upload, CheckCircle2, Volume2 } from "lucide-react";
-import { api } from "../../convex/_generated/api";
+import { api } from '@/lib/api';
 import { Button } from "@/components/ui";
 
 export type VoiceResult = {

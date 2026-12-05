@@ -1,12 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { useQuery_experimental } from "convex/react";
-import { getFunctionName } from "convex/server";
-import {
-  fetchPublicRows,
-  fetchPublicStats,
-  readCachedRows,
-  type PublicKind,
-} from "./publicData";
+import { fetchPublicRows, fetchPublicStats, readCachedRows, type PublicKind } from "./publicData";
+import { getSupabase } from "./supabase";
 
 type Target = { kind: PublicKind | "stats"; category?: string };
 
@@ -18,12 +12,7 @@ const PUBLIC_QUERIES: Record<string, PublicKind | "stats"> = {
 };
 
 function targetOf(query: any, args: any): Target | null {
-  let name = "";
-  try {
-    name = getFunctionName(query);
-  } catch {
-    return null;
-  }
+  const name = typeof query === "string" ? query : "";
   const kind = PUBLIC_QUERIES[name];
   if (!kind) return null;
   if (kind === "submission") {
@@ -33,66 +22,91 @@ function targetOf(query: any, args: any): Target | null {
   return { kind };
 }
 
+async function fetchFromSupabase(target: Target): Promise<any | undefined> {
+  try {
+    const sb = getSupabase();
+    if (target.kind === "stats") {
+      // best-effort counts from public tables; keep shape loose
+      const [ads, offers] = await Promise.all([
+        sb.from("ads").select("id", { count: "exact", head: true }).eq("status", "active"),
+        sb.from("offers").select("id", { count: "exact", head: true }).eq("status", "published"),
+      ]);
+      return { ads: ads.count ?? 0, offers: offers.count ?? 0 };
+    }
+    if (target.kind === "ad") {
+      const { data, error } = await sb.from("ads").select("*").eq("status", "active").order("created_at", { ascending: false }).limit(200);
+      if (error) throw error;
+      return data || [];
+    }
+    if (target.kind === "offer") {
+      const { data, error } = await sb.from("offers").select("*").eq("status", "published").order("created_at", { ascending: false }).limit(200);
+      if (error) throw error;
+      return data || [];
+    }
+    if (target.kind === "submission") {
+      let q = sb.from("submissions").select("*").eq("status", "approved").order("created_at", { ascending: false }).limit(300);
+      if (target.category) q = q.eq("category", target.category);
+      const { data, error } = await q;
+      if (error) throw error;
+      return data || [];
+    }
+  } catch {
+    return undefined;
+  }
+  return undefined;
+}
+
 /**
- * Reads a Convex query without throwing when the backend is unavailable,
- * disabled, or over quota. Convex's `useQuery` throws server errors into the
- * React tree, which unmounts the whole screen; this variant returns
- * `undefined` so screens keep their normal loading/empty state.
- *
- * Public queries (ads, offers, published listings, control-panel counters)
- * additionally read the Supabase replica served by `/api/public-cache`, so a
- * disabled Convex backend no longer leaves every list and detail page stuck on
- * "جارٍ التحميل". The last successful payload is also cached on the device for
- * offline use.
+ * Reads public data without Convex. Source order:
+ * 1) Supabase direct (when configured)
+ * 2) /api/public-cache (web replica)
+ * 3) local cached rows (offline)
  */
 export function useOptionalQuery<T>(query: any, args: any = {}): T | undefined {
-  const result = (useQuery_experimental as any)({
-    query,
-    args,
-    throwOnError: false,
-  });
-  const live = result.status === "success" ? (result.data as T) : undefined;
-
   const target = useMemo(() => targetOf(query, args), [query, args?.category]);
   const skipped = args === "skip";
   const key = target ? `${target.kind}:${target.category || "all"}` : "";
-
   const [remote, setRemote] = useState<T | undefined>(undefined);
   const [offline, setOffline] = useState<T | undefined>(undefined);
 
   useEffect(() => {
-    if (!target || skipped) {
-      setRemote(undefined);
-      setOffline(undefined);
-      return;
-    }
-
+    if (!target || skipped) { setRemote(undefined); setOffline(undefined); return; }
     let alive = true;
-    setRemote(undefined);
-    setOffline(undefined);
+    setRemote(undefined); setOffline(undefined);
 
-    if (target.kind === "stats") {
-      fetchPublicStats()
-        .then((value) => {
-          if (alive && value) setRemote(value as unknown as T);
-        })
-        .catch(() => {});
-    } else {
-      fetchPublicRows(target.kind, target.category)
-        .then((rows) => {
-          if (alive && rows) setRemote(rows as unknown as T);
-        })
-        .catch(() => {});
-      readCachedRows(target.kind, target.category)
-        .then((rows) => {
-          if (alive && rows && rows.length > 0) setOffline(rows as unknown as T);
-        })
-        .catch(() => {});
-    }
+    (async () => {
+      // 1) Supabase direct
+      const direct = await fetchFromSupabase(target);
+      if (alive && direct !== undefined) { setRemote(direct as T); return; }
 
-    return () => {
-      alive = false;
-    };
+      // 2) public-cache
+      if (target.kind === "stats") {
+        const value = await fetchPublicStats().catch(() => null);
+        if (alive && value) setRemote(value as unknown as T);
+      } else {
+        const rows = await fetchPublicRows(target.kind, target.category).catch(() => null);
+        if (alive && rows) setRemote(rows as unknown as T);
+        const cached = await readCachedRows(target.kind, target.category).catch(() => null);
+        if (alive && cached && cached.length > 0) setOffline(cached as unknown as T);
+      }
+    })();
+
+    // realtime refresh for ads/offers
+    let channel: any;
+    try {
+      if (!skipped && (target.kind === "ad" || target.kind === "offer")) {
+        const sb = getSupabase();
+        const table = target.kind === "ad" ? "ads" : "offers";
+        channel = sb.channel(`native-${table}`)
+          .on("postgres_changes", { event: "*", schema: "public", table }, async () => {
+            const direct = await fetchFromSupabase(target);
+            if (alive && direct !== undefined) setRemote(direct as T);
+          })
+          .subscribe();
+      }
+    } catch {}
+
+    return () => { alive = false; try { channel?.unsubscribe?.(); } catch {} };
   }, [key, skipped]);
 
   const limit = typeof args?.limit === "number" ? args.limit : undefined;
@@ -102,5 +116,5 @@ export function useOptionalQuery<T>(query: any, args: any = {}): T | undefined {
     return value.slice(0, limit) as unknown as T;
   };
 
-  return live ?? shape(remote) ?? shape(offline);
+  return shape(remote) ?? shape(offline);
 }

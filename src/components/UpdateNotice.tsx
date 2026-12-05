@@ -8,7 +8,7 @@
  *    worker instead).
  *  - Once every 6 hours the component asks the PUBLIC GitHub Releases API for
  *    the latest published release tag (no token, no backend dependency — it
- *    still works while Convex or any host is down).
+ *    still works while backend or any host is down).
  *  - If the published tag is newer than the running build, a small badge is
  *    shown directly above the app-download (APKPure) icon at the bottom of
  *    the page. It is a reminder only: it never links anywhere, so the user is

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, useQuery } from "@/lib/backendShim";
 import {
   Archive,
   ArchiveRestore,
@@ -10,7 +10,7 @@ import {
   TrendingDown,
   Trash2,
 } from "lucide-react";
-import { api } from "../../convex/_generated/api";
+import { api } from '@/lib/api';
 import { Badge, Button, Card, EmptyState, Input, Label, Select, Spinner, StatCard, Textarea } from "@/components/ui";
 import { formatDateTime } from "@/lib/utils";
 import { downloadContractPdf } from "@/lib/contractPdf";

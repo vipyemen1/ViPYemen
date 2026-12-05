@@ -17,7 +17,7 @@ import {
   Loader2,
   ChevronDown,
 } from "lucide-react";
-import { api } from "../convex/_generated/api";
+import { api } from '@/lib/api';
 import { Button, EmptyState, Input } from "@/components/ui";
 import { SubmissionCard, type PublicSubmission } from "@/components/SubmissionCard";
 import { OfferCard, type PublicOffer } from "@/components/OfferCard";

@@ -12,9 +12,9 @@
  * النص إلى الحافظة — يعمل من أي جهاز ودائماً، حتى لو تعطل كل شيء آخر.
  */
 import { useState } from "react";
-import { useAction } from "convex/react";
+import { useAction } from "@/lib/backendShim";
 import { Copy, Home, Send } from "lucide-react";
-import { api } from "../../convex/_generated/api";
+import { api } from '@/lib/api';
 import { Button, Card, Label, Textarea } from "@/components/ui";
 import { publishToWhatsAppChannel } from "@/lib/whatsappChannel";
 

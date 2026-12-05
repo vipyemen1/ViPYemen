@@ -2,7 +2,7 @@
  * حاجز أخطاء على مستوى الصفحة.
  *
  * الحاجز العام في App.tsx يستبدل التطبيق كله عند أي خطأ، فإذا تعطّل مصدر بيانات
- * صفحة واحدة (مثل Convex عند انقطاعه) اختفت القائمة والتذييل وكأن الموقع
+ * صفحة واحدة (مثل backend عند انقطاعه) اختفت القائمة والتذييل وكأن الموقع
  * انهار. هذا الحاجز يحصر الخطأ داخل منطقة المحتوى: الشريط العلوي والتذييل
  * يبقيان يعملان، وتظهر بطاقة توضيحية مع إعادة محاولة فورية بلا إعادة تحميل.
  *
@@ -38,8 +38,8 @@ export class PageBoundary extends Component<Props, State> {
     if (!this.state.hasError) return this.props.children;
     const raw = this.state.message;
     const isRtl = typeof window !== "undefined" && /ar/i.test((window.navigator.language ?? "").slice(0, 2));
-    const isConvexDown = typeof raw === "string" && /Server Error|Request failed/i.test(raw);
-    const displayMessage = isConvexDown
+    const isbackendDown = typeof raw === "string" && /Server Error|Request failed/i.test(raw);
+    const displayMessage = isbackendDown
       ? (isRtl
           ? "تعذّر الوصول إلى خدمة الإدارة مؤقتاً — حاول مجدداً أو العودة للرئيسية"
           : "Admin service is temporarily unavailable — please retry or go home")

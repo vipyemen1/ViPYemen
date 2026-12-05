@@ -9,7 +9,7 @@
  *   • تسجيل التسديد · إلغاء · متابعة العمولات المتفقة والمسدَّدة والمتبقية.
  */
 import { useMemo, useState } from "react";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, useQuery } from "@/lib/backendShim";
 import {
   Archive,
   ArchiveRestore,
@@ -23,7 +23,7 @@ import {
   Plus,
   Search,
 } from "lucide-react";
-import { api } from "../../convex/_generated/api";
+import { api } from '@/lib/api';
 import { Badge, Button, Card, EmptyState, Input, Select, Spinner, StatCard } from "@/components/ui";
 import { downloadContractPdf } from "@/lib/contractPdf";
 import { ContractModal, type ContractRecord } from "@/components/admin/ContractModal";

@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
-import { useMutation } from "convex/react";
+import { useMutation } from "@/lib/backendShim";
 import { Check, Copy, ExternalLink, Send, X } from "lucide-react";
-import { api } from "../../convex/_generated/api";
+import { api } from '@/lib/api';
 
 /**
  * 📣 استوديو النشر اليدوي — يولّد نصاً لكل منصة، ويسمح بالنسخ واللصق.

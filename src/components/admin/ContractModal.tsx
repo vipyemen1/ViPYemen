@@ -9,9 +9,9 @@
  *   • استخراج سند الدفع PDF وتسجيل التسديد.
  */
 import { useEffect, useRef, useState } from "react";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, useQuery } from "@/lib/backendShim";
 import { Fingerprint, FileSignature, Printer, CheckCircle2, Link2, Copy, XCircle, Ban, ScrollText, Volume2, Play } from "lucide-react";
-import { api } from "../../convex/_generated/api";
+import { api } from '@/lib/api';
 import { Badge, Button, Input, Label, Modal, Select } from "@/components/ui";
 import { createFingerprint, fallbackFingerprint, FingerprintUnavailable, type FingerprintResult } from "@/lib/fingerprint";
 import { printContractPdf, type PrintableContract } from "@/lib/contractPdf";

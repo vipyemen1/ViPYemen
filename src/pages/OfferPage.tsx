@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { useMutation } from "convex/react";
+import { useMutation } from "@/lib/backendShim";
 import {
   ArrowRight,
   BadgePercent,
@@ -12,7 +12,7 @@ import {
   Share2,
   ShoppingBag,
 } from "lucide-react";
-import { api } from "../convex/_generated/api";
+import { api } from '@/lib/api';
 import { useOptionalQuery, useSnapshotQuery } from "@/lib/snapshot";
 import { OfferCard, type PublicOffer } from "@/components/OfferCard";
 import { EmptyState, Spinner } from "@/components/ui";

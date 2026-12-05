@@ -3,7 +3,7 @@
  * تقييم مقدمي التوظيف بالنجوم · العملاء العائدون (تنشيط أو إضافة جديد).
  */
 import { useMemo, useState } from "react";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, useQuery } from "@/lib/backendShim";
 import {
   Archive,
   BadgeCheck,
@@ -21,7 +21,7 @@ import {
   Users2,
   Zap,
 } from "lucide-react";
-import { api } from "../../convex/_generated/api";
+import { api } from '@/lib/api';
 import { ContractModal } from "@/components/admin/ContractModal";
 import { Badge, Button, EmptyState, Input, Select, Spinner, StatCard } from "@/components/ui";
 import { cn, formatDateTime, timeAgo, whatsappLink } from "@/lib/utils";

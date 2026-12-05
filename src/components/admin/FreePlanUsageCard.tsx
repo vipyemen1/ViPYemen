@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useConvex, useMutation } from "convex/react";
+import { usebackend, useMutation } from "@/lib/backendShim";
 import {
   AlertTriangle,
   Archive,
@@ -11,18 +11,18 @@ import {
   Trash2,
   ShieldCheck,
 } from "lucide-react";
-import { api } from "../../convex/_generated/api";
+import { api } from '@/lib/api';
 import { Button, Card, Spinner } from "@/components/ui";
 
 /**
- * 📊 استخدام المنصة — حماية الخطة المجانية (Convex Free: 0.5GB قاعدة ·
+ * 📊 استخدام المنصة — حماية الخطة المجانية (backend Free: 0.5GB قاعدة ·
  * 1GB ملفات · مليون استدعاء/شهر). تقرأ لقطة يومية من usageMetrics و تعرض:
  * اتجاه 14 يوماً · نمو الأسبوع · الحدود الرسمية · الملفات المؤرشفة · وإدارة
  * سياسة الاحتفاظ التلقائي (fileRetention): مدة يحددها الإدارة لإخلاء ملفات
  * الطلبات المؤرشفة، وإمكانية إيقافه فوراً — التنظيف اليدوي يبقى متاحاً.
  */
 export function FreePlanUsageCard({ token }: { token: string }) {
-  const convex = useConvex();
+  const backend = usebackend();
   // 🛡️ تحميل بمرة واحدة مع التقاط الأخطاء: إن كان الباك اند الحيّ لم يُنشر
   // بعد بوحدة usageMetrics (مثلاً قبل إصلاح مفتاح النشر)، تُعرض بطاقة
   // إشعار أنيقة بدل أن تسقط صفحة الإعدادات كلها.
@@ -44,11 +44,11 @@ export function FreePlanUsageCard({ token }: { token: string }) {
 
   async function load() {
     try {
-      const r = await convex.query(api.usageMetrics.summary, { token });
+      const r = await backend.query(api.usageMetrics.summary, { token });
       setUsage(r);
       setLoadError(null);
       try {
-        setStorage(await convex.query(api.storage.stats, { token }));
+        setStorage(await backend.query(api.storage.stats, { token }));
       } catch {
         setStorage(null);
       }
@@ -58,7 +58,7 @@ export function FreePlanUsageCard({ token }: { token: string }) {
     // سياسة الاحتفاظ — تُقرأ من إعدادات المنصة (admin-only) مع قيم افتراضية
     // آمنة: أي فشل يُبقي الواجهة على الافتراضي ولا يعطّل البطاقة كلها.
     try {
-      const all: any = await convex.query(api.settings.getAll, { token });
+      const all: any = await backend.query(api.settings.getAll, { token });
       const v = all?.fileRetention;
       setRetention({
         enabled: v?.enabled !== false,
@@ -152,7 +152,7 @@ export function FreePlanUsageCard({ token }: { token: string }) {
     try {
       const r = await cleanupOrphans({ token });
       setNote(`تم حذف ${r.removed} ملفاً يتيماً وتحرير ${(r.bytes / 1024 / 1024).toFixed(1)}MB.`);
-      setStorage(await convex.query(api.storage.stats, { token }));
+      setStorage(await backend.query(api.storage.stats, { token }));
     } catch (e: any) {
       setNote(e.message ?? "تعذّر تنظيف الملفات اليتيمة");
     } finally {
@@ -311,7 +311,7 @@ export function FreePlanUsageCard({ token }: { token: string }) {
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           <p>
             نمو أسبوعي فوق 20% — راقب الاتجاه أدناه ونظّف الملفات المؤرشفة، أو راجع
-            صفحة الاستخدام في لوحة Convex قبل بلوغ حد الخطة.
+            صفحة الاستخدام في لوحة backend قبل بلوغ حد الخطة.
           </p>
         </div>
       )}
@@ -376,7 +376,7 @@ export function FreePlanUsageCard({ token }: { token: string }) {
             className="mt-2 inline-block text-[11px] text-gold-400 underline hover:text-gold-300"
             dir="ltr"
           >
-            docs.convex.dev/production/state/limits
+            docs.backend.dev/production/state/limits
           </a>
         </div>
       </div>

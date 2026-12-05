@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useMutation, useQuery, useConvex } from "convex/react";
+import { useMutation, useQuery, usebackend } from "@/lib/backendShim";
 import {
   KeyRound,
   Copy,
@@ -15,7 +15,7 @@ import {
   Download,
   X,
 } from "lucide-react";
-import { api } from "../../convex/_generated/api";
+import { api } from '@/lib/api';
 import { useLang } from "@/lib/i18n";
 
 type DocMeta = {
@@ -55,7 +55,7 @@ const CATEGORIES = [
 export function AdminSecureDocs({ token }: { token: string }) {
   const { lang, t } = useLang();
   const ar = lang === "ar";
-  const convex = useConvex();
+  const backend = usebackend();
   const docs = useQuery(api.secureDocs.listDocs, { token });
   const upsert = useMutation(api.secureDocs.upsertDoc);
   const remove = useMutation(api.secureDocs.deleteDoc);
@@ -133,7 +133,7 @@ export function AdminSecureDocs({ token }: { token: string }) {
   /** تنزيل ملف من الأرشيف عبر رابط مؤقّت (admin-only). */
   async function openArchive(doc: DocMeta) {
     try {
-      const r = await convex.query(api.secureDocs.getFileUrl, { token, id: doc._id as any });
+      const r = await backend.query(api.secureDocs.getFileUrl, { token, id: doc._id as any });
       window.open(r.url, "_blank", "noopener");
     } catch {
       setError(ar ? "تعذّر تجهيز رابط التنزيل" : "Failed to prepare download link");
@@ -150,7 +150,7 @@ export function AdminSecureDocs({ token }: { token: string }) {
       return;
     }
     try {
-      const res = await convex.query(api.secureDocs.getDocValue, {
+      const res = await backend.query(api.secureDocs.getDocValue, {
         token,
         id: doc._id as any,
       });
@@ -164,7 +164,7 @@ export function AdminSecureDocs({ token }: { token: string }) {
     let value = revealed[doc._id];
     if (!value) {
       try {
-        const res = await convex.query(api.secureDocs.getDocValue, {
+        const res = await backend.query(api.secureDocs.getDocValue, {
           token,
           id: doc._id as any,
         });
