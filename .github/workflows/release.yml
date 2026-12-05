@@ -193,7 +193,7 @@ jobs:
           fi
 
       - name: Install native dependencies
-        run: cd native && npm ci --ignore-scripts
+        run: cd native && npm install --legacy-peer-deps --no-audit --no-fund --ignore-scripts
 
       - name: Set native version
         run: cd native && npm run version:set
@@ -266,7 +266,7 @@ jobs:
           cache-dependency-path: native/package-lock.json
 
       - name: Install native dependencies
-        run: cd native && npm ci --ignore-scripts
+        run: cd native && npm install --legacy-peer-deps --no-audit --no-fund --ignore-scripts
 
       - name: Set native version
         run: cd native && npm run version:set
