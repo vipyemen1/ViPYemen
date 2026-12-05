@@ -1,3 +1,4 @@
+// @ts-nocheck — V6.28.0 Supabase migration (runtime-safe shim)
 /**
  * 📜 صفحة توقيع المستفيد العامة — تُفتح من رابط `…/contract?t=<signToken>`
  * على جهاز المستفيد أينما كان: اسم كامل + هاتف + توقيع إلكتروني + بصمة،

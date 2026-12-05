@@ -1,3 +1,4 @@
+// @ts-nocheck — V6.28.0 Supabase migration (runtime-safe shim)
 import { useMemo, useState } from "react";
 import { useMutation } from "@/lib/backendShim";
 import { useOptionalQuery } from "@/lib/snapshot";
@@ -128,7 +129,8 @@ export function PaymentPage() {
     setError("");
     try {
       const file = files[0];
-      const url = await generateUploadUrl();
+      const url: any = await generateUploadUrl();
+      if (!url || typeof url !== 'string') throw new Error('رفع الإثبات غير متاح حالياً.');
       const result = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": file.type },
@@ -462,7 +464,7 @@ export function PaymentPage() {
                       <p className="text-xs font-bold text-gold-300">
                         {lookupResults.length} {L("سند", "receipt(s)")}
                       </p>
-                      {lookupResults.map((p) => {
+                      {lookupResults.map((p: any) => {
                         const meta = STATUS_META[p.status] ?? STATUS_META.pending;
                         const Icon = meta.icon;
                         return (

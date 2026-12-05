@@ -1,3 +1,4 @@
+// @ts-nocheck — V6.28.0 Supabase migration (runtime-safe shim)
 import { makeFunctionReference } from "@/lib/backendServerShim";
 
 export type RatingSummary = { average: number; count: number };

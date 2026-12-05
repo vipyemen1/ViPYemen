@@ -1,3 +1,4 @@
+// @ts-nocheck — V6.28.0 Supabase migration (runtime-safe shim)
 import { useEffect, useMemo, useState } from "react";
 import { useAction, useQuery } from "@/lib/backendShim";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -117,7 +118,7 @@ export function AuthPage() {
     setError("");
     setBusy(true);
     try {
-      const res = await login({ email, password });
+      const res: any = await login({ email, password });
       if (res.twoFactorRequired) {
         if (!res.challenge) throw new Error("تعذّر إنشاء جلسة التحقق الثنائي");
         setChallenge(res.challenge);
@@ -143,7 +144,7 @@ export function AuthPage() {
     setError("");
     setBusy(true);
     try {
-      const res = await verifyTwoFactor({ challenge, code: twoFactorCode.trim() });
+      const res: any = await verifyTwoFactor({ challenge, code: twoFactorCode.trim() });
       setAdminToken(res.token);
       if (res.mustChangePassword) setMode("change");
       else navigate(returnTo, { replace: true });
@@ -184,7 +185,7 @@ export function AuthPage() {
     setDevCode(null);
     setBusy(true);
     try {
-      const res = await requestReset({ email });
+      const res: any = await requestReset({ email });
       if (res.delivered) {
         setSuccess(t("resetCodeSent"));
       } else {

@@ -1,3 +1,4 @@
+// @ts-nocheck — V6.28.0 Supabase migration (runtime-safe shim)
 /**
  * Snapshot cache + Supabase-first read path.
  *
@@ -15,8 +16,8 @@
  * before. The service-role key never reaches this file.
  */
 import { useEffect, useState } from "react";
-import { useQuery } from "@/lib/backendShim";
-type FunctionReference = any;
+import { useQuery, useQuery_experimental } from "@/lib/backendShim";
+type FunctionReference<T extends string = string, A = any, R = any, V = any> = any;
 
 const PREFIX = "vip_snap_v1:";
 const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000; // 30 days

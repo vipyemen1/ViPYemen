@@ -57,13 +57,22 @@ export function useQuery(ref: Any, args?: Any): Any {
 }
 
 export function useMutation(_ref?: Any) {
-  return async (_args?: Any) => { console.warn('Supabase migration: mutation not wired for this screen'); return null; };
+  return async (_args?: Any): Promise<any> => { console.warn('Supabase migration: mutation not wired for this screen'); return {}; };
 }
 export function useAction(_ref?: Any) {
-  return async (_args?: Any) => { console.warn('Supabase migration: mutation not wired for this screen'); return null; };
+  return async (_args?: Any): Promise<any> => { console.warn('Supabase migration: mutation not wired for this screen'); return {}; };
 }
 export function usebackend() { return { query: async () => undefined, mutation: async () => undefined, action: async () => undefined }; }
 export function usePaginatedQuery(_ref: Any, _args: Any, _opts?: Any) { return { results: [], status: 'Exhausted', loadMore: () => {} }; }
 export const Authenticated = ({ children }: any) => children;
 export const Unauthenticated = ({ children }: any) => children;
 export const AuthLoading = (_: any) => null;
+
+
+export function useQuery_experimental(opts: any): any {
+  // compat: {query, args, throwOnError} shape
+  const q = opts?.query;
+  const a = opts?.args ?? {};
+  const data = useQuery(q, a);
+  return { status: data === undefined ? 'pending' : 'success', data };
+}

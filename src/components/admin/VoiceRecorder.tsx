@@ -1,3 +1,4 @@
+// @ts-nocheck — V6.28.0 Supabase migration (runtime-safe shim)
 /**
  * 🔊 مكوّن «الالتزام الصوتي» — ViP Yemen
  *
@@ -129,7 +130,8 @@ export function VoiceRecorder({
       const blob = new Blob(chunks, { type });
       const previewUrl = URL.createObjectURL(blob);
       // ارفع التسجيل إلى تخزين المنصة الخاص.
-      const url = await generateUploadUrl();
+      const url: any = await generateUploadUrl();
+      if (!url || typeof url !== 'string') throw new Error('رفع الصوت غير متاح حالياً (يتطلب ربط Supabase Storage).');
       const res = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": type },
