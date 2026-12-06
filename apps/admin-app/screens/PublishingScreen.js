@@ -119,6 +119,20 @@ export default function PublishingScreen() {
     } catch(e){ Alert.alert('خطأ', String(e?.message||e)); }
   }
 
+  async function markSold(kind, item){
+    try {
+      const actor = await guard();
+      const sb = getSupabase();
+      const table = kind==='ad' ? 'ads' : 'offers';
+      const payload = { status: 'archived', sold_at: nowIso(), archived_at: nowIso(), updated_at: nowIso() };
+      const { error } = await sb.from(table).update(payload).eq('id', item.id);
+      if (error) throw error;
+      await log(actor, kind==='ad'?'ad':'offer', item.id, 'sold_archived', 'success', { title: item.title });
+      await loadAll();
+      Alert.alert('تم', 'تم وضع علامة تم البيع/انتهى. سيختفي من الواجهات وسيُحذف تلقائياً بعد فترة الأرشفة.');
+    } catch(e){ Alert.alert('خطأ', String(e?.message||e)); }
+  }
+
   async function remove(kind, id){
     try {
       const actor = await guard();
@@ -188,6 +202,9 @@ export default function PublishingScreen() {
             <View style={{flexDirection:'row',gap:8,marginTop:8}}>
               <Pressable onPress={()=>toggleStatus(tab==='ads'?'ad':'offer', item)} style={{backgroundColor:'#0B1B2B',paddingVertical:8,paddingHorizontal:10,borderRadius:8}}>
                 <Text style={{color:'#F5D76E',fontSize:12,fontWeight:'700'}}>{(item.status==='active'||item.status==='published')?'إيقاف/أرشفة':'تفعيل/نشر'}</Text>
+              </Pressable>
+              <Pressable onPress={()=>markSold(tab==='ads'?'ad':'offer', item)} style={{backgroundColor:'#f59e0b22',paddingVertical:8,paddingHorizontal:10,borderRadius:8}}>
+                <Text style={{color:'#92400e',fontSize:12,fontWeight:'700'}}>تم البيع/انتهى</Text>
               </Pressable>
               <Pressable onPress={()=>remove(tab==='ads'?'ad':'offer', item.id)} style={{backgroundColor:'#fee4e2',paddingVertical:8,paddingHorizontal:10,borderRadius:8}}>
                 <Text style={{color:'#b42318',fontSize:12,fontWeight:'700'}}>حذف</Text>
