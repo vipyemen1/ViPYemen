@@ -1,7 +1,20 @@
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
 
-const url = (import.meta.env.EXPO_PUBLIC_SUPABASE_URL || import.meta.env.VITE_SUPABASE_URL || "").trim();
-const anon = (import.meta.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY || "").trim();
+const env = (import.meta as any).env || {};
+const url = String(
+  env.EXPO_PUBLIC_SUPABASE_URL ||
+  env.VITE_SUPABASE_URL ||
+  env.VITE_EXPO_PUBLIC_SUPABASE_URL ||
+  env.VITE_backend_URL ||
+  env.VITE_BACKEND_URL ||
+  ""
+).trim();
+const anon = String(
+  env.EXPO_PUBLIC_SUPABASE_ANON_KEY ||
+  env.VITE_SUPABASE_ANON_KEY ||
+  env.VITE_EXPO_PUBLIC_SUPABASE_ANON_KEY ||
+  ""
+).trim();
 
 let _client: SupabaseClient | null = null;
 

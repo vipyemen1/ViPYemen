@@ -1,5 +1,12 @@
-// Compatibility stub (V6.28.0) - replaces old Convex client module.
-export const backend_URL = (import.meta.env.EXPO_PUBLIC_SUPABASE_URL || import.meta.env.VITE_SUPABASE_URL || "").trim();
+// Compatibility stub (V6.29.x) - Supabase backend config (web/Vercel/Render/Vite).
+const env = (import.meta as any).env || {};
+export const backend_URL = String(
+  env.EXPO_PUBLIC_SUPABASE_URL ||
+  env.VITE_SUPABASE_URL ||
+  env.VITE_EXPO_PUBLIC_SUPABASE_URL ||
+  env.VITE_backend_URL || // legacy name on Vercel/Render (may point to Supabase URL)
+  ""
+).trim();
 export const CONVEX_URL = backend_URL;
 export const backend_DEPLOY_KEY = "";
 export const CONVEX_DEPLOY_KEY = "";

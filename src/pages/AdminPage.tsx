@@ -148,7 +148,9 @@ export function AdminPage() {
           <Logo compact className="justify-center" />
           <h1 className="mt-4 text-lg font-black text-cream">{t("adminLabel")}</h1>
           <p className="mt-3 text-sm leading-relaxed text-ink-300">
-            {lang === "ar" ? "خدمات البيانات غير مُفعّلة في هذا الإصدار بعد — تُفعَّل لوحة التحكم تلقائياً بمجرد ربط المنصة بخادم البيانات السحابي (VITE_backend_URL في إعدادات البناء)." : "Data services not yet enabled — admin panel activates automatically once connected to the cloud database (VITE_backend_URL in build settings)."}
+            {lang === "ar"
+              ? "خدمات البيانات غير مُفعّلة في هذا الإصدار — تأكد من ضبط متغير البيئة VITE_SUPABASE_URL (أو EXPO_PUBLIC_SUPABASE_URL) ثم أعد بناء/نشر الموقع. إذا كان الاسم القديم VITE_backend_URL مضبوطاً، تأكد أنه يشير إلى رابط Supabase الصحيح."
+              : "Data services are not configured. Set VITE_SUPABASE_URL (or EXPO_PUBLIC_SUPABASE_URL) in build env and redeploy."}
           </p>
           <a
             href="https://wa.me/967711780999"
