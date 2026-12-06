@@ -12,7 +12,7 @@ export default function PublishingScreen() {
   const [logs, setLogs] = useState([]);
   const [ads, setAds] = useState([]);
   const [offers, setOffers] = useState([]);
-  const [form, setForm] = useState({ title:'', message:'', image_url:'', link:'', is_featured:false, original_price:'', offer_price:'' });
+  const [form, setForm] = useState({ title:'', message:'', image_url:'', link:'', is_featured:false, original_price:'', offer_price:'', advertiser_name:'', advertiser_phone:'', advertiser_whatsapp:'', advertiser_email:'', advertiser_address:'', advertiser_url:'' });
 
   useEffect(()=>{ loadAll(); }, []);
 
@@ -54,6 +54,12 @@ export default function PublishingScreen() {
           message: form.message.trim(),
           image_url: form.image_url.trim() || null,
           link: form.link.trim() || null,
+          advertiser_name: form.advertiser_name.trim() || null,
+          advertiser_phone: form.advertiser_phone.trim() || null,
+          advertiser_whatsapp: form.advertiser_whatsapp.trim() || null,
+          advertiser_email: form.advertiser_email.trim() || null,
+          advertiser_address: form.advertiser_address.trim() || null,
+          advertiser_url: form.advertiser_url.trim() || null,
           status: 'active',
           starts_at: nowIso(),
           ends_at: plusDaysIso(7),
@@ -71,6 +77,12 @@ export default function PublishingScreen() {
           original_price: form.original_price ? Number(form.original_price) : null,
           offer_price: form.offer_price ? Number(form.offer_price) : null,
           is_featured: !!form.is_featured,
+          advertiser_name: form.advertiser_name.trim() || null,
+          advertiser_phone: form.advertiser_phone.trim() || null,
+          advertiser_whatsapp: form.advertiser_whatsapp.trim() || null,
+          advertiser_email: form.advertiser_email.trim() || null,
+          advertiser_address: form.advertiser_address.trim() || null,
+          advertiser_url: form.advertiser_url.trim() || null,
           status: 'published',
           starts_at: nowIso(),
           ends_at: plusDaysIso(7),
@@ -81,7 +93,7 @@ export default function PublishingScreen() {
         await log(actor,'offer',data.id,'publish_now','success',{title:data.title});
         Alert.alert('تم','تم نشر العرض وسيظهر فوراً في تطبيق المستخدمين (Realtime).');
       }
-      setForm({ title:'', message:'', image_url:'', link:'', is_featured:false, original_price:'', offer_price:'' });
+      setForm({ title:'', message:'', image_url:'', link:'', is_featured:false, original_price:'', offer_price:'', advertiser_name:'', advertiser_phone:'', advertiser_whatsapp:'', advertiser_email:'', advertiser_address:'', advertiser_url:'' });
       await loadAll();
     } catch(e) {
       Alert.alert('فشل النشر', String(e?.message||e));
@@ -135,6 +147,15 @@ export default function PublishingScreen() {
         <TextInput style={S.input} placeholder="العنوان *" value={form.title} onChangeText={v=>setForm(f=>({...f,title:v}))} />
         <TextInput style={[S.input,{height:90}]} multiline placeholder={tab==='ads'?'نص الإعلان':'وصف العرض'} value={form.message} onChangeText={v=>setForm(f=>({...f,message:v}))} />
         <TextInput style={S.input} placeholder="رابط الصورة (اختياري)" value={form.image_url} onChangeText={v=>setForm(f=>({...f,image_url:v}))} />
+        <Text style={{fontWeight:'700',color:'#0B1B2B',marginBottom:6,marginTop:4}}>بيانات المعلن الأصلية (داخل لوحة التحكم فقط)</Text>
+        <TextInput style={S.input} placeholder="اسم الجهة/المتجر/المعلن" value={form.advertiser_name} onChangeText={v=>setForm(f=>({...f,advertiser_name:v}))} />
+        <View style={{flexDirection:'row',gap:8}}>
+          <TextInput style={[S.input,{flex:1}]} placeholder="هاتف" value={form.advertiser_phone} onChangeText={v=>setForm(f=>({...f,advertiser_phone:v}))} />
+          <TextInput style={[S.input,{flex:1}]} placeholder="واتساب" value={form.advertiser_whatsapp} onChangeText={v=>setForm(f=>({...f,advertiser_whatsapp:v}))} />
+        </View>
+        <TextInput style={S.input} placeholder="البريد الإلكتروني (اختياري)" value={form.advertiser_email} onChangeText={v=>setForm(f=>({...f,advertiser_email:v}))} />
+        <TextInput style={S.input} placeholder="العنوان (اختياري)" value={form.advertiser_address} onChangeText={v=>setForm(f=>({...f,advertiser_address:v}))} />
+        <TextInput style={S.input} placeholder="رابط المصدر/الجهة الأصلي (للتوثيق الداخلي)" value={form.advertiser_url} onChangeText={v=>setForm(f=>({...f,advertiser_url:v}))} />
         {tab==='ads' ? (
           <TextInput style={S.input} placeholder="رابط عند الضغط (اختياري)" value={form.link} onChangeText={v=>setForm(f=>({...f,link:v}))} />
         ) : (
@@ -161,6 +182,9 @@ export default function PublishingScreen() {
           <View key={item.id} style={{paddingVertical:10,borderBottomWidth:1,borderColor:'#F0F2F5'}}>
             <Text style={{fontWeight:'700',color:'#0B1B2B'}}>{item.title}</Text>
             <Text style={{color:'#666',fontSize:12}}>الحالة: {item.status} • {item.created_at ? new Date(item.created_at).toLocaleString() : ''}</Text>
+            {(item.advertiser_name || item.advertiser_phone || item.advertiser_whatsapp) ? (
+              <Text style={{color:'#445',fontSize:12,marginTop:4}}>المعلن: {item.advertiser_name||'-'} | هاتف: {item.advertiser_phone||'-'} | واتساب: {item.advertiser_whatsapp||'-'}</Text>
+            ) : null}
             <View style={{flexDirection:'row',gap:8,marginTop:8}}>
               <Pressable onPress={()=>toggleStatus(tab==='ads'?'ad':'offer', item)} style={{backgroundColor:'#0B1B2B',paddingVertical:8,paddingHorizontal:10,borderRadius:8}}>
                 <Text style={{color:'#F5D76E',fontSize:12,fontWeight:'700'}}>{(item.status==='active'||item.status==='published')?'إيقاف/أرشفة':'تفعيل/نشر'}</Text>
