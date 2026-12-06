@@ -1,0 +1,38 @@
+name: Auto Update Dependencies (safe)
+
+on:
+  schedule:
+    - cron: '0 6 * * 1' # weekly Monday 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Update root deps (minor/patch only)
+        run: |
+          npx npm-check-updates -u -t minor || true
+          npm install --legacy-peer-deps --no-audit --no-fund || true
+      - name: Update native deps (minor/patch only)
+        working-directory: native
+        run: |
+          npx npm-check-updates -u -t minor || true
+          npm install --legacy-peer-deps --no-audit --no-fund --ignore-scripts || true
+      - name: Create PR
+        uses: peter-evans/create-pull-request@v6
+        with:
+          branch: chore/auto-deps-update
+          title: "chore: weekly safe dependency updates (minor/patch)"
+          body: |
+            Automated weekly dependency update (minor/patch only).
+            - No major upgrades
+            - Requires CI green before merge
+          commit-message: "chore: weekly safe dependency updates"

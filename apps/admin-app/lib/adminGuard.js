@@ -20,8 +20,11 @@ export async function checkIsAdmin() {
       .maybeSingle();
 
     if (pErr) {
-      // If profiles table not ready yet, fail safe
-      return { ok: false, reason: 'PROFILE_ERROR', error: pErr.message };
+      const msg = String(pErr.message || pErr);
+      if (msg.includes('schema cache') || msg.includes("Could not find the table") || pErr.code === 'PGRST205' || pErr.code === '42P01') {
+        return { ok: false, reason: 'PROFILE_ERROR', error: 'جدول profiles غير موجود/غير محدث في Supabase. طبّق supabase/migrations/20261205000000_v6280_init.sql ثم نفّذ: NOTIFY pgrst, \'reload schema\';' };
+      }
+      return { ok: false, reason: 'PROFILE_ERROR', error: msg };
     }
     if (!profile || profile.role !== 'admin' || profile.status !== 'active') {
       await supabase.auth.signOut();
@@ -57,7 +60,15 @@ export async function adminLogin(email, password) {
     .select('id,email,name,role,status')
     .eq('id', user.id)
     .maybeSingle();
-  if (pErr) throw pErr;
+  if (pErr) {
+    const msg = String(pErr.message || pErr);
+    if (msg.includes('schema cache') || msg.includes("Could not find the table") || pErr.code === 'PGRST205' || pErr.code === '42P01') {
+      const e = new Error('جدول profiles غير موجود في Supabase أو الكاش غير محدث. طبّق migration ثم نفّذ NOTIFY pgrst, \'reload schema\';');
+      e.code = 'PROFILES_TABLE_MISSING';
+      throw e;
+    }
+    throw pErr;
+  }
   if (!profile || profile.role !== 'admin') {
     await supabase.auth.signOut();
     const err = new Error('NOT_ADMIN');
