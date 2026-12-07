@@ -17,8 +17,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
-          cache-dependency-path: package-lock.json
 
       - name: Update root dependencies (minor/patch only)
         run: |
@@ -34,8 +32,9 @@ jobs:
       - name: Create or update dependency pull request
         uses: peter-evans/create-pull-request@v6
         with:
-          # For repositories that prohibit PR creation with GITHUB_TOKEN, add
-          # an AUTO_UPDATE_TOKEN secret with contents and pull-requests write access.
+          # GitHub may block PR creation with GITHUB_TOKEN. Enable the repository
+          # setting for Actions to create pull requests, or add an AUTO_UPDATE_TOKEN
+          # secret with contents and pull-requests write access.
           token: ${{ secrets.AUTO_UPDATE_TOKEN || github.token }}
           branch: chore/auto-deps-update
           delete-branch: true
