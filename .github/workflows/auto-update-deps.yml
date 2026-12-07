@@ -17,22 +17,36 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Update root deps (minor/patch only)
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Update root dependencies (minor/patch only)
         run: |
-          npx npm-check-updates -u -t minor || true
-          npm install --legacy-peer-deps --no-audit --no-fund || true
-      - name: Update native deps (minor/patch only)
+          npx --yes npm-check-updates@latest -u -t minor
+          npm install --legacy-peer-deps --no-audit --no-fund --ignore-scripts
+
+      - name: Update native dependencies (minor/patch only)
         working-directory: native
         run: |
-          npx npm-check-updates -u -t minor || true
-          npm install --legacy-peer-deps --no-audit --no-fund --ignore-scripts || true
-      - name: Create PR
+          npx --yes npm-check-updates@latest -u -t minor
+          npm install --legacy-peer-deps --no-audit --no-fund --ignore-scripts
+
+      - name: Create or update dependency pull request
         uses: peter-evans/create-pull-request@v6
         with:
+          # For repositories that prohibit PR creation with GITHUB_TOKEN, add
+          # an AUTO_UPDATE_TOKEN secret with contents and pull-requests write access.
+          token: ${{ secrets.AUTO_UPDATE_TOKEN || github.token }}
           branch: chore/auto-deps-update
+          delete-branch: true
           title: "chore: weekly safe dependency updates (minor/patch)"
           body: |
             Automated weekly dependency update (minor/patch only).
             - No major upgrades
             - Requires CI green before merge
           commit-message: "chore: weekly safe dependency updates"
+          add-paths: |
+            package.json
+            package-lock.json
+            native/package.json
+            native/package-lock.json
