@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNavigation } from '@react-navigation/native';
 import { View, Text, Pressable, ScrollView, TextInput, Alert, Switch } from 'react-native';
 import { getSupabase } from '../lib/supabaseClient';
 import { checkIsAdmin } from '../lib/adminGuard';
@@ -7,6 +8,7 @@ const nowIso = () => new Date().toISOString();
 const plusDaysIso = (d) => new Date(Date.now() + d*24*60*60*1000).toISOString();
 
 export default function PublishingScreen() {
+  const navigation = useNavigation();
   const [tab, setTab] = useState('ads');
   const [busy, setBusy] = useState(false);
   const [logs, setLogs] = useState([]);
@@ -148,6 +150,9 @@ export default function PublishingScreen() {
   const list = tab==='ads' ? ads : offers;
   return (
     <ScrollView style={{flex:1,padding:16,backgroundColor:'#F6F7FB'}} contentContainerStyle={{paddingBottom:40}}>
+      <Pressable onPress={()=>navigation.navigate('AutoIngest')} style={{backgroundColor:'#0B1B2B',padding:12,borderRadius:10,marginBottom:12}}>
+        <Text style={{color:'#F5D76E',fontWeight:'700',textAlign:'center'}}>مصادر السحب الآلي / المراجعة / المحظورات</Text>
+      </Pressable>
       <View style={{flexDirection:'row',marginBottom:12}}>
         {['ads','offers'].map(t => (
           <Pressable key={t} onPress={()=>setTab(t)} style={{flex:1,padding:12,borderRadius:10,marginRight:8,backgroundColor:tab===t?'#0B1B2B':'#fff',borderWidth:1,borderColor:'#E7EAF0'}}>

@@ -54,6 +54,7 @@ const PublishingScreen = LazyScreen(() => require('./screens/PublishingScreen'))
 const NotificationsScreen = LazyScreen(() => require('./screens/NotificationsScreen'));
 const UsersScreen = LazyScreen(() => require('./screens/UsersScreen'));
 const SettingsScreen = LazyScreen(() => require('./screens/SettingsScreen'));
+const AutoIngestScreen = LazyScreen(() => require('./screens/AutoIngestScreen'));
 
 const navTheme = {
   dark: false,
@@ -73,6 +74,7 @@ export default function App() {
           <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ title: 'الإشعارات' }} />
           <Stack.Screen name="Users" component={UsersScreen} options={{ title: 'المستخدمون' }} />
           <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: 'الإعدادات' }} />
+          <Stack.Screen name="AutoIngest" component={AutoIngestScreen} options={{ title: 'مصادر السحب الآلي' }} />
         </Stack.Navigator>
       </NavigationContainer>
     </ErrorBoundary>
