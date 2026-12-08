@@ -1,0 +1,44 @@
+name: Auto Ingest Cron (every 6 hours)
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Invoke auto-ingest Edge Function
+        env:
+          SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ]; then
+            echo "SKIP: missing SUPABASE_URL"
+            exit 0
+          fi
+          URL="${SUPABASE_URL%/}/functions/v1/auto-ingest"
+          KEY="${SUPABASE_SERVICE_ROLE_KEY:-$SUPABASE_ANON_KEY}"
+          if [ -z "$KEY" ]; then
+            echo "SKIP: missing key"
+            exit 0
+          fi
+          echo "Invoking auto-ingest..."
+          HTTP=$(curl -s -o /tmp/ingest.json -w "%{http_code}" -X POST "$URL" \
+            -H "Authorization: Bearer $KEY" \
+            -H "Content-Type: application/json" \
+            -d '{"source":"github-cron"}')
+          echo "HTTP=$HTTP"
+          cat /tmp/ingest.json | head -c 1000 || true
+          echo
+          # don't fail hard on function-not-deployed-yet
+          if [ "$HTTP" = "404" ] || [ "$HTTP" = "401" ]; then
+            echo "WARN: function not deployed or auth issue (http $HTTP)"
+            exit 0
+          fi
