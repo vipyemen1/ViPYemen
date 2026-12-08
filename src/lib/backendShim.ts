@@ -79,8 +79,19 @@ async function queryByRef(name: string, args: Any): Promise<any> {
   // --- Public listings / sections ---
   if (has(name, 'submissions', 'listPublished') || has(name, 'listings', 'listPublished') || has(name, 'listings', 'listActive')) {
     const category = args?.category;
+    const normCat = (v: any) => {
+      const s = String(v || '').trim();
+      if (s === 'emarket') return 'e_marketing';
+      if (s === 'realestate') return 'real_estate';
+      return s;
+    };
     let q = c.from('listings').select('*').eq('status', 'active');
-    if (category) q = q.eq('category', category);
+    if (category) {
+      const c1 = normCat(category);
+      // tolerate legacy naming (emarket vs e_marketing)
+      const alts = c1 === 'e_marketing' ? [c1, 'emarket'] : c1 === 'real_estate' ? [c1, 'realestate'] : [c1];
+      q = alts.length > 1 ? q.in('category', alts) : q.eq('category', c1);
+    }
     // only non-expired
     q = q.or('expires_at.is.null,expires_at.gt.' + new Date().toISOString());
     q = q.order('published_at', { ascending: false }).limit(args?.limit || 200);
