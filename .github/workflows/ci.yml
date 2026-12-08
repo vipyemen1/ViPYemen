@@ -18,13 +18,14 @@ jobs:
     name: Web build and checks
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: package-lock.json
+
+      - name: Verify root dependency lock file
+        run: test -f package-lock.json
 
       - name: Install dependencies
         run: npm ci --ignore-scripts
@@ -47,16 +48,18 @@ jobs:
     name: Native app checks
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: native/package-lock.json
+
+      - name: Verify native dependency lock file
+        working-directory: native
+        run: test -f package-lock.json
 
       - name: Install native dependencies
-        run: cd native && npm install --legacy-peer-deps --no-audit --no-fund --ignore-scripts
+        run: cd native && npm ci --legacy-peer-deps --no-audit --no-fund --ignore-scripts
 
       - name: Expo doctor
         run: cd native && npx expo-doctor
