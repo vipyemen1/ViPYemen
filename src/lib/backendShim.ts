@@ -63,18 +63,18 @@ async function queryByRef(name: string, args: Any): Promise<any> {
     try {
       const { data, error } = await c.auth.getUser(token);
       if (error || !data?.user) return null;
-      // try to load profile role
-      let role = 'admin';
-      try {
-        const { data: profile } = await c.from('profiles').select('role,email').eq('id', data.user.id).maybeSingle();
-        role = profile?.role || (data.user.email === 'vipyemen1@outlook.com' ? 'admin' : 'user');
-      } catch { /* ignore */ }
-      return { token, userId: data.user.id, email: data.user.email, role, mustChangePassword: false };
+      const { data: profile, error: profileError } = await c.from('profiles').select('role').eq('id', data.user.id).maybeSingle();
+      if (profileError || profile?.role !== 'admin') return null;
+      return { token, userId: data.user.id, email: data.user.email, role: profile.role, mustChangePassword: false };
     } catch {
       return null;
     }
   }
-  if (has(name, 'users', 'adminExists')) return true;
+  if (has(name, 'users', 'adminExists')) {
+    const { count, error } = await c.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'admin');
+    if (error) throw new Error(error.message || 'تعذّر التحقق من حساب الإدارة');
+    return (count ?? 0) > 0;
+  }
 
   // --- Public listings / sections ---
   if (has(name, 'submissions', 'listPublished') || has(name, 'listings', 'listPublished') || has(name, 'listings', 'listActive')) {
@@ -116,13 +116,37 @@ async function queryByRef(name: string, args: Any): Promise<any> {
   // --- Control panel / dashboard ---
   if (has(name, 'controlPanel', 'publicState')) {
     const now = new Date().toISOString();
-    const [jobs, realEstate, ads, offers] = await Promise.all([
-      c.from('listings').select('id',{count:'exact',head:true}).eq('status','active').eq('category','jobs'),
-      c.from('listings').select('id',{count:'exact',head:true}).eq('status','active').eq('category','real_estate'),
+    const [jobs, realEstate, hired, sold, ads, offers] = await Promise.all([
+      c.from('listings').select('id',{count:'exact',head:true}).eq('status','active').eq('category','jobs').or('expires_at.is.null,expires_at.gt.' + now),
+      c.from('listings').select('id',{count:'exact',head:true}).eq('status','active').eq('category','real_estate').or('expires_at.is.null,expires_at.gt.' + now),
+      c.from('listings').select('id',{count:'exact',head:true}).eq('status','hired').eq('category','jobs'),
+      c.from('listings').select('id',{count:'exact',head:true}).eq('status','sold').eq('category','real_estate'),
       c.from('ads').select('id',{count:'exact',head:true}).eq('status','active'),
       c.from('offers').select('id',{count:'exact',head:true}).in('status',['active','published']),
     ]);
-    return { counts: { vacant: jobs.count || 0, hired: 0, available: realEstate.count || 0, sold: 0, ads: ads.count || 0, offers: offers.count || 0 } };
+    const failed = [jobs, realEstate, hired, sold, ads, offers].find((result) => result.error);
+    if (failed?.error) throw new Error(failed.error.message || 'تعذّر تحميل إحصاءات المنصة');
+    const vacantCount = jobs.count ?? 0;
+    const hiredCount = hired.count ?? 0;
+    const availableCount = realEstate.count ?? 0;
+    const soldCount = sold.count ?? 0;
+    const activeAds = ads.count ?? 0;
+    const liveOffers = offers.count ?? 0;
+    return {
+      counts: {
+        open: vacantCount + availableCount,
+        closed: hiredCount + soldCount,
+        vacant: vacantCount,
+        hired: hiredCount,
+        available: availableCount,
+        sold: soldCount,
+        ads: activeAds,
+        offers: liveOffers,
+      },
+      notices: [],
+      activeAds,
+      liveOffers,
+    };
   }
   if (has(name, 'controlPanel', 'getControlPanel')) {
     const now = new Date().toISOString();
@@ -176,6 +200,11 @@ async function actionByRef(name: string, args: Any): Promise<any> {
     if (error) throw new Error(error.message || 'بيانات الدخول غير صحيحة');
     const token = data?.session?.access_token;
     if (!token) throw new Error('تعذّر إنشاء الجلسة');
+    const { data: profile, error: profileError } = await c.from('profiles').select('role').eq('id', data.user.id).maybeSingle();
+    if (profileError || profile?.role !== 'admin') {
+      await c.auth.signOut().catch(() => undefined);
+      throw new Error(profileError?.message || 'هذا الحساب لا يملك صلاحية إدارة المنصة');
+    }
     return { token, mustChangePassword: false, twoFactorRequired: false };
   }
   if (has(name, 'twoFactor', 'verifyLogin')) {
@@ -185,8 +214,8 @@ async function actionByRef(name: string, args: Any): Promise<any> {
     if (!token) throw new Error('الجلسة غير صالحة');
     return { token, mustChangePassword: false };
   }
-  if (has(name, 'users', 'seedAdminAction')) {
-    return { ok: true, reason: 'exists' };
+  if (has(name, 'seedAdminAction')) {
+    throw new Error('إنشاء حساب الإدارة تلقائياً معطّل. يلزم وجود مستخدم موثّق في Supabase Auth وملف profiles بدور admin.');
   }
   if (has(name, 'users', 'changePasswordAction')) {
     const newPassword = String(args?.newPassword || '');

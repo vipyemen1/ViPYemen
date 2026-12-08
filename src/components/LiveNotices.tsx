@@ -40,6 +40,7 @@ export function LiveNotices({ category }: { category?: string }) {
 
   if (!state) return null;
   const counts = (state as any)?.counts ?? { vacant: 0, hired: 0, available: 0, sold: 0 };
+  const notices = Array.isArray(state.notices) ? state.notices : [];
 
   const cards = [
     { key: "vacant", label: liveText("liveVacantJobs", lang), value: counts?.vacant ?? 0, icon: Briefcase },
@@ -77,9 +78,9 @@ export function LiveNotices({ category }: { category?: string }) {
         ))}
       </div>
 
-      {state.notices.length > 0 && (
+      {notices.length > 0 && (
         <div className="space-y-1.5 px-5 py-3.5">
-          {state.notices.map((notice, index) => (
+          {notices.map((notice, index) => (
             <a
               key={`${notice.title}-${index}`}
               href={notice.url}
