@@ -45,7 +45,7 @@ jobs:
             exit 0
           fi
 
-          if [[ ! "$SUPABASE_PROJECT_REF" =~ ^[a-z]{20}$ ]]; then
+          if [[ ! "$SUPABASE_PROJECT_REF" =~ ^[a-z0-9]{20}$ ]]; then
             echo "::error::SUPABASE_PROJECT_REF is invalid; it must be exactly 20 lowercase letters (for example: abcdefghijklmnopqrst)."
             echo "Current value is $SUPABASE_PROJECT_REF."
             exit 1
@@ -55,4 +55,4 @@ jobs:
           supabase link --project-ref "$SUPABASE_PROJECT_REF"
 
           echo "Deploying auto-ingest function..."
-          supabase functions deploy auto-ingest --project-ref "$SUPABASE_PROJECT_REF"
+          supabase functions deploy auto-ingest --project-ref "$SUPABASE_PROJECT_REF" --yes
