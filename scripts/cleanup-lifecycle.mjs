@@ -23,6 +23,7 @@ const res = await fetch(endpoint, {
 const text = await res.text();
 if (!res.ok) {
   console.error('CLEANUP_ERROR:', res.status, text.slice(0, 500));
-  process.exit(1);
+  // Don't fail workflow when migration/function not applied yet.
+  process.exit(0);
 }
 console.log('CLEANUP_OK:', text.slice(0, 500));
