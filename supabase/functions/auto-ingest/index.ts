@@ -78,9 +78,9 @@ function looksLikeListingUrl(url: string) {
 
 Deno.serve(async (req) => {
   try {
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    if (!supabaseUrl || !serviceKey) return new Response(JSON.stringify({ error: "missing_env" }), { status: 500 });
+    const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+    if (!supabaseUrl || !serviceKey) return new Response(JSON.stringify({ ok:false, error: "missing_env", hasUrl: !!supabaseUrl, hasKey: !!serviceKey }), { status: 500, headers: { "Content-Type": "application/json" } });
 
     const sb = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
 
@@ -102,9 +102,13 @@ Deno.serve(async (req) => {
       const stats = { source: source.name, fetched: 0, inserted: 0, skipped_duplicate: 0, blocked: 0, error: null as string | null };
       try {
         // Discover feed/sitemap URL
-        const candidates = source.type === "rss"
-          ? [source.url, new URL("/feed", source.url).toString(), new URL("/rss.xml", source.url).toString()]
-          : [source.url, new URL("/sitemap.xml", source.url).toString(), new URL("/sitemap_index.xml", source.url).toString()];
+        let candidates: string[] = [source.url];
+        try {
+          const base = new URL(source.url);
+          candidates = source.type === "rss"
+            ? [source.url, new URL("/feed", base).toString(), new URL("/rss.xml", base).toString()]
+            : [source.url, new URL("/sitemap.xml", base).toString(), new URL("/sitemap_index.xml", base).toString()];
+        } catch (_) { /* keep original url only */ }
 
         let items: { title: string; link: string; description: string }[] = [];
         let lastStatus = 0;
@@ -119,7 +123,11 @@ Deno.serve(async (req) => {
           // sitemap: pick listing-like locs
           const locs = parseSitemapLocs(r.text).filter(looksLikeListingUrl).slice(0, MAX_PER_SOURCE);
           if (locs.length) {
-            items = locs.map(u => ({ title: decodeURIComponent(u.split("/").filter(Boolean).pop() || "إعلان").replace(/[-_]+/g, " ").slice(0,120), link: u, description: "" }));
+            items = locs.map(u => {
+              let slug = u.split("/").filter(Boolean).pop() || "إعلان";
+              try { slug = decodeURIComponent(slug); } catch (_) {}
+              return { title: slug.replace(/[-_]+/g, " ").slice(0,120), link: u, description: "" };
+            });
             break;
           }
         }
@@ -195,6 +203,7 @@ Deno.serve(async (req) => {
 
     return new Response(JSON.stringify({ ok: true, sources: results.length, results }), { headers: { "Content-Type": "application/json" } });
   } catch (e) {
-    return new Response(JSON.stringify({ ok: false, error: "internal_error" }), { status: 500, headers: { "Content-Type": "application/json" } });
+    const msg = String((e as any)?.message || e).slice(0, 500);
+    return new Response(JSON.stringify({ ok: false, error: "internal_error", detail: msg }), { status: 500, headers: { "Content-Type": "application/json" } });
   }
 });
