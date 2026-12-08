@@ -85,7 +85,7 @@ Deno.serve(async (req) => {
     const sb = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
 
     // archive expired first (cheap)
-    await sb.rpc("cleanup_listings_lifecycle").catch(() => null);
+    try { await sb.rpc("cleanup_listings_lifecycle"); } catch (_) { /* optional */ }
 
     const { data: blockRows } = await sb.from("ingest_blocklist").select("keyword");
     const blocklist = (blockRows || []).map((r: any) => String(r.keyword));
