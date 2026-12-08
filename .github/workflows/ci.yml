@@ -53,21 +53,31 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+          cache-dependency-path: native/package-lock.json
 
       - name: Verify native dependency lock file
         working-directory: native
         run: test -f package-lock.json
 
+      - name: Synchronize native dependency lock file
+        working-directory: native
+        run: npm install --legacy-peer-deps --no-audit --no-fund --ignore-scripts
+
       - name: Install native dependencies
-        run: cd native && npm ci --legacy-peer-deps --no-audit --no-fund --ignore-scripts
+        working-directory: native
+        run: npm ci --legacy-peer-deps --no-audit --no-fund --ignore-scripts
 
       - name: Expo doctor
-        run: cd native && npx expo-doctor
+        working-directory: native
+        run: npx expo-doctor
 
       - name: Native type check
+        working-directory: native
         env:
           NODE_OPTIONS: --max-old-space-size=6144
-        run: cd native && npx tsc --noEmit
+        run: npx tsc --noEmit
 
       - name: Bundle native JavaScript
-        run: cd native && npx expo export --platform android --no-bytecode --max-workers 1
+        working-directory: native
+        run: npx expo export --platform android --no-bytecode --max-workers 1
