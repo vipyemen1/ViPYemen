@@ -178,5 +178,14 @@ jobs:
           ls -la admin-out/
           TAG="${{ inputs.tag }}"
           gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1 || gh release create "$TAG" --draft --title "ViP Yemen $TAG" --notes "Automated release $TAG" --repo "${{ github.repository }}"
-          gh release upload "$TAG" admin-out/* --clobber --repo "${{ github.repository }}"
-          echo "uploaded" 
+          if UPLOAD_OUTPUT=$(gh release upload "$TAG" admin-out/* --clobber --repo "${{ github.repository }}" 2>&1); then
+            echo "$UPLOAD_OUTPUT"
+            echo "uploaded"
+          else
+            echo "$UPLOAD_OUTPUT"
+            if printf '%s' "$UPLOAD_OUTPUT" | grep -qi 'immutable release'; then
+              echo "::warning::Release $TAG is immutable, so GitHub rejected new release assets. The APK and checksum are available in this workflow's vip-yemen-admin-apk artifact."
+              exit 0
+            fi
+            exit 1
+          fi
