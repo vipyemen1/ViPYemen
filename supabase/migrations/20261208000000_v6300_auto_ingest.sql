@@ -1,4 +1,4 @@
--- v6300_auto_ingest.sql
+-- v6300_auto_ingest.sql (SQL Editor friendly: no DO $$ blocks)
 -- Auto-ingest (Supabase-only, free-plan safe). Does NOT modify 6280/6290/6292/6293.
 create extension if not exists pgcrypto;
 
@@ -60,18 +60,8 @@ alter table public.listings add column if not exists expires_at timestamptz;
 alter table public.listings add column if not exists published_at timestamptz default now();
 alter table public.listings add column if not exists created_at timestamptz default now();
 
--- constraints/indexes (safe)
-do $$ begin
-  if not exists (select 1 from pg_constraint where conname = 'listings_source_url_key') then
-    alter table public.listings add constraint listings_source_url_key unique (source_url);
-  end if;
-exception when others then null; end $$;
-do $$ begin
-  if not exists (select 1 from pg_constraint where conname = 'listings_dedupe_key_key') then
-    alter table public.listings add constraint listings_dedupe_key_key unique (dedupe_key);
-  end if;
-exception when others then null; end $$;
-
+create unique index if not exists listings_source_url_uidx on public.listings(source_url) where source_url is not null;
+create unique index if not exists listings_dedupe_key_uidx on public.listings(dedupe_key) where dedupe_key is not null;
 create index if not exists listings_category_status_published_idx on public.listings(category, status, published_at desc);
 create index if not exists listings_expires_at_idx on public.listings(expires_at);
 
@@ -130,11 +120,9 @@ alter table public.ingest_logs enable row level security;
 alter table public.ingest_blocklist enable row level security;
 alter table public.listings enable row level security;
 
--- public can read only active listings
 drop policy if exists "public_read_active_listings" on public.listings;
 create policy "public_read_active_listings" on public.listings for select using (status='active' and (expires_at is null or expires_at > now()));
 
--- admin read ingest tables
 drop policy if exists "admin_read_ingest_sources" on public.ingest_sources;
 create policy "admin_read_ingest_sources" on public.ingest_sources for select using (public.is_admin());
 drop policy if exists "admin_manage_ingest_sources" on public.ingest_sources;
@@ -150,28 +138,7 @@ create policy "admin_read_ingest_blocklist" on public.ingest_blocklist for selec
 drop policy if exists "admin_manage_ingest_blocklist" on public.ingest_blocklist;
 create policy "admin_manage_ingest_blocklist" on public.ingest_blocklist for all using (public.is_admin()) with check (public.is_admin());
 
--- listings admin management (manual review)
 drop policy if exists "admin_manage_listings" on public.listings;
 create policy "admin_manage_listings" on public.listings for all using (public.is_admin()) with check (public.is_admin());
-
--- no public write policies for ingest tables/listings (service_role bypasses RLS)
-
--- lifecycle helper for listings
-create or replace function public.cleanup_listings_lifecycle()
-returns jsonb language plpgsql security definer set search_path = public as $$
-declare v_expired int:=0; v_deleted int:=0;
-begin
-  with u as (
-    update public.listings set status='archived'
-    where status='active' and expires_at is not null and expires_at <= now()
-    returning 1
-  ) select count(*) into v_expired from u;
-  with d as (
-    delete from public.listings
-    where status in ('archived','expired') and coalesce(expires_at, created_at) < now() - interval '7 days'
-    returning 1
-  ) select count(*) into v_deleted from d;
-  return jsonb_build_object('expired_archived', v_expired, 'deleted_old', v_deleted, 'ran_at', now());
-end; $$;
 
 notify pgrst, 'reload schema';
