@@ -39,13 +39,13 @@ export function LiveNotices({ category }: { category?: string }) {
   ) as PublicNotices | undefined;
 
   if (!state) return null;
-  const counts = state.counts;
+  const counts = (state as any)?.counts ?? { vacant: 0, hired: 0, available: 0, sold: 0 };
 
   const cards = [
-    { key: "vacant", label: liveText("liveVacantJobs", lang), value: counts.vacant, icon: Briefcase },
-    { key: "hired", label: liveText("liveHiredJobs", lang), value: counts.hired, icon: CheckCircle2 },
-    { key: "available", label: liveText("liveAvailableItems", lang), value: counts.available, icon: ShoppingBag },
-    { key: "sold", label: liveText("liveSoldItems", lang), value: counts.sold, icon: BadgeCheck },
+    { key: "vacant", label: liveText("liveVacantJobs", lang), value: counts?.vacant ?? 0, icon: Briefcase },
+    { key: "hired", label: liveText("liveHiredJobs", lang), value: counts?.hired ?? 0, icon: CheckCircle2 },
+    { key: "available", label: liveText("liveAvailableItems", lang), value: counts?.available ?? 0, icon: ShoppingBag },
+    { key: "sold", label: liveText("liveSoldItems", lang), value: counts?.sold ?? 0, icon: BadgeCheck },
   ];
 
   return (

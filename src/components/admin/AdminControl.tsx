@@ -290,23 +290,25 @@ function ControlAnalytics({ token }: { token: string }) {
     );
   }
 
-  const { totals, rates, notices } = data;
+  const totals = (data as any)?.totals ?? { submissions: 0, pending: 0, archived: 0, clients: 0, users: 0 };
+  const rates = (data as any)?.rates ?? { approvalRate: 0, archiveRate: 0, pendingRate: 0 };
+  const notices = (data as any)?.notices ?? { vacant: 0, hired: 0, available: 0, sold: 0 };
 
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-6">
-        <StatCard label={L("إجمالي الطلبات", "Total requests")} value={totals.submissions} icon={<Layers className="h-5 w-5" />} />
-        <StatCard label={L("قيد المراجعة", "In review")} value={totals.pending} icon={<Clock className="h-5 w-5" />} accent="amber" />
-        <StatCard label={L("شاغرة على الواجهة", "Open vacancies")} value={notices.vacant} icon={<Radio className="h-5 w-5" />} accent="emerald" />
-        <StatCard label={L("تم التوظيف", "Hired")} value={notices.hired} icon={<CheckCircle2 className="h-5 w-5" />} accent="sky" />
-        <StatCard label={L("متاح للبيع/التأجير", "Available")} value={notices.available} icon={<Target className="h-5 w-5" />} accent="gold" />
-        <StatCard label={L("تم البيع", "Sold")} value={notices.sold} icon={<CheckCircle2 className="h-5 w-5" />} accent="violet" />
-        <StatCard label={L("المؤرشف", "Archived")} value={totals.archived} icon={<Archive className="h-5 w-5" />} />
-        <StatCard label={L("العملاء", "Clients")} value={totals.clients} icon={<Users2 className="h-5 w-5" />} accent="violet" />
-        <StatCard label={L("عملاء عائدون", "Returning clients")} value={totals.returningClients} icon={<RefreshCw className="h-5 w-5" />} accent="amber" />
-        <StatCard label={L("مطابقات مرشحة", "Match suggestions")} value={totals.matchSuggestions} icon={<Target className="h-5 w-5" />} accent="emerald" />
-        <StatCard label={L("مقدمو التوظيف", "Employers")} value={totals.employers} icon={<Star className="h-5 w-5" />} accent="gold" />
-        <StatCard label={L("ملفات في الطابور", "Files queued")} value={totals.files} icon={<Server className="h-5 w-5" />} />
+        <StatCard label={L("إجمالي الطلبات", "Total requests")} value={totals.submissions ?? 0} icon={<Layers className="h-5 w-5" />} />
+        <StatCard label={L("قيد المراجعة", "In review")} value={totals.pending ?? 0} icon={<Clock className="h-5 w-5" />} accent="amber" />
+        <StatCard label={L("شاغرة على الواجهة", "Open vacancies")} value={notices.vacant ?? 0} icon={<Radio className="h-5 w-5" />} accent="emerald" />
+        <StatCard label={L("تم التوظيف", "Hired")} value={notices.hired ?? 0} icon={<CheckCircle2 className="h-5 w-5" />} accent="sky" />
+        <StatCard label={L("متاح للبيع/التأجير", "Available")} value={notices.available ?? 0} icon={<Target className="h-5 w-5" />} accent="gold" />
+        <StatCard label={L("تم البيع", "Sold")} value={notices.sold ?? 0} icon={<CheckCircle2 className="h-5 w-5" />} accent="violet" />
+        <StatCard label={L("المؤرشف", "Archived")} value={totals.archived ?? 0} icon={<Archive className="h-5 w-5" />} />
+        <StatCard label={L("العملاء", "Clients")} value={totals.clients ?? 0} icon={<Users2 className="h-5 w-5" />} accent="violet" />
+        <StatCard label={L("عملاء عائدون", "Returning clients")} value={totals.returningClients ?? 0} icon={<RefreshCw className="h-5 w-5" />} accent="amber" />
+        <StatCard label={L("مطابقات مرشحة", "Match suggestions")} value={totals.matchSuggestions ?? 0} icon={<Target className="h-5 w-5" />} accent="emerald" />
+        <StatCard label={L("مقدمو التوظيف", "Employers")} value={totals.employers ?? 0} icon={<Star className="h-5 w-5" />} accent="gold" />
+        <StatCard label={L("ملفات في الطابور", "Files queued")} value={totals.files ?? 0} icon={<Server className="h-5 w-5" />} />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
@@ -341,11 +343,11 @@ function ControlAnalytics({ token }: { token: string }) {
         <div className="card-surface space-y-3 p-5">
           <h3 className="text-sm font-extrabold text-cream">{L("مؤشرات الأداء", "Performance rates")}</h3>
           {[
-            { label: L("نسبة الاعتماد والتدقيق", "Approval & review rate"), value: rates.approval, accent: "from-emerald-500/40 to-emerald-300" },
-            { label: L("نسبة الإنجاز (توظيف/بيع)", "Completion rate"), value: rates.closeRate, accent: "from-sky-500/40 to-sky-300" },
-            { label: L("الأرقام الموثقة", "Verified numbers"), value: rates.verified, accent: "from-gold-500/40 to-gold-300" },
-            { label: L("تسليم الملفات للقنوات", "File delivery to channels"), value: rates.fileDelivery, accent: "from-violet-500/40 to-violet-300" },
-            { label: L("المفهرسة من المنشورات", "Indexed listings"), value: rates.indexed, accent: "from-amber-500/40 to-amber-300" },
+            { label: L("نسبة الاعتماد والتدقيق", "Approval & review rate"), value: rates.approval ?? 0, accent: "from-emerald-500/40 to-emerald-300" },
+            { label: L("نسبة الإنجاز (توظيف/بيع)", "Completion rate"), value: rates.closeRate ?? 0, accent: "from-sky-500/40 to-sky-300" },
+            { label: L("الأرقام الموثقة", "Verified numbers"), value: rates.verified ?? 0, accent: "from-gold-500/40 to-gold-300" },
+            { label: L("تسليم الملفات للقنوات", "File delivery to channels"), value: rates.fileDelivery ?? 0, accent: "from-violet-500/40 to-violet-300" },
+            { label: L("المفهرسة من المنشورات", "Indexed listings"), value: rates.indexed ?? 0, accent: "from-amber-500/40 to-amber-300" },
           ].map((row) => (
             <div key={row.label}>
               <div className="mb-1 flex items-center justify-between text-[11px] font-bold">

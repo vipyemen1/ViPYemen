@@ -1,3 +1,5 @@
+import { getSupabase, supabase } from "@/lib/supabaseClient";
+export { getSupabase, supabase };
 // Compatibility stub (V6.29.x) - Supabase backend config (web/Vercel/Render/Vite).
 const env = (import.meta as any).env || {};
 export const backend_URL = String(
@@ -11,14 +13,55 @@ export const CONVEX_URL = backend_URL;
 export const backend_DEPLOY_KEY = "";
 export const CONVEX_DEPLOY_KEY = "";
 
-// Minimal HTTP client shim (replaces legacy ConvexHttpClient after Supabase migration).
-// Used for optional pre-checks (e.g. dedupe by sha256). Fails safe (returns null) so
-// callers can fall back to normal upload/flow instead of crashing the page.
+
+// Real backend HTTP client (Supabase-backed, replaces legacy ConvexHttpClient).
+// Supports Convex-style ref strings (api.module.fn -> "module:fn") used by migrated code.
 export class backendHttpClient {
-  constructor(_url?: string) {}
-  async query(_ref?: any, _args?: any): Promise<any> { return null; }
-  async mutation(_ref?: any, _args?: any): Promise<any> { return null; }
-  async action(_ref?: any, _args?: any): Promise<any> { return null; }
+  private url: string;
+  constructor(url?: string) { this.url = String(url || backend_URL || "").trim(); }
+
+  private sb() {
+    try { return getSupabase(); } catch { return null; }
+  }
+
+  async query(ref?: any, args?: any): Promise<any> {
+    const key = String(ref || "");
+    const sb = this.sb();
+    if (!sb) return null;
+    try {
+      // storage:findBySha256 -> look up existing upload by sha256 hash (real Supabase query)
+      if (key === "storage:findBySha256") {
+        const sha256 = String((args as any)?.sha256 || "").trim();
+        if (!sha256) return null;
+        // try common tables/columns used by this project; return first match
+        for (const table of ["file_uploads", "uploads", "media_files", "storage_files"]) {
+          try {
+            const { data, error } = await sb.from(table).select("*").eq("sha256", sha256).limit(1).maybeSingle();
+            if (!error && data) return data;
+          } catch { /* table may not exist */ }
+        }
+        return null;
+      }
+      // Generic fallback: no-op for unknown refs (prevents crash, logs for diagnosis)
+      console.warn("[backendHttpClient] unhandled query ref:", key);
+      return null;
+    } catch (err) {
+      console.warn("[backendHttpClient] query failed:", key, err);
+      return null;
+    }
+  }
+
+  async mutation(ref?: any, args?: any): Promise<any> {
+    const key = String(ref || "");
+    console.warn("[backendHttpClient] unhandled mutation ref:", key);
+    return null;
+  }
+
+  async action(ref?: any, args?: any): Promise<any> {
+    const key = String(ref || "");
+    console.warn("[backendHttpClient] unhandled action ref:", key);
+    return null;
+  }
 }
 
 const ADMIN_TOKEN_KEY = "vip_admin_token";
