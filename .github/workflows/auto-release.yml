@@ -1,0 +1,159 @@
+name: Automatic release and GitHub Pages
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: auto-release-main
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Check successful main build and release version
+    if: >-
+      ${{
+        (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+        (github.event_name == 'workflow_run' &&
+         github.event.workflow_run.conclusion == 'success' &&
+         github.event.workflow_run.head_branch == 'main' &&
+         github.event.workflow_run.head_repository.full_name == github.repository)
+      }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      proceed: ${{ steps.plan.outputs.proceed }}
+      release_needed: ${{ steps.plan.outputs.release_needed }}
+      tag: ${{ steps.plan.outputs.tag }}
+      sha: ${{ steps.plan.outputs.sha }}
+    steps:
+      - name: Check out the successful commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validate main commit and choose release tag
+        id: plan
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EXPECTED_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          set -euo pipefail
+          MAIN_SHA="$(gh api "repos/${GITHUB_REPOSITORY}/commits/main" --jq .sha)"
+          if [[ "$MAIN_SHA" != "$EXPECTED_SHA" ]]; then
+            echo "proceed=false" >> "$GITHUB_OUTPUT"
+            echo "release_needed=false" >> "$GITHUB_OUTPUT"
+            echo "sha=$EXPECTED_SHA" >> "$GITHUB_OUTPUT"
+            echo "::notice::Skipped because main advanced after the successful CI run."
+            exit 0
+          fi
+
+          VERSION="$(node -p "require('./package.json').version")"
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Invalid package.json version: $VERSION"
+            exit 1
+          fi
+          TAG="v${VERSION}"
+          echo "proceed=true" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "sha=$EXPECTED_SHA" >> "$GITHUB_OUTPUT"
+
+          # The existing release workflow deletes and recreates an existing tag's
+          # release. Never dispatch it when either the release or tag already exists.
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+             git ls-remote --exit-code origin "refs/tags/$TAG" >/dev/null 2>&1; then
+            echo "release_needed=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::${TAG} already exists; preserving it and continuing with Pages only."
+          else
+            echo "release_needed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  release:
+    name: Run the existing signed release workflow
+    needs: prepare
+    if: ${{ needs.prepare.outputs.proceed == 'true' && needs.prepare.outputs.release_needed == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Dispatch release workflow and wait for its result
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EXPECTED_SHA: ${{ needs.prepare.outputs.sha }}
+          RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
+        run: |
+          set -euo pipefail
+          BEFORE="$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+          gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref main
+
+          RUN_ID=""
+          for attempt in $(seq 1 90); do
+            RUN_ID="$(gh run list \
+              --repo "$GITHUB_REPOSITORY" \
+              --workflow release.yml \
+              --branch main \
+              --event workflow_dispatch \
+              --limit 50 \
+              --json databaseId,headSha,createdAt \
+              --jq "[.[] | select(.headSha == \"$EXPECTED_SHA\" and .createdAt >= \"$BEFORE\")] | sort_by(.createdAt) | last? | .databaseId // empty")"
+            if [[ -n "$RUN_ID" ]]; then break; fi
+            sleep 10
+          done
+
+          if [[ -z "$RUN_ID" ]]; then
+            echo "::error::Could not locate the dispatched release workflow for $EXPECTED_SHA ($RELEASE_TAG)."
+            exit 1
+          fi
+          echo "Watching release workflow run $RUN_ID for $RELEASE_TAG"
+          gh run watch "$RUN_ID" --repo "$GITHUB_REPOSITORY" --interval 15 --exit-status
+
+  pages:
+    name: Publish documentation to GitHub Pages
+    needs: [prepare, release]
+    if: >-
+      ${{ always() && needs.prepare.result == 'success' &&
+          needs.prepare.outputs.proceed == 'true' &&
+          (needs.release.result == 'success' || needs.release.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check out the verified commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+
+      - name: Prepare documentation site
+        run: |
+          set -euo pipefail
+          mkdir -p _site
+          cp -R docs _site/docs
+          cp README.md CHANGELOG.md _site/
+          ls -la _site
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
