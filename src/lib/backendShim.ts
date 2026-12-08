@@ -21,6 +21,7 @@ function mapListingRow(r: any) {
     _id: r?.id || r?._id,
     id: r?.id || r?._id,
     title: r?.title || r?.name || 'إعلان',
+    fullName: String(r?.full_name || r?.fullName || r?.contact_name || r?.contactName || r?.fields?.company || r?.company || r?.company_name || r?.name || r?.title || 'صاحب الإعلان'),
     description: r?.description || r?.details || '',
     price: typeof r?.price === 'number' ? r.price : (r?.price ? Number(r.price) : undefined),
     currency: r?.currency || 'YER',
