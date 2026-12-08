@@ -37,7 +37,7 @@ import { isNativeApp, takeNativePhoto } from "@/lib/native";
 import { composeAddress, districtsOf, YEMEN_GOVERNORATES } from "@/lib/yemenLocations";
 import { formatBytes, FILE_LIMITS, sha256Blob, validateFile } from "@/lib/fileIntegrity";
 import { NeighborhoodPicker } from "@/components/NeighborhoodPicker";
-import { backend_URL } from "@/lib/backend";
+import { backend_URL, backendHttpClient } from "@/lib/backend";
 
 // مرجع HTTP للفحص المسبق بالبصمة (لا اشتراك React) — يستخدم نفس رابط
 // النشر المُتحقَّق منه في lib/backend، فلا يتعطّل الإقلاع برابط بيئة تالف.
