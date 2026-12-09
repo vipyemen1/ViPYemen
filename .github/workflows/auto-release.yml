@@ -33,16 +33,6 @@ jobs:
       tag: ${{ steps.plan.outputs.tag }}
       sha: ${{ steps.plan.outputs.sha }}
     steps:
-      - name: Check out the successful commit
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
       - name: Validate main commit and choose release tag
         id: plan
         env:
@@ -59,7 +49,7 @@ jobs:
             exit 0
           fi
 
-          VERSION="$(node -p "require('./package.json').version")"
+          VERSION="$(gh api "repos/${GITHUB_REPOSITORY}/contents/package.json?ref=${EXPECTED_SHA}" --jq .content | base64 --decode | python3 -c 'import json,sys; print(json.load(sys.stdin)["version"])')"
           if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
             echo "::error::Invalid package.json version: $VERSION"
             exit 1
@@ -69,10 +59,9 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "sha=$EXPECTED_SHA" >> "$GITHUB_OUTPUT"
 
-          # The existing release workflow deletes and recreates an existing tag's
-          # release. Never dispatch it when either the release or tag already exists.
+          # Preserve published releases and existing tags; never overwrite them.
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
-             git ls-remote --exit-code origin "refs/tags/$TAG" >/dev/null 2>&1; then
+             gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${TAG}" >/dev/null 2>&1; then
             echo "release_needed=false" >> "$GITHUB_OUTPUT"
             echo "::notice::${TAG} already exists; preserving it and continuing with Pages only."
           else
@@ -97,7 +86,7 @@ jobs:
         run: |
           set -euo pipefail
           BEFORE="$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
-          gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref main
+          gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref main --field expected_sha="$EXPECTED_SHA"
 
           RUN_ID=""
           for attempt in $(seq 1 90); do
@@ -128,55 +117,37 @@ jobs:
           needs.prepare.outputs.proceed == 'true' &&
           (needs.release.result == 'success' || needs.release.result == 'skipped') }}
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     permissions:
+      actions: write
       contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Check out the verified commit
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ needs.prepare.outputs.sha }}
-          path: source
-
-      - name: Check out the current Pages site
-        uses: actions/checkout@v4
-        with:
-          ref: gh-pages
-          path: _site
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      - name: Prepare documentation site
-        run: |
-          set -euo pipefail
-          rm -rf _site/.git
-          mkdir -p _site/docs
-          cp -R source/docs/. _site/docs/
-          cp source/README.md source/CHANGELOG.md _site/
-          ls -la _site
-
-      - name: Generate Android release catalog
+      - name: Dispatch Pages workflow and wait for the verified commit
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
+          EXPECTED_SHA: ${{ needs.prepare.outputs.sha }}
         run: |
-          cd source
-          node scripts/generate-release-catalog.mjs
-          mkdir -p ../_site/releases
-          cp _site/releases/index.html ../_site/releases/index.html
+          set -euo pipefail
+          BEFORE="$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+          gh workflow run docs-pages.yml --repo "$GITHUB_REPOSITORY" --ref main --field expected_sha="$EXPECTED_SHA"
 
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: _site
+          RUN_ID=""
+          for attempt in $(seq 1 90); do
+            RUN_ID="$(gh run list \
+              --repo "$GITHUB_REPOSITORY" \
+              --workflow docs-pages.yml \
+              --branch main \
+              --event workflow_dispatch \
+              --limit 50 \
+              --json databaseId,headSha,createdAt \
+              --jq "[.[] | select(.headSha == \"$EXPECTED_SHA\" and .createdAt >= \"$BEFORE\")] | sort_by(.createdAt) | last? | .databaseId // empty")"
+            if [[ -n "$RUN_ID" ]]; then break; fi
+            sleep 10
+          done
 
-      - name: Deploy GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+          if [[ -z "$RUN_ID" ]]; then
+            echo "::error::Could not locate the Pages workflow run for $EXPECTED_SHA."
+            exit 1
+          fi
+          echo "Watching Pages workflow run $RUN_ID for $EXPECTED_SHA"
+          gh run watch "$RUN_ID" --repo "$GITHUB_REPOSITORY" --interval 15 --exit-status

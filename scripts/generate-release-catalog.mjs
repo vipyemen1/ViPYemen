@@ -21,7 +21,7 @@ for (let page = 1; ; page += 1) {
   }
   const pageReleases = await response.json();
   if (!Array.isArray(pageReleases)) {
-    throw new Error(`GitHub Releases API page ${page} returned an invalid response.`);
+    throw new TypeError(`GitHub Releases API page ${page} returned an invalid response.`);
   }
   publishedReleases.push(...pageReleases);
   if (pageReleases.length < 100) break;
@@ -62,12 +62,21 @@ const latest = (items) => [...items].sort((a, b) => new Date(b.published_at || 0
 const userRelease = latest(userReleases);
 const adminRelease = latest(adminReleases);
 const archive = releases.map((release) => {
-  const isAdmin = /-admin$/.test(release.tag_name);
+  const isAdmin = release.tag_name.endsWith('-admin');
   const app = isAdmin ? 'تطبيق الإدارة' : 'تطبيق المستخدم';
   const assets = release.assets.filter((asset) => isApplicationAsset(asset.name, isAdmin));
-  const assetLinks = assets.map((asset) => `<li><a href="${escapeHtml(asset.browser_download_url)}">${escapeHtml(asset.name)}</a> (${(asset.size / 1048576).toFixed(1)} MB)</li>`).join('');
+  const assetLinks = assets.map((asset) => {
+    const url = escapeHtml(asset.browser_download_url);
+    const name = escapeHtml(asset.name);
+    const size = (asset.size / 1048576).toFixed(1);
+    return '<li><a href="' + url + '">' + name + '</a> (' + size + ' MB)</li>';
+  }).join('');
   const date = release.published_at ? new Date(release.published_at).toISOString().slice(0, 10) : '—';
-  return `<li><strong>${escapeHtml(app)} ${escapeHtml(release.tag_name)}</strong> · ${date} · <a href="${escapeHtml(release.html_url)}">GitHub Release</a><ul>${assetLinks || '<li>لم تُرفق حزمة تطبيق.</li>'}</ul></li>`;
+  const releaseLink = escapeHtml(release.html_url);
+  const releaseTag = escapeHtml(release.tag_name);
+  const links = assetLinks || '<li>لم تُرفق حزمة تطبيق.</li>';
+  return '<li><strong>' + escapeHtml(app) + ' ' + releaseTag + '</strong> · ' + date
+    + ' · <a href="' + releaseLink + '">GitHub Release</a><ul>' + links + '</ul></li>';
 }).join('');
 
 const html = `<!doctype html>

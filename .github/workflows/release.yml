@@ -5,6 +5,11 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
+    inputs:
+      expected_sha:
+        description: Commit SHA previously verified by main CI
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -31,8 +36,14 @@ jobs:
 
       - name: Compute tag, version and Android versionCode
         id: meta
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
         run: |
           set -euo pipefail
+          if [[ -n "$EXPECTED_SHA" && ( ! "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ || "$GITHUB_SHA" != "$EXPECTED_SHA" ) ]]; then
+            echo "::error::This workflow ref does not match the commit verified by CI."
+            exit 1
+          fi
           if [[ "${{ github.ref_type }}" == "tag" ]]; then
             TAG="${{ github.ref_name }}"
           else

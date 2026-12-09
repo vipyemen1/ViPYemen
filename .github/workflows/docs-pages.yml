@@ -2,6 +2,11 @@ name: Docs & Pages (no APK build)
 
 on:
   workflow_dispatch:
+    inputs:
+      expected_sha:
+        description: Commit SHA previously verified by main CI
+        required: false
+        type: string
   push:
     branches: [main]
     paths:
@@ -36,7 +41,15 @@ jobs:
         with:
           node-version: 22
       - name: Prepare static docs site
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
         run: |
+          set -euo pipefail
+          SOURCE_SHA="$(git -C source rev-parse HEAD)"
+          if [[ -n "$EXPECTED_SHA" && "$SOURCE_SHA" != "$EXPECTED_SHA" ]]; then
+            echo "::error::Pages source does not match the commit verified by CI."
+            exit 1
+          fi
           rm -rf _site/.git
           mkdir -p _site/docs
           cp -R source/docs/. _site/docs/
