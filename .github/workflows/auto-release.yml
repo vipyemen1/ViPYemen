@@ -140,14 +140,37 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: ${{ needs.prepare.outputs.sha }}
+          path: source
+
+      - name: Check out the current Pages site
+        uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: _site
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
 
       - name: Prepare documentation site
         run: |
           set -euo pipefail
-          mkdir -p _site
-          cp -R docs _site/docs
-          cp README.md CHANGELOG.md _site/
+          rm -rf _site/.git
+          mkdir -p _site/docs
+          cp -R source/docs/. _site/docs/
+          cp source/README.md source/CHANGELOG.md _site/
           ls -la _site
+
+      - name: Generate Android release catalog
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          cd source
+          node scripts/generate-release-catalog.mjs
+          mkdir -p ../_site/releases
+          cp _site/releases/index.html ../_site/releases/index.html
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: main
+          ref: ${{ github.ref }}
 
       - uses: actions/setup-node@v5
         with:
@@ -179,9 +179,14 @@ jobs:
           EXPECT256="FDAE0D2593F79646DD077C2352D1682CBE9FCC3D27172A6D8EF9153EA765F48B"
           [[ "$FP256" == "$EXPECT256" ]] || { echo "::error::Admin signing certificate differs from the official app signing certificate"; exit 1; }
           jarsigner -verify "$AAB" >/dev/null || { echo "::error::AAB signature invalid"; exit 1; }
+          AAB_CERT=$(keytool -printcert -jarfile "$AAB")
+          AAB256=$(printf '%s\n' "$AAB_CERT" | grep -Ei 'SHA-?256:' | head -1 | awk '{print $NF}' | tr -d ':' | tr '[:lower:]' '[:upper:]')
+          AAB1=$(printf '%s\n' "$AAB_CERT" | grep -Ei 'SHA-?1:' | head -1 | awk '{print $NF}' | tr -d ':' | tr '[:lower:]' '[:upper:]')
+          [[ -n "$FP1" && -n "$AAB1" && "$AAB256" == "$FP256" && "$AAB1" == "$FP1" ]] || { echo "::error::Admin APK and AAB signing certificates differ or could not be read"; exit 1; }
           cp "$APK" "admin-out/vip-yemen-admin-v${VERSION}.apk"
           cp "$AAB" "admin-out/vip-yemen-admin-v${VERSION}.aab"
           sha256sum "admin-out/vip-yemen-admin-v${VERSION}.apk" > "admin-out/vip-yemen-admin-v${VERSION}.apk.sha256"
+          sha256sum "admin-out/vip-yemen-admin-v${VERSION}.aab" > "admin-out/vip-yemen-admin-v${VERSION}.aab.sha256"
           cat > "admin-out/vip-yemen-admin-v${VERSION}-release.md" <<EOF
           # ViP Yemen Admin v${VERSION}
           - Package: com.vipyemen.admin
@@ -192,7 +197,7 @@ jobs:
           - Changelog: Supabase Auth guard and synchronized admin app updates.
           - Files:
           EOF
-          (cd admin-out && for f in *; do printf '  - %s (%s bytes)\n' "$f" "$(stat -c %s "$f")"; done) >> "admin-out/vip-yemen-admin-v${VERSION}-release.md"
+          (cd admin-out && for f in *; do case "$f" in *-release.md) continue ;; esac; printf '  - %s (%s bytes)\n' "$f" "$(stat -c %s "$f")"; done) >> "admin-out/vip-yemen-admin-v${VERSION}-release.md"
           ls -lh admin-out/
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
