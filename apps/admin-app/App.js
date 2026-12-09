@@ -50,11 +50,16 @@ function ProtectedScreen({ Screen, navigation, ...props }) {
   const [authorized, setAuthorized] = useState(false);
   useEffect(() => {
     let active = true;
-    checkIsAdmin().then((result) => {
-      if (!active) return;
-      if (result.ok) setAuthorized(true);
-      else navigation.reset({ index: 0, routes: [{ name: 'Login' }] });
-    });
+    checkIsAdmin().then(
+      (result) => {
+        if (!active) return;
+        if (result.ok) setAuthorized(true);
+        else navigation.reset({ index: 0, routes: [{ name: 'Login' }] });
+      },
+      () => {
+        if (active) navigation.reset({ index: 0, routes: [{ name: 'Login' }] });
+      },
+    );
     return () => { active = false; };
   }, [navigation]);
   if (!authorized) {

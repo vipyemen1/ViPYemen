@@ -25,10 +25,54 @@ export async function refreshNativeQuery(key: string) {
 }
 
 function normalizeCategory(value: unknown): string {
-  const category = String(value || "").trim().toLowerCase();
+  const category = typeof value === "string" ? value.trim().toLowerCase() : "";
   if (category === "realestate") return "real_estate";
   if (category === "emarket") return "e_marketing";
   return category;
+}
+
+function categoryAliases(category: string): string[] {
+  if (category === "e_marketing") return ["e_marketing", "emarket"];
+  if (category === "real_estate") return ["real_estate", "realestate"];
+  return [category];
+}
+
+async function fetchStats(sb: any, now: string) {
+  const [jobs, realEstate, ads, offers] = await Promise.all([
+    sb.from("listings").select("id", { count: "exact", head: true }).eq("status", "active").eq("category", "jobs").or(`expires_at.is.null,expires_at.gt.${now}`),
+    sb.from("listings").select("id", { count: "exact", head: true }).eq("status", "active").eq("category", "real_estate").or(`expires_at.is.null,expires_at.gt.${now}`),
+    sb.from("ads").select("id", { count: "exact", head: true }).eq("status", "active").or(`starts_at.is.null,starts_at.lte.${now}`).or(`ends_at.is.null,ends_at.gte.${now}`),
+    sb.from("offers").select("id", { count: "exact", head: true }).eq("status", "published").or(`starts_at.is.null,starts_at.lte.${now}`).or(`ends_at.is.null,ends_at.gte.${now}`),
+  ]);
+  const failed = [jobs, realEstate, ads, offers].find((result) => result.error);
+  if (failed?.error) throw failed.error;
+  return {
+    counts: { vacant: jobs.count ?? 0, available: realEstate.count ?? 0, ads: ads.count ?? 0, offers: offers.count ?? 0 },
+    activeAds: ads.count ?? 0,
+    liveOffers: offers.count ?? 0,
+  };
+}
+
+async function fetchSubmissions(sb: any, target: Target, now: string) {
+  let query = sb.from("listings").select("*").eq("status", "active").or(`expires_at.is.null,expires_at.gt.${now}`);
+  if (target.category) {
+    const aliases = categoryAliases(normalizeCategory(target.category));
+    query = aliases.length > 1 ? query.in("category", aliases) : query.eq("category", aliases[0]);
+  }
+  const { data, error } = await query.order("published_at", { ascending: false }).limit(300);
+  if (error) throw error;
+  return (data || []).map(mapListing);
+}
+
+async function fetchPromotions(sb: any, kind: "ad" | "offer", now: string) {
+  const isAd = kind === "ad";
+  const table = isAd ? "ads" : "offers";
+  const status = isAd ? "active" : "published";
+  const { data, error } = await sb.from(table).select("*").eq("status", status)
+    .or(`starts_at.is.null,starts_at.lte.${now}`).or(`ends_at.is.null,ends_at.gte.${now}`)
+    .order("created_at", { ascending: false }).limit(200);
+  if (error) throw error;
+  return (data || []).map((row: any) => ({ ...row, _id: row.id, id: row.id }));
 }
 
 function mapListing(row: any) {
@@ -75,58 +119,20 @@ async function fetchFromSupabase(target: Target): Promise<any | undefined> {
   try {
     const sb = getSupabase();
     const now = new Date().toISOString();
-    if (target.kind === "stats") {
-      const [jobs, realEstate, ads, offers] = await Promise.all([
-        sb.from("listings").select("id", { count: "exact", head: true }).eq("status", "active").eq("category", "jobs").or(`expires_at.is.null,expires_at.gt.${now}`),
-        sb.from("listings").select("id", { count: "exact", head: true }).eq("status", "active").eq("category", "real_estate").or(`expires_at.is.null,expires_at.gt.${now}`),
-        sb.from("ads").select("id", { count: "exact", head: true }).eq("status", "active").or(`starts_at.is.null,starts_at.lte.${now}`).or(`ends_at.is.null,ends_at.gte.${now}`),
-        sb.from("offers").select("id", { count: "exact", head: true }).eq("status", "published").or(`starts_at.is.null,starts_at.lte.${now}`).or(`ends_at.is.null,ends_at.gte.${now}`),
-      ]);
-      const failed = [jobs, realEstate, ads, offers].find((result) => result.error);
-      if (failed?.error) throw failed.error;
-      return {
-        counts: {
-          vacant: jobs.count ?? 0,
-          available: realEstate.count ?? 0,
-          ads: ads.count ?? 0,
-          offers: offers.count ?? 0,
-        },
-        activeAds: ads.count ?? 0,
-        liveOffers: offers.count ?? 0,
-      };
-    }
-
-    if (target.kind === "submission") {
-      let q = sb.from("listings").select("*").eq("status", "active").or(`expires_at.is.null,expires_at.gt.${now}`);
-      if (target.category) {
-        const category = normalizeCategory(target.category);
-        const aliases = category === "e_marketing" ? ["e_marketing", "emarket"] : category === "real_estate" ? ["real_estate", "realestate"] : [category];
-        q = aliases.length > 1 ? q.in("category", aliases) : q.eq("category", category);
-      }
-      const { data, error } = await q.order("published_at", { ascending: false }).limit(300);
-      if (error) throw error;
-      return (data || []).map(mapListing);
-    }
-
-    if (target.kind === "ad") {
-      const { data, error } = await sb.from("ads").select("*").eq("status", "active")
-        .or(`starts_at.is.null,starts_at.lte.${now}`).or(`ends_at.is.null,ends_at.gte.${now}`)
-        .order("created_at", { ascending: false }).limit(200);
-      if (error) throw error;
-      return (data || []).map((row: any) => ({ ...row, _id: row.id, id: row.id }));
-    }
-
-    if (target.kind === "offer") {
-      const { data, error } = await sb.from("offers").select("*").eq("status", "published")
-        .or(`starts_at.is.null,starts_at.lte.${now}`).or(`ends_at.is.null,ends_at.gte.${now}`)
-        .order("created_at", { ascending: false }).limit(200);
-      if (error) throw error;
-      return (data || []).map((row: any) => ({ ...row, _id: row.id, id: row.id }));
-    }
+    if (target.kind === "stats") return await fetchStats(sb, now);
+    if (target.kind === "submission") return await fetchSubmissions(sb, target, now);
+    if (target.kind === "ad" || target.kind === "offer") return await fetchPromotions(sb, target.kind, now);
   } catch {
     return undefined;
   }
   return undefined;
+}
+
+function tablesForTarget(target: Target): string[] {
+  if (target.kind === "stats") return ["listings", "ads", "offers"];
+  if (target.kind === "submission") return ["listings"];
+  if (target.kind === "ad") return ["ads"];
+  return ["offers"];
 }
 
 /** Reads Supabase first, then the public cache mirror, then the last offline copy. */
@@ -163,9 +169,7 @@ export function useOptionalQuery<T>(query: any, args: any = {}): T | undefined {
     activeRefetches.set(key, refs);
     void load();
 
-    const tables = target.kind === "stats" ? ["listings", "ads", "offers"]
-      : target.kind === "submission" ? ["listings"]
-        : [target.kind === "ad" ? "ads" : "offers"];
+    const tables = tablesForTarget(target);
     const channels: any[] = [];
     try {
       const sb = getSupabase();

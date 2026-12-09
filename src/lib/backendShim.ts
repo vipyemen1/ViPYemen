@@ -17,6 +17,12 @@ function refName(ref?: Any): string {
 }
 function has(name: string, ...parts: string[]) { return parts.every(p => name.includes(p)); }
 
+function normalizeListingCategory(value: unknown): string {
+  if (value === 'emarket' || value === 'e_marketing') return 'e_marketing';
+  if (value === 'realestate' || value === 'real_estate') return 'real_estate';
+  return typeof value === 'string' ? value : '';
+}
+
 function mapListingRow(r: any) {
   const category = String(r?.category || r?.type || '');
   const city = r?.city || r?.location || r?.address || '';
@@ -85,7 +91,7 @@ async function queryByRef(name: string, args: Any): Promise<any> {
   // --- Admin submission management ---
   if (has(name, 'submissions', 'listAll')) {
     let q = c.from('listings').select('*').eq('origin', 'user').order('created_at', { ascending: false }).limit(500);
-    if (args?.category && args.category !== 'all') q = q.eq('category', ['emarket','e_marketing'].includes(args.category) ? 'e_marketing' : args.category === 'realestate' ? 'real_estate' : args.category);
+    if (args?.category && args.category !== 'all') q = q.eq('category', normalizeListingCategory(args.category));
     const states: Record<string,string> = { pending: 'pending_review', published: 'active', vacant: 'active' };
     if (args?.status && args.status !== 'all') q = q.eq('status', states[args.status] || args.status);
     if (args?.type) q = q.eq('type', args.type);
@@ -304,22 +310,22 @@ async function mutationByRef(name: string, args: Any): Promise<any> {
   const c = (supabase as any).client as any;
   if (!c) throw new Error('خدمة Supabase غير مفعّلة (تحقق من إعدادات البيئة)');
 
-  // requests create
-  if (has(name, 'requests', 'create')) {
+  switch (true) {
+    // requests create
+  case has(name, 'requests', 'create'): {
     const payload = { ...(args || {}), status: 'pending', created_at: new Date().toISOString() };
     const { data, error } = await c.from('requests').insert(payload).select().maybeSingle();
     if (error) throw new Error(error.message);
     return data;
   }
-  if (has(name, 'settings', 'updateSetting')) {
+  case has(name, 'settings', 'updateSetting'): {
     const { key, value } = args || {};
     const { error } = await c.from('app_config').upsert({ key, value, updated_at: new Date().toISOString() });
     if (error) throw new Error(error.message);
     return { ok: true };
   }
-  if (has(name, 'submissions', 'submit')) {
-    const now = new Date();
-    const category = args?.category === 'emarket' || args?.category === 'e_marketing' ? 'e_marketing' : args?.category === 'realestate' ? 'real_estate' : args?.category;
+  case has(name, 'submissions', 'submit'): {
+    const category = normalizeListingCategory(args?.category);
     if (!['jobs','real_estate','e_marketing'].includes(category) || !String(args?.title || '').trim() || !String(args?.phone || '').trim()) throw new Error('بيانات الإعلان الأساسية غير مكتملة');
     const { data, error } = await c.from('listings').insert({
       origin: 'user', category, type: args?.type || null,
@@ -327,14 +333,14 @@ async function mutationByRef(name: string, args: Any): Promise<any> {
       contact_name: args?.fullName || null, contact_phone: args?.phone || null,
       contact_email: args?.email || null, city: args?.address || null,
       price: args?.price ?? null, currency: String(args?.currency || 'YER').toUpperCase(),
-      fields: { ...(args?.fields || {}), attachments: args?.attachments || [], certification: args?.certification || null },
+      fields: { ...args?.fields, attachments: args?.attachments || [], certification: args?.certification || null },
       status: 'pending_review',
     }).select('*').single();
     if (error) throw new Error(error.message || 'تعذّر إرسال الإعلان');
     if (!data?.id) throw new Error('لم يُرجع Supabase معرّف الإعلان');
     return { ...data, _id: data.id, receiptNo: data.id.slice(0, 8), status: 'pending' };
   }
-  if (has(name, 'submissions', 'setStatus')) {
+  case has(name, 'submissions', 'setStatus'): {
     const target = String(args?.status || '');
     const status = target === 'pending' ? 'pending_review' : target;
     if (!['active','pending_review','expired','sold','hired','vacant','archived','blocked'].includes(status)) throw new Error('حالة الإعلان غير مدعومة');
@@ -348,7 +354,7 @@ async function mutationByRef(name: string, args: Any): Promise<any> {
     if (!data) throw new Error('الإعلان غير موجود أو لا تملك صلاحية تعديله');
     return { ok: true, id: data.id, status: data.status };
   }
-  if (has(name, 'submissions', 'reviewAndUpdate')) {
+  case has(name, 'submissions', 'reviewAndUpdate'): {
     const p = args?.patch || {};
     const target = args?.publishMode === 'auto' ? 'active' : undefined;
     const update: Any = {
@@ -370,19 +376,19 @@ async function mutationByRef(name: string, args: Any): Promise<any> {
     if (!data) throw new Error('الإعلان غير موجود أو لا تملك صلاحية تعديله');
     return { ok: true, id: data.id, status: data.status };
   }
-  if (has(name, 'submissions', 'togglePhoneVerified')) {
+  case has(name, 'submissions', 'togglePhoneVerified'): {
     const { data, error } = await c.from('listings').update({ phone_verified: Boolean(args?.verified), updated_at: new Date().toISOString() }).eq('id', args?.id).eq('origin', 'user').select('id,phone_verified').maybeSingle();
     if (error) throw new Error(error.message || 'تعذّر تحديث التحقق');
     if (!data) throw new Error('الإعلان غير موجود');
     return { ok: true, verified: data.phone_verified };
   }
-  if (has(name, 'ads', 'createAd')) {
+  case has(name, 'ads', 'createAd'): {
     const payload = { title: args?.title, message: args?.message || '', status: args?.status || 'draft', priority: Number(args?.priority) || 1, link: args?.link || null, image_url: args?.imageUrl || null, starts_at: toIso(args?.startsAt) || null, ends_at: toIso(args?.endsAt) || null };
     const { data, error } = await c.from('ads').insert(payload).select('*').single();
     if (error) throw new Error(error.message || 'تعذّر إنشاء الإعلان الترويجي');
     return { ...data, _id: data.id, imageUrl: data.image_url };
   }
-  if (has(name, 'ads', 'updateAd')) {
+  case has(name, 'ads', 'updateAd'): {
     const p = args?.patch || {};
     const patch: Any = {};
     if ('status' in p) patch.status = p.status;
@@ -398,19 +404,19 @@ async function mutationByRef(name: string, args: Any): Promise<any> {
     if (!data) throw new Error('الإعلان غير موجود');
     return { ...data, _id: data.id, imageUrl: data.image_url };
   }
-  if (has(name, 'ads', 'deleteAd')) {
+  case has(name, 'ads', 'deleteAd'): {
     const { data, error } = await c.from('ads').delete().eq('id', args?.id).select('id').maybeSingle();
     if (error) throw new Error(error.message || 'تعذّر حذف الإعلان الترويجي');
     if (!data) throw new Error('الإعلان غير موجود');
     return { ok: true, id: data.id };
   }
-  if (has(name, 'offers', 'createOffer')) {
+  case has(name, 'offers', 'createOffer'): {
     const payload = { title: args?.title, description: args?.description || '', image_url: args?.imageUrl || null, video_url: args?.videoUrl || null, original_price: args?.originalPrice ?? null, offer_price: args?.offerPrice ?? null, discount_percent: args?.discountPercent ?? null, is_featured: Boolean(args?.isFeatured), status: args?.status || 'draft' };
     const { data, error } = await c.from('offers').insert(payload).select('*').single();
     if (error) throw new Error(error.message || 'تعذّر إنشاء العرض');
     return { ...data, _id: data.id, imageUrl: data.image_url, videoUrl: data.video_url, originalPrice: data.original_price, offerPrice: data.offer_price, discountPercent: data.discount_percent, isFeatured: data.is_featured };
   }
-  if (has(name, 'offers', 'updateOffer')) {
+  case has(name, 'offers', 'updateOffer'): {
     const p = args?.patch || {};
     const cols: Record<string,string> = { title:'title', description:'description', imageUrl:'image_url', videoUrl:'video_url', originalPrice:'original_price', offerPrice:'offer_price', discountPercent:'discount_percent', isFeatured:'is_featured', status:'status' };
     const patch: Any = {};
@@ -420,11 +426,13 @@ async function mutationByRef(name: string, args: Any): Promise<any> {
     if (!data) throw new Error('العرض غير موجود');
     return { ...data, _id: data.id, imageUrl: data.image_url, videoUrl: data.video_url, originalPrice: data.original_price, offerPrice: data.offer_price, discountPercent: data.discount_percent, isFeatured: data.is_featured };
   }
-  if (has(name, 'offers', 'deleteOffer')) {
+  case has(name, 'offers', 'deleteOffer'): {
     const { data, error } = await c.from('offers').delete().eq('id', args?.id).select('id').maybeSingle();
     if (error) throw new Error(error.message || 'تعذّر حذف العرض');
     if (!data) throw new Error('العرض غير موجود');
     return { ok: true, id: data.id };
+  }
+
   }
 
   console.warn('[shim] unsupported mutation:', name);

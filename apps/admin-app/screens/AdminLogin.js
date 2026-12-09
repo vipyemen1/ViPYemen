@@ -12,10 +12,18 @@ export default function AdminLogin({ navigation }) {
 
   useEffect(() => {
     let active = true;
-    checkIsAdmin().then((result) => {
-      if (active && result.ok) navigation.reset({ index: 0, routes: [{ name: 'AdminMaster' }] });
-      if (active) setBusy(false);
-    });
+    checkIsAdmin().then(
+      (result) => {
+        if (active && result.ok) navigation.reset({ index: 0, routes: [{ name: 'AdminMaster' }] });
+        if (active) setBusy(false);
+      },
+      () => {
+        if (active) {
+          setError('تعذّر التحقق من صلاحية الحساب. تحقق من الاتصال ثم أعد المحاولة.');
+          setBusy(false);
+        }
+      },
+    );
     return () => { active = false; };
   }, [navigation]);
 
