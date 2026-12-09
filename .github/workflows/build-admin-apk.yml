@@ -119,9 +119,9 @@ jobs:
         working-directory: apps/admin-app/android
         env:
           VIP_KEYSTORE_BASE64: ${{ secrets.VIP_KEYSTORE_BASE64 }}
-          VIP_KEYSTORE_PASSWORD: ${{ secrets.VIP_KEYSTORE_PASSWORD }}
-          VIP_KEY_ALIAS: ${{ secrets.VIP_KEY_ALIAS }}
-          VIP_KEY_PASSWORD: ${{ secrets.VIP_KEY_PASSWORD }}
+          VIP_KEYSTORE_PASSWORD: ${{ secrets.VIP_KEYSTORE_PASSWORD || secrets.STOREPASSWORD || secrets.KEYPASSWORD }}
+          VIP_KEY_ALIAS: ${{ secrets.VIP_KEY_ALIAS || secrets.KEYALIAS }}
+          VIP_KEY_PASSWORD: ${{ secrets.VIP_KEY_PASSWORD || secrets.KEYPASSWORD || secrets.STOREPASSWORD }}
         run: |
           mkdir -p keystore
           if [ -n "$VIP_KEYSTORE_BASE64" ]; then
