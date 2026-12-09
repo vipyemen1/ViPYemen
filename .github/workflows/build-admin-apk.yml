@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag to upload APK to (e.g. v6.27.4)"
+        description: "Admin app version (e.g. 6.29.6)"
         required: true
         type: string
 
@@ -150,25 +150,56 @@ jobs:
 
       - name: Build admin APK (release)
         working-directory: apps/admin-app/android
-        run: chmod +x gradlew && ./gradlew assembleRelease --no-daemon
+        run: chmod +x gradlew && ./gradlew assembleRelease bundleRelease --no-daemon
 
-      - name: Collect APK
+      - name: Verify signature and collect APK, AAB, and release manifest
         id: collect
+        env:
+          VERSION_INPUT: ${{ inputs.tag }}
         run: |
+          set -euo pipefail
+          VERSION="${VERSION_INPUT#v}"
+          VERSION="${VERSION%-admin}"
+          APP_VERSION=$(node -p "require('./apps/admin-app/app.json').expo.version")
+          VERSION_CODE=$(node -p "require('./apps/admin-app/app.json').expo.android.versionCode")
+          [[ "$VERSION" == "$APP_VERSION" ]] || { echo "::error::Input version does not match apps/admin-app/app.json"; exit 1; }
           mkdir -p admin-out
-          APK=$(find apps/admin-app/android/app/build/outputs/apk -name "*.apk" | head -n 1)
-          if [ -z "$APK" ]; then echo "No admin APK found"; exit 1; fi
-          VERSION="${{ inputs.tag }}"
-          VERSION="${VERSION#v}"
-          cp "$APK" "admin-out/vip-yemen-admin-${VERSION}.apk"
-          sha256sum "admin-out/vip-yemen-admin-${VERSION}.apk" > "admin-out/vip-yemen-admin-${VERSION}.apk.sha256"
+          APK="apps/admin-app/android/app/build/outputs/apk/release/app-release.apk"
+          AAB="apps/admin-app/android/app/build/outputs/bundle/release/app-release.aab"
+          test -s "$APK" && test -s "$AAB" || { echo "::error::Admin APK/AAB output missing"; exit 1; }
+          AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -1)
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
+          test -x "$AAPT" && test -x "$APKSIGNER"
+          "$AAPT" dump badging "$APK" | grep -q "package: name='com.vipyemen.admin'"
+          "$AAPT" dump badging "$APK" | grep -q "versionCode='${VERSION_CODE}'"
+          "$AAPT" dump badging "$APK" | grep -q "versionName='${VERSION}'"
+          CERT=$($APKSIGNER verify --print-certs "$APK")
+          FP256=$(printf '%s\n' "$CERT" | grep -i 'Signer #1 certificate SHA-256 digest' | head -1 | awk '{print $NF}' | tr -d ':' | tr '[:lower:]' '[:upper:]')
+          FP1=$(printf '%s\n' "$CERT" | grep -i 'Signer #1 certificate SHA-1 digest' | head -1 | awk '{print $NF}' | tr -d ':' | tr '[:lower:]' '[:upper:]')
+          EXPECT256="FDAE0D2593F79646DD077C2352D1682CBE9FCC3D27172A6D8EF9153EA765F48B"
+          [[ "$FP256" == "$EXPECT256" ]] || { echo "::error::Admin signing certificate differs from the official app signing certificate"; exit 1; }
+          jarsigner -verify "$AAB" >/dev/null || { echo "::error::AAB signature invalid"; exit 1; }
+          cp "$APK" "admin-out/vip-yemen-admin-v${VERSION}.apk"
+          cp "$AAB" "admin-out/vip-yemen-admin-v${VERSION}.aab"
+          sha256sum "admin-out/vip-yemen-admin-v${VERSION}.apk" > "admin-out/vip-yemen-admin-v${VERSION}.apk.sha256"
+          cat > "admin-out/vip-yemen-admin-v${VERSION}-release.md" <<EOF
+          # ViP Yemen Admin v${VERSION}
+          - Package: com.vipyemen.admin
+          - versionCode: ${VERSION_CODE}
+          - Signing certificate SHA-1: ${FP1}
+          - Signing certificate SHA-256: ${FP256}
+          - Commit: https://github.com/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA}
+          - Changelog: Supabase Auth guard and synchronized admin app updates.
+          - Files:
+          EOF
+          (cd admin-out && for f in *; do printf '  - %s (%s bytes)\n' "$f" "$(stat -c %s "$f")"; done) >> "admin-out/vip-yemen-admin-v${VERSION}-release.md"
           ls -lh admin-out/
-          echo "apk=admin-out/vip-yemen-admin-${VERSION}.apk" >> $GITHUB_OUTPUT
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Upload artifact (backup)
         uses: actions/upload-artifact@v7
         with:
-          name: vip-yemen-admin-apk
+          name: vip-yemen-admin-${{ steps.collect.outputs.version }}
           path: admin-out/*
           if-no-files-found: error
           retention-days: 7
@@ -178,16 +209,10 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           ls -la admin-out/
-          TAG="${{ inputs.tag }}"
-          gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1 || gh release create "$TAG" --draft --title "ViP Yemen $TAG" --notes "Automated release $TAG" --repo "${{ github.repository }}"
-          if UPLOAD_OUTPUT=$(gh release upload "$TAG" admin-out/* --clobber --repo "${{ github.repository }}" 2>&1); then
-            echo "$UPLOAD_OUTPUT"
-            echo "uploaded"
-          else
-            echo "$UPLOAD_OUTPUT"
-            if printf '%s' "$UPLOAD_OUTPUT" | grep -qi 'immutable release'; then
-              echo "::warning::Release $TAG is immutable, so GitHub rejected new release assets. The APK and checksum are available in this workflow's vip-yemen-admin-apk artifact."
-              exit 0
-            fi
+          VERSION="${{ steps.collect.outputs.version }}"
+          TAG="v${VERSION}-admin"
+          if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            echo "::error::Admin release $TAG already exists; refusing to overwrite an immutable release."
             exit 1
           fi
+          gh release create "$TAG" admin-out/* --title "ViP Yemen Admin v${VERSION}" --notes "Admin Android release v${VERSION}; signed artifacts and verification manifest are attached." --repo "${{ github.repository }}"

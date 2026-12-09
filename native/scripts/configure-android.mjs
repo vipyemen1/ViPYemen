@@ -31,6 +31,17 @@ if (!existsSync(keystorePath)) {
   process.exit(1);
 }
 
+const missingSigningInputs = [
+  "VIP_KEYSTORE_FILE",
+  "VIP_KEYSTORE_PASSWORD",
+  "VIP_KEY_ALIAS",
+  "VIP_KEY_PASSWORD",
+].filter((name) => !process.env[name]?.trim());
+if (missingSigningInputs.length) {
+  console.error(`[native] missing required release signing inputs: ${missingSigningInputs.join(", ")}`);
+  process.exit(1);
+}
+
 const versionName = process.env.VIP_VERSION_NAME?.replace(/^v/, "") || "6.20.5";
 const versionCode = process.env.VIP_VERSION_CODE || "6200005";
 

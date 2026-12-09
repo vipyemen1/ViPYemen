@@ -139,9 +139,9 @@ jobs:
       VIP_VERSION_NAME: ${{ needs.meta.outputs.version }}
       VIP_VERSION_CODE: ${{ needs.meta.outputs.code }}
       VIP_KEYSTORE_FILE: ${{ github.workspace }}/native/android/keystore/vipyemen-release.p12
-      VIP_KEYSTORE_PASSWORD: ${{ secrets.STOREPASSWORD || secrets.KEYPASSWORD || 'ViPYemen2026@Sign' }}
-      VIP_KEY_PASSWORD: ${{ secrets.KEYPASSWORD || secrets.STOREPASSWORD || 'ViPYemen2026@Sign' }}
-      VIP_KEY_ALIAS: ${{ secrets.KEYALIAS || 'vipyemen' }}
+      VIP_KEYSTORE_PASSWORD: ${{ secrets.STOREPASSWORD || secrets.KEYPASSWORD }}
+      VIP_KEY_PASSWORD: ${{ secrets.KEYPASSWORD || secrets.STOREPASSWORD }}
+      VIP_KEY_ALIAS: ${{ secrets.KEYALIAS }}
       EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL || vars.EXPO_PUBLIC_SUPABASE_URL || '' }}
       EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY || vars.EXPO_PUBLIC_SUPABASE_ANON_KEY || '' }}
       NODE_ENV: production
@@ -265,8 +265,8 @@ jobs:
           تم فحص ملفات lock واستخدام npm ci لتثبيت الإصدارات المقفلة.
           EOF
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --yes
-            sleep 2
+            echo "::error::Release $TAG already exists; refusing to delete, overwrite, or replace it."
+            exit 1
           fi
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" --title "ViP Yemen $TAG — Native" --notes-file /tmp/release-notes.md
           shopt -s nullglob
