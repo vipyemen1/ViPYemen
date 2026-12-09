@@ -184,6 +184,15 @@ jobs:
           printf '%s\n' "$CERT" | grep -E 'Signer #1 certificate (SHA-256|SHA-1) digest:' || true
           FP256=$(printf '%s\n' "$CERT" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print $2; exit}' | tr -d ':' | tr '[:lower:]' '[:upper:]')
           FP1=$(printf '%s\n' "$CERT" | awk -F': ' '/Signer #1 certificate SHA-1 digest:/ {print $2; exit}' | tr -d ':' | tr '[:lower:]' '[:upper:]')
+          if [[ -z "$FP256" || -z "$FP1" ]]; then
+            if ! KEYTOOL_CERT=$(keytool -printcert -jarfile "$APK" 2>&1); then
+              echo "::error::Could not read APK signing certificate with keytool: $KEYTOOL_CERT"
+              exit 1
+            fi
+            FP256=${FP256:-$(printf '%s\n' "$KEYTOOL_CERT" | sed -nE 's/^[[:space:]]*SHA-?256:[[:space:]]*([[:xdigit:][:space:]:]+).*$/\1/p' | tr -d '[:space:]:' | tr '[:lower:]' '[:upper:]')}
+            FP1=${FP1:-$(printf '%s\n' "$KEYTOOL_CERT" | sed -nE 's/^[[:space:]]*SHA-?1:[[:space:]]*([[:xdigit:][:space:]:]+).*$/\1/p' | tr -d '[:space:]:' | tr '[:lower:]' '[:upper:]')}
+            echo "Read missing APK certificate fingerprints using keytool."
+          fi
           EXPECT256="FDAE0D2593F79646DD077C2352D1682CBE9FCC3D27172A6D8EF9153EA765F48B"
           [[ -n "$FP256" && -n "$FP1" ]] || { echo "::error::Could not parse APK signing certificate fingerprints"; exit 1; }
           echo "APK signing certificate SHA-256: $FP256"
