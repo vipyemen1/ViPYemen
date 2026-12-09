@@ -6,19 +6,28 @@ if (!repository || !token) {
   throw new Error('GITHUB_REPOSITORY and GH_TOKEN are required to generate the release catalog.');
 }
 
-const response = await fetch(`https://api.github.com/repos/${repository}/releases?per_page=100`, {
-  headers: {
-    Accept: 'application/vnd.github+json',
-    Authorization: `Bearer ${token}`,
-    'X-GitHub-Api-Version': '2022-11-28',
-    'User-Agent': 'ViPYemen-release-catalog',
-  },
-});
-if (!response.ok) {
-  throw new Error(`GitHub Releases API returned ${response.status}: ${await response.text()}`);
+const publishedReleases = [];
+for (let page = 1; ; page += 1) {
+  const response = await fetch(`https://api.github.com/repos/${repository}/releases?per_page=100&page=${page}`, {
+    headers: {
+      Accept: 'application/vnd.github+json',
+      Authorization: `Bearer ${token}`,
+      'X-GitHub-Api-Version': '2022-11-28',
+      'User-Agent': 'ViPYemen-release-catalog',
+    },
+  });
+  if (!response.ok) {
+    throw new Error(`GitHub Releases API page ${page} returned ${response.status}: ${await response.text()}`);
+  }
+  const pageReleases = await response.json();
+  if (!Array.isArray(pageReleases)) {
+    throw new Error(`GitHub Releases API page ${page} returned an invalid response.`);
+  }
+  publishedReleases.push(...pageReleases);
+  if (pageReleases.length < 100) break;
 }
 
-const releases = (await response.json()).filter((release) => !release.draft && !release.prerelease);
+const releases = publishedReleases.filter((release) => !release.draft && !release.prerelease);
 const userReleases = releases.filter((release) => /^v\d+\.\d+\.\d+$/.test(release.tag_name));
 const adminReleases = releases.filter((release) => /^v\d+\.\d+\.\d+-admin$/.test(release.tag_name));
 const escapeHtml = (value = '') => String(value).replace(/[&<>"']/g, (character) => ({
