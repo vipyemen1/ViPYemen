@@ -1,6 +1,7 @@
 // @ts-nocheck — V6.28.0 Supabase migration
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
-import { useOptionalQuery } from "@/lib/useOptionalQuery";
+import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import { refreshNativeQuery, useOptionalQuery } from "@/lib/useOptionalQuery";
 import { useRouter } from "expo-router";
 import { ArrowRight, Crown } from "lucide-react-native";
 import { api } from "@/lib/api";
@@ -12,7 +13,13 @@ import { useResponsive } from "@/lib/responsive";
 export default function OffersScreen() {
   const router = useRouter();
   const { isTablet, pagePadding, maxContentWidth } = useResponsive();
+  const [refreshing, setRefreshing] = useState(false);
   const offers = (useOptionalQuery<any[]>(api.offers.listPublished, {}) || []) as any[];
+  const onRefresh = async () => {
+    setRefreshing(true);
+    try { await refreshNativeQuery("offer:all"); }
+    finally { setRefreshing(false); }
+  };
 
   return (
     <Screen>
@@ -37,6 +44,7 @@ export default function OffersScreen() {
           { paddingHorizontal: pagePadding, width: "100%", maxWidth: maxContentWidth, alignSelf: "center" },
         ]}
         showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.gold} />}
         ListEmptyComponent={<EmptyState title="لا توجد عروض حالياً" body="ستظهر العروض الجديدة هنا فور نشرها من الإدارة." />}
         renderItem={({ item }: { item: any }) => (
           <View style={styles.item}>

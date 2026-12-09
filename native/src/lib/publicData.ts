@@ -4,8 +4,7 @@ import { RENDER_SITE_URL, SITE_URL } from "@/theme";
 /**
  * Public read path for the native app.
  *
- * Convex is the transactional write backend, but the public listings, offers
- * and ads are replicated to Supabase and served by the Vercel endpoint
+ * Supabase is the source of truth for public listings, offers and ads. The Vercel endpoint
  * `/api/public-cache`. Calling that endpoint keeps every read-only screen
  * (home, sections, detail pages) working even when Convex is disabled,
  * over quota, or simply unreachable — the same source the website uses.
@@ -111,14 +110,14 @@ export async function fetchPublicStats(): Promise<PublicStats | null> {
   const [jobs, estate, market] = await Promise.all([
     fetchPublicRows("submission", "jobs"),
     fetchPublicRows("submission", "real_estate"),
-    fetchPublicRows("submission", "emarket"),
+    fetchPublicRows("submission", "e_marketing"),
   ]);
   if (!jobs && !estate && !market) return null;
 
   const value: PublicStats = {
-    vacant: countByStatus(jobs || [], "published"),
-    hired: countByStatus(jobs || [], "sold"),
-    available: countByStatus([...(estate || []), ...(market || [])], "published"),
+    vacant: countByStatus(jobs || [], "active") + countByStatus(jobs || [], "published"),
+    hired: countByStatus(jobs || [], "hired"),
+    available: countByStatus([...(estate || []), ...(market || [])], "active") + countByStatus([...(estate || []), ...(market || [])], "published"),
     sold: countByStatus([...(estate || []), ...(market || [])], "sold"),
   };
   statsMemory.set("stats", { at: Date.now(), value });

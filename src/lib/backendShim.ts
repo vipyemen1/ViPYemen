@@ -5,6 +5,10 @@ import { useEffect, useState } from 'react';
 import { supabase, getSupabase } from './supabaseClient';
 
 type Any = any;
+const ADMIN_EMAILS = new Set(['vipyemen1@outlook.com', 'vipyemen.bot@gmail.com']);
+const normalizedEmail = (value: any) => String(value || '').trim().toLowerCase();
+const isAllowedAdmin = (value: any) => ADMIN_EMAILS.has(normalizedEmail(value));
+const toIso = (value: any) => typeof value === 'number' ? new Date(value).toISOString() : value;
 
 function refName(ref?: Any): string {
   if (!ref) return '';
@@ -55,7 +59,7 @@ function mapListingRow(r: any) {
 
 async function queryByRef(name: string, args: Any): Promise<any> {
   const c = (supabase as any).client as any;
-  if (!c) return undefined;
+  if (!c) throw new Error('Supabase غير مهيأ');
 
   // --- Auth/session (web admin legacy token flow) ---
   if (has(name, 'users', 'getSession')) {
@@ -64,8 +68,9 @@ async function queryByRef(name: string, args: Any): Promise<any> {
     try {
       const { data, error } = await c.auth.getUser(token);
       if (error || !data?.user) return null;
-      const { data: profile, error: profileError } = await c.from('profiles').select('role').eq('id', data.user.id).maybeSingle();
-      if (profileError || profile?.role !== 'admin') return null;
+      if (!isAllowedAdmin(data.user.email)) return null;
+      const { data: profile, error: profileError } = await c.from('profiles').select('role,status').eq('id', data.user.id).maybeSingle();
+      if (profileError || profile?.role !== 'admin' || profile?.status !== 'active' || !isAllowedAdmin(data.user.email)) return null;
       return { token, userId: data.user.id, email: data.user.email, role: profile.role, mustChangePassword: false };
     } catch {
       return null;
@@ -75,6 +80,27 @@ async function queryByRef(name: string, args: Any): Promise<any> {
     const { count, error } = await c.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'admin');
     if (error) throw new Error(error.message || 'تعذّر التحقق من حساب الإدارة');
     return (count ?? 0) > 0;
+  }
+
+  // --- Admin submission management ---
+  if (has(name, 'submissions', 'listAll')) {
+    let q = c.from('listings').select('*').eq('origin', 'user').order('created_at', { ascending: false }).limit(500);
+    if (args?.category && args.category !== 'all') q = q.eq('category', ['emarket','e_marketing'].includes(args.category) ? 'e_marketing' : args.category === 'realestate' ? 'real_estate' : args.category);
+    const states: Record<string,string> = { pending: 'pending_review', published: 'active', vacant: 'active' };
+    if (args?.status && args.status !== 'all') q = q.eq('status', states[args.status] || args.status);
+    if (args?.type) q = q.eq('type', args.type);
+    if (args?.search) {
+      const term = String(args.search).replace(/[,%()]/g, ' ').trim();
+      if (term) q = q.or(`title.ilike.%${term}%,description.ilike.%${term}%,contact_name.ilike.%${term}%,contact_phone.ilike.%${term}%`);
+    }
+    const { data, error } = await q;
+    if (error) throw new Error(error.message || 'تعذّر تحميل الطلبات');
+    return (data || []).map((row: any) => ({ ...mapListingRow(row), ...row, _id: row.id, id: row.id, fullName: row.contact_name, phone: row.contact_phone, email: row.contact_email, phoneVerified: row.phone_verified, adminNote: row.admin_note, fields: row.fields || {}, status: row.status === 'pending_review' ? 'pending' : row.status, expiresAt: row.expires_at, platformVisibleDays: row.platform_visible_days }));
+  }
+  if (has(name, 'submissions', 'getOriginal')) {
+    const { data, error } = await c.from('listings').select('*').eq('id', args?.id).eq('origin', 'user').maybeSingle();
+    if (error) throw new Error(error.message || 'تعذّر تحميل الطلب');
+    return data ? { ...data, _id: data.id } : null;
   }
 
   // --- Public listings / sections ---
@@ -97,21 +123,32 @@ async function queryByRef(name: string, args: Any): Promise<any> {
     q = q.or('expires_at.is.null,expires_at.gt.' + new Date().toISOString());
     q = q.order('published_at', { ascending: false }).limit(args?.limit || 200);
     const { data, error } = await q;
-    if (error) {
-      console.warn('[shim] listings query error', error.message);
-      return [];
-    }
+    if (error) throw new Error(error.message || 'تعذّر تحميل الإعلانات');
     return (data || []).map(mapListingRow);
   }
 
-  // --- Ads / Offers ---
+  // --- Admin ads/offers lists ---
+  if (has(name, 'ads', 'listAll')) {
+    const { data, error } = await c.from('ads').select('*').order('created_at', { ascending: false }).limit(300);
+    if (error) throw new Error(error.message || 'تعذّر تحميل الإعلانات');
+    return (data || []).map((row: any) => ({ ...row, _id: row.id, imageUrl: row.image_url }));
+  }
+  if (has(name, 'offers', 'listAll')) {
+    const { data, error } = await c.from('offers').select('*').order('created_at', { ascending: false }).limit(300);
+    if (error) throw new Error(error.message || 'تعذّر تحميل العروض');
+    return (data || []).map((row: any) => ({ ...row, _id: row.id, imageUrl: row.image_url, videoUrl: row.video_url, originalPrice: row.original_price, offerPrice: row.offer_price, discountPercent: row.discount_percent, isFeatured: row.is_featured }));
+  }
+
+  // --- Ads / Offers public lists ---
   if ((has(name, 'ads', 'list') || has(name, 'ads', 'listActive') || has(name, 'ads', 'listPublished'))) {
-    const { data } = await c.from('ads').select('*').eq('status','active').order('created_at',{ascending:false}).limit(args?.limit || 100);
-    return data || [];
+    const { data, error } = await c.from('ads').select('*').eq('status','active').or(`starts_at.is.null,starts_at.lte.${new Date().toISOString()}`).or(`ends_at.is.null,ends_at.gte.${new Date().toISOString()}`).order('created_at',{ascending:false}).limit(args?.limit || 100);
+    if (error) throw new Error(error.message || 'تعذّر تحميل الإعلانات');
+    return (data || []).map((row: any) => ({ ...row, _id: row.id, imageUrl: row.image_url }));
   }
   if ((has(name, 'offers', 'list') || has(name, 'offers', 'listPublished') || has(name, 'offers', 'listActive'))) {
-    const { data } = await c.from('offers').select('*').in('status',['active','published']).order('created_at',{ascending:false}).limit(args?.limit || 100);
-    return data || [];
+    const { data, error } = await c.from('offers').select('*').eq('status','published').or(`starts_at.is.null,starts_at.lte.${new Date().toISOString()}`).or(`ends_at.is.null,ends_at.gte.${new Date().toISOString()}`).order('created_at',{ascending:false}).limit(args?.limit || 100);
+    if (error) throw new Error(error.message || 'تعذّر تحميل العروض');
+    return (data || []).map((row: any) => ({ ...row, _id: row.id, imageUrl: row.image_url, videoUrl: row.video_url, originalPrice: row.original_price, offerPrice: row.offer_price, discountPercent: row.discount_percent, isFeatured: row.is_featured }));
   }
 
   // --- Control panel / dashboard ---
@@ -151,22 +188,35 @@ async function queryByRef(name: string, args: Any): Promise<any> {
   }
   if (has(name, 'controlPanel', 'getControlPanel')) {
     const now = new Date().toISOString();
-    const [jobs, realEstate, emarket, ads, offers, requests] = await Promise.all([
+    const [total, pending, archived, jobs, hired, estate, sold, emarket, ads, offers, users, orders] = await Promise.all([
+      c.from('listings').select('id',{count:'exact',head:true}).eq('origin','user'),
+      c.from('listings').select('id',{count:'exact',head:true}).eq('origin','user').eq('status','pending_review'),
+      c.from('listings').select('id',{count:'exact',head:true}).eq('origin','user').eq('status','archived'),
       c.from('listings').select('id',{count:'exact',head:true}).eq('status','active').eq('category','jobs'),
+      c.from('listings').select('id',{count:'exact',head:true}).eq('status','hired').eq('category','jobs'),
       c.from('listings').select('id',{count:'exact',head:true}).eq('status','active').eq('category','real_estate'),
+      c.from('listings').select('id',{count:'exact',head:true}).eq('status','sold').eq('category','real_estate'),
       c.from('listings').select('id',{count:'exact',head:true}).eq('status','active').eq('category','e_marketing'),
       c.from('ads').select('id',{count:'exact',head:true}).eq('status','active'),
-      c.from('offers').select('id',{count:'exact',head:true}).in('status',['active','published']),
-      c.from('requests').select('id',{count:'exact',head:true}).catch(() => ({ count: 0 })),
+      c.from('offers').select('id',{count:'exact',head:true}).eq('status','published'),
+      c.from('profiles').select('id',{count:'exact',head:true}),
+      c.from('orders').select('id',{count:'exact',head:true}),
     ]);
-    const total = (jobs.count||0)+(realEstate.count||0)+(emarket.count||0);
+    const results = [total,pending,archived,jobs,hired,estate,sold,emarket,ads,offers,users,orders];
+    const failed = results.find((result) => result.error);
+    if (failed?.error) throw new Error(failed.error.message || 'تعذّر تحميل إحصاءات المنصة');
+    const all = total.count || 0;
+    const published = Math.max(0, all - (pending.count || 0) - (archived.count || 0));
+    const approvalRate = all ? Math.round(published / all * 100) : 0;
+    const archiveRate = all ? Math.round((archived.count || 0) / all * 100) : 0;
+    const pendingRate = all ? Math.round((pending.count || 0) / all * 100) : 0;
     return {
-      totals: { submissions: total, pending: 0, archived: 0, clients: 0, users: 0, returningClients: 0, matchSuggestions: 0, employers: 0, files: 0 },
-      rates: { approvalRate: 0, archiveRate: 0, pendingRate: 0, approval: 0, closeRate: 0, verified: 0, fileDelivery: 0, indexed: 0 },
-      notices: { vacant: jobs.count||0, hired: 0, available: realEstate.count||0, sold: 0 },
+      totals: { submissions: all, pending: pending.count || 0, archived: archived.count || 0, users: users.count || 0, orders: orders.count || 0 },
+      rates: { approvalRate, archiveRate, pendingRate, approval: approvalRate, closeRate: 0, verified: 0, fileDelivery: 0, indexed: 0 },
+      notices: { vacant: jobs.count || 0, hired: hired.count || 0, available: estate.count || 0, sold: sold.count || 0 },
       ads: { active: ads.count||0 },
       offers: { active: offers.count||0 },
-      requests: { total: (requests as any)?.count || 0 },
+      requests: { total: orders.count || 0 },
       timeline: [],
       now,
     };
@@ -174,19 +224,20 @@ async function queryByRef(name: string, args: Any): Promise<any> {
 
   // --- Requests/stats ---
   if (has(name, 'requests', 'stats')) {
-    try {
-      const { count } = await c.from('requests').select('id',{count:'exact',head:true}).eq('status','pending');
-      return { pending: count || 0 };
-    } catch { return { pending: 0 }; }
+    const { count, error } = await c.from('orders').select('id',{count:'exact',head:true}).in('status',['new','reviewing']);
+    if (error) throw new Error(error.message || 'تعذّر تحميل الطلبات');
+    return { pending: count || 0 };
   }
 
   // --- Settings ---
   if (has(name, 'settings', 'getAll')) {
-    try { const { data } = await c.from('settings').select('*').limit(200); return data || []; } catch { return []; }
+    const { data, error } = await c.from('app_config').select('*').limit(200);
+    if (error) throw new Error(error.message || 'تعذّر تحميل الإعدادات');
+    return data || [];
   }
 
   // safe default
-  return undefined;
+  return { ok: false, error: 'unsupported_query' };
 }
 
 async function actionByRef(name: string, args: Any): Promise<any> {
@@ -195,14 +246,21 @@ async function actionByRef(name: string, args: Any): Promise<any> {
 
   // --- Auth ---
   if (has(name, 'users', 'loginAction')) {
-    const email = String(args?.email || '').trim();
+    const email = normalizedEmail(args?.email);
     const password = String(args?.password || '');
+    if (!isAllowedAdmin(email)) throw new Error('هذا البريد غير مخوّل لإدارة المنصة');
     const { data, error } = await c.auth.signInWithPassword({ email, password });
     if (error) throw new Error(error.message || 'بيانات الدخول غير صحيحة');
     const token = data?.session?.access_token;
     if (!token) throw new Error('تعذّر إنشاء الجلسة');
-    const { data: profile, error: profileError } = await c.from('profiles').select('role').eq('id', data.user.id).maybeSingle();
-    if (profileError || profile?.role !== 'admin') {
+    const { data: authData, error: authError } = await c.auth.getUser(token);
+    const user = authData?.user;
+    if (authError || !user || user.id !== data.user.id || !isAllowedAdmin(user.email)) {
+      await c.auth.signOut().catch(() => undefined);
+      throw new Error('تعذّر التحقق من هوية حساب الإدارة');
+    }
+    const { data: profile, error: profileError } = await c.from('profiles').select('id,email,role,status').eq('id', user.id).maybeSingle();
+    if (profileError || profile?.id !== user.id || profile?.role !== 'admin' || profile?.status !== 'active' || !isAllowedAdmin(profile?.email || user.email)) {
       await c.auth.signOut().catch(() => undefined);
       throw new Error(profileError?.message || 'هذا الحساب لا يملك صلاحية إدارة المنصة');
     }
@@ -238,7 +296,7 @@ async function actionByRef(name: string, args: Any): Promise<any> {
     return { ok: true };
   }
 
-  console.warn('[shim] unhandled action:', name, args);
+  console.warn('[shim] unsupported action:', name);
   return { ok: false, error: 'unsupported_action' };
 }
 
@@ -255,17 +313,121 @@ async function mutationByRef(name: string, args: Any): Promise<any> {
   }
   if (has(name, 'settings', 'updateSetting')) {
     const { key, value } = args || {};
-    const { error } = await c.from('settings').upsert({ key, value, updated_at: new Date().toISOString() });
+    const { error } = await c.from('app_config').upsert({ key, value, updated_at: new Date().toISOString() });
     if (error) throw new Error(error.message);
     return { ok: true };
   }
   if (has(name, 'submissions', 'submit')) {
-    const payload = { ...(args || {}), created_at: new Date().toISOString() };
-    try { const { data, error } = await c.from('submissions').insert(payload).select().maybeSingle(); if (error) throw error; return data || { ok: true }; }
-    catch (e: any) { console.warn('[shim] submit failed', e?.message); throw e; }
+    const now = new Date();
+    const category = args?.category === 'emarket' || args?.category === 'e_marketing' ? 'e_marketing' : args?.category === 'realestate' ? 'real_estate' : args?.category;
+    if (!['jobs','real_estate','e_marketing'].includes(category) || !String(args?.title || '').trim() || !String(args?.phone || '').trim()) throw new Error('بيانات الإعلان الأساسية غير مكتملة');
+    const { data, error } = await c.from('listings').insert({
+      origin: 'user', category, type: args?.type || null,
+      title: String(args.title).trim(), description: args?.description || '',
+      contact_name: args?.fullName || null, contact_phone: args?.phone || null,
+      contact_email: args?.email || null, city: args?.address || null,
+      price: args?.price ?? null, currency: String(args?.currency || 'YER').toUpperCase(),
+      fields: { ...(args?.fields || {}), attachments: args?.attachments || [], certification: args?.certification || null },
+      status: 'pending_review',
+    }).select('*').single();
+    if (error) throw new Error(error.message || 'تعذّر إرسال الإعلان');
+    if (!data?.id) throw new Error('لم يُرجع Supabase معرّف الإعلان');
+    return { ...data, _id: data.id, receiptNo: data.id.slice(0, 8), status: 'pending' };
+  }
+  if (has(name, 'submissions', 'setStatus')) {
+    const target = String(args?.status || '');
+    const status = target === 'pending' ? 'pending_review' : target;
+    if (!['active','pending_review','expired','sold','hired','vacant','archived','blocked'].includes(status)) throw new Error('حالة الإعلان غير مدعومة');
+    const patch: Any = { status, admin_note: args?.note || null, updated_at: new Date().toISOString() };
+    if (status === 'active') {
+      patch.published_at = new Date().toISOString();
+      patch.expires_at = new Date(Date.now() + 30 * 86400000).toISOString();
+    }
+    const { data, error } = await c.from('listings').update(patch).eq('id', args?.id).eq('origin', 'user').select('*').maybeSingle();
+    if (error) throw new Error(error.message || 'تعذّر تحديث حالة الإعلان');
+    if (!data) throw new Error('الإعلان غير موجود أو لا تملك صلاحية تعديله');
+    return { ok: true, id: data.id, status: data.status };
+  }
+  if (has(name, 'submissions', 'reviewAndUpdate')) {
+    const p = args?.patch || {};
+    const target = args?.publishMode === 'auto' ? 'active' : undefined;
+    const update: Any = {
+      title: p.title, description: p.description || '', contact_name: p.fullName || null,
+      contact_phone: p.phone || null, contact_email: p.email || null, city: p.address || null,
+      price: p.price ?? null, currency: String(p.currency || 'YER').toUpperCase(),
+      fields: p.fields || {}, admin_note: args?.note || p.adminNote || null,
+      platform_visible_days: Number(args?.platformVisibleDays) || 30,
+      updated_at: new Date().toISOString(),
+    };
+    for (const key of Object.keys(update)) if (update[key] === undefined) delete update[key];
+    if (target) {
+      update.status = target;
+      update.published_at = new Date().toISOString();
+      update.expires_at = new Date(Date.now() + update.platform_visible_days * 86400000).toISOString();
+    }
+    const { data, error } = await c.from('listings').update(update).eq('id', args?.id).eq('origin', 'user').select('*').maybeSingle();
+    if (error) throw new Error(error.message || 'تعذّر حفظ مراجعة الإعلان');
+    if (!data) throw new Error('الإعلان غير موجود أو لا تملك صلاحية تعديله');
+    return { ok: true, id: data.id, status: data.status };
+  }
+  if (has(name, 'submissions', 'togglePhoneVerified')) {
+    const { data, error } = await c.from('listings').update({ phone_verified: Boolean(args?.verified), updated_at: new Date().toISOString() }).eq('id', args?.id).eq('origin', 'user').select('id,phone_verified').maybeSingle();
+    if (error) throw new Error(error.message || 'تعذّر تحديث التحقق');
+    if (!data) throw new Error('الإعلان غير موجود');
+    return { ok: true, verified: data.phone_verified };
+  }
+  if (has(name, 'ads', 'createAd')) {
+    const payload = { title: args?.title, message: args?.message || '', status: args?.status || 'draft', priority: Number(args?.priority) || 1, link: args?.link || null, image_url: args?.imageUrl || null, starts_at: toIso(args?.startsAt) || null, ends_at: toIso(args?.endsAt) || null };
+    const { data, error } = await c.from('ads').insert(payload).select('*').single();
+    if (error) throw new Error(error.message || 'تعذّر إنشاء الإعلان الترويجي');
+    return { ...data, _id: data.id, imageUrl: data.image_url };
+  }
+  if (has(name, 'ads', 'updateAd')) {
+    const p = args?.patch || {};
+    const patch: Any = {};
+    if ('status' in p) patch.status = p.status;
+    if ('title' in p) patch.title = p.title;
+    if ('message' in p) patch.message = p.message;
+    if ('priority' in p) patch.priority = Number(p.priority);
+    if ('link' in p) patch.link = p.link;
+    if ('imageUrl' in p) patch.image_url = p.imageUrl;
+    if ('startsAt' in p) patch.starts_at = toIso(p.startsAt);
+    if ('endsAt' in p) patch.ends_at = toIso(p.endsAt);
+    const { data, error } = await c.from('ads').update(patch).eq('id', args?.id).select('*').maybeSingle();
+    if (error) throw new Error(error.message || 'تعذّر تحديث الإعلان الترويجي');
+    if (!data) throw new Error('الإعلان غير موجود');
+    return { ...data, _id: data.id, imageUrl: data.image_url };
+  }
+  if (has(name, 'ads', 'deleteAd')) {
+    const { data, error } = await c.from('ads').delete().eq('id', args?.id).select('id').maybeSingle();
+    if (error) throw new Error(error.message || 'تعذّر حذف الإعلان الترويجي');
+    if (!data) throw new Error('الإعلان غير موجود');
+    return { ok: true, id: data.id };
+  }
+  if (has(name, 'offers', 'createOffer')) {
+    const payload = { title: args?.title, description: args?.description || '', image_url: args?.imageUrl || null, video_url: args?.videoUrl || null, original_price: args?.originalPrice ?? null, offer_price: args?.offerPrice ?? null, discount_percent: args?.discountPercent ?? null, is_featured: Boolean(args?.isFeatured), status: args?.status || 'draft' };
+    const { data, error } = await c.from('offers').insert(payload).select('*').single();
+    if (error) throw new Error(error.message || 'تعذّر إنشاء العرض');
+    return { ...data, _id: data.id, imageUrl: data.image_url, videoUrl: data.video_url, originalPrice: data.original_price, offerPrice: data.offer_price, discountPercent: data.discount_percent, isFeatured: data.is_featured };
+  }
+  if (has(name, 'offers', 'updateOffer')) {
+    const p = args?.patch || {};
+    const cols: Record<string,string> = { title:'title', description:'description', imageUrl:'image_url', videoUrl:'video_url', originalPrice:'original_price', offerPrice:'offer_price', discountPercent:'discount_percent', isFeatured:'is_featured', status:'status' };
+    const patch: Any = {};
+    for (const [key,col] of Object.entries(cols)) if (key in p) patch[col] = p[key];
+    const { data, error } = await c.from('offers').update(patch).eq('id', args?.id).select('*').maybeSingle();
+    if (error) throw new Error(error.message || 'تعذّر تحديث العرض');
+    if (!data) throw new Error('العرض غير موجود');
+    return { ...data, _id: data.id, imageUrl: data.image_url, videoUrl: data.video_url, originalPrice: data.original_price, offerPrice: data.offer_price, discountPercent: data.discount_percent, isFeatured: data.is_featured };
+  }
+  if (has(name, 'offers', 'deleteOffer')) {
+    const { data, error } = await c.from('offers').delete().eq('id', args?.id).select('id').maybeSingle();
+    if (error) throw new Error(error.message || 'تعذّر حذف العرض');
+    if (!data) throw new Error('العرض غير موجود');
+    return { ok: true, id: data.id };
   }
 
-  console.warn('[shim] unhandled mutation:', name, args);
+  console.warn('[shim] unsupported mutation:', name);
   return { ok: false, error: 'unsupported_mutation' };
 }
 
