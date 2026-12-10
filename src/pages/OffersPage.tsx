@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { isQueryFailure } from "@/lib/backendShim";
 import { useOptionalQuery } from "@/lib/snapshot";
 import { LogoMark } from "@/components/Logo";
 import { RatingStars } from "@/components/Rating";
@@ -16,7 +17,8 @@ import { useSnapshotQuery } from "@/lib/snapshot";
 export function OffersPage() {
   const { t, lang } = useLang();
   const offers = useSnapshotQuery("offers.published", api.offers.listPublished);
-  const allRows = (offers ?? []) as unknown as PublicOffer[];
+  const offersError = isQueryFailure(offers) ? offers.error : null;
+  const allRows = (Array.isArray(offers) ? offers : []) as unknown as PublicOffer[];
   const [searchParams, setSearchParams] = useSearchParams();
   const sort = searchParams.get("sort") ?? "all";
   const rows = useMemo(() => {
@@ -110,10 +112,12 @@ export function OffersPage() {
           ))}
         </div>
 
-        {!offers ? (
+        {offers === undefined ? (
           <div className="flex justify-center py-16 text-gold-400">
             <Spinner className="h-8 w-8" />
           </div>
+        ) : offersError ? (
+          <EmptyState title={offersError} hint={lang === "ar" ? "تعذّر تحميل العروض من Supabase." : "Offers could not be loaded from Supabase."} />
         ) : rows.length === 0 ? (
           <EmptyState
             title={t("noOffers")}

@@ -1,14 +1,15 @@
-import React from 'react';
-import { View, Text, ScrollView, Pressable } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, View, Text, ScrollView, Pressable } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { checkIsAdmin } from './lib/adminGuard';
 
 const Stack = createNativeStackNavigator();
 
 class ErrorBoundary extends React.Component {
   constructor(props){ super(props); this.state={error:null}; }
   static getDerivedStateFromError(error){ return {error}; }
-  componentDidCatch(error, info){ try{ console.log('AdminAppError', error, info); }catch{} }
+  componentDidCatch(error, info){ try{ console.log('AdminAppError', error?.message, info?.componentStack); }catch{} }
   render(){
     if(this.state.error){
       return (
@@ -17,7 +18,6 @@ class ErrorBoundary extends React.Component {
           <Text style={{color:'#fff',marginBottom:16,textAlign:'center'}}>التطبيق اكتشف الخطأ ولم ينهَر بصمت:</Text>
           <View style={{backgroundColor:'#13263a',padding:12,borderRadius:8}}>
             <Text style={{color:'#ffb4b4',fontSize:12}}>{String(this.state.error?.message || this.state.error)}</Text>
-            <Text style={{color:'#ffd7a0',fontSize:11,marginTop:8}}>{String(this.state.error?.stack || '').slice(0,1200)}</Text>
           </View>
           <Pressable onPress={()=>this.setState({error:null})} style={{marginTop:16,backgroundColor:'#D4AF37',padding:12,borderRadius:8}}>
             <Text style={{textAlign:'center',fontWeight:'bold',color:'#0B1B2B'}}>إعادة المحاولة</Text>
@@ -46,15 +46,43 @@ function LazyScreen(loader){
   };
 }
 
-const AdminMasterScreen = LazyScreen(() => require('./screens/AdminMaster'));
-const AdminDashboardScreen = LazyScreen(() => require('./screens/AdminDashboard'));
-const AdsScreen = LazyScreen(() => require('./screens/AdsScreen'));
-const OffersScreen = LazyScreen(() => require('./screens/OffersScreen'));
-const PublishingScreen = LazyScreen(() => require('./screens/PublishingScreen'));
-const NotificationsScreen = LazyScreen(() => require('./screens/NotificationsScreen'));
-const UsersScreen = LazyScreen(() => require('./screens/UsersScreen'));
-const SettingsScreen = LazyScreen(() => require('./screens/SettingsScreen'));
-const AutoIngestScreen = LazyScreen(() => require('./screens/AutoIngestScreen'));
+function ProtectedScreen({ Screen, navigation, ...props }) {
+  const [authorized, setAuthorized] = useState(false);
+  useEffect(() => {
+    let active = true;
+    checkIsAdmin().then(
+      (result) => {
+        if (!active) return;
+        if (result.ok) setAuthorized(true);
+        else navigation.reset({ index: 0, routes: [{ name: 'Login' }] });
+      },
+      () => {
+        if (active) navigation.reset({ index: 0, routes: [{ name: 'Login' }] });
+      },
+    );
+    return () => { active = false; };
+  }, [navigation]);
+  if (!authorized) {
+    return <View style={{ flex: 1, backgroundColor: '#F6F7FB', alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color="#D4AF37" /><Text style={{ color: '#0B1B2B', marginTop: 10 }}>التحقق من صلاحية الإدارة…</Text></View>;
+  }
+  return <Screen navigation={navigation} {...props} />;
+}
+
+function protectedScreen(loader) {
+  const Screen = LazyScreen(loader);
+  return function Protected(props) { return <ProtectedScreen Screen={Screen} {...props} />; };
+}
+
+const AdminLoginScreen = LazyScreen(() => require('./screens/AdminLogin'));
+const AdminMasterScreen = protectedScreen(() => require('./screens/AdminMaster'));
+const AdminDashboardScreen = protectedScreen(() => require('./screens/AdminDashboard'));
+const AdsScreen = protectedScreen(() => require('./screens/AdsScreen'));
+const OffersScreen = protectedScreen(() => require('./screens/OffersScreen'));
+const PublishingScreen = protectedScreen(() => require('./screens/PublishingScreen'));
+const NotificationsScreen = protectedScreen(() => require('./screens/NotificationsScreen'));
+const UsersScreen = protectedScreen(() => require('./screens/UsersScreen'));
+const SettingsScreen = protectedScreen(() => require('./screens/SettingsScreen'));
+const AutoIngestScreen = protectedScreen(() => require('./screens/AutoIngestScreen'));
 
 const navTheme = {
   dark: false,
@@ -65,7 +93,8 @@ export default function App() {
   return (
     <ErrorBoundary>
       <NavigationContainer theme={navTheme}>
-        <Stack.Navigator initialRouteName="AdminMaster" screenOptions={{ headerStyle:{backgroundColor:'#0B1B2B'}, headerTintColor:'#F5D76E', contentStyle:{backgroundColor:'#F6F7FB'} }}>
+        <Stack.Navigator initialRouteName="Login" screenOptions={{ headerStyle:{backgroundColor:'#0B1B2B'}, headerTintColor:'#F5D76E', contentStyle:{backgroundColor:'#F6F7FB'} }}>
+          <Stack.Screen name="Login" component={AdminLoginScreen} options={{ title: 'تسجيل دخول الإدارة' }} />
           <Stack.Screen name="AdminMaster" component={AdminMasterScreen} options={{ title: 'ViP Yemen Admin' }} />
           <Stack.Screen name="Dashboard" component={AdminDashboardScreen} options={{ title: 'لوحة التحكم' }} />
           <Stack.Screen name="Ads" component={AdsScreen} options={{ title: 'الإعلانات' }} />

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { useMutation } from "@/lib/backendShim";
+import { isQueryFailure, useMutation } from "@/lib/backendShim";
 import {
   ArrowRight,
   BadgePercent,
@@ -39,7 +39,8 @@ export function OfferPage() {
   const { lang } = useLang();
   const ar = lang === "ar";
   const offers = useSnapshotQuery("offers.published", api.offers.listPublished);
-  const rows = useMemo(() => (offers ? (offers as unknown as PublicOffer[]) : []), [offers]);
+  const offersError = isQueryFailure(offers) ? offers.error : null;
+  const rows = useMemo(() => (Array.isArray(offers) ? (offers as unknown as PublicOffer[]) : []), [offers]);
   const offer = rows.find((o) => o._id === id);
 
   useSeo({
@@ -59,10 +60,18 @@ export function OfferPage() {
   const { remaining, expired } = useCountdown(offer?.platformExpiresAt);
   const rating = useOptionalQuery(ratingsSummaryRef, { subjectType: "offer", subjectId: id ?? "" });
 
-  if (!offers && !offer) {
+  if (offers === undefined && !offer) {
     return (
       <div className="flex justify-center py-24 text-gold-400">
         <Spinner className="h-8 w-8" />
+      </div>
+    );
+  }
+
+  if (offersError) {
+    return (
+      <div className="container-app py-20">
+        <EmptyState title={offersError} hint={ar ? "تعذّر تحميل العروض من Supabase." : "Offers could not be loaded from Supabase."} />
       </div>
     );
   }

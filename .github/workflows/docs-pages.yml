@@ -2,6 +2,11 @@ name: Docs & Pages (no APK build)
 
 on:
   workflow_dispatch:
+    inputs:
+      expected_sha:
+        description: Commit SHA previously verified by main CI
+        required: false
+        type: string
   push:
     branches: [main]
     paths:
@@ -26,12 +31,38 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          path: source
+      - uses: actions/checkout@v5
+        with:
+          ref: gh-pages
+          path: _site
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - name: Prepare static docs site
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
         run: |
-          mkdir -p _site
-          cp -R docs _site/docs
-          cp README.md CHANGELOG.md _site/
+          set -euo pipefail
+          SOURCE_SHA="$(git -C source rev-parse HEAD)"
+          if [[ -n "$EXPECTED_SHA" && "$SOURCE_SHA" != "$EXPECTED_SHA" ]]; then
+            echo "::error::Pages source does not match the commit verified by CI."
+            exit 1
+          fi
+          rm -rf _site/.git
+          mkdir -p _site/docs
+          cp -R source/docs/. _site/docs/
+          cp source/README.md source/CHANGELOG.md _site/
           ls -la _site
+      - name: Generate Android release catalog
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          cd source
+          node scripts/generate-release-catalog.mjs
+          cp -R _site/releases ../_site/releases
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

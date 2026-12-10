@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { useMutation } from "@/lib/backendShim";
+import { isQueryFailure, useMutation } from "@/lib/backendShim";
 import {
   ArrowRight,
   Briefcase,
@@ -102,7 +102,8 @@ export function JobPage() {
   const { lang } = useLang();
   const ar = lang === "ar";
   const published = useSnapshotQuery("subm.all.jobs", api.submissions.listPublished, { category: "jobs" });
-  const rows = useMemo(() => (published ? (published as unknown as PublicSubmission[]) : []), [published]);
+  const publishedError = isQueryFailure(published) ? published.error : null;
+  const rows = useMemo(() => (Array.isArray(published) ? (published as unknown as PublicSubmission[]) : []), [published]);
   const item = rows.find((r) => r._id === id);
 
   useSeo({
@@ -126,10 +127,18 @@ export function JobPage() {
   const applyToJob = useMutation(api.jobApplications.submit);
   const rating = useOptionalQuery(ratingsSummaryRef, { subjectType: "submission", subjectId: id ?? "" });
 
-  if (!published && !item) {
+  if (published === undefined && !item) {
     return (
       <div className="flex justify-center py-24 text-gold-400">
         <Spinner className="h-8 w-8" />
+      </div>
+    );
+  }
+
+  if (publishedError) {
+    return (
+      <div className="container-app py-20">
+        <EmptyState title={publishedError} hint={ar ? "تعذّر تحميل الوظائف من Supabase." : "Jobs could not be loaded from Supabase."} />
       </div>
     );
   }

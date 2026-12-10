@@ -1,7 +1,7 @@
 // @ts-nocheck — V6.28.0 Supabase migration (runtime-safe shim)
 import { useEffect, useState } from "react";
 import { LogoMark } from "@/components/Logo";
-import { useMutation } from "@/lib/backendShim";
+import { isQueryFailure, useMutation } from "@/lib/backendShim";
 import { useSnapshotQuery } from "@/lib/snapshot";
 import { Link } from "react-router-dom";
 import { Reveal } from "@/components/Reveal";
@@ -56,15 +56,25 @@ export function Landing() {
     category: "emarket",
     limit: 3,
   });
+  const listingError = [jobs, realEstate, emarket].find(isQueryFailure)?.error ?? null;
+  const listingsPending = [jobs, realEstate, emarket].some((value) => value === undefined);
+  const jobRows = Array.isArray(jobs) ? jobs : [];
+  const propertyRows = Array.isArray(realEstate) ? realEstate : [];
+  const marketRows = Array.isArray(emarket) ? emarket : [];
   // إعلان مفتوح بالتفاصيل الكاملة + صورته (لا يغادر الزائر الصفحة).
   const [openAd, setOpenAd] = useState<Record<string, any> | null>(null);
 
+  const timestamp = (value: unknown) => {
+    if (typeof value === "number") return value;
+    const parsed = Date.parse(String(value ?? ""));
+    return Number.isFinite(parsed) ? parsed : 0;
+  };
   const latest: PublicSubmission[] = [
-    ...((jobs ?? []) as unknown as PublicSubmission[]),
-    ...((realEstate ?? []) as unknown as PublicSubmission[]),
-    ...((emarket ?? []) as unknown as PublicSubmission[]),
+    ...(jobRows as unknown as PublicSubmission[]),
+    ...(propertyRows as unknown as PublicSubmission[]),
+    ...(marketRows as unknown as PublicSubmission[]),
   ]
-    .sort((a, b) => (b.publishedAt ?? b.createdAt) - (a.publishedAt ?? a.createdAt))
+    .sort((a, b) => timestamp(b.createdAt) - timestamp(a.createdAt))
     .slice(0, 6);
 
   return (
@@ -164,10 +174,14 @@ export function Landing() {
                 </div>
               ))}
             </div>
-            <p className="mt-4 flex items-center justify-center gap-2 text-[10.5px] font-bold text-ink-400">
-              <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
-              {t("statsLive")}
-            </p>
+            {isQueryFailure(stats) ? (
+              <p className="mt-4 text-center text-[10.5px] font-bold text-rose-300" role="alert">{stats.error}</p>
+            ) : (
+              <p className="mt-4 flex items-center justify-center gap-2 text-[10.5px] font-bold text-ink-400">
+                <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+                {t("statsLive")}
+              </p>
+            )}
           </Reveal>
         </div>
       </section>
@@ -229,10 +243,14 @@ export function Landing() {
             <ArrowLeft className="h-4 w-4" />
           </Link>
         </div>
-        {!latest || latest.length === 0 ? (
+        {listingsPending ? (
           <div className="flex justify-center py-10 text-gold-400">
             <Spinner className="h-8 w-8" />
           </div>
+        ) : listingError ? (
+          <p className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-300" role="alert">{listingError}</p>
+        ) : latest.length === 0 ? (
+          <p className="py-10 text-center text-sm font-bold text-ink-300">{lang === "ar" ? "لا توجد إعلانات" : "No listings"}</p>
         ) : (
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {latest.map((item) => (
@@ -243,7 +261,9 @@ export function Landing() {
       </section>
 
       {/* ============ Promotional ads section ============ */}
-      {ads && ads.length > 0 && (
+      {isQueryFailure(ads) ? (
+        <p className="container-app pb-4 text-xs text-rose-300" role="alert">{ads.error}</p>
+      ) : Array.isArray(ads) && ads.length > 0 && (
         <section className="container-app pb-4">
           <SectionHeading icon={Megaphone} title={t("adsTitle")} subtitle={t("adsSub")} center />
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -284,7 +304,9 @@ export function Landing() {
       )}
 
       {/* ============ Featured offers ============ */}
-      {offers && offers.length > 0 && (
+      {isQueryFailure(offers) ? (
+        <p className="container-app py-2 text-xs text-rose-300" role="alert">{offers.error}</p>
+      ) : Array.isArray(offers) && offers.length > 0 && (
         <section className="border-y border-ink-700/40 bg-ink-900/40 py-16">
           <div className="container-app">
             <div className="mb-8 flex flex-wrap items-end justify-between gap-4">

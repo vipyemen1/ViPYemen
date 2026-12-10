@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
+import { isQueryFailure } from "@/lib/backendShim";
 import { ArrowRight, Scale, Trash2, X } from "lucide-react";
 import { api } from '@/lib/api';
 import { useSnapshotQuery } from "@/lib/snapshot";
@@ -22,8 +23,9 @@ export function ComparePage() {
   const published = useSnapshotQuery("subm.all.real_estate", api.submissions.listPublished, {
     category: "real_estate",
   });
+  const publishedError = isQueryFailure(published) ? published.error : null;
   const rows = useMemo(() => {
-    if (!published) return [];
+    if (!Array.isArray(published)) return [];
     const all = published as unknown as PublicSubmission[];
     return ids.map((id) => all.find((r) => r._id === id)).filter((r): r is PublicSubmission => Boolean(r));
   }, [published, ids]);
@@ -54,10 +56,12 @@ export function ComparePage() {
       </section>
 
       <div className="container-app py-10">
-        {!published ? (
+        {published === undefined ? (
           <div className="flex justify-center py-16 text-gold-400">
             <Spinner className="h-8 w-8" />
           </div>
+        ) : publishedError ? (
+          <EmptyState title={publishedError} hint={ar ? "تعذّر تحميل العقارات من Supabase." : "Properties could not be loaded from Supabase."} />
         ) : rows.length === 0 ? (
           <>
             <EmptyState

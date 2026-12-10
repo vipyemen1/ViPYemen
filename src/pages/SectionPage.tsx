@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { isQueryFailure } from "@/lib/backendShim";
 import { useOptionalQuery } from "@/lib/snapshot";
 import { api } from '@/lib/api';
 import { ratingsSummariesRef } from "@/lib/ratings";
@@ -31,6 +32,7 @@ export function SectionPage({ category }: { category: CategoryConfig }) {
   const published = useSnapshotQuery("subm.all." + category.key, api.submissions.listPublished, {
     category: category.key,
   });
+  const publishedError = isQueryFailure(published) ? published.error : null;
   const isRealEstate = category.key === "real_estate";
   const isJobs = category.key === "jobs";
   const [searchParams, setSearchParams] = useSearchParams();
@@ -76,7 +78,7 @@ export function SectionPage({ category }: { category: CategoryConfig }) {
     Boolean(jobWork || jobField || jobNoExp);
 
   const items = useMemo(() => {
-    if (!published) return [];
+    if (!Array.isArray(published)) return [];
     let rows = published as unknown as PublicSubmission[];
     if (typeFilter !== "all") rows = rows.filter((r) => r.type === typeFilter);
     if (isJobs) {
@@ -200,7 +202,7 @@ export function SectionPage({ category }: { category: CategoryConfig }) {
               <h2 className="flex items-center gap-2 text-lg font-extrabold text-cream">
                 <span>{t("publishedIn")} {tCat(category.key, "label")}</span>
                 <span className="rounded-full border border-gold-500/40 bg-gold-500/10 px-2.5 py-0.5 text-xs font-black text-gold-300">
-                  {published ? items.length : "…"}
+                  {Array.isArray(published) ? items.length : "…"}
                 </span>
               </h2>
               <div className="flex flex-wrap gap-2">
@@ -390,9 +392,13 @@ export function SectionPage({ category }: { category: CategoryConfig }) {
               </div>
             )}
 
-            {!published ? (
+            {published === undefined ? (
               <div className="flex justify-center py-16 text-gold-400">
                 <Spinner className="h-8 w-8" />
+              </div>
+            ) : publishedError ? (
+              <div className="rounded-2xl border border-ink-700/50 bg-ink-900/40 px-4 py-10">
+                <EmptyState title={publishedError} hint={lang === "ar" ? "تعذّر تحميل الإعلانات من Supabase." : "Listings could not be loaded from Supabase."} />
               </div>
             ) : items.length === 0 ? (
               <div className="rounded-2xl border border-ink-700/50 bg-ink-900/40 px-4 py-10">
@@ -402,7 +408,7 @@ export function SectionPage({ category }: { category: CategoryConfig }) {
                       ? lang === "ar"
                         ? "لا توجد نتائج مطابقة للفلاتر"
                         : "No listings match these filters"
-                      : t("noPosts")
+                      : lang === "ar" ? "لا توجد إعلانات" : "No listings"
                   }
                   hint={
                     hasFilters

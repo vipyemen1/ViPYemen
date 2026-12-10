@@ -1,5 +1,5 @@
 import { useRef, useState, useMemo } from "react";
-import { useQuery } from "@/lib/backendShim";
+import { useQuery_experimental } from "@/lib/backendShim";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
@@ -30,6 +30,7 @@ import {
   Handshake,
   ClipboardList,
   AlertTriangle,
+  Loader2,
 } from "lucide-react";
 import { api } from '@/lib/api';
 import { getAdminToken, clearAdminToken, backend_URL, backend_DEPLOY_KEY } from "@/lib/backend";
@@ -81,7 +82,7 @@ export type AdminTab =
   | "sources"
   | "developer";
 
-function getTabs(lang: "ar" | "en", pendingRequests = 0) {
+function getTabs(lang: "ar" | "en", pendingRequests?: number) {
   const L = {
     ar: { overview: "نظرة عامة", control: "لوحة الكنترول", jobs: "طلبات التوظيف", real_estate: "طلبات العقارات", emarket: "طلبات التسويق الإلكتروني", software: "طلبات البرمجيات", archived: "الأرشيف", operations: "العمليات", requests: "طلبات العملاء", promotions: "إدارة الإعلانات والعروض", ads: "الإعلانات الترويجية", offers: "العروض", notifications: "الإشعارات", clients: "بيانات العملاء", email_campaigns: "الحملات البريدية", contracts: "التوثيق الإلكتروني والعقود", channel_publish: "النشر اليدوي في القنوات", sources: "المصادر وإخفاء الهوية", developer: "قسم المطور" },
     en: { overview: "Overview", control: "Control Panel", jobs: "Job Requests", real_estate: "Real Estate", emarket: "E-Marketing", software: "Software", archived: "Archive", operations: "Operations", requests: "Customer Requests", promotions: "Ads & Offers Control", ads: "Promotional Ads", offers: "Offers", notifications: "Notifications", clients: "Clients", email_campaigns: "Email Campaigns", contracts: "E-Certification & Contracts", channel_publish: "Manual Channel Publish", sources: "Sources & Anonymity", developer: "Developer Hub" },
@@ -114,12 +115,15 @@ function getTabs(lang: "ar" | "en", pendingRequests = 0) {
 export function AdminPage() {
   const { lang, t } = useLang();
   const token = getAdminToken();
-  const session = useQuery(api.users.getSession, { token });
+  const [retryGeneration, setRetryGeneration] = useState(0);
+  const sessionQuery = useQuery_experimental({ query: api.users.getSession, args: { token, retryGeneration } });
+  const session = sessionQuery.status === "success" ? sessionQuery.data : undefined;
   // 📩 شارة عدد طلبات العملاء الجديدة (تظهر في القائمة الجانبية فور وصولها)
-  const requestStats = useQuery(api.requests.stats, token ? { token } : "skip");
-  const pendingRequests = requestStats?.pending ?? 0;
+  const requestStatsQuery = useQuery_experimental({ query: api.requests.stats, args: token ? { token, retryGeneration } : "skip" });
+  const requestStats = requestStatsQuery.status === "success" ? requestStatsQuery.data : undefined;
+  const pendingRequests = requestStats?.pending;
   const TABS = useMemo(() => getTabs(lang, pendingRequests), [lang, pendingRequests]);
-  const [tab, setTab] = useState<AdminTab>("overview");
+  const [tab, setTab] = useState<AdminTab>("control");
   const [menuOpen, setMenuOpen] = useState(false);
   const navigate = useNavigate();
   // Tab-history navigation (hooks must run unconditionally — early returns follow)
@@ -172,16 +176,23 @@ export function AdminPage() {
     // لا يوجد رمز وصول — يُعاد التوجيه إلى صفحة الدخول مع إبقاء المسار المطلوب
     return <Navigate to={`/auth?returnTo=/admin`} replace />;
   }
-  if (session === null) {
+  if (sessionQuery.status === "success" && session === null) {
     return <Navigate to={`/auth?returnTo=/admin`} replace />;
   }
   if (session?.mustChangePassword) {
     return <Navigate to={`/auth?returnTo=/admin`} replace />;
   }
 
-  if (session === undefined || requestStats === undefined) {
-    // تعطّل خدمة الإدارة (backend/Supabase) — تبقي청약 الموقع وأزرار التصفّح
-    // تعمل، وتعرض centred card بدلاً من انهيار الصفحة أو بطاقة الخطأ الخام.
+  if (sessionQuery.status === "pending") {
+    return (
+      <div className="flex min-h-screen items-center justify-center text-gold-400" role="status" aria-live="polite">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
+    );
+  }
+
+  if (sessionQuery.status === "error") {
+    const queryError = sessionQuery.error?.message || "تعذّر تحميل بيانات الإدارة";
     return (
       <div className="min-h-screen">
         <div className="sticky top-0 z-40 border-b border-ink-700/50 bg-ink-950/90 backdrop-blur-lg">
@@ -305,12 +316,10 @@ export function AdminPage() {
             <div className="card-surface max-w-lg mx-auto text-center py-10">
               <AlertTriangle className="mx-auto h-10 w-10 text-amber-400" />
               <p className="mt-3 text-sm leading-relaxed text-ink-300">
-                {lang === "ar"
-                  ? "تعذّر الربط مع خدمة الإدارة مؤقتاً (backend/Supabase). البيانات عامة تُقرأ من النسخة الاحتياطية تلقائياً، ويمكنك إعادة المحاولة أو العودة للرئيسية."
-                  : "Admin backend is temporarily unreachable (backend/Supabase). Public data stays online from the backup — please retry in a moment."}
+                {queryError}
               </p>
               <div className="mt-6 flex flex-col gap-2">
-                <button onClick={() => window.location.reload()} className="btn-gold w-full">
+                <button onClick={() => setRetryGeneration((generation) => generation + 1)} className="btn-gold w-full">
                   {t("adminRetry") || "إعادة المحاولة"}
                 </button>
                 <button onClick={() => navigate("/")} className="btn-ghost w-full">
@@ -509,6 +518,12 @@ export function AdminPage() {
               {activeTab.label}
             </h1>
           </div>
+
+          {requestStatsQuery.status === "error" && (
+            <div className="mb-4 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-300" role="alert">
+              {requestStatsQuery.error?.message || "تعذّر تحميل عدد الطلبات"}
+            </div>
+          )}
 
           <motion.div
             key={tab}

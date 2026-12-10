@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import { useOptionalQuery } from "@/lib/useOptionalQuery";
+import { FlatList, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from "react-native";
+import { refreshNativeQuery, useOptionalQuery } from "@/lib/useOptionalQuery";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { Briefcase, Code2, Home, Plus, Search, ShoppingBag, WifiOff } from "lucide-react-native";
@@ -23,10 +23,16 @@ export function CategoryScreen({ categoryKey }: { categoryKey: string }) {
   const { isTablet, pagePadding, maxContentWidth } = useResponsive();
   const [search, setSearch] = useState("");
   const [type, setType] = useState("all");
+  const [refreshing, setRefreshing] = useState(false);
   const favorites = useFavorites();
 
   const live = useOptionalQuery<any[]>(api.submissions.listPublished, { category: category.key, limit: 250 });
   const { data, offline } = useCachedList<any[]>(`submissions:${category.key}`, live as any);
+  const onRefresh = async () => {
+    setRefreshing(true);
+    try { await refreshNativeQuery(`submission:${category.key === "emarket" ? "e_marketing" : category.key}`); }
+    finally { setRefreshing(false); }
+  };
 
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -64,6 +70,7 @@ export function CategoryScreen({ categoryKey }: { categoryKey: string }) {
           { paddingHorizontal: pagePadding, width: "100%", maxWidth: maxContentWidth, alignSelf: "center" },
         ]}
         showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.gold} />}
         ListHeaderComponent={
           <>
             <View style={styles.brandTop}>

@@ -5,6 +5,11 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
+    inputs:
+      expected_sha:
+        description: Commit SHA previously verified by main CI
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -19,6 +24,7 @@ env:
 jobs:
   meta:
     name: Resolve release version
+    if: ${{ github.event_name != 'push' || github.actor != 'github-actions[bot]' }}
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.meta.outputs.tag }}
@@ -30,8 +36,14 @@ jobs:
 
       - name: Compute tag, version and Android versionCode
         id: meta
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
         run: |
           set -euo pipefail
+          if [[ -n "$EXPECTED_SHA" && ( ! "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ || "$GITHUB_SHA" != "$EXPECTED_SHA" ) ]]; then
+            echo "::error::This workflow ref does not match the commit verified by CI."
+            exit 1
+          fi
           if [[ "${{ github.ref_type }}" == "tag" ]]; then
             TAG="${{ github.ref_name }}"
           else
@@ -139,9 +151,10 @@ jobs:
       VIP_VERSION_NAME: ${{ needs.meta.outputs.version }}
       VIP_VERSION_CODE: ${{ needs.meta.outputs.code }}
       VIP_KEYSTORE_FILE: ${{ github.workspace }}/native/android/keystore/vipyemen-release.p12
-      VIP_KEYSTORE_PASSWORD: ${{ secrets.STOREPASSWORD || secrets.KEYPASSWORD || 'ViPYemen2026@Sign' }}
-      VIP_KEY_PASSWORD: ${{ secrets.KEYPASSWORD || secrets.STOREPASSWORD || 'ViPYemen2026@Sign' }}
-      VIP_KEY_ALIAS: ${{ secrets.KEYALIAS || 'vipyemen' }}
+      VIP_KEYSTORE_B64: ${{ secrets.VIP_KEYSTORE_BASE64 }}
+      VIP_KEYSTORE_PASSWORD: ${{ secrets.STOREPASSWORD || secrets.KEYPASSWORD }}
+      VIP_KEY_PASSWORD: ${{ secrets.KEYPASSWORD || secrets.STOREPASSWORD }}
+      VIP_KEY_ALIAS: ${{ secrets.KEYALIAS }}
       EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL || vars.EXPO_PUBLIC_SUPABASE_URL || '' }}
       EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY || vars.EXPO_PUBLIC_SUPABASE_ANON_KEY || '' }}
       NODE_ENV: production
@@ -207,11 +220,35 @@ jobs:
           "$AAPT" dump badging "$APK" | grep -q "package: name='com.vip.yemen'"
           "$AAPT" dump badging "$APK" | grep -q "versionCode='${VIP_VERSION_CODE}'"
           "$AAPT" dump badging "$APK" | grep -q "versionName='${VIP_VERSION_NAME}'"
-          FP256=$("$APKSIGNER" verify --print-certs "$APK" | grep -i "SHA-256 digest" | head -1 | awk '{print $NF}' | tr -d ':' | tr '[:lower:]' '[:upper:]')
+          APK_CERT=$($APKSIGNER verify --print-certs "$APK")
+          FP256=$(printf '%s\n' "$APK_CERT" | grep -i "SHA-256 digest" | head -1 | awk '{print $NF}' | tr -d ':' | tr '[:lower:]' '[:upper:]')
+          FP1=$(printf '%s\n' "$APK_CERT" | grep -i "SHA-1 digest" | head -1 | awk '{print $NF}' | tr -d ':' | tr '[:lower:]' '[:upper:]')
           EXPECT256="FDAE0D2593F79646DD077C2352D1682CBE9FCC3D27172A6D8EF9153EA765F48B"
           echo "APK SHA-256: $FP256"
           [[ "$FP256" == "$EXPECT256" ]] || { echo "::error::APK signature does not match the official key"; exit 1; }
           jarsigner -verify "$AAB" | grep -q "jar verified" || { echo "::error::AAB signature invalid"; exit 1; }
+          AAB_CERT=$(keytool -printcert -jarfile "$AAB")
+          AAB256=$(printf '%s\n' "$AAB_CERT" | grep -Ei 'SHA-?256:' | head -1 | awk '{print $NF}' | tr -d ':' | tr '[:lower:]' '[:upper:]')
+          AAB1=$(printf '%s\n' "$AAB_CERT" | grep -Ei 'SHA-?1:' | head -1 | awk '{print $NF}' | tr -d ':' | tr '[:lower:]' '[:upper:]')
+          [[ -n "$FP1" && -n "$AAB1" && "$AAB256" == "$FP256" && "$AAB1" == "$FP1" ]] || { echo "::error::APK and AAB signing certificates differ or could not be read"; exit 1; }
+          ( cd native/release && sha256sum "vip-yemen-native-android-${VIP_VERSION_NAME}.aab" > "vip-yemen-native-android-${VIP_VERSION_NAME}.aab.sha256" )
+          MANIFEST="native/release/vip-yemen-native-v${VIP_VERSION_NAME}-release.md"
+          cat > "$MANIFEST" <<EOF
+          # ViPYemen User App v${VIP_VERSION_NAME}
+          - Package: com.vip.yemen
+          - versionName: ${VIP_VERSION_NAME}
+          - versionCode: ${VIP_VERSION_CODE}
+          - Signing certificate SHA-1: ${FP1}
+          - Signing certificate SHA-256: ${FP256}
+          - APK and AAB certificates verified as identical.
+          - Commit: https://github.com/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA}
+          - Changelog: see the attached CHANGELOG.md and release notes.
+          - Files:
+          EOF
+          for file in native/release/*; do
+            [[ "$file" == "$MANIFEST" ]] && continue
+            printf '  - %s (%s bytes)\n' "$(basename "$file")" "$(stat -c %s "$file")" >> "$MANIFEST"
+          done
 
       - name: Upload Android artifacts
         uses: actions/upload-artifact@v4
@@ -265,8 +302,8 @@ jobs:
           تم فحص ملفات lock واستخدام npm ci لتثبيت الإصدارات المقفلة.
           EOF
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --yes
-            sleep 2
+            echo "::error::Release $TAG already exists; refusing to delete, overwrite, or replace it."
+            exit 1
           fi
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" --title "ViP Yemen $TAG — Native" --notes-file /tmp/release-notes.md
           shopt -s nullglob
