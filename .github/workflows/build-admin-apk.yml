@@ -193,7 +193,8 @@ jobs:
             FP1=${FP1:-$(printf '%s\n' "$KEYTOOL_CERT" | sed -nE 's/^[[:space:]]*SHA-?1:[[:space:]]*([[:xdigit:][:space:]:]+).*$/\1/p' | tr -d '[:space:]:' | tr '[:lower:]' '[:upper:]')}
             echo "Read missing APK certificate fingerprints using keytool."
           fi
-          EXPECT256="FDAE0D2593F79646DD077C2352D1682CBE9FCC3D27172A6D8EF9153EA765F48B"
+          # Admin official SHA-256 only (64 hex characters); do not append another certificate fingerprint.
+          EXPECT256="FAC61745DC0903786FB9EDE62A962B399F7348F0BB6F899B8332667591033B9C"
           [[ -n "$FP256" && -n "$FP1" ]] || { echo "::error::Could not parse APK signing certificate fingerprints"; exit 1; }
           echo "APK signing certificate SHA-256: $FP256"
           echo "APK signing certificate SHA-1: $FP1"
