@@ -5,6 +5,7 @@
  * متاح / تم البيع) مع عدد الإعلانات والعروض الحية — بلا أي بيانات شخصية.
  */
 import { api } from '@/lib/api';
+import { isQueryFailure } from "@/lib/backendShim";
 import { useSnapshotQuery } from "@/lib/snapshot";
 import { Badge, Card } from "./ui";
 import { Briefcase, BadgeCheck, CheckCircle2, Radio, ShoppingBag } from "lucide-react";
@@ -38,6 +39,9 @@ export function LiveNotices({ category }: { category?: string }) {
     category ? { category } : {}
   ) as PublicNotices | undefined;
 
+  if (isQueryFailure(state)) {
+    return <div className="card-surface p-4 text-sm font-bold text-rose-300" role="alert">{state.error}</div>;
+  }
   if (!state) return null;
   const counts = (state as any)?.counts ?? { vacant: 0, hired: 0, available: 0, sold: 0 };
   const notices = Array.isArray(state.notices) ? state.notices : [];

@@ -1,5 +1,6 @@
 // @ts-nocheck — V6.28.0 Supabase migration (runtime-safe shim)
 import { useState } from "react";
+import { isQueryFailure } from "@/lib/backendShim";
 import { api } from '@/lib/api';
 import { useSnapshotQuery } from "@/lib/snapshot";
 import { CalendarDays, Megaphone } from "lucide-react";
@@ -11,9 +12,11 @@ export function TickerBar() {
   const { t, lang } = useLang();
   const [hijri] = useState(() => getHijriToday(lang));
 
-  const items = ads && ads.length > 0
-    ? ads.map((a) => `${a.title} — ${a.message}`)
-    : [
+  const items = isQueryFailure(ads)
+    ? [lang === "ar" ? `تعذّر تحميل الإعلانات: ${ads.error}` : `Ads could not be loaded: ${ads.error}`]
+    : Array.isArray(ads) && ads.length > 0
+      ? ads.map((a) => `${a.title} — ${a.message}`)
+      : [
         t("tickerLine1"),
         t("tickerLine2"),
         t("tickerLine3"),

@@ -6,7 +6,7 @@
  * التوافق والمطابقة · التنبيهات الحية · تقييم مقدمي التوظيف · العملاء العائدون.
  */
 import { useMemo, useState } from "react";
-import { useMutation, useQuery } from "@/lib/backendShim";
+import { useMutation, useQuery, useQuery_experimental } from "@/lib/backendShim";
 import {
   Activity,
   AlertTriangle,
@@ -274,20 +274,26 @@ const CATEGORY_LABELS: Record<string, { ar: string; en: string }> = {
 function ControlAnalytics({ token }: { token: string }) {
   const { lang } = useLang();
   const L = (ar: string, en: string) => (lang === "ar" ? ar : en);
-  const data = useQuery(api.controlPanel.getControlPanel, { token });
+  const query = useQuery_experimental({ query: api.controlPanel.getControlPanel, args: { token } });
+  const data = query.status === "success" ? query.data : undefined;
   const matchStats = useQuery(api.matching.getMatchStats, { token });
+  const timeline = Array.isArray(data?.timeline) ? data.timeline : [];
+  const byCategory = Array.isArray(data?.byCategory) ? data.byCategory : [];
 
   const maxTimeline = useMemo(
-    () => Math.max(1, ...(data?.timeline ?? []).map((point) => point.count)),
-    [data]
+    () => Math.max(1, ...timeline.map((point) => point.count ?? 0)),
+    [timeline]
   );
 
-  if (!data) {
+  if (query.status === "pending") {
     return (
       <div className="flex justify-center py-20 text-gold-400">
         <Spinner className="h-8 w-8" />
       </div>
     );
+  }
+  if (query.status === "error") {
+    return <div className="card-surface p-5 text-sm font-bold text-rose-300" role="alert">{query.error?.message || "تعذّر تحميل إحصاءات المنصة"}</div>;
   }
 
   const totals = (data as any)?.totals ?? { submissions: 0, pending: 0, archived: 0, clients: 0, users: 0 };
@@ -319,11 +325,11 @@ function ControlAnalytics({ token }: { token: string }) {
               {L("الطلبات الواردة — 14 يوماً", "Incoming requests — 14 days")}
             </h3>
             <span className="text-[11px] font-bold text-ink-400">
-              {L("آخر تحديث", "Updated")}: {formatDateTime(data.generatedAt)}
+              {L("آخر تحديث", "Updated")}: {formatDateTime(data.generatedAt ?? data.now)}
             </span>
           </div>
           <div className="flex h-40 items-end gap-1.5">
-            {data.timeline.map((point) => (
+            {timeline.map((point) => (
               <div key={point.day} className="group flex flex-1 flex-col items-center gap-1">
                 <span className="text-[10px] font-bold text-ink-400 opacity-0 transition-opacity group-hover:opacity-100">
                   {point.count}
@@ -394,7 +400,7 @@ function ControlAnalytics({ token }: { token: string }) {
               </tr>
             </thead>
             <tbody>
-              {data.byCategory.map((row) => (
+              {byCategory.map((row) => (
                 <tr key={row.category} className="border-b border-ink-800/60 text-ink-200">
                   <td className="py-2 font-bold text-cream">
                     <span className="mb-0.5 ml-1 inline-block h-2 w-2 rounded-full bg-gold-400" />
@@ -421,7 +427,8 @@ function ControlAnalytics({ token }: { token: string }) {
 function ControlAutomation({ token }: { token: string }) {
   const { lang } = useLang();
   const L = (ar: string, en: string) => (lang === "ar" ? ar : en);
-  const data = useQuery(api.controlPanel.getControlPanel, { token });
+  const query = useQuery_experimental({ query: api.controlPanel.getControlPanel, args: { token } });
+  const data = query.status === "success" ? query.data : undefined;
   const runMatch = useMutation(api.matching.runMatchNow);
   const runArchive = useMutation(api.controlPanel.runArchiveNow);
   const buildIndex = useMutation(api.controlPanel.buildIndexNow);
@@ -440,7 +447,10 @@ function ControlAutomation({ token }: { token: string }) {
     setBusy(key);
     setMessage("");
     try {
-      await work();
+      const result: any = await work();
+      if (result && typeof result === "object" && result.ok === false) {
+        throw new Error(result.error || L("تعذّر تنفيذ العملية", "Operation failed"));
+      }
       setMessage(`${label} ✓`);
     } catch (error: any) {
       setMessage(`${label} — ${error?.message ?? L("فشل التنفيذ", "failed")}`);
@@ -449,15 +459,21 @@ function ControlAutomation({ token }: { token: string }) {
     }
   }
 
-  if (!data) {
+  if (query.status === "pending") {
     return (
       <div className="flex justify-center py-20 text-gold-400">
         <Spinner className="h-8 w-8" />
       </div>
     );
   }
+  if (query.status === "error") {
+    return <div className="card-surface p-5 text-sm font-bold text-rose-300" role="alert">{query.error?.message || L("تعذّر تحميل بيانات الأتمتة", "Could not load automation data")}</div>;
+  }
 
-  const automation = data.automation;
+  const automation = data?.automation;
+  if (!automation || !data?.policy) {
+    return <div className="card-surface p-5 text-sm font-bold text-rose-300" role="alert">{L("بيانات الأتمتة غير متاحة من Supabase.", "Automation data is not available from Supabase.")}</div>;
+  }
 
   return (
     <div className="space-y-5">
@@ -737,11 +753,12 @@ function ControlNotices({ token }: { token: string }) {
   const [category, setCategory] = useState("all");
   const [search, setSearch] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
-  const notices = useQuery(api.controlPanel.listLiveNotices, {
+  const noticesQuery = useQuery_experimental({ query: api.controlPanel.listLiveNotices, args: {
     token,
     state: state === "all" ? undefined : state,
     category: category === "all" ? undefined : category,
-  });
+  } });
+  const notices = noticesQuery.status === "success" ? noticesQuery.data : undefined;
   const repush = useMutation(api.channelPush.repush);
 
   const rows = useMemo(() => {
@@ -760,7 +777,10 @@ function ControlNotices({ token }: { token: string }) {
     if (row.kind === "offer" && row.state !== "available") return;
     setBusyId(row.id);
     try {
-      await repush({ token, kind: row.kind, itemId: row.id });
+      const result: any = await repush({ token, kind: row.kind, itemId: row.id });
+      if (result && typeof result === "object" && result.ok === false) {
+        throw new Error(result.error || L("تعذّرت إعادة النشر", "Re-push failed"));
+      }
     } catch (error: any) {
       alert(error?.message ?? L("تعذّرت إعادة النشر", "Re-push failed"));
     } finally {
@@ -828,11 +848,13 @@ function ControlNotices({ token }: { token: string }) {
         </div>
       </div>
 
-      {!notices ? (
-        <div className="flex justify-center py-16 text-gold-400">
-          <Spinner className="h-8 w-8" />
-        </div>
-      ) : rows.length === 0 ? (
+          {noticesQuery.status === "pending" ? (
+            <div className="flex justify-center py-16 text-gold-400">
+              <Spinner className="h-8 w-8" />
+            </div>
+          ) : noticesQuery.status === "error" ? (
+            <div className="card-surface p-5 text-sm font-bold text-rose-300" role="alert">{noticesQuery.error?.message || L("تعذّر تحميل التنبيهات", "Could not load notices")}</div>
+          ) : rows.length === 0 ? (
         <EmptyState title={L("لا توجد تنبيهات مطابقة", "No matching notices")} hint={L("غيّر الفلاتر أو انشر عنصراً جديداً", "Change filters or publish a new item")} />
       ) : (
         <div className="grid gap-3 xl:grid-cols-2">

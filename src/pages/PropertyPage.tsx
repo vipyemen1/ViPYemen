@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { useMutation } from "@/lib/backendShim";
+import { isQueryFailure, useMutation } from "@/lib/backendShim";
 import {
   ArrowRight,
   BadgeCheck,
@@ -61,7 +61,8 @@ export function PropertyPage() {
   const published = useSnapshotQuery("subm.all.real_estate", api.submissions.listPublished, {
     category: "real_estate",
   });
-  const rows = useMemo(() => (published ? (published as unknown as PublicSubmission[]) : []), [published]);
+  const publishedError = isQueryFailure(published) ? published.error : null;
+  const rows = useMemo(() => (Array.isArray(published) ? (published as unknown as PublicSubmission[]) : []), [published]);
   const item = rows.find((r) => r._id === id);
 
   useSeo({
@@ -101,10 +102,18 @@ export function PropertyPage() {
     setImgIndex(0);
   }, [item?._id]);
 
-  if (!published && !item) {
+  if (published === undefined && !item) {
     return (
       <div className="flex justify-center py-24 text-gold-400">
         <Spinner className="h-8 w-8" />
+      </div>
+    );
+  }
+
+  if (publishedError) {
+    return (
+      <div className="container-app py-20">
+        <EmptyState title={publishedError} hint={ar ? "تعذّر تحميل العقارات من Supabase." : "Properties could not be loaded from Supabase."} />
       </div>
     );
   }

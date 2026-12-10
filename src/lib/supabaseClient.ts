@@ -26,7 +26,10 @@ function getClient(): SupabaseClient | null {
   }
   _client = createClient(url, anon, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
-    global: { headers: { "x-app-name": "vip-yemen" } },
+    global: {
+      headers: { "x-app-name": "vip-yemen" },
+      fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }),
+    },
   });
   return _client;
 }
