@@ -29,7 +29,7 @@ for (let page = 1; ; page += 1) {
 
 const releases = publishedReleases.filter((release) => !release.draft && !release.prerelease);
 const userReleases = releases.filter((release) => /^v\d+\.\d+\.\d+$/.test(release.tag_name));
-const adminReleases = releases.filter((release) => /^v\d+\.\d+\.\d+-admin$/.test(release.tag_name));
+const adminReleases = releases.filter((release) => /^v\d+\.\d+\.\d+-admin(?:-[0-9a-f]{7,40})?$/.test(release.tag_name));
 const escapeHtml = (value = '') => String(value).replace(/[&<>"']/g, (character) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 }[character]));
@@ -62,7 +62,7 @@ const latest = (items) => [...items].sort((a, b) => new Date(b.published_at || 0
 const userRelease = latest(userReleases);
 const adminRelease = latest(adminReleases);
 const archive = releases.map((release) => {
-  const isAdmin = release.tag_name.endsWith('-admin');
+  const isAdmin = /^v\d+\.\d+\.\d+-admin(?:-[0-9a-f]{7,40})?$/.test(release.tag_name);
   const app = isAdmin ? 'تطبيق الإدارة' : 'تطبيق المستخدم';
   const assets = release.assets.filter((asset) => isApplicationAsset(asset.name, isAdmin));
   const assetLinks = assets.map((asset) => {
