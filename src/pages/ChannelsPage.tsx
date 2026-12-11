@@ -77,7 +77,7 @@ export function ChannelsPage() {
               </a>
             ))}
             <a
-              href="https://vipyemen.onrender.com"
+              href="https://vi-p-yemen.vercel.app"
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Render — المنصة على Render"
