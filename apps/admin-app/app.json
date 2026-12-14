@@ -2,12 +2,12 @@
   "expo": {
     "name": "ViP Yemen Admin",
     "slug": "vipyemen-admin",
-    "version": "6.29.6",
+    "version": "6.30.0",
     "orientation": "portrait",
     "scheme": "vipyemen-admin",
     "android": {
       "package": "com.vipyemen.admin",
-      "versionCode": 6290006,
+      "versionCode": 6300000,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0B1B2B"

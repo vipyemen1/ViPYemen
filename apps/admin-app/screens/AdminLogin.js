@@ -14,8 +14,12 @@ export default function AdminLogin({ navigation }) {
     let active = true;
     checkIsAdmin().then(
       (result) => {
-        if (active && result.ok) navigation.reset({ index: 0, routes: [{ name: 'AdminMaster' }] });
-        if (active) setBusy(false);
+        if (!active) return;
+        if (result.ok) navigation.reset({ index: 0, routes: [{ name: 'AdminMaster' }] });
+        else if (result.reason === 'NEED_2FA' || result.reason === 'NEED_2FA_SETUP') {
+          navigation.reset({ index: 0, routes: [{ name: 'TwoFactor' }] });
+        }
+        setBusy(false);
       },
       () => {
         if (active) {
@@ -33,7 +37,9 @@ export default function AdminLogin({ navigation }) {
     try {
       await adminLogin(email, password);
       setPassword('');
-      navigation.reset({ index: 0, routes: [{ name: 'AdminMaster' }] });
+      const guard = await checkIsAdmin();
+      if (guard.ok) navigation.reset({ index: 0, routes: [{ name: 'AdminMaster' }] });
+      else navigation.reset({ index: 0, routes: [{ name: 'TwoFactor' }] });
     } catch (cause) {
       setError(String(cause?.message || 'تعذّر تسجيل الدخول.'));
     } finally {

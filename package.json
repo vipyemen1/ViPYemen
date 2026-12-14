@@ -1,7 +1,7 @@
 {
   "name": "vip-yemen-platform",
   "private": true,
-  "version": "6.29.6",
+  "version": "6.30.0",
   "type": "module",
   "description": "ViP Yemen — منصة التوظيف والتسويق العقاري والإلكتروني والخدمات البرمجية",
   "homepage": ".",
@@ -37,7 +37,11 @@
     "storage:prune": "node scripts/prune-supabase.mjs",
     "cleanup": "node --experimental-strip-types scripts/cleanup.ts",
     "health": "node --experimental-strip-types scripts/health-check.ts",
-    "sources:check": "node scripts/check-trusted-sources.mjs"
+    "sources:check": "node scripts/check-trusted-sources.mjs",
+    "build:user": "node scripts/build-app.mjs user",
+    "build:admin": "node scripts/build-app.mjs admin",
+    "release": "node scripts/build-app.mjs release",
+    "verify:release": "bash scripts/verify-release.sh"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.0",

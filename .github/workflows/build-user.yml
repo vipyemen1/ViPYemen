@@ -1,0 +1,42 @@
+name: Build User APK
+
+# Thin entry point with the requested name. The signed build itself lives in
+# release.yml so there is exactly one signing path (official keystore, no EAS keystore).
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Commit SHA to build (empty = HEAD of the selected ref)
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: build-user-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Dispatch signed User build
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          SHA="${{ inputs.sha }}"
+          if [ -z "$SHA" ]; then SHA="$(git rev-parse HEAD)"; fi
+          if [[ ! "$SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::sha must be a full 40-character commit SHA"
+            exit 1
+          fi
+          gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref main --field expected_sha="$SHA"
+          echo "Dispatched release.yml for $SHA"

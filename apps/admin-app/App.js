@@ -54,7 +54,9 @@ function ProtectedScreen({ Screen, navigation, ...props }) {
       (result) => {
         if (!active) return;
         if (result.ok) setAuthorized(true);
-        else navigation.reset({ index: 0, routes: [{ name: 'Login' }] });
+        else if (result.reason === 'NEED_2FA' || result.reason === 'NEED_2FA_SETUP') {
+          navigation.reset({ index: 0, routes: [{ name: 'TwoFactor' }] });
+        } else navigation.reset({ index: 0, routes: [{ name: 'Login' }] });
       },
       () => {
         if (active) navigation.reset({ index: 0, routes: [{ name: 'Login' }] });
@@ -74,6 +76,7 @@ function protectedScreen(loader) {
 }
 
 const AdminLoginScreen = LazyScreen(() => require('./screens/AdminLogin'));
+const TwoFactorScreen = LazyScreen(() => require('./screens/TwoFactorScreen'));
 const AdminMasterScreen = protectedScreen(() => require('./screens/AdminMaster'));
 const AdminDashboardScreen = protectedScreen(() => require('./screens/AdminDashboard'));
 const AdsScreen = protectedScreen(() => require('./screens/AdsScreen'));
@@ -95,6 +98,7 @@ export default function App() {
       <NavigationContainer theme={navTheme}>
         <Stack.Navigator initialRouteName="Login" screenOptions={{ headerStyle:{backgroundColor:'#0B1B2B'}, headerTintColor:'#F5D76E', contentStyle:{backgroundColor:'#F6F7FB'} }}>
           <Stack.Screen name="Login" component={AdminLoginScreen} options={{ title: 'تسجيل دخول الإدارة' }} />
+          <Stack.Screen name="TwoFactor" component={TwoFactorScreen} options={{ title: 'التحقق بخطوتين', headerBackVisible: false }} />
           <Stack.Screen name="AdminMaster" component={AdminMasterScreen} options={{ title: 'ViP Yemen Admin' }} />
           <Stack.Screen name="Dashboard" component={AdminDashboardScreen} options={{ title: 'لوحة التحكم' }} />
           <Stack.Screen name="Ads" component={AdsScreen} options={{ title: 'الإعلانات' }} />

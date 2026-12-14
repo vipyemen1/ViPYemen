@@ -1,0 +1,55 @@
+name: Deploy Pages (web + app downloads)
+
+# Thin entry point with the requested name. docs-pages.yml builds the static site,
+# generates the release catalog and deploys GitHub Pages. It also runs the web export.
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        description: Commit SHA to deploy (empty = HEAD of main)
+        required: false
+        type: string
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - 'src/**'
+      - 'index.html'
+      - 'public/**'
+      - '.github/workflows/deploy-pages.yml'
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: deploy-pages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve commit
+        id: sha
+        run: |
+          set -euo pipefail
+          SHA="${{ inputs.expected_sha }}"
+          if [ -z "$SHA" ]; then SHA="$(git rev-parse HEAD)"; fi
+          if [[ ! "$SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::expected_sha must be a full 40-character commit SHA"
+            exit 1
+          fi
+          echo "value=$SHA" >> "$GITHUB_OUTPUT"
+
+      - name: Dispatch Pages deployment
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA: ${{ steps.sha.outputs.value }}
+        run: |
+          set -euo pipefail
+          gh workflow run docs-pages.yml --repo "$GITHUB_REPOSITORY" --ref main --field expected_sha="$SHA"
+          echo "Dispatched docs-pages.yml for $SHA"

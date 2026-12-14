@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Admin app version (e.g. 6.29.6)"
+        description: "Admin app version (e.g. 6.30.0)"
         required: true
         type: string
 
@@ -234,7 +234,7 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Upload artifact (backup)
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v4
         with:
           name: vip-yemen-admin-${{ steps.collect.outputs.version }}
           path: admin-out/*

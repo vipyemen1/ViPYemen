@@ -288,6 +288,16 @@ jobs:
           ls -lh release-assets
           test -n "$(find release-assets -maxdepth 1 -type f -print -quit)" || { echo "::error::No release files produced"; exit 1; }
 
+      - name: Build SHA256SUMS.txt
+        run: |
+          set -euo pipefail
+          cd release-assets
+          shopt -s nullglob
+          files=(*)
+          test ${#files[@]} -gt 0 || { echo "::error::No release files to hash"; exit 1; }
+          sha256sum "${files[@]}" > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
       - name: Create or update the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

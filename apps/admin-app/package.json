@@ -1,6 +1,6 @@
 {
   "name": "vipyemen-admin",
-  "version": "6.29.6",
+  "version": "6.30.0",
   "main": "App.js",
   "scripts": {
     "start": "expo start",

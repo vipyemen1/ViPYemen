@@ -1,0 +1,58 @@
+# MIGRATION NOTES
+
+Every database change is a numbered file in `supabase/migrations`. Files are applied in
+name order and are never edited after they reach `main`.
+
+## Apply order for v6.30.0
+
+1. `20261205000000_v6280_init.sql`
+2. `20261206000000_v6290_fix_profiles_schema_cache.sql`
+3. `20261206010000_v6292_advertiser_contact_fields.sql`
+4. `20261206020000_v6293_listing_lifecycle_dedupe.sql`
+5. `20261207000000_v6294_legacy_listing_lifecycle_compat.sql`
+6. `20261208000000_v6300_auto_ingest.sql`
+7. `20261208000001_v6300_cleanup_listings.sql`
+8. `20261209000000_v6301_listing_lifecycle.sql`
+9. `20261214_v630_2fa_archive_indexes.sql`  ← new in v6.30.0
+
+## New migration: 20261214_v630_2fa_archive_indexes.sql
+
+Additive and idempotent: `create table if not exists`, `create or replace function`,
+`drop policy if exists` before every `create policy`.
+
+| Section | Contents |
+| --- | --- |
+| 1 | `admin_2fa`, `admin_audit_logs`, `admin_login_attempts`, admin-only RLS |
+| 2 | base32 encode/decode, `admin_totp_verify` (RFC 6238 / SHA-1 / 6 digits / 30 s / ±1) |
+| 3 | `admin_2fa_status`, `admin_2fa_setup`, `admin_2fa_enable`, `admin_2fa_verify`, `admin_2fa_disable` |
+| 4 | `listings.user_id`, `idempotency_key`, owner policies, `archive_stale_listings(30)`, pg_cron 03:00 |
+| 5 | Indexes and realtime publication for `listings` and `profiles` |
+
+### Required dashboard steps
+
+1. Enable the `pg_cron` extension once: Dashboard → Database → Extensions → `pg_cron`.
+   The migration does not create it. The 03:00 job is scheduled only when it exists.
+2. `pgcrypto` is created by the migration (`create extension if not exists pgcrypto`).
+3. Confirm the admin account has `profiles.role = 'admin'` and `profiles.status = 'active'`.
+   There is no `is_admin` column; `is_admin()` returns `role = 'admin' and status = 'active'`.
+
+### How to apply
+
+- Dashboard → SQL Editor: paste the file and run it, or
+- Supabase CLI: `supabase db push` (or `supabase migration up` on a linked project).
+
+### Verify after apply
+
+```sql
+select public.admin_2fa_status();
+select public.archive_stale_listings(30);
+select indexname from pg_indexes
+ where schemaname = 'public'
+   and indexname in ('listings_status_created_idx','listings_category_idx',
+                     'listings_city_idx','listings_user_id_idx','profiles_role_idx');
+```
+
+## Rules
+
+- A fix is code + migration + test note + changelog entry. No silent fix.
+- Next change gets a new file, for example `20261215_v6301_<topic>.sql`. Never overwrite.
