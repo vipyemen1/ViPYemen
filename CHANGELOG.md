@@ -8,9 +8,12 @@
 
 - **`apps/admin-app/theme.ts`:** نسخ حرفي لألوان وخطوط ويب من `src/index.css`: `gold-50..900` و`ink-50..950` و`cream` والخط `Cairo`، مع أنصاف الشفافية والحدود والزوايا والمسافات المستخدمة في `AdminPage.tsx` و`components/admin/*`.
 - **`apps/admin-app/lib/ui.js`:** أنماط مشتركة مأخوذة من أصناف الويب: `card-surface` و`btn-gold` و`btn-ghost` و`input-app` و`chip` وبطاقات الإحصاء.
-- **`apps/admin-app/lib/webSections.js`:** نفس أقسام لوحة تحكم الويب العشرين بنفس الأسماء والترتيب من `getTabs()` في `src/pages/AdminPage.tsx`، مع بيان القسم المنقول فعلاً (`Dashboard`, `Ads`, `Offers`, `Notifications`, `Users`, `Publishing`, `AutoIngest`, `Settings`).
-- **الشاشات:** تحويل شاشات الإدارة الحالية إلى الثيم الداكن الرسمي (خلفية `#121685`، بطاقات `ink-900/70`، ذهبي `#d4af37`).
-- **لم يكتمل بعد:** أقسام الويب غير المنقولة إلى التطبيق: `control`, `jobs`, `applications`, `real_estate`, `emarket`, `software`, `archived`, `operations`, `requests`, `promotions`, `email_campaigns`, `contracts`. تطبيق الإدارة ليس نسخة 100% من لوحة الويب حتى تُنقل.
+- **`apps/admin-app/lib/webSections.js`:** نفس أقسام لوحة تحكم الويب العشرين بنفس الأسماء والترتيب من `getTabs()` في `src/pages/AdminPage.tsx`.
+- **`apps/admin-app/lib/icons.js`:** أيقونات `lucide-react-native` بنفس أسماء وأيقونات الويب (`LayoutDashboard`, `Gauge`, `Briefcase`, `Inbox`, `Home`, `ShoppingBag`, `Code2`, `Archive`, `ClipboardList`, `Handshake`, `Megaphone`, `Crown`, `Bell`, `Users2`, `Mail`, `FileSignature`, `Send`, `FolderTree`, `Terminal`). أُضيفت `lucide-react-native` و`react-native-svg` إلى `apps/admin-app/package.json`. لا إيموجي في التنقل.
+- **شاشة الطلبات `ListingsScreen.js`:** نقل `AdminSubmissions` — جدول `listings` فقط (`origin='user'`): بحث، فلترة بالحالة، قبول (`active` مع `published_at` و`expires_at`)، رفض (`blocked`)، أرشفة، حذف، توثيق الهاتف (`phone_verified`)، تعديل الحقول وملاحظة الإدارة و`platform_visible_days`. تغطي خمسة أقسام ويب: `jobs`, `real_estate`, `emarket`, `software`, `archived`.
+- **شاشة العملاء `ClientsScreen.js`:** نقل `AdminClients` — جدول `followups`: إحصاءات الحالات الخمس، فلترة بالقسم والبحث، تغيير الحالة (`pending`, `contacted`, `resolved`, `unreachable`) مع السبب، حفظ الملاحظة، الحذف، وإضافة عميل يدوي (`source='manual'`).
+- **حُذفت `UsersScreen.js` القديمة** لأن لوحة الويب لا تحتوي قسم «المستخدمون».
+- **لم يكتمل بعد (ليست 20/20):** `control`, `applications`, `operations`, `requests`, `promotions`, `email_campaigns`, `contracts` بلا شاشات بعد. و`Dashboard`, `Offers`, `Notifications`, `Settings`, `Publishing`, `AutoIngest` منقولة جزئياً وليست مطابقة 100% للويب. لذلك لم يُبنَ APK جديد ولم يُنشأ إصدار v6.30.3.
 - **بدون هجرة قاعدة بيانات:** لم تتغير أي دالة أو جدول أو سياسة RLS في هذا التحديث.
 
 ## v6.30.2 (2026-12-14) — إصدار واحد يحمل التطبيقين

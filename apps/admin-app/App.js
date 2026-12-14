@@ -84,7 +84,8 @@ const AdsScreen = protectedScreen(() => require('./screens/AdsScreen'));
 const OffersScreen = protectedScreen(() => require('./screens/OffersScreen'));
 const PublishingScreen = protectedScreen(() => require('./screens/PublishingScreen'));
 const NotificationsScreen = protectedScreen(() => require('./screens/NotificationsScreen'));
-const UsersScreen = protectedScreen(() => require('./screens/UsersScreen'));
+const ListingsScreen = protectedScreen(() => require('./screens/ListingsScreen'));
+const ClientsScreen = protectedScreen(() => require('./screens/ClientsScreen'));
 const SettingsScreen = protectedScreen(() => require('./screens/SettingsScreen'));
 const AutoIngestScreen = protectedScreen(() => require('./screens/AutoIngestScreen'));
 
@@ -107,7 +108,8 @@ export default function App() {
           <Stack.Screen name="Offers" component={OffersScreen} options={{ title: 'العروض' }} />
           <Stack.Screen name="Publishing" component={PublishingScreen} options={{ title: 'النشر اليدوي في القنوات' }} />
           <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ title: 'الإشعارات' }} />
-          <Stack.Screen name="Users" component={UsersScreen} options={{ title: 'بيانات العملاء' }} />
+          <Stack.Screen name="Listings" component={ListingsScreen} options={({ route }) => ({ title: (route.params?.category === 'jobs' ? 'طلبات التوظيف' : route.params?.category === 'real_estate' ? 'طلبات العقارات' : route.params?.category === 'emarket' ? 'طلبات التسويق الإلكتروني' : route.params?.category === 'software' ? 'طلبات البرمجيات' : route.params?.archived ? 'الأرشيف' : 'الطلبات') })} />
+          <Stack.Screen name="Clients" component={ClientsScreen} options={{ title: 'بيانات العملاء' }} />
           <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: 'قسم المطور' }} />
           <Stack.Screen name="AutoIngest" component={AutoIngestScreen} options={{ title: 'المصادر وإخفاء الهوية' }} />
         </Stack.Navigator>
