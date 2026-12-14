@@ -181,6 +181,7 @@ npm run icons           # توليد أيقونات كل المنصات
 | [`PUBLISHING-GUIDE.md`](./PUBLISHING-GUIDE.md) | دليل Google Play + App Store (حزمة `com.vip.yemen`) |
 | [`SIGNING-AND-OWNERSHIP.md`](./SIGNING-AND-OWNERSHIP.md) | التوقيع SHA-256/SHA-1 والملكية |
 | [`PRIVACY-POLICY.md`](./PRIVACY-POLICY.md) | سياسة الخصوصية (ويب + متاجر) |
+| [سياسة الخصوصية (رابط دائم)](https://vipyemen1.github.io/ViPYemen/privacy-policy.html) | Privacy Policy permanent URL |
 | [`OPERATIONS-GUIDE.md`](./OPERATIONS-GUIDE.md) | دليل التشغيل والإدارة |
 | [`RELEASE-GUIDE.md`](./RELEASE-GUIDE.md) | دليل الإصدارات الذهبية |
 | `.github/workflows/release.yml` | بناء تطبيقات React Native (APK + AAB + IPA) + PWA تلقائياً عند وسم `v*` |

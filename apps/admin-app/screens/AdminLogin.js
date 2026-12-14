@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { adminLogin, checkIsAdmin } from '../lib/adminGuard';
+import { PRIVACY_URL } from '../lib/links';
 import { ui, C } from '../lib/ui';
 
 export default function AdminLogin({ navigation }) {
@@ -83,6 +84,9 @@ export default function AdminLogin({ navigation }) {
             {busy ? <ActivityIndicator color={C.onGold} /> : <Text style={ui.btnGoldText}>تسجيل الدخول</Text>}
           </Pressable>
           <Text style={[ui.muted, { marginTop: 12 }]}>يُسمح فقط بحسابات الإدارة المعتمدة ذات role=admin. التحقق بخطوتين (TOTP) إلزامي.</Text>
+          <Pressable onPress={() => Linking.openURL(PRIVACY_URL)} accessibilityRole="link" style={{ marginTop: 12, padding: 10 }}>
+            <Text style={[ui.gold, { textAlign: 'center' }]}>سياسة الخصوصية</Text>
+          </Pressable>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

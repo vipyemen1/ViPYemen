@@ -54,6 +54,7 @@ jobs:
           mkdir -p _site/docs
           cp -R source/docs/. _site/docs/
           cp source/README.md source/CHANGELOG.md _site/
+          cp source/privacy-policy.html source/DATA_SAFETY.md source/TERMS.md _site/
           ls -la _site
       - name: Generate Android release catalog
         env:

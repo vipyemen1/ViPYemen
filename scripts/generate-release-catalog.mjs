@@ -133,7 +133,7 @@ const html = `<!doctype html>
   ${unifiedRelease ? '' : renderLegacy(legacyUser, 'تطبيق المستخدم', false)}
   ${unifiedRelease ? '' : renderLegacy(legacyAdmin, 'تطبيق الإدارة', true)}
   <section class="release"><h2>الأرشيف الكامل</h2><ul>${archive || '<li>لا توجد إصدارات منشورة.</li>'}</ul></section>
-  <footer>يُعرض المحتوى من GitHub Releases عند نشر صفحة الإصدارات. تحقّق من بصمات الملفات قبل التثبيت.</footer>
+  <footer>يُعرض المحتوى من GitHub Releases عند نشر صفحة الإصدارات. تحقّق من بصمات الملفات قبل التثبيت.<br/><a href="https://vipyemen1.github.io/ViPYemen/privacy-policy.html">سياسة الخصوصية — Privacy Policy</a> · <a href="https://vipyemen1.github.io/ViPYemen/DATA_SAFETY.md">Data Safety</a></footer>
 </main></body></html>`;
 
 await mkdir('_site/releases', { recursive: true });

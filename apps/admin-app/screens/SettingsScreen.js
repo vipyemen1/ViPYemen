@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { View, Text, ScrollView, Pressable, TextInput, Alert, Switch } from 'react-native';
+import { View, Text, ScrollView, Pressable, TextInput, Alert, Switch, Linking } from 'react-native';
 import { getSupabase } from '../lib/supabaseClient';
+import { PRIVACY_URL } from '../lib/links';
 import { ui, C } from '../lib/ui';
 
 const DEFAULT = { maintenance_mode: false, maintenance_message: '', apkpure_url: 'https://apkpure.com/p/com.vip.yemen', play_url: 'https://play.google.com/store/apps/details?id=com.vip.yemen', appstore_url: 'https://apps.apple.com/app/id000000000', update_message: '' };
@@ -68,6 +69,9 @@ export default function SettingsScreen() {
           <Pressable onPress={save} style={[ui.btnGold, { flex: 1 }]}><Text style={ui.btnGoldText}>حفظ</Text></Pressable>
           <Pressable onPress={load} style={[ui.btnGhost, { flex: 1 }]}><Text style={ui.btnGhostText}>{loading ? '...' : 'إعادة تحميل'}</Text></Pressable>
         </View>
+        <Pressable onPress={() => Linking.openURL(PRIVACY_URL)} accessibilityRole="link" style={{ marginTop: 12, padding: 10 }}>
+          <Text style={[ui.gold, { textAlign: 'center' }]}>سياسة الخصوصية</Text>
+        </Pressable>
       </View>
     </ScrollView>
   );

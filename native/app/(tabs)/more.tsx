@@ -54,7 +54,7 @@ const LINKS = [
   { icon: Download, label: "أحدث إصدار (APKPure)", url: APK_PURE_URL, color: colors.gold },
   { icon: MessageCircle, label: "تواصل واتساب", url: `https://wa.me/${PLATFORM_WHATSAPP}`, color: colors.green },
   { icon: Info, label: "عن المنصة", path: "/about", color: colors.gold },
-  { icon: LockKeyhole, label: "سياسة الخصوصية", path: "/privacy", color: colors.green },
+  { icon: LockKeyhole, label: "سياسة الخصوصية", url: "https://vipyemen1.github.io/ViPYemen/privacy-policy.html", color: colors.green },
   { icon: Trash2, label: "حذف البيانات", path: "/data-deletion", color: colors.amber },
   { icon: FileText, label: "الشروط والأحكام", path: "/terms", color: colors.muted },
 ];

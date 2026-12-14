@@ -1,7 +1,17 @@
 # سياسة الخصوصية — ViP Yemen
 
-تطبيق المستخدمين يجمع الحد الأدنى من البيانات اللازمة لتشغيل الحساب والميزات (مثل البريد/الهاتف عند إدخاله، وبيانات الطلبات داخل المنصة، وبيانات تشغيلية أساسية). لا يتم بيع البيانات.
+**النسخة الكاملة ثنائية اللغة:** [../PRIVACY-POLICY.md](../PRIVACY-POLICY.md)
 
-- تطبيق المستخدمين لا يحتوي على لوحة تحكم.
-- لوحة التحكم توجد في تطبيق إداري منفصل للإدارة فقط وغير منشور.
-- طلب الحذف/الدعم: vip@yemen-vip.com
+**الرابط الدائم على GitHub Pages:** https://vipyemen1.github.io/ViPYemen/privacy-policy.html
+
+**آخر تحديث:** 14 ديسمبر 2026
+
+## English
+
+**Full bilingual policy:** [../PRIVACY-POLICY.md](../PRIVACY-POLICY.md)
+
+**Permanent URL:** https://vipyemen1.github.io/ViPYemen/privacy-policy.html
+
+**Last updated:** 14 December 2026
+
+Contact: ViPYemen1@outlook.com — WhatsApp +967 711 780 999

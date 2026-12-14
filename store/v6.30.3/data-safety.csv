@@ -1,0 +1,23 @@
+Section,Data type,Collected,Shared,Required,Optional,Purpose,Notes
+Google Play + Apple,Personal info — Name,Yes,No,Yes,No,Account and listing review,Provided by user
+Google Play + Apple,Personal info — Email address,Yes,No,Yes,No,Sign-in and service messages,Provided by user
+Google Play + Apple,Personal info — Phone number,Yes,No,No,Yes,Contact and WhatsApp,Provided by user
+Google Play + Apple,User content — Listings and photos,Yes,No,No,Yes,Publish and review listings,User-submitted
+Google Play + Apple,User content — Documents and CVs,Yes,No,No,Yes,Job applications,User-submitted
+Google Play + Apple,Location — Approximate (city only),Yes,No,No,Yes,Show city in listings,No precise GPS location
+Google Play + Apple,App activity — In-app actions,Yes,No,Yes,No,App functionality and publishing logs,Minimal operational data
+Google Play + Apple,Device or other IDs,Limited,No,Yes,No,Security and diagnostics,No advertising ID
+Google Play + Apple,Crash logs and diagnostics,Limited,No,Yes,No,Fix errors and improve stability,No third-party ad SDK
+Google Play + Apple,Financial info,No,No,No,No,Not collected,No card data stored by the app
+Google Play + Apple,Health and fitness,No,No,No,No,Not collected,
+Google Play + Apple,Contacts,No,No,No,No,Not collected,
+Google Play + Apple,Messages,Yes,No,No,Yes,Customer support requests,Only when user sends a request
+Google Play + Apple,Photos and videos,Yes,No,No,Yes,Attached to listings and requests,User-selected only
+Security,TLS in transit,Yes,No,Yes,No,Security,All network traffic
+Security,Supabase hosting (storage and auth),Yes,No,Yes,No,Service delivery,Only processor; no data sale
+Security,Row Level Security (RLS),Yes,No,Yes,No,Access control,Private rows protected
+Security,Admin app 2FA (TOTP),Yes,No,Yes,No,Admin access control,role=admin and status=active only
+Retention,Account data,Yes,No,Yes,No,Service delivery,Kept while account is active
+Retention,Sold or expired listings,Yes,No,Yes,No,Archive,Archived after 30 days
+Retention,Deletion request,Yes,No,No,Yes,User rights,Deleted within 30 days
+Children,Age requirement,Yes,No,Yes,No,Compliance,18+ only

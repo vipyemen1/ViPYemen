@@ -175,6 +175,8 @@ jobs:
 
           - بصمات كل الملفات: [SHA256SUMS.txt](${BASE}/SHA256SUMS.txt)
           - صفحة الإصدارات: <https://vipyemen1.github.io/ViPYemen/releases/>
+          - سياسة الخصوصية / Privacy Policy: <https://vipyemen1.github.io/ViPYemen/privacy-policy.html>
+          - Data Safety: <https://vipyemen1.github.io/ViPYemen/DATA_SAFETY.md>
           - الحزم والتوقيع لم تتغير: نفس المفتاح الرسمي، نفس أسماء الحزم.
           - تطبيق الإدارة يتطلب رمز التحقق بخطوتين (TOTP) بعد كلمة المرور.
           EOF

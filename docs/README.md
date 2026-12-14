@@ -11,6 +11,7 @@
 - ملاحظة: الوسم `v6.30.1` لا يُستخدم لأن نشر «الإصدارات غير القابلة للتعديل» في GitHub منع إضافة الملفات إليه بعد نشره فارغاً.
 - قاعدة دائمة: لا يُنشأ وسم `-admin` منفصل بعد اليوم؛ كل إصدار يحمل التطبيقين.
 
+- سياسة الخصوصية / Privacy Policy: <https://vipyemen1.github.io/ViPYemen/privacy-policy.html>
 - صفحة الإصدارات مع كل الملفات: <https://vipyemen1.github.io/ViPYemen/releases/>
 - للتحقق من التوقيع: `./scripts/verify-release.sh <apk> user|admin`
 - تطبيق الإدارة يتطلب رمز التحقق بخطوتين (TOTP) بعد كلمة المرور.
