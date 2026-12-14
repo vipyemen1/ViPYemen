@@ -28,56 +28,83 @@ for (let page = 1; ; page += 1) {
 }
 
 const releases = publishedReleases.filter((release) => !release.draft && !release.prerelease);
-const userReleases = releases.filter((release) => /^v\d+\.\d+\.\d+$/.test(release.tag_name));
-const adminReleases = releases.filter((release) => /^v\d+\.\d+\.\d+-admin(?:-[0-9a-f]{7,40})?$/.test(release.tag_name));
 const escapeHtml = (value = '') => String(value).replace(/[&<>"']/g, (character) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 }[character]));
 
-function isApplicationAsset(assetName, isAdmin) {
-  if (isAdmin) {
-    return /^vip-yemen-admin-v\d+\.\d+\.\d+\.(?:apk|aab|apk\.sha256|aab\.sha256)$/i.test(assetName)
-      || /^vip-yemen-admin-v\d+\.\d+\.\d+-release\.md$/i.test(assetName);
-  }
-  return /^vip-yemen-native(?:-android-v?\d+\.\d+\.\d+)?\.(?:apk|aab|apk\.sha256|aab\.sha256)$/i.test(assetName)
-    || /^vip-yemen-native-v\d+\.\d+\.\d+-release\.md$/i.test(assetName);
+const USER_APK = /^vip-yemen-(?:user|native)(?:-android)?(?:-v?\d+\.\d+\.\d+)?\.apk$/i;
+const ADMIN_APK = /^vip-yemen-admin-v?\d+\.\d+\.\d+\.apk$/i;
+const USER_PKG = /^vip-yemen-(?:user|native)(?:-android-v?\d+\.\d+\.\d+)?\.(?:aab|apk\.sha256|aab\.sha256)$/i;
+const ADMIN_PKG = /^vip-yemen-admin-v?\d+\.\d+\.\d+\.(?:aab|apk\.sha256|aab\.sha256)$/i;
+
+const findAsset = (release, pattern) => release.assets.find((asset) => pattern.test(asset.name));
+const sizeOf = (asset) => `${(asset.size / 1048576).toFixed(1)} MB`;
+
+// A unified release holds BOTH the user APK and the admin APK under one tag.
+function isUnified(release) {
+  return /^v\d+\.\d+\.\d+$/.test(release.tag_name)
+    && Boolean(findAsset(release, USER_APK))
+    && Boolean(findAsset(release, ADMIN_APK));
 }
 
-function renderRelease(release, appLabel, isAdmin) {
-  if (!release) {
-    return `<section class="release"><h2>${escapeHtml(appLabel)}</h2><p>لا يوجد إصدار منشور بعد.</p></section>`;
-  }
-  const assets = release.assets.filter((asset) => isApplicationAsset(asset.name, isAdmin));
-  const links = assets.map((asset) => {
-    const digest = asset.digest ? `<small> · ${escapeHtml(asset.digest)}</small>` : '';
-    return `<li><a href="${escapeHtml(asset.browser_download_url)}">${escapeHtml(asset.name)}</a><small> (${(asset.size / 1048576).toFixed(1)} MB)${digest}</small></li>`;
-  }).join('');
+const byDate = (items) => [...items].sort((a, b) => new Date(b.published_at || 0) - new Date(a.published_at || 0))[0];
+const unifiedReleases = releases.filter(isUnified);
+const unifiedRelease = byDate(unifiedReleases);
+const legacyUserReleases = releases.filter((release) => /^v\d+\.\d+\.\d+$/.test(release.tag_name) && !isUnified(release));
+const legacyAdminReleases = releases.filter((release) => /^v\d+\.\d+\.\d+-admin(?:-[0-9a-f]{7,40})?$/.test(release.tag_name));
+
+const button = (asset, label) => {
+  if (!asset) return `<div class="btn disabled">${escapeHtml(label)}<small>غير متوفر</small></div>`;
+  return `<a class="btn" href="${escapeHtml(asset.browser_download_url)}">⬇ ${escapeHtml(label)}<small>${escapeHtml(asset.name)} · ${sizeOf(asset)}</small></a>`;
+};
+
+function renderUnified(release) {
+  if (!release) return '';
+  const userApk = findAsset(release, USER_APK);
+  const adminApk = findAsset(release, ADMIN_APK);
+  const sums = release.assets.find((asset) => /^sha256sums\.txt$/i.test(asset.name));
   const published = release.published_at ? new Date(release.published_at).toISOString().slice(0, 10) : '—';
-  const manifest = assets.find((asset) => asset.name.endsWith('-release.md'));
+  const digestRow = (asset) => (asset && asset.digest
+    ? `<tr><td>${escapeHtml(asset.name)}</td><td><small>${escapeHtml(asset.digest.replace(/^sha256:/i, ''))}</small></td></tr>`
+    : '');
   const notes = escapeHtml((release.body || '').trim());
-  return `<section class="release"><h2>${escapeHtml(appLabel)} ${escapeHtml(release.tag_name)}</h2><p>تاريخ النشر: ${published} · <a href="${escapeHtml(release.html_url)}">صفحة الإصدار</a></p><ul>${links || '<li>لم تُرفق حزمة مطابقة في هذا الإصدار.</li>'}</ul>${manifest ? `<p><a href="${escapeHtml(manifest.browser_download_url)}">بيان الإصدار والبصمة والتوثيق</a></p>` : ''}${notes ? `<details><summary>ملاحظات الإصدار</summary><pre>${notes}</pre></details>` : ''}</section>`;
+  return `<section class="release highlight">
+    <h2>الإصدار ${escapeHtml(release.tag_name)}</h2>
+    <p>تاريخ النشر: ${published} · <a href="${escapeHtml(release.html_url)}">صفحة الإصدار على GitHub</a></p>
+    <div class="buttons">
+      ${button(userApk, 'Download User App')}
+      ${button(adminApk, 'Download Admin App')}
+    </div>
+    ${sums ? `<p><a href="${escapeHtml(sums.browser_download_url)}">SHA256SUMS.txt</a></p>` : ''}
+    <table>${digestRow(userApk)}${digestRow(adminApk)}</table>
+    ${notes ? `<details><summary>ملاحظات الإصدار</summary><pre>${notes}</pre></details>` : ''}
+  </section>`;
 }
 
-const latest = (items) => [...items].sort((a, b) => new Date(b.published_at || 0) - new Date(a.published_at || 0))[0];
-const userRelease = latest(userReleases);
-const adminRelease = latest(adminReleases);
-const archive = releases.map((release) => {
-  const isAdmin = /^v\d+\.\d+\.\d+-admin(?:-[0-9a-f]{7,40})?$/.test(release.tag_name);
-  const app = isAdmin ? 'تطبيق الإدارة' : 'تطبيق المستخدم';
-  const assets = release.assets.filter((asset) => isApplicationAsset(asset.name, isAdmin));
-  const assetLinks = assets.map((asset) => {
-    const url = escapeHtml(asset.browser_download_url);
-    const name = escapeHtml(asset.name);
-    const size = (asset.size / 1048576).toFixed(1);
-    return '<li><a href="' + url + '">' + name + '</a> (' + size + ' MB)</li>';
-  }).join('');
+function renderLegacy(release, appLabel, isAdmin) {
+  if (!release) return '';
+  const assets = release.assets.filter((asset) => (isAdmin
+    ? (ADMIN_APK.test(asset.name) || ADMIN_PKG.test(asset.name) || /^vip-yemen-admin-v\d+\.\d+\.\d+-release\.md$/i.test(asset.name))
+    : (USER_APK.test(asset.name) || USER_PKG.test(asset.name) || /^vip-yemen-native-v\d+\.\d+\.\d+-release\.md$/i.test(asset.name))));
+  const links = assets.map((asset) => `<li><a href="${escapeHtml(asset.browser_download_url)}">${escapeHtml(asset.name)}</a><small> (${sizeOf(asset)})</small></li>`).join('');
+  const published = release.published_at ? new Date(release.published_at).toISOString().slice(0, 10) : '—';
+  return `<section class="release"><h2>${escapeHtml(appLabel)} ${escapeHtml(release.tag_name)}</h2><p>تاريخ النشر: ${published} · <a href="${escapeHtml(release.html_url)}">صفحة الإصدار</a></p><ul>${links || '<li>لم تُرفق حزمة مطابقة في هذا الإصدار.</li>'}</ul></section>`;
+}
+
+function archiveItem(release) {
+  const hasUser = release.assets.some((asset) => USER_APK.test(asset.name));
+  const hasAdmin = release.assets.some((asset) => ADMIN_APK.test(asset.name));
+  const app = hasUser && hasAdmin ? 'مستخدم + إدارة' : (hasAdmin ? 'تطبيق الإدارة' : 'تطبيق المستخدم');
+  const assets = release.assets.filter((asset) => USER_APK.test(asset.name) || ADMIN_APK.test(asset.name)
+    || USER_PKG.test(asset.name) || ADMIN_PKG.test(asset.name));
+  const links = assets.map((asset) => `<li><a href="${escapeHtml(asset.browser_download_url)}">${escapeHtml(asset.name)}</a> (${sizeOf(asset)})</li>`).join('');
   const date = release.published_at ? new Date(release.published_at).toISOString().slice(0, 10) : '—';
-  const releaseLink = escapeHtml(release.html_url);
-  const releaseTag = escapeHtml(release.tag_name);
-  const links = assetLinks || '<li>لم تُرفق حزمة تطبيق.</li>';
-  return '<li><strong>' + escapeHtml(app) + ' ' + releaseTag + '</strong> · ' + date
-    + ' · <a href="' + releaseLink + '">GitHub Release</a><ul>' + links + '</ul></li>';
-}).join('');
+  return `<li><strong>${escapeHtml(app)} ${escapeHtml(release.tag_name)}</strong> · ${date} · <a href="${escapeHtml(release.html_url)}">GitHub Release</a><ul>${links || '<li>لم تُرفق حزمة تطبيق.</li>'}</ul></li>`;
+}
+
+const legacyUser = legacyUserReleases.length ? byDate(legacyUserReleases) : null;
+const legacyAdmin = legacyAdminReleases.length ? byDate(legacyAdminReleases) : null;
+const archive = releases.map(archiveItem).join('');
 
 const html = `<!doctype html>
 <html lang="ar" dir="rtl">
@@ -91,18 +118,24 @@ const html = `<!doctype html>
     main{max-width:940px;margin:0 auto;padding:32px 18px 64px}header{background:var(--navy);color:#fff;border-radius:18px;padding:24px;margin-bottom:24px}
     h1{margin:0;color:#F5D76E;font-size:2rem}header p{margin:8px 0 0}h2{color:var(--navy);font-size:1.25rem;margin:0 0 8px}
     .release{background:#fff;border:1px solid var(--line);border-right:4px solid var(--gold);border-radius:14px;padding:20px;margin:14px 0}
+    .buttons{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:16px 0}
+    .btn{display:block;background:var(--navy);color:#fff;text-decoration:none;border-radius:12px;padding:14px 16px;font-weight:700;text-align:center}
+    .btn small{display:block;font-weight:400;color:#cfe0ee;font-size:.8rem;margin-top:4px;overflow-wrap:anywhere}
+    .btn.disabled{background:#8c9aa8}
+    table{width:100%;border-collapse:collapse;margin:10px 0}td{border-top:1px solid var(--line);padding:6px;font-size:.85rem;overflow-wrap:anywhere}
     a{color:#0759a5;overflow-wrap:anywhere}small{color:#526477}ul{padding-right:22px}details{margin-top:12px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;color:#43566a}
     footer{border-top:1px solid var(--line);margin-top:28px;padding-top:16px;color:#526477;font-size:.9rem}
   </style>
 </head>
 <body><main>
-  <header><h1>إصدارات ViPYemen</h1><p>حزم Android الرسمية وروابط التنزيل المباشرة وبيانات التحقق المنشورة على GitHub.</p></header>
-  ${renderRelease(userRelease, 'تطبيق المستخدم', false)}
-  ${renderRelease(adminRelease, 'تطبيق الإدارة', true)}
+  <header><h1>إصدارات ViPYemen</h1><p>حزم Android الرسمية: تطبيق المستخدم وتطبيق الإدارة في إصدار واحد، مع روابط التنزيل وبيانات التحقق.</p></header>
+  ${renderUnified(unifiedRelease)}
+  ${unifiedRelease ? '' : renderLegacy(legacyUser, 'تطبيق المستخدم', false)}
+  ${unifiedRelease ? '' : renderLegacy(legacyAdmin, 'تطبيق الإدارة', true)}
   <section class="release"><h2>الأرشيف الكامل</h2><ul>${archive || '<li>لا توجد إصدارات منشورة.</li>'}</ul></section>
   <footer>يُعرض المحتوى من GitHub Releases عند نشر صفحة الإصدارات. تحقّق من بصمات الملفات قبل التثبيت.</footer>
 </main></body></html>`;
 
 await mkdir('_site/releases', { recursive: true });
 await writeFile('_site/releases/index.html', html, 'utf8');
-console.log(`Generated _site/releases/index.html from ${releases.length} published releases (${userReleases.length} user, ${adminReleases.length} admin).`);
+console.log(`Generated _site/releases/index.html from ${releases.length} published releases (${unifiedReleases.length} unified).`);

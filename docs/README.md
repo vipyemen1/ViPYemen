@@ -1,11 +1,14 @@
 # فهرس وثائق ViP Yemen
 
-## تنزيل الإصدار 6.30.0
+## تنزيل الإصدار 6.30.1 — تطبيقان في إصدار واحد
 
 | التطبيق | الحزمة | التنزيل | SHA-256 |
 |---|---|---|---|
-| تطبيق المستخدم | `com.vip.yemen` | [vip-yemen-native.apk](https://github.com/vipyemen1/ViPYemen/releases/download/v6.30.0/vip-yemen-native.apk) | `1680aa0c0cc17ca2ca385434c2233b540ba69f0243450984e87ea3f0ef7b4a23` |
-| تطبيق الإدارة | `com.vipyemen.admin` | [vip-yemen-admin-v6.30.0.apk](https://github.com/vipyemen1/ViPYemen/releases/download/v6.30.0-admin/vip-yemen-admin-v6.30.0.apk) | `3d1186a7e056e77b0ebb855f8d47006141985390cfd8805a28897d8d058b7148` |
+| تطبيق المستخدم | `com.vip.yemen` | [vip-yemen-user-v6.30.1.apk](https://github.com/vipyemen1/ViPYemen/releases/download/v6.30.1/vip-yemen-user-v6.30.1.apk) | `1680aa0c0cc17ca2ca385434c2233b540ba69f0243450984e87ea3f0ef7b4a23` |
+| تطبيق الإدارة | `com.vipyemen.admin` | [vip-yemen-admin-v6.30.1.apk](https://github.com/vipyemen1/ViPYemen/releases/download/v6.30.1/vip-yemen-admin-v6.30.1.apk) | `3d1186a7e056e77b0ebb855f8d47006141985390cfd8805a28897d8d058b7148` |
+
+- الإصدار الواحد يحمل الحزمتين و`SHA256SUMS.txt` معاً: <https://github.com/vipyemen1/ViPYemen/releases/tag/v6.30.1>
+- قاعدة دائمة: لا يُنشأ وسم `-admin` منفصل بعد اليوم؛ كل إصدار يحمل التطبيقين.
 
 - صفحة الإصدارات مع كل الملفات: <https://vipyemen1.github.io/ViPYemen/releases/>
 - للتحقق من التوقيع: `./scripts/verify-release.sh <apk> user|admin`

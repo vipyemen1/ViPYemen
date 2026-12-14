@@ -1,0 +1,201 @@
+name: Unified release (one tag, both APKs)
+
+# RULE (permanent): one tag = both APKs. Never create a "-admin" tag again.
+# This workflow re-uses the already signed APKs, renames them for the new
+# version, and publishes ONE release that holds the user APK, the admin APK
+# and SHA256SUMS.txt. It does not rebuild or re-sign anything.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/admin-app/.unified-release'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version, for example 6.30.1'
+        required: true
+        default: '6.30.1'
+        type: string
+      user_source:
+        description: 'Existing tag that holds the signed user APK'
+        required: true
+        default: 'v6.30.0'
+        type: string
+      admin_source:
+        description: 'Existing tag that holds the signed admin APK'
+        required: true
+        default: 'v6.30.0-admin'
+        type: string
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: unified-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish one release with both APKs
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      DEFAULT_VERSION: '6.30.1'
+      DEFAULT_USER_SOURCE: 'v6.30.0'
+      DEFAULT_ADMIN_SOURCE: 'v6.30.0-admin'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Resolve version and source tags
+        id: meta
+        run: |
+          set -euo pipefail
+          VERSION="${{ inputs.version }}"; VERSION="${VERSION:-$DEFAULT_VERSION}"
+          USER_SOURCE="${{ inputs.user_source }}"; USER_SOURCE="${USER_SOURCE:-$DEFAULT_USER_SOURCE}"
+          ADMIN_SOURCE="${{ inputs.admin_source }}"; ADMIN_SOURCE="${ADMIN_SOURCE:-$DEFAULT_ADMIN_SOURCE}"
+          VERSION="${VERSION#v}"; VERSION="${VERSION%-admin}"
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Invalid version '$VERSION'"; exit 1; }
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+          echo "user_source=$USER_SOURCE" >> "$GITHUB_OUTPUT"
+          echo "admin_source=$ADMIN_SOURCE" >> "$GITHUB_OUTPUT"
+          echo "Unified release v$VERSION from $USER_SOURCE + $ADMIN_SOURCE"
+
+      - name: Download the signed APKs from the existing releases
+        env:
+          USER_SOURCE: ${{ steps.meta.outputs.user_source }}
+          ADMIN_SOURCE: ${{ steps.meta.outputs.admin_source }}
+        run: |
+          set -euo pipefail
+          mkdir -p dl/user dl/admin
+          for attempt in 1 2 3; do
+            gh release download "$USER_SOURCE" --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --pattern '*.apk.sha256' --dir dl/user --clobber && break
+            [ "$attempt" = 3 ] && { echo "::error::Could not download the user APK from $USER_SOURCE"; exit 1; }
+            sleep 5
+          done
+          for attempt in 1 2 3; do
+            gh release download "$ADMIN_SOURCE" --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --pattern '*.apk.sha256' --dir dl/admin --clobber && break
+            [ "$attempt" = 3 ] && { echo "::error::Could not download the admin APK from $ADMIN_SOURCE"; exit 1; }
+            sleep 5
+          done
+          ls -lh dl/user dl/admin
+
+      - name: Check the downloads and rename them for this release
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          verify() {
+            local dir="$1" label="$2" name="$3"
+            local apk sum
+            apk="$(find "$dir" -maxdepth 1 -name '*.apk' -type f | head -1)"
+            [[ -n "$apk" ]] || { echo "::error::No $label APK in $dir"; exit 1; }
+            sum="$(find "$dir" -maxdepth 1 -name '*.apk.sha256' -type f | head -1)"
+            if [[ -n "$sum" ]]; then
+              EXPECT="$(awk '{print $1}' "$sum" | head -1)"
+              GOT="$(sha256sum "$apk" | awk '{print $1}')"
+              [[ "$EXPECT" == "$GOT" ]] || { echo "::error::$label APK hash mismatch: expected $EXPECT got $GOT"; exit 1; }
+              echo "$label APK matches its published SHA-256 ($GOT)"
+            fi
+            cp "$apk" "out/$name"
+          }
+          verify dl/user user "vip-yemen-user-v${VERSION}.apk"
+          verify dl/admin admin "vip-yemen-admin-v${VERSION}.apk"
+          test -s "out/vip-yemen-user-v${VERSION}.apk"
+          test -s "out/vip-yemen-admin-v${VERSION}.apk"
+          cd out
+          sha256sum vip-yemen-user-v*.apk vip-yemen-admin-v*.apk > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Write release notes with two download buttons
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          set -euo pipefail
+          USER_SHA="$(awk '/vip-yemen-user-/{print $1}' out/SHA256SUMS.txt)"
+          ADMIN_SHA="$(awk '/vip-yemen-admin-/{print $1}' out/SHA256SUMS.txt)"
+          BASE="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}"
+          cat > notes.md <<EOF
+          # ViP Yemen v${VERSION} — تطبيقان في إصدار واحد
+
+          <table>
+          <tr>
+          <td align="center"><a href="${BASE}/vip-yemen-user-v${VERSION}.apk"><b>⬇ Download User App</b></a><br/>(vip-yemen-user-v${VERSION}.apk · com.vip.yemen)</td>
+          <td align="center"><a href="${BASE}/vip-yemen-admin-v${VERSION}.apk"><b>⬇ Download Admin App</b></a><br/>(vip-yemen-admin-v${VERSION}.apk · com.vipyemen.admin)</td>
+          </tr>
+          </table>
+
+          | التطبيق | الملف | SHA-256 |
+          |---|---|---|
+          | تطبيق المستخدم | \`vip-yemen-user-v${VERSION}.apk\` | \`${USER_SHA}\` |
+          | تطبيق الإدارة | \`vip-yemen-admin-v${VERSION}.apk\` | \`${ADMIN_SHA}\` |
+
+          - بصمات كل الملفات: [SHA256SUMS.txt](${BASE}/SHA256SUMS.txt)
+          - صفحة الإصدارات: <https://vipyemen1.github.io/ViPYemen/releases/>
+          - الحزم والتوقيع لم تتغير: نفس المفتاح الرسمي، نفس أسماء الحزم.
+          - تطبيق الإدارة يتطلب رمز التحقق بخطوتين (TOTP) بعد كلمة المرور.
+          EOF
+          cat notes.md
+
+      - name: Create or update the single v release
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          TITLE="ViP Yemen v${VERSION} — User + Admin"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $TAG exists; updating its assets and notes."
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TITLE" --notes-file notes.md
+          else
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$TITLE" --notes-file notes.md
+          fi
+          for attempt in 1 2 3 4; do
+            if gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber out/*; then
+              echo "Uploaded 3 assets (attempt $attempt)"
+              break
+            fi
+            [ "$attempt" = 4 ] && { echo "::error::Asset upload failed 4 times"; exit 1; }
+            sleep $((attempt * 5))
+          done
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name'
+
+      - name: Verify both direct links return HTTP 200
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          BASE="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}"
+          fail=0
+          for name in "vip-yemen-user-v${VERSION}.apk" "vip-yemen-admin-v${VERSION}.apk" "SHA256SUMS.txt"; do
+            CODE="$(curl -s -L -o /dev/null -w '%{http_code}' "$BASE/$name")"
+            echo "$CODE  $BASE/$name"
+            [[ "$CODE" == "200" ]] || fail=1
+          done
+          [[ "$fail" == "0" ]] || { echo "::error::A download link does not return HTTP 200"; exit 1; }
+
+      - name: Refresh the Pages release catalog
+        run: |
+          set -euo pipefail
+          gh workflow run docs-pages.yml --repo "$GITHUB_REPOSITORY" --ref main --field expected_sha="$(git rev-parse HEAD)"
+          echo "Dispatched docs-pages.yml for $(git rev-parse HEAD)"
+
+      - name: Summary
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          BASE="https://github.com/${GITHUB_REPOSITORY}/releases"
+          {
+            echo "### Release ${TAG}"
+            echo "- Page: ${BASE}/tag/${TAG}"
+            echo "- User APK: ${BASE}/download/${TAG}/vip-yemen-user-v${VERSION}.apk"
+            echo "- Admin APK: ${BASE}/download/${TAG}/vip-yemen-admin-v${VERSION}.apk"
+          } >> "$GITHUB_STEP_SUMMARY"
