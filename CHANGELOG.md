@@ -4,6 +4,15 @@
 
 ---
 
+## v6.30.0 (2026-12-14) — حزمة مستقرة متكاملة: تطبيق المستخدم + تطبيق الإدارة
+
+- **التحقق بخطوتين إلزامي للأدمن (TOTP):** شاشة إعداد وتأكيد وفحص، قفل ١٥ دقيقة بعد ٥ محاولات خاطئة، وحفظ علامة تحقق لكل جلسة. لا دخول للإدارة بدون رمز صحيح.
+- **قاعدة البيانات:** هجرة جديدة `20261214_v630_2fa_archive_indexes.sql` تضيف جداول `admin_2fa` و`admin_audit_logs` و`admin_login_attempts`، ودوال `admin_2fa_*`، ودالة `archive_stale_listings(30)` مع مهمة يومية 03:00، وملكية الإعلانات (`listings.user_id`) ومفتاح منع التكرار (`idempotency_key`)، وفهارس التصفية والترتيب.
+- **سجلات التدقيق:** كل عملية إدارية (2FA، أرشفة) تُسجَّل في `admin_audit_logs`.
+- **سير العمل:** ملفات `build-user.yml` و`build-admin.yml` و`deploy-pages.yml`، إصلاح `upload-artifact@v7`، وإضافة `SHA256SUMS.txt` لكل إصدار.
+- **الإصدارات:** تطبيق المستخدم `com.vip.yemen` 6.30.0 (6300000)، تطبيق الإدارة `com.vipyemen.admin` 6.30.0 (6300000)، بنفس المفتاح والبصمة — بدون مفتاح جديد.
+- **الوثائق:** `CHANGELOG-v6.30.0.md` و`MIGRATION_NOTES.md` و`BACKUP.md` و`TEST-CHECKLIST.md` و`scripts/verify-release.sh`.
+
 ## V6.28.0 (2026-12-05) - Supabase migration foundation + Admin app migration (staged)
 - Added Supabase schema/RLS/Realtime migration for profiles/ads/offers/notifications/orders/app_config/publishing_logs.
 - Migrated Admin Expo app to Supabase (Auth + DB) for dashboard, ads/offers, publishing, notifications, users, settings, and publishing logs.

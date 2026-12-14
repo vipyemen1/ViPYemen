@@ -7,6 +7,11 @@ on:
         description: "Admin app version (e.g. 6.30.0)"
         required: true
         type: string
+  # On-demand rebuild from a commit: touch apps/admin-app/.build-admin to start it.
+  push:
+    branches: [main]
+    paths:
+      - 'apps/admin-app/.build-admin'
 
 permissions:
   contents: write
@@ -155,9 +160,12 @@ jobs:
       - name: Verify signature and collect APK, AAB, and release manifest
         id: collect
         env:
-          VERSION_INPUT: ${{ inputs.tag }}
+          VERSION_INPUT: ${{ inputs.tag || '' }}
         run: |
           set -euo pipefail
+          if [ -z "${VERSION_INPUT}" ]; then
+            VERSION_INPUT="$(node -p "require('./apps/admin-app/app.json').expo.version")"
+          fi
           VERSION="${VERSION_INPUT#v}"
           VERSION="${VERSION%-admin}"
           APP_VERSION=$(node -p "require('./apps/admin-app/app.json').expo.version")
