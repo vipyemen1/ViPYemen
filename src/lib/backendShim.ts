@@ -3,6 +3,7 @@
 // No fake silent success: actions return explicit errors when not supported.
 import { useEffect, useRef, useState } from 'react';
 import { supabase, getSupabase } from './supabaseClient';
+import { NOT_HANDLED, EXTERNAL_STUBS, stubError, telegram, groupAQuery, groupAMutation } from './adminModules';
 
 type Any = any;
 const ADMIN_EMAILS = new Set(['vipyemen1@outlook.com', 'vipyemen.bot@gmail.com']);
@@ -16,6 +17,19 @@ function refName(ref?: Any): string {
   return String(ref?.__name || ref?.name || ref?.reference || ref?._name || '');
 }
 function has(name: string, ...parts: string[]) { return parts.every(p => name.includes(p)); }
+
+const TELEGRAM_MODULES = new Set(['telegramBot', 'channelKeys', 'channelPush', 'channels']);
+function moduleFn(name: string): [string, string] {
+  const parts = String(name || '').split('.');
+  return [parts[1] || '', parts[2] || ''];
+}
+async function handleModuleRef(kind: 'query' | 'mutation', c: Any, name: string, args: Any): Promise<Any> {
+  const [mod, fn] = moduleFn(name);
+  if (TELEGRAM_MODULES.has(mod)) return telegram(c, `${mod}.${fn}`, args || {});
+  if (`${mod}.${fn}` in EXTERNAL_STUBS) stubError(mod, fn);
+  const result = kind === 'query' ? await groupAQuery(c, mod, fn, args || {}) : await groupAMutation(c, mod, fn, args || {});
+  return result;
+}
 
 function normalizeListingCategory(value: unknown): string {
   const category = typeof value === 'string' ? value.trim().toLowerCase() : '';
@@ -373,6 +387,12 @@ async function queryByRef(name: string, args: Any): Promise<any> {
     if (error) throw new Error(error.message); return { ok: true, settings: data || [] };
   }
 
+  // --- v6.30.3 module handlers (Group A real tables, Telegram edge, honest stubs) ---
+  {
+    const res = await handleModuleRef('query', c, name, args);
+    if (res !== NOT_HANDLED) return res;
+  }
+
   // --- Settings ---
   if (has(name, 'settings', 'getAll')) {
     const { data, error } = await c.from('app_config').select('*').limit(200);
@@ -446,6 +466,13 @@ async function actionByRef(name: string, args: Any): Promise<any> {
 async function mutationByRef(name: string, args: Any): Promise<any> {
   const c = (supabase as any).client as any;
   if (!c) throw new Error('خدمة Supabase غير مفعّلة (تحقق من إعدادات البيئة)');
+
+  {
+    const mod = moduleFn(name)[0];
+    if (TELEGRAM_MODULES.has(mod) || moduleFn(name).join('.') in EXTERNAL_STUBS) {
+      return handleModuleRef('mutation', c, name, args);
+    }
+  }
 
   switch (true) {
     // requests create
