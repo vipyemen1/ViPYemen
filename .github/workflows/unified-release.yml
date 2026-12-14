@@ -19,7 +19,7 @@ on:
       version:
         description: 'Release version, for example 6.30.2'
         required: true
-        default: '6.30.1'
+        default: '6.30.2'
         type: string
       user_source:
         description: 'Existing tag that holds the signed user APK'
@@ -52,10 +52,10 @@ jobs:
     timeout-minutes: 30
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      DEFAULT_VERSION: '6.30.1'
+      DEFAULT_VERSION: '6.30.2'
       DEFAULT_USER_SOURCE: 'v6.30.0'
       DEFAULT_ADMIN_SOURCE: 'v6.30.0-admin'
-      DEFAULT_BROKEN_TAG: ''
+      DEFAULT_BROKEN_TAG: 'v6.30.1'
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -89,13 +89,15 @@ jobs:
             echo "No release $BROKEN_TAG; nothing to delete."
             exit 0
           fi
-          COUNT="$(gh release view "$BROKEN_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets | length')"
-          if [[ "$COUNT" != "0" ]]; then
-            echo "::error::Release $BROKEN_TAG has $COUNT assets; refusing to delete it."
+          INFO="$(gh release view "$BROKEN_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,assets)"
+          IS_DRAFT="$(printf '%s' "$INFO" | jq -r '.isDraft')"
+          COUNT="$(printf '%s' "$INFO" | jq -r '.assets | length')"
+          if [[ "$IS_DRAFT" != "true" && "$COUNT" != "0" ]]; then
+            echo "::error::Release $BROKEN_TAG is published and has $COUNT assets; refusing to delete it."
             exit 1
           fi
           gh release delete "$BROKEN_TAG" --repo "$GITHUB_REPOSITORY" --yes
-          echo "Deleted the empty release $BROKEN_TAG."
+          echo "Deleted the broken release $BROKEN_TAG (draft=$IS_DRAFT, assets=$COUNT)."
           if gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${BROKEN_TAG}" >/dev/null 2>&1; then
             gh api --method DELETE "repos/${GITHUB_REPOSITORY}/git/refs/tags/${BROKEN_TAG}" >/dev/null 2>&1 || echo "Tag $BROKEN_TAG stays; GitHub never reuses a tag of an immutable release."
           fi
@@ -179,6 +181,7 @@ jobs:
           cat notes.md
 
       - name: Create the draft release and upload the 3 assets
+        id: stage
         env:
           TAG: ${{ steps.meta.outputs.tag }}
           VERSION: ${{ steps.meta.outputs.version }}
@@ -186,31 +189,37 @@ jobs:
           set -euo pipefail
           TITLE="ViP Yemen v${VERSION} — User + Admin"
           STATE="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft' 2>/dev/null || echo 'absent')"
+          NEED_PUBLISH="true"
           if [[ "$STATE" == "absent" ]]; then
             gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" --title "$TITLE" --notes-file notes.md
-          elif [[ "$STATE" == "true" ]]; then
+            STATE="true"
+          fi
+          if [[ "$STATE" == "true" ]]; then
             echo "Draft $TAG exists; updating its notes."
             gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TITLE" --notes-file notes.md
+            for attempt in 1 2 3 4; do
+              if gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber out/*; then
+                echo "Uploaded 3 assets (attempt $attempt)"
+                break
+              fi
+              [ "$attempt" = 4 ] && { echo "::error::Asset upload failed 4 times"; exit 1; }
+              sleep $((attempt * 5))
+            done
           else
-            echo "::error::Release $TAG is already published. GitHub immutable releases do not accept new assets; use a new version."
-            exit 1
+            # Published immutable release: it must already hold the 3 assets, then only verify.
+            NEED_PUBLISH="false"
+            echo "Release $TAG is already published; checking its assets."
           fi
-          for attempt in 1 2 3 4; do
-            if gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber out/*; then
-              echo "Uploaded 3 assets (attempt $attempt)"
-              break
-            fi
-            [ "$attempt" = 4 ] && { echo "::error::Asset upload failed 4 times"; exit 1; }
-            sleep $((attempt * 5))
-          done
           NAMES="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | sort | tr '\n' ' ')"
-          echo "Draft assets: $NAMES"
+          echo "Release assets: $NAMES"
           for f in out/*; do
             BASE_NAME="$(basename "$f")"
-            [[ " $NAMES " == *" $BASE_NAME "* ]] || { echo "::error::Asset $BASE_NAME is missing from the draft release"; exit 1; }
+            [[ " $NAMES " == *" $BASE_NAME "* ]] || { echo "::error::Asset $BASE_NAME is missing from release $TAG"; exit 1; }
           done
+          echo "need_publish=$NEED_PUBLISH" >> "$GITHUB_OUTPUT"
 
       - name: Publish the release
+        if: ${{ steps.stage.outputs.need_publish == 'true' }}
         env:
           TAG: ${{ steps.meta.outputs.tag }}
         run: |
