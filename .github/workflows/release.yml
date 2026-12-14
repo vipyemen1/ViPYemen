@@ -200,10 +200,28 @@ jobs:
 
       - name: Build signed APK + AAB
         run: |
-          set -euo pipefail
+          set -uo pipefail
           cd native/android
           chmod +x gradlew
-          ./gradlew assembleRelease bundleRelease --no-daemon --stacktrace
+          set +e
+          ./gradlew assembleRelease bundleRelease --no-daemon --stacktrace --console=plain 2>&1 | tee /tmp/gradle.log
+          STATUS=${PIPESTATUS[0]}
+          set -e
+          if [ "$STATUS" -ne 0 ]; then
+            echo "::error::Gradle exited with status $STATUS"
+            printf '%s\n' '--- build environment ---'
+            java -version 2>&1 | head -2 || true
+            echo "ANDROID_HOME=${ANDROID_HOME:-} ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-}"
+            ls "${ANDROID_HOME:-/nonexistent}/build-tools" 2>/dev/null || echo 'no build-tools'
+            ls "${ANDROID_HOME:-/nonexistent}/platforms" 2>/dev/null || echo 'no platforms'
+            printf '%s\n' '--- gradle log tail ---'
+            tail -n 15 /tmp/gradle.log
+            while IFS= read -r line; do
+              line="${line//\r/}"
+              [ -n "$line" ] && echo "::error::${line:0:900}"
+            done < <(tail -n 10 /tmp/gradle.log)
+            exit "$STATUS"
+          fi
           mkdir -p ../release
           cp app/build/outputs/apk/release/app-release.apk ../release/vip-yemen-native.apk
           cp app/build/outputs/bundle/release/app-release.aab "../release/vip-yemen-native-android-${VIP_VERSION_NAME}.aab"
