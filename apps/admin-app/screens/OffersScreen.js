@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { View, Text, ScrollView, Pressable, TextInput, Alert, Switch } from 'react-native';
 import { getSupabase } from '../lib/supabaseClient';
+import { Icon } from '../lib/icons';
 import { ui, C } from '../lib/ui';
 
 export default function OffersScreen() {
@@ -66,7 +67,10 @@ export default function OffersScreen() {
         <TextInput style={ui.input} placeholder="بحث..." placeholderTextColor={C.textMuted} value={q} onChangeText={setQ} />
         {filtered.map((item) => (
           <View key={item.id} style={ui.row}>
-            <Text style={{ fontWeight: '700', color: C.textTitle }}>{item.title} {item.is_featured ? '⭐' : ''}</Text>
+            <View style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 6, justifyContent: 'flex-end' }}>
+              <Text style={{ fontWeight: '700', color: C.textTitle, textAlign: 'right' }}>{item.title}</Text>
+              {item.is_featured ? <Icon name="Crown" size={14} color={C.goldText} /> : null}
+            </View>
             <Text style={[ui.muted, { marginTop: 2 }]}>{item.status} • {item.offer_price ?? '-'} / {item.original_price ?? '-'}</Text>
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
               <Pressable onPress={() => setStatus(item.id, item.status === 'published' ? 'archived' : 'published')} style={ui.smallBtn}><Text style={ui.smallBtnText}>{item.status === 'published' ? 'أرشفة' : 'نشر'}</Text></Pressable>
