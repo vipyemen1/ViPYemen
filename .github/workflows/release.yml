@@ -322,13 +322,19 @@ jobs:
           TAG: ${{ needs.meta.outputs.tag }}
         run: |
           set -euo pipefail
-          cat > /tmp/release-notes.md <<EOF
+          NOTES="CHANGELOG-${TAG}.md"
+          if [ -f "$NOTES" ]; then
+            cp "$NOTES" /tmp/release-notes.md
+            printf '\n---\nمبني من commit `%s`.\n' "${GITHUB_SHA::7}" >> /tmp/release-notes.md
+          else
+            cat > /tmp/release-notes.md <<EOF
           ## ViP Yemen — الإصدار \`$TAG\`
 
           إصدار تلقائي مبني من commit \`${GITHUB_SHA::7}\`.
 
           تم فحص ملفات lock واستخدام npm ci لتثبيت الإصدارات المقفلة.
           EOF
+          fi
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "::error::Release $TAG already exists; refusing to delete, overwrite, or replace it."
             exit 1

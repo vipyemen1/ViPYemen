@@ -1,5 +1,17 @@
 # فهرس وثائق ViP Yemen
 
+## تنزيل الإصدار 6.30.0
+
+| التطبيق | الحزمة | التنزيل | SHA-256 |
+|---|---|---|---|
+| تطبيق المستخدم | `com.vip.yemen` | [vip-yemen-native.apk](https://github.com/vipyemen1/ViPYemen/releases/download/v6.30.0/vip-yemen-native.apk) | `1680aa0c0cc17ca2ca385434c2233b540ba69f0243450984e87ea3f0ef7b4a23` |
+| تطبيق الإدارة | `com.vipyemen.admin` | [vip-yemen-admin-v6.30.0.apk](https://github.com/vipyemen1/ViPYemen/releases/download/v6.30.0-admin/vip-yemen-admin-v6.30.0.apk) | `3d1186a7e056e77b0ebb855f8d47006141985390cfd8805a28897d8d058b7148` |
+
+- صفحة الإصدارات مع كل الملفات: <https://vipyemen1.github.io/ViPYemen/releases/>
+- للتحقق من التوقيع: `./scripts/verify-release.sh <apk> user|admin`
+- تطبيق الإدارة يتطلب رمز التحقق بخطوتين (TOTP) بعد كلمة المرور.
+
+
 | الملف | المحتوى |
 |---|---|
 | `PLATFORM-GUIDE.md` | دليل المنصة العام والأقسام |
