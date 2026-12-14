@@ -1,27 +1,44 @@
-import { View, Text, Pressable, ScrollView } from 'react-native';
+import { ScrollView, View, Text, Pressable, Alert } from 'react-native';
+import { WEB_ADMIN_SECTIONS, WEB_SECTION_COUNT } from '../lib/webSections';
+import { ui, C } from '../lib/ui';
 
-const SECTIONS = [
-  { id: 'Dashboard', name: 'لوحة التحكم', icon: '📊', desc: 'إحصائيات وملخص النظام' },
-  { id: 'Ads', name: 'الإعلانات', icon: '📢', desc: 'إنشاء/تعديل/تفعيل/أرشفة الإعلانات' },
-  { id: 'Offers', name: 'العروض', icon: '🎁', desc: 'إدارة العروض والخصومات' },
-  { id: 'Publishing', name: 'النشر والسجلات', icon: '🚀', desc: 'نشر يدوي/فوري + سجل النشر' },
-  { id: 'Notifications', name: 'الإشعارات', icon: '🔔', desc: 'إرسال إشعار للمستخدمين' },
-  { id: 'Users', name: 'المستخدمون', icon: '👥', desc: 'عرض وإدارة المستخدمين والأدوار' },
-  { id: 'Settings', name: 'الإعدادات', icon: '⚙️', desc: 'إعدادات التطبيق والتحديث والرسائل' },
-];
-
+/**
+ * Admin navigation — same sections, same order, same names as the Web Admin
+ * Dashboard (src/pages/AdminPage.tsx). Sections that are not ported yet say so.
+ */
 export default function AdminMaster({ navigation }) {
+  function open(section) {
+    if (section.screen) {
+      navigation.navigate(section.screen);
+      return;
+    }
+    Alert.alert('قسم من لوحة الويب', `«${section.label}» موجود في لوحة تحكم الويب ولم يُنقل إلى تطبيق الإدارة بعد.`);
+  }
+
   return (
-    <ScrollView style={{ flex: 1, padding: 16, backgroundColor: '#F6F7FB' }} contentContainerStyle={{ paddingBottom: 30 }}>
-      <View style={{ backgroundColor:'#0B1B2B', borderRadius:16, padding:18, marginBottom:16 }}>
-        <Text style={{ color:'#F5D76E', fontSize:24, fontWeight:'bold' }}>ViP Yemen Admin</Text>
-        <Text style={{ color:'#D7E2F0', marginTop:6 }}>تطبيق إدارة خاص — Supabase + نشر تلقائي</Text>
-        <Text style={{ color:'#9FB3C8', marginTop:6, fontSize:12 }}>غير مخصص للمستخدمين. لا روابط GitHub.</Text>
+    <ScrollView style={ui.scroll} contentContainerStyle={ui.content}>
+      <View style={ui.header}>
+        <Text style={ui.headerTitle}>ViP Yemen Admin</Text>
+        <Text style={ui.headerSub}>أقسام لوحة تحكم الويب ({WEB_SECTION_COUNT}) — نفس الأسماء والترتيب</Text>
       </View>
-      {SECTIONS.map(s => (
-        <Pressable key={s.id} onPress={() => navigation.navigate(s.id)} style={{ padding: 16, backgroundColor: '#fff', borderRadius: 14, marginBottom: 10, borderWidth: 1, borderColor: '#E7EAF0' }}>
-          <Text style={{ fontSize: 16, fontWeight: '700', color:'#0B1B2B' }}>{s.icon}  {s.name}</Text>
-          <Text style={{ color: '#607080', marginTop: 6, fontSize: 13 }}>{s.desc}</Text>
+      {WEB_ADMIN_SECTIONS.map((s) => (
+        <Pressable
+          key={s.key}
+          onPress={() => open(s)}
+          accessibilityRole="button"
+          style={[
+            ui.card,
+            { flexDirection: 'row-reverse', alignItems: 'center', paddingVertical: 14, marginBottom: 10 },
+            s.screen ? null : { opacity: 0.65 },
+          ]}
+        >
+          <Text style={{ fontSize: 20, marginLeft: 12 }}>{s.icon}</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: s.screen ? C.textTitle : C.textBody, fontSize: 14, fontWeight: '800', textAlign: 'right' }}>{s.label}</Text>
+            <Text style={{ color: s.screen ? C.goldText : C.textMuted, fontSize: 11, marginTop: 3, textAlign: 'right' }}>
+              {s.screen ? 'متوفر في التطبيق' : 'غير منقول بعد'}
+            </Text>
+          </View>
         </Pressable>
       ))}
     </ScrollView>

@@ -9,8 +9,7 @@ import {
   verifyTwoFactor,
 } from '../lib/twoFactor';
 import { adminLogout, checkIsAdmin } from '../lib/adminGuard';
-
-const COLORS = { navy: '#0B1B2B', gold: '#D4AF37', light: '#F6F7FB', white: '#FFFFFF', muted: '#607080', border: '#E7EAF0', error: '#B42318', ok: '#0B7A3B' };
+import { ui, C } from '../lib/ui';
 
 /**
  * Two states:
@@ -147,30 +146,30 @@ export default function TwoFactorScreen({ navigation }) {
   }
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: COLORS.light }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={ui.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 24 }} keyboardShouldPersistTaps="handled">
-        <View style={{ backgroundColor: COLORS.navy, borderRadius: 18, padding: 22, marginBottom: 18 }}>
-          <Text style={{ color: '#F5D76E', fontSize: 22, fontWeight: 'bold', textAlign: 'right' }}>التحقق بخطوتين</Text>
-          <Text style={{ color: '#D7E2F0', marginTop: 7, fontSize: 13, textAlign: 'right' }}>خطوة إلزامية لحسابات الإدارة</Text>
+        <View style={ui.header}>
+          <Text style={[ui.headerTitle, { fontSize: 22 }]}>التحقق بخطوتين</Text>
+          <Text style={ui.headerSub}>خطوة إلزامية لحسابات الإدارة</Text>
         </View>
 
-        <View style={{ backgroundColor: COLORS.white, borderColor: COLORS.border, borderWidth: 1, borderRadius: 16, padding: 18 }}>
-          {loading ? <ActivityIndicator color={COLORS.gold} /> : null}
+        <View style={ui.card}>
+          {loading ? <ActivityIndicator color={C.gold400} /> : null}
 
           {!loading && enabled === false ? (
             <View>
-              <Text style={{ color: COLORS.navy, fontWeight: '700', fontSize: 16, textAlign: 'right', marginBottom: 8 }}>١. أضف المفتاح إلى تطبيق المصادقة</Text>
-              <Text style={{ color: COLORS.muted, textAlign: 'right', fontSize: 12, marginBottom: 8 }}>Google Authenticator أو Microsoft Authenticator أو أي تطبيق TOTP.</Text>
-              <View style={{ backgroundColor: '#F1F4F9', borderRadius: 10, padding: 12, marginBottom: 8 }}>
-                <Text selectable style={{ color: COLORS.navy, fontSize: 15, textAlign: 'center', letterSpacing: 2 }}>{secret || '…'}</Text>
+              <Text style={[ui.h2, { fontSize: 16, marginBottom: 8 }]}>١. أضف المفتاح إلى تطبيق المصادقة</Text>
+              <Text style={[ui.muted, { marginBottom: 8 }]}>Google Authenticator أو Microsoft Authenticator أو أي تطبيق TOTP.</Text>
+              <View style={{ backgroundColor: C.ink950, borderWidth: 1, borderColor: C.inputBorder, borderRadius: 12, padding: 12, marginBottom: 8 }}>
+                <Text selectable style={{ color: C.gold300, fontSize: 15, textAlign: 'center', letterSpacing: 2 }}>{secret || '…'}</Text>
               </View>
-              {!!otpauth && <Text selectable numberOfLines={2} style={{ color: COLORS.muted, fontSize: 10, textAlign: 'right', marginBottom: 10 }}>{otpauth}</Text>}
-              <Text style={{ color: COLORS.navy, fontWeight: '700', fontSize: 16, textAlign: 'right', marginBottom: 8 }}>٢. أدخل الرمز الظاهر للتأكيد</Text>
+              {!!otpauth && <Text selectable numberOfLines={2} style={[ui.muted, { fontSize: 10, marginBottom: 10 }]}>{otpauth}</Text>}
+              <Text style={[ui.h2, { fontSize: 16, marginBottom: 8 }]}>٢. أدخل الرمز الظاهر للتأكيد</Text>
             </View>
           ) : null}
 
           {!loading && enabled === true ? (
-            <Text style={{ color: COLORS.navy, fontWeight: '700', fontSize: 16, textAlign: 'right', marginBottom: 10 }}>أدخل رمز تطبيق المصادقة</Text>
+            <Text style={[ui.h2, { fontSize: 16, marginBottom: 10 }]}>أدخل رمز تطبيق المصادقة</Text>
           ) : null}
 
           {!loading ? (
@@ -179,36 +178,36 @@ export default function TwoFactorScreen({ navigation }) {
               onChangeText={(value) => setCode(value.replace(/[^0-9]/g, '').slice(0, 6))}
               keyboardType="number-pad"
               placeholder="000000"
-              placeholderTextColor={COLORS.muted}
+              placeholderTextColor={C.textMuted}
               textAlign="center"
               maxLength={6}
               editable={!busy}
               onSubmitEditing={submit}
-              style={{ borderWidth: 1, borderColor: COLORS.border, borderRadius: 10, padding: 13, marginBottom: 10, color: COLORS.navy, fontSize: 20, letterSpacing: 6 }}
+              style={[ui.input, { color: C.text, fontSize: 20, letterSpacing: 6 }]}
             />
           ) : null}
 
           {!!lockedUntil ? (
-            <Text style={{ color: COLORS.error, textAlign: 'right', marginBottom: 8 }}>محاولات مقفلة حتى {new Date(lockedUntil).toLocaleString('ar')}</Text>
+            <Text style={[ui.error, { marginBottom: 8 }]}>محاولات مقفلة حتى {new Date(lockedUntil).toLocaleString('ar')}</Text>
           ) : null}
-          {!!error && <Text accessibilityRole="alert" style={{ color: COLORS.error, textAlign: 'right', marginBottom: 10 }}>{error}</Text>}
-          {!!notice && <Text style={{ color: COLORS.ok, textAlign: 'right', marginBottom: 10 }}>{notice}</Text>}
+          {!!error && <Text accessibilityRole="alert" style={[ui.error, { marginBottom: 10 }]}>{error}</Text>}
+          {!!notice && <Text style={[ui.ok, { marginBottom: 10 }]}>{notice}</Text>}
 
           {!loading ? (
-            <Pressable onPress={submit} disabled={busy} accessibilityRole="button" style={{ backgroundColor: COLORS.gold, opacity: busy ? 0.7 : 1, padding: 14, borderRadius: 10, alignItems: 'center' }}>
-              {busy ? <ActivityIndicator color={COLORS.navy} /> : <Text style={{ color: COLORS.navy, fontWeight: 'bold' }}>{enabled ? 'تحقق ودخول' : 'تفعيل وحفظ'}</Text>}
+            <Pressable onPress={submit} disabled={busy} accessibilityRole="button" style={[ui.btnGold, { opacity: busy ? 0.7 : 1 }]}>
+              {busy ? <ActivityIndicator color={C.onGold} /> : <Text style={ui.btnGoldText}>{enabled ? 'تحقق ودخول' : 'تفعيل وحفظ'}</Text>}
             </Pressable>
           ) : null}
 
           {!loading && enabled === false ? (
             <Pressable onPress={resetSetup} disabled={busy} style={{ marginTop: 10, padding: 10 }}>
-              <Text style={{ color: COLORS.muted, textAlign: 'center' }}>إنشاء مفتاح جديد</Text>
+              <Text style={[ui.muted, { textAlign: 'center' }]}>إنشاء مفتاح جديد</Text>
             </Pressable>
           ) : null}
 
           {!loading && enabled === true ? (
             <Pressable onPress={turnOff} disabled={busy} style={{ marginTop: 10, padding: 10 }}>
-              <Text style={{ color: COLORS.muted, textAlign: 'center' }}>إيقاف التحقق بخطوتين</Text>
+              <Text style={[ui.muted, { textAlign: 'center' }]}>إيقاف التحقق بخطوتين</Text>
             </Pressable>
           ) : null}
 
@@ -216,7 +215,7 @@ export default function TwoFactorScreen({ navigation }) {
             onPress={async () => { await adminLogout(); navigation.reset({ index: 0, routes: [{ name: 'Login' }] }); }}
             style={{ marginTop: 4, padding: 10 }}
           >
-            <Text style={{ color: COLORS.muted, textAlign: 'center' }}>تسجيل الخروج</Text>
+            <Text style={[ui.muted, { textAlign: 'center' }]}>تسجيل الخروج</Text>
           </Pressable>
         </View>
       </ScrollView>

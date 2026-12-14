@@ -3,6 +3,7 @@ import { ActivityIndicator, View, Text, ScrollView, Pressable } from 'react-nati
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { checkIsAdmin } from './lib/adminGuard';
+import { C } from './lib/ui';
 
 const Stack = createNativeStackNavigator();
 
@@ -13,14 +14,14 @@ class ErrorBoundary extends React.Component {
   render(){
     if(this.state.error){
       return (
-        <ScrollView contentContainerStyle={{flexGrow:1,justifyContent:'center',padding:24,backgroundColor:'#0B1B2B'}}>
-          <Text style={{color:'#F5D76E',fontSize:22,fontWeight:'bold',textAlign:'center',marginBottom:12}}>حدث خطأ في تطبيق الإدارة</Text>
-          <Text style={{color:'#fff',marginBottom:16,textAlign:'center'}}>التطبيق اكتشف الخطأ ولم ينهَر بصمت:</Text>
-          <View style={{backgroundColor:'#13263a',padding:12,borderRadius:8}}>
-            <Text style={{color:'#ffb4b4',fontSize:12}}>{String(this.state.error?.message || this.state.error)}</Text>
+        <ScrollView contentContainerStyle={{flexGrow:1,justifyContent:'center',padding:24,backgroundColor:C.bg}}>
+          <Text style={{color:C.gold400,fontSize:22,fontWeight:'bold',textAlign:'center',marginBottom:12}}>حدث خطأ في تطبيق الإدارة</Text>
+          <Text style={{color:C.text,marginBottom:16,textAlign:'center'}}>التطبيق اكتشف الخطأ ولم ينهَر بصمت:</Text>
+          <View style={{backgroundColor:C.cardSolid,borderWidth:1,borderColor:C.cardBorder,padding:12,borderRadius:12}}>
+            <Text style={{color:C.danger,fontSize:12}}>{String(this.state.error?.message || this.state.error)}</Text>
           </View>
-          <Pressable onPress={()=>this.setState({error:null})} style={{marginTop:16,backgroundColor:'#D4AF37',padding:12,borderRadius:8}}>
-            <Text style={{textAlign:'center',fontWeight:'bold',color:'#0B1B2B'}}>إعادة المحاولة</Text>
+          <Pressable onPress={()=>this.setState({error:null})} style={{marginTop:16,backgroundColor:C.gold500,padding:12,borderRadius:12}}>
+            <Text style={{textAlign:'center',fontWeight:'bold',color:C.onGold}}>إعادة المحاولة</Text>
           </Pressable>
         </ScrollView>
       );
@@ -33,13 +34,13 @@ function LazyScreen(loader){
   return function Lazy(props){
     try {
       const mod = loader();
-      const C = mod.default || mod;
-      return <C {...props} />;
+      const Cmp = mod.default || mod;
+      return <Cmp {...props} />;
     } catch (e) {
       return (
-        <ScrollView contentContainerStyle={{flexGrow:1,justifyContent:'center',padding:24,backgroundColor:'#fff'}}>
-          <Text style={{fontSize:18,fontWeight:'bold',marginBottom:10}}>تعذر تحميل الشاشة</Text>
-          <Text style={{color:'#b00020'}}>{String(e?.message || e)}</Text>
+        <ScrollView contentContainerStyle={{flexGrow:1,justifyContent:'center',padding:24,backgroundColor:C.bg}}>
+          <Text style={{fontSize:18,fontWeight:'bold',marginBottom:10,color:C.textTitle}}>تعذر تحميل الشاشة</Text>
+          <Text style={{color:C.danger}}>{String(e?.message || e)}</Text>
         </ScrollView>
       );
     }
@@ -65,7 +66,7 @@ function ProtectedScreen({ Screen, navigation, ...props }) {
     return () => { active = false; };
   }, [navigation]);
   if (!authorized) {
-    return <View style={{ flex: 1, backgroundColor: '#F6F7FB', alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color="#D4AF37" /><Text style={{ color: '#0B1B2B', marginTop: 10 }}>التحقق من صلاحية الإدارة…</Text></View>;
+    return <View style={{ flex: 1, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={C.gold400} /><Text style={{ color: C.text, marginTop: 10 }}>التحقق من صلاحية الإدارة…</Text></View>;
   }
   return <Screen navigation={navigation} {...props} />;
 }
@@ -87,27 +88,28 @@ const UsersScreen = protectedScreen(() => require('./screens/UsersScreen'));
 const SettingsScreen = protectedScreen(() => require('./screens/SettingsScreen'));
 const AutoIngestScreen = protectedScreen(() => require('./screens/AutoIngestScreen'));
 
+// Navigation theme — same palette as the Web Admin Dashboard (src/index.css).
 const navTheme = {
-  dark: false,
-  colors: { primary:'#D4AF37', background:'#F6F7FB', card:'#0B1B2B', text:'#FFFFFF', border:'#1f2f45', notification:'#D4AF37' },
+  dark: true,
+  colors: { primary: C.gold500, background: C.bg, card: C.ink950, text: C.text, border: C.inputBorder, notification: C.gold500 },
 };
 
 export default function App() {
   return (
     <ErrorBoundary>
       <NavigationContainer theme={navTheme}>
-        <Stack.Navigator initialRouteName="Login" screenOptions={{ headerStyle:{backgroundColor:'#0B1B2B'}, headerTintColor:'#F5D76E', contentStyle:{backgroundColor:'#F6F7FB'} }}>
-          <Stack.Screen name="Login" component={AdminLoginScreen} options={{ title: 'تسجيل دخول الإدارة' }} />
+        <Stack.Navigator initialRouteName="Login" screenOptions={{ headerStyle:{backgroundColor:C.ink950}, headerTintColor:C.gold400, contentStyle:{backgroundColor:C.bg} }}>
+          <Stack.Screen name="Login" component={AdminLoginScreen} options={{ title: 'دخول الإدارة' }} />
           <Stack.Screen name="TwoFactor" component={TwoFactorScreen} options={{ title: 'التحقق بخطوتين', headerBackVisible: false }} />
           <Stack.Screen name="AdminMaster" component={AdminMasterScreen} options={{ title: 'ViP Yemen Admin' }} />
-          <Stack.Screen name="Dashboard" component={AdminDashboardScreen} options={{ title: 'لوحة التحكم' }} />
-          <Stack.Screen name="Ads" component={AdsScreen} options={{ title: 'الإعلانات' }} />
+          <Stack.Screen name="Dashboard" component={AdminDashboardScreen} options={{ title: 'نظرة عامة' }} />
+          <Stack.Screen name="Ads" component={AdsScreen} options={{ title: 'الإعلانات الترويجية' }} />
           <Stack.Screen name="Offers" component={OffersScreen} options={{ title: 'العروض' }} />
-          <Stack.Screen name="Publishing" component={PublishingScreen} options={{ title: 'النشر' }} />
+          <Stack.Screen name="Publishing" component={PublishingScreen} options={{ title: 'النشر اليدوي في القنوات' }} />
           <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ title: 'الإشعارات' }} />
-          <Stack.Screen name="Users" component={UsersScreen} options={{ title: 'المستخدمون' }} />
-          <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: 'الإعدادات' }} />
-          <Stack.Screen name="AutoIngest" component={AutoIngestScreen} options={{ title: 'مصادر السحب الآلي' }} />
+          <Stack.Screen name="Users" component={UsersScreen} options={{ title: 'بيانات العملاء' }} />
+          <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: 'قسم المطور' }} />
+          <Stack.Screen name="AutoIngest" component={AutoIngestScreen} options={{ title: 'المصادر وإخفاء الهوية' }} />
         </Stack.Navigator>
       </NavigationContainer>
     </ErrorBoundary>

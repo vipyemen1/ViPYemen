@@ -4,6 +4,15 @@
 
 ---
 
+## v6.30.3 (2026-12-14) — تطبيق الإدارة على هوية لوحة الويب (جزئي)
+
+- **`apps/admin-app/theme.ts`:** نسخ حرفي لألوان وخطوط ويب من `src/index.css`: `gold-50..900` و`ink-50..950` و`cream` والخط `Cairo`، مع أنصاف الشفافية والحدود والزوايا والمسافات المستخدمة في `AdminPage.tsx` و`components/admin/*`.
+- **`apps/admin-app/lib/ui.js`:** أنماط مشتركة مأخوذة من أصناف الويب: `card-surface` و`btn-gold` و`btn-ghost` و`input-app` و`chip` وبطاقات الإحصاء.
+- **`apps/admin-app/lib/webSections.js`:** نفس أقسام لوحة تحكم الويب العشرين بنفس الأسماء والترتيب من `getTabs()` في `src/pages/AdminPage.tsx`، مع بيان القسم المنقول فعلاً (`Dashboard`, `Ads`, `Offers`, `Notifications`, `Users`, `Publishing`, `AutoIngest`, `Settings`).
+- **الشاشات:** تحويل شاشات الإدارة الحالية إلى الثيم الداكن الرسمي (خلفية `#121685`، بطاقات `ink-900/70`، ذهبي `#d4af37`).
+- **لم يكتمل بعد:** أقسام الويب غير المنقولة إلى التطبيق: `control`, `jobs`, `applications`, `real_estate`, `emarket`, `software`, `archived`, `operations`, `requests`, `promotions`, `email_campaigns`, `contracts`. تطبيق الإدارة ليس نسخة 100% من لوحة الويب حتى تُنقل.
+- **بدون هجرة قاعدة بيانات:** لم تتغير أي دالة أو جدول أو سياسة RLS في هذا التحديث.
+
 ## v6.30.2 (2026-12-14) — إصدار واحد يحمل التطبيقين
 
 - **حزمة واحدة:** الوسم `v6.30.2` وحده يحمل `vip-yemen-user-v6.30.2.apk` و`vip-yemen-admin-v6.30.2.apk` و`SHA256SUMS.txt` في صفحة إصدار واحدة، وزرّي تنزيل دائماً: تطبيق المستخدم وتطبيق الإدارة.
