@@ -281,9 +281,96 @@ async function queryByRef(name: string, args: Any): Promise<any> {
 
   // --- Requests/stats ---
   if (has(name, 'requests', 'stats')) {
-    const { count, error } = await c.from('orders').select('id',{count:'exact',head:true}).in('status',['new','reviewing']);
+    const { data, error } = await c.from('requests').select('status').limit(5000);
     if (error) throw new Error(error.message || 'تعذّر تحميل الطلبات');
-    return { pending: count || 0 };
+    const out: Any = { total: 0, pending: 0, contacted: 0, linked: 0, closed: 0, rejected: 0 };
+    for (const r of data || []) { out.total++; if (r.status in out) out[r.status]++; }
+    return out;
+  }
+
+  // --- v6.30.3 tables (admin tabs) ---
+  if (has(name, 'followups', 'listFollowups')) {
+    let q = c.from('followups').select('*').order('updated_at', { ascending: false }).limit(Number(args?.limit) || 500);
+    if (args?.status && args.status !== 'all') q = q.eq('status', args.status);
+    if (args?.category && args.category !== 'all') q = q.eq('category', args.category);
+    if (args?.search) q = q.or(`name.ilike.%${args.search}%,phone.ilike.%${args.search}%`);
+    const { data, error } = await q; if (error) throw new Error(error.message); return data || [];
+  }
+  if (has(name, 'followups', 'getFollowupStats')) {
+    const { data, error } = await c.from('followups').select('status').limit(5000);
+    if (error) throw new Error(error.message);
+    const by_status: Any = {}; for (const r of data || []) by_status[r.status] = (by_status[r.status] || 0) + 1;
+    return { total: (data || []).length, by_status };
+  }
+  if (has(name, 'operations', 'stats')) {
+    const { data, error } = await c.from('operations').select('status').limit(5000);
+    if (error) throw new Error(error.message);
+    const out: Any = { total: 0, pending: 0, in_progress: 0, completed: 0, cancelled: 0 };
+    for (const r of data || []) { out.total++; if (r.status in out) out[r.status]++; }
+    return out;
+  }
+  if (has(name, 'operations', 'list')) {
+    let q = c.from('operations').select('*').order('created_at', { ascending: false }).limit(Number(args?.limit) || 500);
+    if (args?.status && args.status !== 'all') q = q.eq('status', args.status);
+    if (args?.category && args.category !== 'all') q = q.eq('category', args.category);
+    if (args?.search) q = q.or(`title.ilike.%${args.search}%,phone.ilike.%${args.search}%,city.ilike.%${args.search}%`);
+    if (!args?.includeArchived) q = q.is('archived_at', null);
+    const { data, error } = await q; if (error) throw new Error(error.message); return data || [];
+  }
+  if (has(name, 'contracts', 'list')) {
+    const { data, error } = await c.from('contracts').select('*').order('created_at', { ascending: false }).limit(500);
+    if (error) throw new Error(error.message);
+    return (data || []).map((r: Any) => ({ ...r, _id: r.id, archivedAt: r.archived_at, createdAt: r.created_at, partyA: r.party_a, partyB: r.party_b }));
+  }
+  if (has(name, 'requests', 'listContactMessages')) {
+    const { data, error } = await c.from('contact_messages').select('*').order('created_at', { ascending: false }).limit(500);
+    if (error) throw new Error(error.message); return data || [];
+  }
+  if (has(name, 'requests', 'list')) {
+    let q = c.from('requests').select('*').order('created_at', { ascending: false }).limit(Number(args?.limit) || 500);
+    if (args?.status && args.status !== 'all') q = q.eq('status', args.status);
+    if (args?.category && args.category !== 'all') q = q.eq('category', args.category);
+    if (args?.search) q = q.or(`title.ilike.%${args.search}%,phone.ilike.%${args.search}%,contact_name.ilike.%${args.search}%`);
+    const { data, error } = await q; if (error) throw new Error(error.message); return data || [];
+  }
+  if (has(name, 'jobApplications', 'stats')) {
+    const { data, error } = await c.from('job_applications').select('status').limit(5000);
+    if (error) throw new Error(error.message);
+    const out: Any = { total: 0 }; for (const r of data || []) { out.total++; out[r.status] = (out[r.status] || 0) + 1; }
+    return out;
+  }
+  if (has(name, 'jobApplications', 'list')) {
+    let q = c.from('job_applications').select('*').order('created_at', { ascending: false }).limit(Number(args?.limit) || 500);
+    if (args?.status && args.status !== 'all') q = q.eq('status', args.status);
+    if (args?.search) q = q.or(`name.ilike.%${args.search}%,phone.ilike.%${args.search}%,job_title.ilike.%${args.search}%`);
+    const { data, error } = await q; if (error) throw new Error(error.message); return (data || []).map((r: Any) => ({ ...r, _id: r.id }));
+  }
+  if (has(name, 'notifications', 'listAll')) {
+    const { data, error } = await c.from('notifications').select('*').order('created_at', { ascending: false }).limit(500);
+    if (error) throw new Error(error.message); return data || [];
+  }
+  if (has(name, 'campaigns', 'getEmailStatus')) {
+    const { data } = await c.from('email_subscribers').select('id').eq('status', 'subscribed').limit(5000);
+    return { configured: Boolean((import.meta as Any).env?.VITE_RESEND_API_KEY), subscribers: (data || []).length };
+  }
+  if (has(name, 'campaigns', 'listCampaigns')) {
+    const { data, error } = await c.from('email_campaigns').select('*').order('created_at', { ascending: false }).limit(200);
+    if (error) throw new Error(error.message); return data || [];
+  }
+  if (has(name, 'campaigns', 'listSubscribers')) {
+    const { data, error } = await c.from('email_subscribers').select('*').order('created_at', { ascending: false }).limit(Number(args?.limit) || 100);
+    if (error) throw new Error(error.message); return data || [];
+  }
+  if (has(name, 'submissions', 'getAdminStats')) {
+    const { data, error } = await c.from('listings').select('status,category').limit(10000);
+    if (error) throw new Error(error.message);
+    const out: Any = { total: (data || []).length, by_status: {}, by_category: {} };
+    for (const r of data || []) { out.by_status[r.status] = (out.by_status[r.status] || 0) + 1; out.by_category[r.category] = (out.by_category[r.category] || 0) + 1; }
+    return out;
+  }
+  if (has(name, 'settings', 'ensureDefaults')) {
+    const { data, error } = await c.from('app_config').select('*').limit(200);
+    if (error) throw new Error(error.message); return { ok: true, settings: data || [] };
   }
 
   // --- Settings ---
@@ -481,8 +568,133 @@ async function mutationByRef(name: string, args: Any): Promise<any> {
     if (error) throw new Error(error.message || 'تعذّر حذف العرض');
     if (!data) throw new Error('العرض غير موجود');
     return { ok: true, id: data.id };
-  }
+    }
 
+  // --- v6.30.3 mutations (admin tabs) ---
+  case has(name, 'followups', 'updateFollowup'): {
+    const { id, ...rest } = args || {}; const patch: Any = { updated_at: new Date().toISOString() };
+    for (const k of ['status', 'reason', 'note', 'category', 'name', 'phone']) if (rest[k] !== undefined) patch[k] = rest[k];
+    const { data, error } = await c.from('followups').update(patch).eq('id', id).select().maybeSingle();
+    if (error) throw new Error(error.message); return data || { ok: true };
+  }
+  case has(name, 'followups', 'deleteFollowup'): {
+    const { error } = await c.from('followups').delete().eq('id', args?.id); if (error) throw new Error(error.message); return { ok: true };
+  }
+  case has(name, 'followups', 'addManualFollowup'): {
+    const { data, error } = await c.from('followups').insert({ name: args?.name || '', phone: args?.phone || '', category: args?.category || 'general', status: args?.status || 'new', note: args?.note || null }).select().maybeSingle();
+    if (error) throw new Error(error.message); return data;
+  }
+  case has(name, 'operations', 'create'): {
+    const { data, error } = await c.from('operations').insert({ title: args?.title || '', category: args?.category || 'general', city: args?.city || null, phone: args?.phone || null, amount: Number(args?.amount) || 0, currency: args?.currency || 'YER', status: args?.status || 'pending', notes: args?.notes || null }).select().maybeSingle();
+    if (error) throw new Error(error.message); return data;
+  }
+  case has(name, 'operations', 'update'): {
+    const { id, ...rest } = args || {}; const patch: Any = { updated_at: new Date().toISOString() };
+    for (const k of ['title', 'category', 'city', 'phone', 'amount', 'currency', 'status', 'notes']) if (rest[k] !== undefined) patch[k] = rest[k];
+    const { data, error } = await c.from('operations').update(patch).eq('id', id).select().maybeSingle();
+    if (error) throw new Error(error.message); return data || { ok: true };
+  }
+  case has(name, 'operations', 'setStatus'): {
+    const { error } = await c.from('operations').update({ status: args?.status, updated_at: new Date().toISOString() }).eq('id', args?.id);
+    if (error) throw new Error(error.message); return { ok: true };
+  }
+  case has(name, 'operations', 'setArchived'): {
+    const { error } = await c.from('operations').update({ archived_at: args?.archived ? new Date().toISOString() : null, updated_at: new Date().toISOString() }).eq('id', args?.id);
+    if (error) throw new Error(error.message); return { ok: true };
+  }
+  case has(name, 'operations', 'remove'): {
+    const { error } = await c.from('operations').delete().eq('id', args?.id); if (error) throw new Error(error.message); return { ok: true };
+  }
+  case has(name, 'contracts', 'markPaid'): {
+    const { error } = await c.from('contracts').update({ status: 'paid', paid_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq('id', args?.id);
+    if (error) throw new Error(error.message); return { ok: true };
+  }
+  case has(name, 'contracts', 'voidContract'): {
+    const { error } = await c.from('contracts').update({ status: 'void', updated_at: new Date().toISOString() }).eq('id', args?.id);
+    if (error) throw new Error(error.message); return { ok: true };
+  }
+  case has(name, 'contracts', 'archiveContract'): {
+    const { error } = await c.from('contracts').update({ archived_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq('id', args?.id);
+    if (error) throw new Error(error.message); return { ok: true };
+  }
+  case has(name, 'contracts', 'createContract') || has(name, 'contracts', 'createDraft'): {
+    const { data, error } = await c.from('contracts').insert({ title: args?.title || '', phone: args?.phone || '', party_a: args?.partyA || args?.party_a || null, party_b: args?.partyB || args?.party_b || null, national_id: args?.nationalId || args?.national_id || null, amount: Number(args?.amount) || 0, currency: args?.currency || 'YER', status: 'draft', body: args?.body || null }).select().maybeSingle();
+    if (error) throw new Error(error.message); return data;
+  }
+  case has(name, 'contracts', 'updateDraft'): {
+    const { id, ...rest } = args || {}; const patch: Any = { updated_at: new Date().toISOString() };
+    const map: Any = { title: 'title', phone: 'phone', partyA: 'party_a', partyB: 'party_b', nationalId: 'national_id', amount: 'amount', currency: 'currency', body: 'body', notes: 'notes', status: 'status' };
+    for (const k of Object.keys(map)) if (rest[k] !== undefined) patch[map[k]] = rest[k];
+    const { data, error } = await c.from('contracts').update(patch).eq('id', id).select().maybeSingle();
+    if (error) throw new Error(error.message); return data || { ok: true };
+  }
+  case has(name, 'requests', 'setStatus'): {
+    const { error } = await c.from('requests').update({ status: args?.status, updated_at: new Date().toISOString() }).eq('id', args?.id);
+    if (error) throw new Error(error.message); return { ok: true };
+  }
+  case has(name, 'requests', 'addNote'): {
+    const { data: row, error: e1 } = await c.from('requests').select('notes').eq('id', args?.id).maybeSingle(); if (e1) throw new Error(e1.message);
+    const notes = Array.isArray(row?.notes) ? row.notes : [];
+    notes.push({ note: args?.note || '', at: new Date().toISOString() });
+    const { error } = await c.from('requests').update({ notes, updated_at: new Date().toISOString() }).eq('id', args?.id);
+    if (error) throw new Error(error.message); return { ok: true };
+  }
+  case has(name, 'requests', 'remove'): {
+    const { error } = await c.from('requests').delete().eq('id', args?.id); if (error) throw new Error(error.message); return { ok: true };
+  }
+  case has(name, 'requests', 'setContactMessageStatus'): {
+    const { error } = await c.from('contact_messages').update({ status: args?.status, updated_at: new Date().toISOString() }).eq('id', args?.id);
+    if (error) throw new Error(error.message); return { ok: true };
+  }
+  case has(name, 'jobApplications', 'setStatus'): {
+    const { error } = await c.from('job_applications').update({ status: args?.status, admin_note: args?.note ?? undefined, updated_at: new Date().toISOString() }).eq('id', args?.id);
+    if (error) throw new Error(error.message); return { ok: true };
+  }
+  case has(name, 'notifications', 'createNotification'): {
+    const { data, error } = await c.from('notifications').insert({ title: args?.title || '', message: args?.message || '', category: args?.category || 'system', target_type: args?.targetType || 'all' }).select().maybeSingle();
+    if (error) throw new Error(error.message); return data;
+  }
+  case has(name, 'notifications', 'deleteNotification'): {
+    const { error } = await c.from('notifications').delete().eq('id', args?.id); if (error) throw new Error(error.message); return { ok: true };
+  }
+  case has(name, 'campaigns', 'saveCampaign'): {
+    const payload = { subject: args?.subject || '', body: args?.body || '', target: args?.target || 'all', status: args?.status || 'draft', scheduled_at: args?.scheduledAt || null, updated_at: new Date().toISOString() };
+    const { data, error } = args?.id ? await c.from('email_campaigns').update(payload).eq('id', args.id).select().maybeSingle() : await c.from('email_campaigns').insert(payload).select().maybeSingle();
+    if (error) throw new Error(error.message); return data;
+  }
+  case has(name, 'campaigns', 'removeCampaign'): {
+    const { error } = await c.from('email_campaigns').delete().eq('id', args?.id); if (error) throw new Error(error.message); return { ok: true };
+  }
+  case has(name, 'campaigns', 'changeCampaignState'): {
+    const { error } = await c.from('email_campaigns').update({ status: args?.status, updated_at: new Date().toISOString() }).eq('id', args?.id);
+    if (error) throw new Error(error.message); return { ok: true };
+  }
+  case has(name, 'campaigns', 'setSubscriberStatus'): {
+    const { error } = await c.from('email_subscribers').update({ status: args?.status, updated_at: new Date().toISOString() }).eq('id', args?.id);
+    if (error) throw new Error(error.message); return { ok: true };
+  }
+  case has(name, 'campaigns', 'removeSubscriber'): {
+    const { error } = await c.from('email_subscribers').delete().eq('id', args?.id); if (error) throw new Error(error.message); return { ok: true };
+  }
+  case has(name, 'submissions', 'deleteSubmission'): {
+    const { error } = await c.from('listings').delete().eq('id', args?.id); if (error) throw new Error(error.message); return { ok: true };
+  }
+  case has(name, 'promotions', 'savePublisher'): {
+    const p = { name: args?.name || '', activity: args?.activity || 'offers', phones: args?.phones || [], email: args?.email || null, address: args?.address || null, location: args?.location || null, updated_at: new Date().toISOString() };
+    const { data, error } = args?.id ? await c.from('promotion_publishers').update(p).eq('id', args.id).select().maybeSingle() : await c.from('promotion_publishers').insert(p).select().maybeSingle();
+    if (error) throw new Error(error.message); return data;
+  }
+  case has(name, 'promotions', 'recordVerification'): {
+    const { data, error } = await c.from('promotion_verifications').insert({ listing_id: args?.listingId || null, publisher_id: args?.publisherId || null, kind: args?.kind || 'offer', result: args?.result || 'pending', note: args?.note || null }).select().maybeSingle();
+    if (error) throw new Error(error.message); return data;
+  }
+  case has(name, 'promotions', 'markForwarded'): {
+    const { error } = await c.from('promotion_verifications').update({ forwarded_at: new Date().toISOString() }).eq('listing_id', args?.listingId);
+    if (error) throw new Error(error.message); return { ok: true };
+  }
+  case has(name, 'campaigns', 'startCampaign') || has(name, 'campaigns', 'sendTestEmail'): {
+    throw new Error('إرسال البريد غير مهيأ على الخادم: أضف مزوّد البريد (RESEND_API_KEY) قبل التشغيل');
+  }
   }
 
   console.warn('[shim] unsupported mutation:', name);

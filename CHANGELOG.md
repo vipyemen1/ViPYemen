@@ -10,7 +10,7 @@
 - **روابط الخصوصية داخل التطبيقات:** تطبيق الإدارة (شاشة الدخول + الإعدادات) وتطبيق المستخدم (المزيد ← سياسة الخصوصية) تفتح الرابط الدائم. وأُضيف الرابط إلى صفحة الإصدارات وREADME وdocs/store-listing.json.
 - **حزمة المتاجر `store/v6.30.3/`:** `icon-512.png` و`icon-1024.png` و`feature-graphic-1024x500.png` و`store-listing-ar.txt` و`store-listing-en.txt` و`data-safety.csv` وأربع لقطات مستخدم موجودة.
 - **إعداد EAS:** `native/eas.json` و`apps/admin-app/eas.json` بملف `production` (Android app-bundle + iOS Release). و`ios-build/README.md` بخطوات App Store Connect. لم يُبنَ IPA هنا (يتطلب macOS وحساب Apple)، ولم تُبنَ AAB جديدة (المطلوب بناء CI + نقل الإدارة 20/20 أولاً).
-- **ناقص قبل v6.30.3:** 12 قسماً من لوحة الويب ما زالت غير منقولة إلى التطبيق، ولقطات شاشة التطبيق الإداري غير ملتقطة. لم يُنشأ وسم v6.30.3.
+- **إصلاح شيم الويب (جزئي):** أُضيفت معالجات في `src/lib/backendShim.ts` لـ followups، operations، contracts، requests، jobApplications، notifications، campaigns، submissions.getAdminStats/deleteSubmission، settings.ensureDefaults، promotions.savePublisher/recordVerification/markForwarded. التغطية الآن 66 من 163 دالة (97 ما زالت ناقصة — القائمة في `scripts/check-admin-api-coverage.mjs`). أُنشئت الهجرة `20261215000000_v6303_admin_tables.sql` بالجداول والسياسات (RLS). لم يُنفَّذ اختبار متصفح للوحة الويب (لا بيانات دخول هنا).
 
 - **`apps/admin-app/theme.ts`:** نسخ حرفي لألوان وخطوط ويب من `src/index.css`: `gold-50..900` و`ink-50..950` و`cream` والخط `Cairo`، مع أنصاف الشفافية والحدود والزوايا والمسافات المستخدمة في `AdminPage.tsx` و`components/admin/*`.
 - **`apps/admin-app/lib/ui.js`:** أنماط مشتركة مأخوذة من أصناف الويب: `card-surface` و`btn-gold` و`btn-ghost` و`input-app` و`chip` وبطاقات الإحصاء.
