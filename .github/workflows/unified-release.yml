@@ -4,6 +4,10 @@ name: Unified release (one tag, both APKs)
 # This workflow re-uses the already signed APKs, renames them for the new
 # version, and publishes ONE release that holds the user APK, the admin APK
 # and SHA256SUMS.txt. It does not rebuild or re-sign anything.
+#
+# GitHub "immutable releases" is enabled on this repository: assets can only
+# be attached while the release is a draft. So the order is always:
+#   create draft -> upload all assets -> publish -> verify HTTP 200.
 
 on:
   push:
@@ -13,9 +17,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release version, for example 6.30.1'
+        description: 'Release version, for example 6.30.2'
         required: true
-        default: '6.30.1'
+        default: '6.30.2'
         type: string
       user_source:
         description: 'Existing tag that holds the signed user APK'
@@ -26,6 +30,11 @@ on:
         description: 'Existing tag that holds the signed admin APK'
         required: true
         default: 'v6.30.0-admin'
+        type: string
+      broken_tag:
+        description: 'Empty published release to delete (0 assets only); leave empty to skip'
+        required: false
+        default: ''
         type: string
 
 permissions:
@@ -43,9 +52,10 @@ jobs:
     timeout-minutes: 30
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      DEFAULT_VERSION: '6.30.1'
+      DEFAULT_VERSION: '6.30.2'
       DEFAULT_USER_SOURCE: 'v6.30.0'
       DEFAULT_ADMIN_SOURCE: 'v6.30.0-admin'
+      DEFAULT_BROKEN_TAG: 'v6.30.1'
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -57,13 +67,38 @@ jobs:
           VERSION="${{ inputs.version }}"; VERSION="${VERSION:-$DEFAULT_VERSION}"
           USER_SOURCE="${{ inputs.user_source }}"; USER_SOURCE="${USER_SOURCE:-$DEFAULT_USER_SOURCE}"
           ADMIN_SOURCE="${{ inputs.admin_source }}"; ADMIN_SOURCE="${ADMIN_SOURCE:-$DEFAULT_ADMIN_SOURCE}"
+          BROKEN_TAG="${{ inputs.broken_tag }}"
+          if [[ "${{ github.event_name }}" == "push" ]]; then BROKEN_TAG="${BROKEN_TAG:-$DEFAULT_BROKEN_TAG}"; fi
           VERSION="${VERSION#v}"; VERSION="${VERSION%-admin}"
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Invalid version '$VERSION'"; exit 1; }
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
           echo "user_source=$USER_SOURCE" >> "$GITHUB_OUTPUT"
           echo "admin_source=$ADMIN_SOURCE" >> "$GITHUB_OUTPUT"
+          echo "broken_tag=$BROKEN_TAG" >> "$GITHUB_OUTPUT"
           echo "Unified release v$VERSION from $USER_SOURCE + $ADMIN_SOURCE"
+
+      - name: Delete an empty broken release (0 assets only)
+        env:
+          BROKEN_TAG: ${{ steps.meta.outputs.broken_tag }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          set -euo pipefail
+          [[ -n "$BROKEN_TAG" && "$BROKEN_TAG" != "$TAG" ]] || { echo "Nothing to clean."; exit 0; }
+          if ! gh release view "$BROKEN_TAG" --repo "$GITHUB_REPOSITORY" --json assets >/dev/null 2>&1; then
+            echo "No release $BROKEN_TAG; nothing to delete."
+            exit 0
+          fi
+          COUNT="$(gh release view "$BROKEN_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets | length')"
+          if [[ "$COUNT" != "0" ]]; then
+            echo "::error::Release $BROKEN_TAG has $COUNT assets; refusing to delete it."
+            exit 1
+          fi
+          gh release delete "$BROKEN_TAG" --repo "$GITHUB_REPOSITORY" --yes
+          echo "Deleted the empty release $BROKEN_TAG."
+          if gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${BROKEN_TAG}" >/dev/null 2>&1; then
+            gh api --method DELETE "repos/${GITHUB_REPOSITORY}/git/refs/tags/${BROKEN_TAG}" >/dev/null 2>&1 || echo "Tag $BROKEN_TAG stays; GitHub never reuses a tag of an immutable release."
+          fi
 
       - name: Download the signed APKs from the existing releases
         env:
@@ -143,18 +178,22 @@ jobs:
           EOF
           cat notes.md
 
-      - name: Create or update the single v release
+      - name: Create the draft release and upload the 3 assets
         env:
           TAG: ${{ steps.meta.outputs.tag }}
           VERSION: ${{ steps.meta.outputs.version }}
         run: |
           set -euo pipefail
           TITLE="ViP Yemen v${VERSION} — User + Admin"
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "Release $TAG exists; updating its assets and notes."
+          STATE="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft' 2>/dev/null || echo 'absent')"
+          if [[ "$STATE" == "absent" ]]; then
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" --title "$TITLE" --notes-file notes.md
+          elif [[ "$STATE" == "true" ]]; then
+            echo "Draft $TAG exists; updating its notes."
             gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TITLE" --notes-file notes.md
           else
-            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$TITLE" --notes-file notes.md
+            echo "::error::Release $TAG is already published. GitHub immutable releases do not accept new assets; use a new version."
+            exit 1
           fi
           for attempt in 1 2 3 4; do
             if gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber out/*; then
@@ -164,7 +203,20 @@ jobs:
             [ "$attempt" = 4 ] && { echo "::error::Asset upload failed 4 times"; exit 1; }
             sleep $((attempt * 5))
           done
-          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name'
+          NAMES="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | sort | tr '\n' ' ')"
+          echo "Draft assets: $NAMES"
+          for f in out/*; do
+            BASE_NAME="$(basename "$f")"
+            [[ " $NAMES " == *" $BASE_NAME "* ]] || { echo "::error::Asset $BASE_NAME is missing from the draft release"; exit 1; }
+          done
+
+      - name: Publish the release
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          set -euo pipefail
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false
+          echo "Published $TAG"
 
       - name: Verify both direct links return HTTP 200
         env:
@@ -175,8 +227,12 @@ jobs:
           BASE="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}"
           fail=0
           for name in "vip-yemen-user-v${VERSION}.apk" "vip-yemen-admin-v${VERSION}.apk" "SHA256SUMS.txt"; do
-            CODE="$(curl -s -L -o /dev/null -w '%{http_code}' "$BASE/$name")"
-            echo "$CODE  $BASE/$name"
+            for attempt in 1 2 3 4 5; do
+              CODE="$(curl -s -L -o /dev/null -w '%{http_code}' "$BASE/$name")"
+              echo "$CODE  $BASE/$name (attempt $attempt)"
+              [[ "$CODE" == "200" ]] && break
+              sleep 6
+            done
             [[ "$CODE" == "200" ]] || fail=1
           done
           [[ "$fail" == "0" ]] || { echo "::error::A download link does not return HTTP 200"; exit 1; }

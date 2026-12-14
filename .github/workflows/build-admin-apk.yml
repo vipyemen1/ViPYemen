@@ -258,17 +258,23 @@ jobs:
           VERSION="${{ steps.collect.outputs.version }}"
           TAG="v${VERSION}"
           # Permanent rule: never create a vX.Y.Z-admin tag. Both APKs live in one release.
-          if ! gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+          # Immutable releases: assets can only be added while the release is a draft.
+          STATE="$(gh release view "$TAG" --repo "${{ github.repository }}" --json isDraft --jq '.isDraft' 2>/dev/null || echo 'absent')"
+          if [[ "$STATE" == "absent" ]]; then
             echo "::error::Unified release $TAG does not exist. Run the unified release workflow first; the admin APK is never published alone."
             exit 1
           fi
+          if [[ "$STATE" != "true" ]]; then
+            echo "::error::Unified release $TAG is already published. GitHub immutable releases do not accept new assets; bump the version and use the unified release workflow."
+            exit 1
+          fi
           gh release upload "$TAG" admin-out/* --clobber --repo "${{ github.repository }}"
-          gh release download "$TAG" --repo "${{ github.repository }}" --pattern SHA256SUMS.txt --dir sums --clobber || true
           mkdir -p sums
+          gh release download "$TAG" --repo "${{ github.repository }}" --pattern SHA256SUMS.txt --dir sums --clobber || true
           touch sums/SHA256SUMS.txt
           grep -v 'vip-yemen-admin-' sums/SHA256SUMS.txt > sums/SHA256SUMS.new || true
           (cd admin-out && sha256sum *.apk >> ../sums/SHA256SUMS.new)
           sort -k2 sums/SHA256SUMS.new -o sums/SHA256SUMS.new
           mv sums/SHA256SUMS.new sums/SHA256SUMS.txt
           gh release upload "$TAG" sums/SHA256SUMS.txt --clobber --repo "${{ github.repository }}"
-          echo "Admin assets added to the unified release $TAG";
+          echo "Admin assets added to the draft unified release $TAG";
