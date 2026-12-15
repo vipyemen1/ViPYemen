@@ -92,7 +92,16 @@ echo "keystore configured"
 
 chmod +x gradlew
 unset JAVA_OPTS
-./gradlew assembleRelease bundleRelease --no-daemon --stacktrace --console=plain --info 2>&1 | tail -n 400
+set +e
+./gradlew assembleRelease bundleRelease --no-daemon --stacktrace --console=plain > /tmp/admin-gradle.log 2>&1
+GRADLE_STATUS=$?
+set -e
+if [ "$GRADLE_STATUS" -ne 0 ]; then
+  echo "::error::gradle exited with $GRADLE_STATUS"
+  tail -n 80 /tmp/admin-gradle.log
+  exit "$GRADLE_STATUS"
+fi
+tail -n 10 /tmp/admin-gradle.log
 
 cd "$ROOT"
 APK="apps/admin-app/android/app/build/outputs/apk/release/app-release.apk"

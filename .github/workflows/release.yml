@@ -337,6 +337,15 @@ jobs:
           VIP_KEY_PASSWORD: ${{ secrets.VIP_KEY_PASSWORD || secrets.KEYPASSWORD || secrets.STOREPASSWORD }}
         run: bash .github/scripts/build-admin-apk.sh
 
+      - name: Upload admin build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: admin-build-log
+          path: /tmp/admin-gradle.log
+          if-no-files-found: ignore
+          retention-days: 3
+
       - name: Upload admin artifacts
         uses: actions/upload-artifact@v4
         with:
