@@ -1,0 +1,77 @@
+name: Rename user APK asset in v6.30.3 release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'release/.rename-user-apk'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  rename:
+    name: Rename vip-yemen-native.apk -> vip-yemen-user-v6.30.3.apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TAG: v6.30.3
+      OLD: vip-yemen-native.apk
+      NEW: vip-yemen-user-v6.30.3.apk
+    steps:
+      - name: Download old asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" -n "$OLD" -D /tmp/rename
+          ls -lh /tmp/rename
+          sha256sum /tmp/rename/"$OLD"
+
+      - name: Upload renamed asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          cd /tmp/rename
+          cp "$OLD" "$NEW"
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber "$NEW"
+          echo "uploaded $NEW"
+
+      - name: Update SHA256SUMS.txt
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          cd /tmp/rename
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" -n SHA256SUMS.txt -D /tmp/rename 2>/dev/null || true
+          if [ -f SHA256SUMS.txt ]; then
+            OLD_SHA=$(grep "  $OLD\$" SHA256SUMS.txt | awk '{print $1}')
+            if [ -z "$OLD_SHA" ]; then OLD_SHA=$(sha256sum "$OLD" | awk '{print $1}'); fi
+            echo "$OLD_SHA  $NEW" > SHA256SUMS.new
+            # keep all other lines, drop old name line
+            grep -v "  $OLD\$" SHA256SUMS.txt >> SHA256SUMS.new || true
+            mv SHA256SUMS.new SHA256SUMS.txt
+            gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber SHA256SUMS.txt
+            echo "updated SHA256SUMS.txt"
+          fi
+
+      - name: Delete old asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          # verify new asset is reachable first
+          code=$(curl -s -o /dev/null -w "%{http_code}" -L "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$NEW")
+          echo "new asset HTTP: $code"
+          test "$code" = "200"
+          gh release delete-asset "$TAG" --repo "$GITHUB_REPOSITORY" "$OLD" --yes || true
+          echo "deleted old asset (if present)"
+
+      - name: Verify
+        run: |
+          set -euo pipefail
+          code=$(curl -s -o /dev/null -w "%{http_code}" -L "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$NEW")
+          echo "vip-yemen-user-v6.30.3.apk -> $code"
+          test "$code" = "200"
