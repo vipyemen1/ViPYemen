@@ -21,11 +21,11 @@ jobs:
       NEW: vip-yemen-user-v6.30.3.apk
     steps:
       - name: Download old asset
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" -n "$OLD" -D /tmp/rename
+          mkdir -p /tmp/rename
+          curl -sL -o /tmp/rename/"$OLD" "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$OLD"
+          test -s /tmp/rename/"$OLD"
           ls -lh /tmp/rename
           sha256sum /tmp/rename/"$OLD"
 
@@ -45,7 +45,7 @@ jobs:
         run: |
           set -euo pipefail
           cd /tmp/rename
-          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" -n SHA256SUMS.txt -D /tmp/rename 2>/dev/null || true
+          curl -sL -o /tmp/rename/SHA256SUMS.txt "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/SHA256SUMS.txt" || true
           if [ -f SHA256SUMS.txt ]; then
             OLD_SHA=$(grep "  $OLD\$" SHA256SUMS.txt | awk '{print $1}')
             if [ -z "$OLD_SHA" ]; then OLD_SHA=$(sha256sum "$OLD" | awk '{print $1}'); fi
