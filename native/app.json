@@ -4,7 +4,6 @@
     "slug": "vip-yemen",
     "version": "6.30.3",
     "orientation": "default",
-    "jsEngine": "hermes",
     "scheme": "vipyemen",
     "userInterfaceStyle": "dark",
     "icon": "./assets/icon.png",
