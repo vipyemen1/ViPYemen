@@ -13,7 +13,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.vip.yemen",
-      "buildNumber": "6301000",
+      "buildNumber": "6301001",
       "infoPlist": {
         "CFBundleDevelopmentRegion": "ar",
         "CFBundleAllowMixedLocalizations": true,
@@ -24,7 +24,7 @@
     },
     "android": {
       "package": "com.vip.yemen",
-      "versionCode": 6301000,
+      "versionCode": 6301001,
       "predictiveBackGestureEnabled": true,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",

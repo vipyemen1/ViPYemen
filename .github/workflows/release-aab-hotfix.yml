@@ -1,0 +1,404 @@
+name: Build AAB + verify signing (v6.30.3-hotfix1)
+
+# Builds the two Play Store AABs with the EXISTING keystore and EXISTING
+# package names, verifies old APK vs new AAB fingerprints/package/subject,
+# then tries to attach ONLY the AABs and updated docs to the EXISTING release
+# v6.30.3-hotfix1.
+#
+# Safety:
+# - NEVER creates v6.30.4 and never changes package.json version (stays 6.30.3).
+# - NEVER touches tag or release v6.30.3.
+# - NEVER creates a new keystore or a new tag/release.
+# - If any fingerprint/package/subject check fails, publish is skipped.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'release/.aab-v6303-1'
+      - '.github/workflows/release-aab-hotfix.yml'
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: aab-hotfix-v6303-1
+  cancel-in-progress: false
+
+env:
+  RELEASE_TAG: "v6.30.3-hotfix1"
+  VERSION_NAME: "6.30.3"
+  VERSION_CODE: "6301001"
+  BUNDLETOOL_URL: "https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar"
+
+jobs:
+  meta:
+    name: Check hotfix version rules
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ensure version 6.30.3 and versionCode 6301001
+        run: |
+          set -euo pipefail
+          PKG_VERSION="$(node -p "require('./package.json').version")"
+          USER_VERSION="$(node -p "require('./native/app.json').expo.version")"
+          USER_CODE="$(node -p "require('./native/app.json').expo.android.versionCode")"
+          ADMIN_VERSION="$(node -p "require('./apps/admin-app/app.json').expo.version")"
+          ADMIN_CODE="$(node -p "require('./apps/admin-app/app.json').expo.android.versionCode")"
+          USER_PKG="$(node -p "require('./native/app.json').expo.android.package")"
+          ADMIN_PKG="$(node -p "require('./apps/admin-app/app.json').expo.android.package")"
+          [[ "$PKG_VERSION" == "6.30.3" ]] || { echo "::error::package.json must stay 6.30.3 (got $PKG_VERSION)"; exit 1; }
+          [[ "$USER_VERSION" == "6.30.3" && "$ADMIN_VERSION" == "6.30.3" ]] || { echo "::error::app version must be 6.30.3"; exit 1; }
+          [[ "$USER_CODE" == "6301001" && "$ADMIN_CODE" == "6301001" ]] || { echo "::error::versionCode must be 6301001"; exit 1; }
+          [[ "$USER_PKG" == "com.vip.yemen" ]] || { echo "::error::user package changed: $USER_PKG"; exit 1; }
+          [[ "$ADMIN_PKG" == "com.vipyemen.admin" ]] || { echo "::error::admin package changed: $ADMIN_PKG"; exit 1; }
+          echo "Rules OK: version 6.30.3, versionCode 6301001, packages com.vip.yemen + com.vipyemen.admin"
+
+  user-aab:
+    name: User AAB (signed)
+    needs: meta
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      VIP_VERSION_NAME: "6.30.3"
+      VIP_VERSION_CODE: "6301001"
+      VIP_KEYSTORE_FILE: ${{ github.workspace }}/native/android/keystore/vipyemen-release.p12
+      VIP_KEYSTORE_B64: ${{ secrets.VIP_KEYSTORE_BASE64 }}
+      VIP_KEYSTORE_PASSWORD: ${{ secrets.STOREPASSWORD || secrets.KEYPASSWORD }}
+      VIP_KEY_PASSWORD: ${{ secrets.KEYPASSWORD || secrets.STOREPASSWORD }}
+      VIP_KEY_ALIAS: ${{ secrets.KEYALIAS }}
+      EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL || vars.EXPO_PUBLIC_SUPABASE_URL || '' }}
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY || vars.EXPO_PUBLIC_SUPABASE_ANON_KEY || '' }}
+      NODE_ENV: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Setup Android SDK
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          if [ -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+            "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0" "platforms;android-36" >/dev/null 2>&1 || true
+          fi
+      - name: Verify and install native dependencies
+        run: |
+          test -f native/package-lock.json
+          cd native && npm ci --legacy-peer-deps --no-audit --no-fund --ignore-scripts
+      - name: Set native version
+        run: cd native && npm run version:set
+      - name: Generate native Android project
+        run: cd native && npx expo prebuild --platform android --no-install --clean
+      - name: Configure official keystore + release signing
+        run: cd native && npm run android:configure
+      - name: Build signed AAB (bundleRelease)
+        run: |
+          set -uo pipefail
+          cd native/android
+          chmod +x gradlew
+          set +e
+          ./gradlew bundleRelease --no-daemon --stacktrace --console=plain 2>&1 | tee /tmp/gradle-aab.log
+          STATUS=${PIPESTATUS[0]}
+          set -e
+          if [ "$STATUS" -ne 0 ]; then
+            echo "::error::Gradle bundleRelease exited with status $STATUS"
+            tail -n 60 /tmp/gradle-aab.log
+            exit "$STATUS"
+          fi
+          AAB="app/build/outputs/bundle/release/app-release.aab"
+          test -s "$AAB" || { echo "::error::AAB output missing"; exit 1; }
+          mkdir -p user-aab
+          cp "$AAB" "user-aab/ViPYemen-User-v${VIP_VERSION_NAME}.aab"
+          ls -lh user-aab
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aab-user
+          path: user-aab/ViPYemen-User-v6.30.3.aab
+          if-no-files-found: error
+          retention-days: 14
+
+  admin-aab:
+    name: Admin AAB (signed)
+    needs: meta
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      VIP_VERSION_NAME: "6.30.3"
+      VIP_VERSION_CODE: "6301001"
+      EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL || vars.EXPO_PUBLIC_SUPABASE_URL || '' }}
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY || vars.EXPO_PUBLIC_SUPABASE_ANON_KEY || '' }}
+      NODE_ENV: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Setup Android SDK
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          if [ -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+            "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "build-tools;34.0.0" "platforms;android-34" >/dev/null 2>&1 || true
+          fi
+      - name: Install admin app deps
+        working-directory: apps/admin-app
+        run: npm install --legacy-peer-deps --no-audit --no-fund
+      - name: Expo prebuild (admin Android)
+        working-directory: apps/admin-app
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: ${{ env.EXPO_PUBLIC_SUPABASE_URL }}
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ env.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+        run: npx expo prebuild --platform android --no-install
+      - name: Build signed admin APK/AAB with existing script
+        env:
+          VIP_KEYSTORE_BASE64: ${{ secrets.VIP_KEYSTORE_BASE64 }}
+          VIP_KEYSTORE_PASSWORD: ${{ secrets.STOREPASSWORD || secrets.KEYPASSWORD }}
+          VIP_KEY_ALIAS: ${{ secrets.KEYALIAS }}
+          VIP_KEY_PASSWORD: ${{ secrets.KEYPASSWORD || secrets.STOREPASSWORD }}
+        run: bash .github/scripts/build-admin-apk.sh
+      - name: Copy Admin AAB
+        run: |
+          set -euo pipefail
+          test -s "admin-out/vip-yemen-admin-v${VIP_VERSION_NAME}.aab" || { echo "::error::Admin AAB missing"; exit 1; }
+          mkdir -p admin-aab
+          cp "admin-out/vip-yemen-admin-v${VIP_VERSION_NAME}.aab" "admin-aab/ViPYemen-Admin-v${VIP_VERSION_NAME}.aab"
+          ls -lh admin-aab
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aab-admin
+          path: admin-aab/ViPYemen-Admin-v6.30.3.aab
+          if-no-files-found: error
+          retention-days: 14
+
+  verify:
+    name: Compare Old APK vs New AAB (mandatory)
+    needs: [meta, user-aab, admin-aab]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Setup Android SDK tools
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          if [ -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+            "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0" "platforms;android-36" >/dev/null 2>&1 || true
+          fi
+          find "$SDK_ROOT/build-tools" -name apksigner -type f | sort -V | tail -1
+      - name: Download new AAB artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: aab-user
+          path: verified
+      - name: Download admin AAB artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: aab-admin
+          path: verified
+      - name: Download old APKs from existing release v6.30.3-hotfix1
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p old
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern "ViPYemen-User-v${VERSION_NAME}.apk" \
+            --pattern "ViPYemen-Admin-v${VERSION_NAME}.apk" \
+            --dir old
+          ls -lh old
+      - name: Download bundletool
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 4 --retry-delay 5 "$BUNDLETOOL_URL" -o /tmp/bundletool-all.jar
+          ls -lh /tmp/bundletool-all.jar
+      - name: Verify package, SHA1, SHA256, subject and issuer
+        run: |
+          set -euo pipefail
+          chmod +x .github/scripts/verify-aab-signing.sh
+          rm -f /tmp/fingerprints.env
+          touch /tmp/fingerprints.env
+          bash .github/scripts/verify-aab-signing.sh \
+            "old/ViPYemen-User-v${VERSION_NAME}.apk" \
+            "verified/ViPYemen-User-v${VERSION_NAME}.aab" \
+            "com.vip.yemen" "6301001" "6.30.3" \
+            /tmp/AAB-VERIFICATION-USER.txt /tmp/fingerprints.env USER
+          bash .github/scripts/verify-aab-signing.sh \
+            "old/ViPYemen-Admin-v${VERSION_NAME}.apk" \
+            "verified/ViPYemen-Admin-v${VERSION_NAME}.aab" \
+            "com.vipyemen.admin" "6301001" "6.30.3" \
+            /tmp/AAB-VERIFICATION-ADMIN.txt /tmp/fingerprints.env ADMIN
+          {
+            cat /tmp/AAB-VERIFICATION-USER.txt
+            echo ""
+            cat /tmp/AAB-VERIFICATION-ADMIN.txt
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Save verified AABs, reports and fingerprints
+        run: |
+          set -euo pipefail
+          mkdir -p verified-bundle
+          cp "verified/ViPYemen-User-v${VERSION_NAME}.aab" verified-bundle/
+          cp "verified/ViPYemen-Admin-v${VERSION_NAME}.aab" verified-bundle/
+          cp /tmp/AAB-VERIFICATION-USER.txt verified-bundle/
+          cp /tmp/AAB-VERIFICATION-ADMIN.txt verified-bundle/
+          cp /tmp/fingerprints.env verified-bundle/fingerprints.env
+          ls -lh verified-bundle
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aab-verified-release
+          path: verified-bundle/*
+          if-no-files-found: error
+          retention-days: 30
+
+  publish:
+    name: Attach AABs to existing release v6.30.3-hotfix1
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      KEY_ALIAS: ${{ secrets.KEYALIAS }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: aab-verified-release
+          path: verified-bundle
+      - name: Download existing release assets
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --dir release-assets
+          ls -lh release-assets
+      - name: Build updated README-RELEASE.txt and CHECKSUMS.txt
+        run: |
+          set -euo pipefail
+          source verified-bundle/fingerprints.env
+          : "${KEY_ALIAS:?KEYALIAS secret is required to document the keystore alias}"
+          cp "verified-bundle/ViPYemen-User-v${VERSION_NAME}.aab" release-assets/
+          cp "verified-bundle/ViPYemen-Admin-v${VERSION_NAME}.aab" release-assets/
+          BUILD_DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          cat > release-assets/README-RELEASE.txt <<EOF
+          ViP Yemen — Release v6.30.3-hotfix1 (AAB update)
+          App version inside code: 6.30.3
+          Build date (UTC): $BUILD_DATE
+
+          ANDROID AAB — SAME KEYSTORE, SAME PACKAGE, SAME SIGNING
+          Keystore alias: ${KEY_ALIAS}
+          User AAB: ViPYemen-User-v6.30.3.aab
+            Package name: ${USER_PACKAGE}
+            versionName: ${USER_VERSION_NAME}
+            versionCode: ${USER_VERSION_CODE} (previous 6301000 + 1)
+            Certificate SHA1: ${USER_SHA1}
+            Certificate SHA256: ${USER_SHA256}
+            Certificate subject: ${USER_SUBJECT}
+            Certificate issuer: ${USER_ISSUER}
+          Admin AAB: ViPYemen-Admin-v6.30.3.aab
+            Package name: ${ADMIN_PACKAGE}
+            versionName: ${ADMIN_VERSION_NAME}
+            versionCode: ${ADMIN_VERSION_CODE} (previous 6301000 + 1)
+            Certificate SHA1: ${ADMIN_SHA1}
+            Certificate SHA256: ${ADMIN_SHA256}
+            Certificate subject: ${ADMIN_SUBJECT}
+            Certificate issuer: ${ADMIN_ISSUER}
+
+          MANDATORY VERIFICATION BEFORE PUBLISH (OLD APK vs NEW AAB)
+          - Package names are IDENTICAL.
+          - SHA1 fingerprints are IDENTICAL.
+          - SHA256 fingerprints are IDENTICAL.
+          - Certificate subject and issuer are IDENTICAL.
+          - Full report: AAB-VERIFICATION-USER.txt and AAB-VERIFICATION-ADMIN.txt
+            in workflow artifact aab-verified-release.
+
+          ANDROID APKs (unchanged in this release)
+          - User app: ViPYemen-User-v6.30.3.apk (${USER_PACKAGE})
+          - Admin app: ViPYemen-Admin-v6.30.3.apk (${ADMIN_PACKAGE})
+          - Both APKs keep the same official signing key and package names.
+
+          WHAT WAS FIXED IN v6.30.3-hotfix1
+          - BUG 1: Telegram secret fix. Edge functions read TELEGRAM_CHAT_ID as a
+            fallback for TELEGRAM_CHANNEL_ID. Bot token comes from secrets only.
+          - BUG 2: Admin app login query is now .select('id,email,role,status')
+            on profiles, matching the web login query. No full_name / name.
+          - BOT Protection: bot profile changes are locked to ADMIN_IDS and logged
+            in bot_profile_audit. An hourly guard restores the approved bot
+            description and alerts ADMIN_CHAT_ID. Token was rotated.
+          - Redeploy: auto-ingest and telegram-admin were deployed with the
+            rotated TELEGRAM_BOT_TOKEN.
+
+          DEPLOY THE WEB APP
+          - Unzip ViPYemen-Web-v6.30.3.zip and serve it as static files
+            (any static host, or GitHub Pages). Version 6.30.3 shows in the footer.
+
+          SUPABASE SECRETS (NAMES ONLY — NO VALUES)
+          - TELEGRAM_BOT_TOKEN
+          - TELEGRAM_CHAT_ID
+          - TELEGRAM_CHANNEL_ID (optional alias)
+          - APPROVED_BOT_DESCRIPTION
+          - ADMIN_IDS
+          - ADMIN_CHAT_ID
+          - SUPABASE_URL
+          - SUPABASE_ANON_KEY
+
+          Important: Set secret values only in Supabase Dashboard → Edge Functions →
+          Secrets or GitHub Secrets. Never put secret values in this file or the app.
+          EOF
+          cd release-assets
+          rm -f CHECKSUMS.txt
+          mapfile -t files < <(find . -maxdepth 1 -type f ! -name 'CHECKSUMS.txt' -printf '%f\n' | sort)
+          test "${#files[@]}" -gt 0
+          sha256sum "${files[@]}" > CHECKSUMS.txt
+          cat CHECKSUMS.txt
+          echo "--- README-RELEASE.txt ---"
+          cat README-RELEASE.txt
+      - name: Save release bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: aab-release-bundle
+          path: |
+            release-assets/ViPYemen-User-v6.30.3.aab
+            release-assets/ViPYemen-Admin-v6.30.3.aab
+            release-assets/README-RELEASE.txt
+            release-assets/CHECKSUMS.txt
+            verified-bundle/AAB-VERIFICATION-USER.txt
+            verified-bundle/AAB-VERIFICATION-ADMIN.txt
+          if-no-files-found: error
+          retention-days: 30
+      - name: Attach AABs and updated docs to existing release only
+        run: |
+          set -euo pipefail
+          IMMUTABLE="$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${RELEASE_TAG}" --jq '.immutable // false')"
+          if [ "$IMMUTABLE" = "true" ]; then
+            echo "::error::Release ${RELEASE_TAG} is published and immutable. GitHub does not allow adding or changing assets on an immutable release (HTTP 422). Verified AABs, README-RELEASE.txt and CHECKSUMS.txt are saved in artifact aab-release-bundle. Nothing was attached."
+            exit 1
+          fi
+          gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --clobber \
+            "release-assets/ViPYemen-User-v${VERSION_NAME}.aab" \
+            "release-assets/ViPYemen-Admin-v${VERSION_NAME}.aab" \
+            release-assets/README-RELEASE.txt \
+            release-assets/CHECKSUMS.txt
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name'

@@ -8,8 +8,8 @@ steps. No iOS `.ipa` is in the repository yet.
 
 | App | Bundle ID | Version | Build |
 |---|---|---|---|
-| User | `com.vip.yemen` | 6.30.3 | 6301000 |
-| Admin | `com.vipyemen.admin` | 6.30.3 | 6301000 |
+| User | `com.vip.yemen` | 6.30.3 | 6301001 |
+| Admin | `com.vipyemen.admin` | 6.30.3 | 6301001 |
 
 ## Option A — EAS Build (cloud, needs Apple account + Expo account)
 
@@ -44,7 +44,7 @@ For the admin app, run the same commands inside `apps/admin-app`.
 
 1. Create the app record with bundle ID `com.vip.yemen` (user) and
    `com.vipyemen.admin` (admin — internal, not for the public).
-2. Set version 6.30.3 and build 6301000.
+2. Set version 6.30.3 and build 6301001.
 3. Privacy Policy URL: https://vipyemen1.github.io/ViPYemen/privacy-policy.html
 4. Privacy Nutrition Label: use `store/v6.30.3/data-safety.csv` and `DATA_SAFETY.md`.
 5. Listing text: `store/v6.30.3/store-listing-ar.txt` and `store-listing-en.txt`.
@@ -55,5 +55,6 @@ For the admin app, run the same commands inside `apps/admin-app`.
 
 ## After the IPA is built
 
-Upload it to the unified release `v6.30.3` with the rest of the files:
-`vip-yemen-user-v6.30.3.ipa` and `vip-yemen-admin-v6.30.3.ipa`.
+This is preparation only. Do not upload a fake or unsigned IPA. Do not add files to
+the immutable releases `v6.30.3` or `v6.30.3-hotfix1`. Upload the real signed IPA
+through App Store Connect (or EAS Submit) as described in `IOS-UPLOAD-GUIDE.md`.
