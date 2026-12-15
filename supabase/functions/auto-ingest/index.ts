@@ -80,6 +80,9 @@ Deno.serve(async (req) => {
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+    // Telegram destination (optional; publish step uses telegram-admin). Support both secret names.
+    const telegramBotToken = Deno.env.get("TELEGRAM_BOT_TOKEN") || "";
+    const telegramChannelId = Deno.env.get("TELEGRAM_CHANNEL_ID") || Deno.env.get("TELEGRAM_CHAT_ID") || "";
     if (!supabaseUrl || !serviceKey) return new Response(JSON.stringify({ ok:false, error: "missing_env", hasUrl: !!supabaseUrl, hasKey: !!serviceKey }), { status: 500, headers: { "Content-Type": "application/json" } });
 
     const sb = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });

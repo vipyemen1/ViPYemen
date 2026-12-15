@@ -1,7 +1,7 @@
 // Supabase Edge Function: telegram-admin
 // Holds the Telegram bot token server-side. The browser never sees it.
 // Secrets (Supabase > Edge Functions > Secrets):
-//   TELEGRAM_BOT_TOKEN, TELEGRAM_CHANNEL_ID, TELEGRAM_WEBHOOK_SECRET
+//   TELEGRAM_BOT_TOKEN, TELEGRAM_CHANNEL_ID (or TELEGRAM_CHAT_ID), TELEGRAM_WEBHOOK_SECRET
 // Deploy: supabase functions deploy telegram-admin --no-verify-jwt
 // Auth: the caller's Supabase JWT must belong to an active admin profile.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -58,8 +58,8 @@ Deno.serve(async (req) => {
   let body: Record<string, unknown> = {};
   try { body = await req.json(); } catch { /* empty body */ }
   const action = String(body.action || "");
-  const token = ENV("TELEGRAM_BOT_TOKEN");
-  const channelId = ENV("TELEGRAM_CHANNEL_ID");
+  const token = Deno.env.get("TELEGRAM_BOT_TOKEN") || "";
+  const channelId = Deno.env.get("TELEGRAM_CHANNEL_ID") || Deno.env.get("TELEGRAM_CHAT_ID") || "";
   const needsToken = action !== "webhookStatus" && action !== "getGuardStatus";
   if (needsToken && !token) return notConfigured("TELEGRAM_BOT_TOKEN");
 
