@@ -127,8 +127,8 @@ PACKAGE_LINE=$(printf '%s\n' "$BADGING" | awk '/^package:/ {print; exit}')
 [[ "$PACKAGE_LINE" == *"versionCode='${VIP_VERSION_CODE}'"* ]] || { echo "::error::Wrong APK versionCode: $PACKAGE_LINE"; exit 1; }
 [[ "$PACKAGE_LINE" == *"versionName='${VIP_VERSION_NAME}'"* ]] || { echo "::error::Wrong APK versionName: $PACKAGE_LINE"; exit 1; }
 CERT=$("$APKSIGNER" verify --print-certs "$APK")
-FP256=$(printf '%s\n' "$CERT" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print $2; exit}' | tr -d ':' | tr '[:lower:]' '[:upper:]')
-FP1=$(printf '%s\n' "$CERT" | awk -F': ' '/Signer #1 certificate SHA-1 digest:/ {print $2; exit}' | tr -d ':' | tr '[:lower:]' '[:upper:]')
+FP256=$(printf '%s\n' "$CERT" | grep -i "SHA-256 digest" | head -1 | awk '{print $NF}' | tr -d ':' | tr '[:lower:]' '[:upper:]')
+FP1=$(printf '%s\n' "$CERT" | grep -i "SHA-1 digest" | head -1 | awk '{print $NF}' | tr -d ':' | tr '[:lower:]' '[:upper:]')
 EXPECT256="FDAE0D2593F79646DD077C2352D1682CBE9FCC3D27172A6D8EF9153EA765F48B"
 [[ "$FP256" == "$EXPECT256" ]] || { echo "::error::Admin signing certificate mismatch: $FP256"; exit 1; }
 jarsigner -verify "$AAB" | grep -q "jar verified" || { echo "::error::AAB signature invalid"; exit 1; }
