@@ -87,7 +87,10 @@ test -n "${VIP_KEY_PASSWORD:-}" || { echo "::error::Missing official key passwor
 STORE_FILE="$(realpath "$STORE_FILE")"
 echo "keystore configured: $STORE_FILE"
 echo "verifying keystore..."
-keytool -list -keystore "$STORE_FILE" -storepass "$VIP_KEYSTORE_PASSWORD" -alias "$VIP_KEY_ALIAS" >/dev/null
+if ! keytool -list -keystore "$STORE_FILE" -storepass "$VIP_KEYSTORE_PASSWORD" -alias "$VIP_KEY_ALIAS"; then
+  echo "::error::keytool verification failed for alias=$VIP_KEY_ALIAS"
+  exit 1
+fi
 echo "keystore OK"
 cat > keystore.properties <<EOF
 VIP_UPLOAD_STORE_FILE=$STORE_FILE
