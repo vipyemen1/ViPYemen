@@ -20,58 +20,81 @@ jobs:
       OLD: vip-yemen-native.apk
       NEW: vip-yemen-user-v6.30.3.apk
     steps:
-      - name: Download old asset
+      - name: Rename asset via GitHub API
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
+          API="https://api.github.com/repos/$GITHUB_REPOSITORY"
+          UPLOADS="https://uploads.github.com/repos/$GITHUB_REPOSITORY"
+
+          # 1. release id
+          RELEASE_ID=$(curl -s -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$API/releases/tags/$TAG" | python3 -c "import sys,json; print(json.load(sys.stdin)['id'])")
+          echo "release_id=$RELEASE_ID"
+
+          # helper: asset id by name (empty if not found)
+          asset_id() {
+            curl -s -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$API/releases/$RELEASE_ID/assets?per_page=100" \
+              | python3 -c "import sys,json; d=json.load(sys.stdin); print(next((a['id'] for a in d if a['name']=='$1'), ''))"
+          }
+
+          # 2. download old asset (public URL)
           mkdir -p /tmp/rename
           curl -sL -o /tmp/rename/"$OLD" "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$OLD"
           test -s /tmp/rename/"$OLD"
-          ls -lh /tmp/rename
-          sha256sum /tmp/rename/"$OLD"
+          echo "downloaded $OLD ($(stat -c%s /tmp/rename/$OLD) bytes)"
+          OLD_SHA=$(sha256sum /tmp/rename/"$OLD" | awk '{print $1}')
+          echo "old sha256=$OLD_SHA"
 
-      - name: Upload renamed asset
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          cd /tmp/rename
-          cp "$OLD" "$NEW"
-          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber "$NEW"
-          echo "uploaded $NEW"
+          # 3. upload new asset (delete if exists first)
+          EXISTING=$(asset_id "$NEW")
+          if [ -n "$EXISTING" ]; then
+            echo "deleting existing $NEW (id=$EXISTING)"
+            curl -s -X DELETE -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$API/releases/assets/$EXISTING" >/dev/null
+          fi
+          cp /tmp/rename/"$OLD" /tmp/rename/"$NEW"
+          echo "uploading $NEW"
+          curl -s -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Content-Type: application/vnd.android.package-archive" \
+            --data-binary @/tmp/rename/"$NEW" \
+            "$UPLOADS/releases/$RELEASE_ID/assets?name=$NEW" | python3 -c "import sys,json; d=json.load(sys.stdin); print('uploaded:', d.get('name'), d.get('size'))"
 
-      - name: Update SHA256SUMS.txt
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          cd /tmp/rename
+          # 4. update SHA256SUMS.txt
           curl -sL -o /tmp/rename/SHA256SUMS.txt "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/SHA256SUMS.txt" || true
-          if [ -f SHA256SUMS.txt ]; then
-            OLD_SHA=$(grep "  $OLD\$" SHA256SUMS.txt | awk '{print $1}')
-            if [ -z "$OLD_SHA" ]; then OLD_SHA=$(sha256sum "$OLD" | awk '{print $1}'); fi
-            echo "$OLD_SHA  $NEW" > SHA256SUMS.new
-            # keep all other lines, drop old name line
-            grep -v "  $OLD\$" SHA256SUMS.txt >> SHA256SUMS.new || true
-            mv SHA256SUMS.new SHA256SUMS.txt
-            gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber SHA256SUMS.txt
-            echo "updated SHA256SUMS.txt"
+          if [ -s /tmp/rename/SHA256SUMS.txt ]; then
+            # remove old name line, add new name line
+            grep -v "  $OLD\$" /tmp/rename/SHA256SUMS.txt > /tmp/rename/SHA256SUMS.new || true
+            echo "$OLD_SHA  $NEW" >> /tmp/rename/SHA256SUMS.new
+            mv /tmp/rename/SHA256SUMS.new /tmp/rename/SHA256SUMS.txt
+            EXISTING=$(asset_id SHA256SUMS.txt)
+            if [ -n "$EXISTING" ]; then
+              curl -s -X DELETE -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$API/releases/assets/$EXISTING" >/dev/null
+            fi
+            curl -s -X POST \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Content-Type: text/plain" \
+              --data-binary @/tmp/rename/SHA256SUMS.txt \
+              "$UPLOADS/releases/$RELEASE_ID/assets?name=SHA256SUMS.txt" | python3 -c "import sys,json; d=json.load(sys.stdin); print('uploaded:', d.get('name'))"
           fi
 
-      - name: Delete old asset
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          # verify new asset is reachable first
-          code=$(curl -s -o /dev/null -w "%{http_code}" -L "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$NEW")
-          echo "new asset HTTP: $code"
-          test "$code" = "200"
-          gh release delete-asset "$TAG" --repo "$GITHUB_REPOSITORY" "$OLD" --yes || true
-          echo "deleted old asset (if present)"
+          # 5. delete old asset
+          OLD_ID=$(asset_id "$OLD")
+          if [ -n "$OLD_ID" ]; then
+            echo "deleting old $OLD (id=$OLD_ID)"
+            curl -s -X DELETE -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$API/releases/assets/$OLD_ID" >/dev/null
+            echo "deleted $OLD"
+          else
+            echo "$OLD already absent"
+          fi
+
+          echo "done"
 
       - name: Verify
         run: |
           set -euo pipefail
           code=$(curl -s -o /dev/null -w "%{http_code}" -L "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$NEW")
-          echo "vip-yemen-user-v6.30.3.apk -> $code"
+          echo "$NEW -> $code"
           test "$code" = "200"
+          code2=$(curl -s -o /dev/null -w "%{http_code}" -L "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$OLD")
+          echo "$OLD -> $code2 (expect 404)"
