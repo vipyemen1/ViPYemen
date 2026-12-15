@@ -1,0 +1,156 @@
+name: Publish AAB-only release (v6.30.3-hotfix1-aab)
+
+# Reuses EXACT verified artifacts from aab-release-bundle-final.
+# Does NOT rebuild Admin or User.
+# Does NOT change keystore, package names, versionName, or versionCode.
+# Does NOT touch v6.30.3 or v6.30.3-hotfix1.
+# Creates tag/release v6.30.3-hotfix1-aab from commit 00c81ef.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'release/.release-aab-v6303-1'
+      - '.github/workflows/release-aab-only.yml'
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: release-aab-only-v6303
+  cancel-in-progress: false
+
+env:
+  NEW_TAG: "v6.30.3-hotfix1-aab"
+  TARGET_SHA: "00c81efb52eba112c6f77e6f9a5d07b0a0e26f3f"
+  SOURCE_RUN_ID: "49677848302"
+  SOURCE_ARTIFACT: "aab-release-bundle-final"
+
+jobs:
+  publish:
+    name: Create AAB-only release from verified artifacts
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Download exact verified artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ env.SOURCE_ARTIFACT }}
+          path: bundle
+          run-id: ${{ env.SOURCE_RUN_ID }}
+          repository: ${{ github.repository }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Prepare exactly four release assets
+        run: |
+          set -euo pipefail
+          mkdir -p release-upload
+          cp bundle/ViPYemen-Admin-v6.30.3.aab release-upload/
+          cp bundle/ViPYemen-User-v6.30.3.aab release-upload/
+          cp bundle/README-RELEASE.txt release-upload/
+          cp bundle/CHECKSUMS.txt release-upload/
+          ls -lh release-upload
+          echo "--- checksum check for attached files ---"
+          cd release-upload
+          for f in ViPYemen-Admin-v6.30.3.aab ViPYemen-User-v6.30.3.aab README-RELEASE.txt; do
+            expected="$(grep -E "  ${f}$" CHECKSUMS.txt | awk '{print $1}')"
+            actual="$(sha256sum "$f" | awk '{print $1}')"
+            echo "$f expected=$expected actual=$actual"
+            [[ -n "$expected" && "$expected" == "$actual" ]] || { echo "::error::Checksum mismatch for $f"; exit 1; }
+          done
+          echo "--- fingerprinted AAB info in README ---"
+          grep -E "Package name:|versionName:|versionCode:|Certificate SHA1:|Certificate SHA256:|Keystore alias:" README-RELEASE.txt
+      - name: Create tag v6.30.3-hotfix1-aab at 00c81ef
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.name "github-actions[bot]"
+          if git rev-parse -q --verify "refs/tags/${NEW_TAG}" >/dev/null; then
+            EXISTING="$(git rev-list -n 1 "refs/tags/${NEW_TAG}")"
+            [[ "$EXISTING" == "$TARGET_SHA" ]] || { echo "::error::Tag ${NEW_TAG} exists at $EXISTING, expected $TARGET_SHA"; exit 1; }
+            echo "Tag already exists at $TARGET_SHA"
+          else
+            git tag "$NEW_TAG" "$TARGET_SHA"
+            git push origin "refs/tags/${NEW_TAG}"
+            echo "Created tag ${NEW_TAG} at $TARGET_SHA"
+          fi
+          echo "v6.30.3 tag: $(git rev-list -n 1 refs/tags/v6.30.3 2>/dev/null || echo unknown)"
+      - name: Create draft release and upload only four assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          STATE="$(gh release view "$NEW_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft' 2>/dev/null || echo absent)"
+          if [[ "$STATE" == "absent" ]]; then
+            cat > /tmp/notes.md <<EOF
+          Same build as v6.30.3-hotfix1, AAB files only for Google Play upload. Same fingerprint, same package, same signing.
+
+          App version: 6.30.3
+          versionCode: 6301001
+          Tag target commit: 00c81efb52eba112c6f77e6f9a5d07b0a0e26f3f (same as v6.30.3)
+
+          Assets (AAB only):
+          - ViPYemen-Admin-v6.30.3.aab
+          - ViPYemen-User-v6.30.3.aab
+          - README-RELEASE.txt
+          - CHECKSUMS.txt
+
+          Release v6.30.3 and release v6.30.3-hotfix1 are not changed.
+          EOF
+            gh release create "$NEW_TAG" --repo "$GITHUB_REPOSITORY" --draft \
+              --target "$TARGET_SHA" \
+              --title "ViP Yemen $NEW_TAG (AAB only)" \
+              --notes-file /tmp/notes.md
+            STATE="true"
+          fi
+          if [[ "$STATE" != "true" ]]; then
+            echo "::error::Release $NEW_TAG already exists and is not a draft. Refusing to modify a published release."
+            exit 1
+          fi
+          for attempt in 1 2 3 4; do
+            if gh release upload "$NEW_TAG" --repo "$GITHUB_REPOSITORY" --clobber release-upload/*; then
+              echo "uploaded on attempt $attempt"
+              break
+            fi
+            [[ "$attempt" == "4" ]] && { echo "::error::asset upload failed"; exit 1; }
+            sleep $((attempt * 5))
+          done
+          gh release upload "$NEW_TAG" --repo "$GITHUB_REPOSITORY" --clobber release-upload/*
+          echo "--- draft assets ---"
+          gh release view "$NEW_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | "\(.name) \(.size)"'
+      - name: Publish release and verify assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh release edit "$NEW_TAG" --repo "$GITHUB_REPOSITORY" --draft=false
+          node - <<'NODE'
+          const { execFileSync } = require('child_process');
+          const tag = process.env.NEW_TAG;
+          const raw = execFileSync('gh', ['release', 'view', tag, '--repo', process.env.GITHUB_REPOSITORY, '--json', 'isDraft,isImmutable,url,assets,tagName'], { encoding: 'utf8' });
+          const r = JSON.parse(raw);
+          const names = (r.assets || []).map(a => a.name).sort();
+          const expected = ['CHECKSUMS.txt', 'README-RELEASE.txt', 'ViPYemen-Admin-v6.30.3.aab', 'ViPYemen-User-v6.30.3.aab'].sort();
+          console.log('Release:', r.tagName, 'draft:', r.isDraft, 'immutable:', r.isImmutable, 'url:', r.url);
+          console.log('Assets:', names.join(', '));
+          if (r.isDraft) { console.error('::error::Release is still draft'); process.exit(1); }
+          if (JSON.stringify(names) !== JSON.stringify(expected)) { console.error('::error::Unexpected asset list'); process.exit(1); }
+          console.log('AAB-only release assets verified: exactly 4 files.');
+          NODE
+      - name: Check old releases are untouched
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          echo "v6.30.3 tag: $(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/v6.30.3" --jq '.object.sha')"
+          echo "v6.30.3-hotfix1 assets:"
+          gh release view v6.30.3-hotfix1 --repo "$GITHUB_REPOSITORY" --json isDraft,isImmutable,assets --jq '{draft:.isDraft, immutable:.isImmutable, assets:[.assets[].name]}'
+          echo "new tag: $(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${NEW_TAG}" --jq '.object.sha')"
+          [[ "$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/v6.30.3" --jq '.object.sha')" == "$TARGET_SHA" ]] || { echo "::error::v6.30.3 tag changed"; exit 1; }
+          echo "Old tag v6.30.3 is unchanged."
