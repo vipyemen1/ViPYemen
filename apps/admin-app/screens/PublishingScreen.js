@@ -3,6 +3,7 @@ import { useNavigation } from '@react-navigation/native';
 import { View, Text, Pressable, ScrollView, TextInput, Alert, Switch } from 'react-native';
 import { getSupabase } from '../lib/supabaseClient';
 import { checkIsAdmin } from '../lib/adminGuard';
+import TelegramCard from '../lib/TelegramCard';
 import { ui, C } from '../lib/ui';
 
 const nowIso = () => new Date().toISOString();
@@ -151,6 +152,7 @@ export default function PublishingScreen() {
   const list = tab === 'ads' ? ads : offers;
   return (
     <ScrollView style={ui.scroll} contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
+      <TelegramCard initialText={form.title ? `${form.title}\n${form.message || ''}` : ''} />
       <Pressable onPress={() => navigation.navigate('AutoIngest')} style={[ui.btnGhost, { marginBottom: 12 }]}>
         <Text style={ui.btnGhostText}>مصادر السحب الآلي / المراجعة / المحظورات</Text>
       </Pressable>

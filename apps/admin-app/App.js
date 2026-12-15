@@ -88,6 +88,13 @@ const ListingsScreen = protectedScreen(() => require('./screens/ListingsScreen')
 const ClientsScreen = protectedScreen(() => require('./screens/ClientsScreen'));
 const SettingsScreen = protectedScreen(() => require('./screens/SettingsScreen'));
 const AutoIngestScreen = protectedScreen(() => require('./screens/AutoIngestScreen'));
+const ControlScreen = protectedScreen(() => require('./screens/ControlScreen'));
+const ApplicationsScreen = protectedScreen(() => require('./screens/ApplicationsScreen'));
+const OperationsScreen = protectedScreen(() => require('./screens/OperationsScreen'));
+const RequestsScreen = protectedScreen(() => require('./screens/RequestsScreen'));
+const PromotionsScreen = protectedScreen(() => require('./screens/PromotionsScreen'));
+const EmailCampaignsScreen = protectedScreen(() => require('./screens/EmailCampaignsScreen'));
+const ContractsScreen = protectedScreen(() => require('./screens/ContractsScreen'));
 
 // Navigation theme — same palette as the Web Admin Dashboard (src/index.css).
 const navTheme = {
@@ -112,6 +119,13 @@ export default function App() {
           <Stack.Screen name="Clients" component={ClientsScreen} options={{ title: 'بيانات العملاء' }} />
           <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: 'قسم المطور' }} />
           <Stack.Screen name="AutoIngest" component={AutoIngestScreen} options={{ title: 'المصادر وإخفاء الهوية' }} />
+          <Stack.Screen name="Control" component={ControlScreen} options={{ title: 'لوحة الكنترول' }} />
+          <Stack.Screen name="Applications" component={ApplicationsScreen} options={{ title: 'طلبات التوظيف' }} />
+          <Stack.Screen name="Operations" component={OperationsScreen} options={{ title: 'العمليات' }} />
+          <Stack.Screen name="Requests" component={RequestsScreen} options={{ title: 'طلبات العملاء' }} />
+          <Stack.Screen name="Promotions" component={PromotionsScreen} options={{ title: 'إدارة الإعلانات والعروض' }} />
+          <Stack.Screen name="EmailCampaigns" component={EmailCampaignsScreen} options={{ title: 'الحملات البريدية' }} />
+          <Stack.Screen name="Contracts" component={ContractsScreen} options={{ title: 'التوثيق الإلكتروني والعقود' }} />
         </Stack.Navigator>
       </NavigationContainer>
     </ErrorBoundary>

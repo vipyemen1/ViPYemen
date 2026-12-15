@@ -2,7 +2,7 @@
   "expo": {
     "name": "ViP Yemen",
     "slug": "vip-yemen",
-    "version": "6.30.0",
+    "version": "6.30.3",
     "orientation": "default",
     "scheme": "vipyemen",
     "userInterfaceStyle": "dark",
@@ -13,7 +13,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.vip.yemen",
-      "buildNumber": "6300000",
+      "buildNumber": "6301000",
       "infoPlist": {
         "CFBundleDevelopmentRegion": "ar",
         "CFBundleAllowMixedLocalizations": true,
@@ -24,7 +24,7 @@
     },
     "android": {
       "package": "com.vip.yemen",
-      "versionCode": 6300000,
+      "versionCode": 6301000,
       "predictiveBackGestureEnabled": true,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
