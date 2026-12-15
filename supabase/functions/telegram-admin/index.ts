@@ -187,3 +187,5 @@ Deno.serve(async (req) => {
     return json({ ok: false, error: String((e as Error)?.message || e) }, 200);
   }
 });
+
+// redeploy trigger: TELEGRAM_BOT_TOKEN rotated

@@ -210,3 +210,5 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify({ ok: false, error: "internal_error", detail: msg }), { status: 500, headers: { "Content-Type": "application/json" } });
   }
 });
+
+// redeploy trigger: TELEGRAM_BOT_TOKEN rotated
