@@ -4,6 +4,10 @@
 # Env: VIP_VERSION_NAME, VIP_VERSION_CODE, VIP_KEYSTORE_BASE64,
 #      VIP_KEYSTORE_PASSWORD, VIP_KEY_ALIAS, VIP_KEY_PASSWORD, ANDROID_HOME.
 set -euo pipefail
+touch /tmp/admin-gradle.log
+
+echo "=== admin build start ==="
+echo "VIP_VERSION_NAME=${VIP_VERSION_NAME} VIP_VERSION_CODE=${VIP_VERSION_CODE}"
 
 : "${VIP_VERSION_NAME:?VIP_VERSION_NAME is required}"
 : "${VIP_VERSION_CODE:?VIP_VERSION_CODE is required}"
@@ -81,7 +85,10 @@ test -n "${VIP_KEYSTORE_PASSWORD:-}" || { echo "::error::Missing official keysto
 test -n "${VIP_KEY_ALIAS:-}" || { echo "::error::Missing official key alias."; exit 1; }
 test -n "${VIP_KEY_PASSWORD:-}" || { echo "::error::Missing official key password."; exit 1; }
 STORE_FILE="$(realpath "$STORE_FILE")"
+echo "keystore configured: $STORE_FILE"
+echo "verifying keystore..."
 keytool -list -keystore "$STORE_FILE" -storepass "$VIP_KEYSTORE_PASSWORD" -alias "$VIP_KEY_ALIAS" >/dev/null
+echo "keystore OK"
 cat > keystore.properties <<EOF
 VIP_UPLOAD_STORE_FILE=$STORE_FILE
 VIP_UPLOAD_STORE_PASSWORD=$VIP_KEYSTORE_PASSWORD

@@ -336,9 +336,9 @@ jobs:
       - name: Build signed admin APK + AAB
         env:
           VIP_KEYSTORE_BASE64: ${{ secrets.VIP_KEYSTORE_BASE64 }}
-          VIP_KEYSTORE_PASSWORD: ${{ secrets.VIP_KEYSTORE_PASSWORD || secrets.STOREPASSWORD || secrets.KEYPASSWORD }}
-          VIP_KEY_ALIAS: ${{ secrets.VIP_KEY_ALIAS || secrets.KEYALIAS }}
-          VIP_KEY_PASSWORD: ${{ secrets.VIP_KEY_PASSWORD || secrets.KEYPASSWORD || secrets.STOREPASSWORD }}
+          VIP_KEYSTORE_PASSWORD: ${{ secrets.STOREPASSWORD || secrets.KEYPASSWORD }}
+          VIP_KEY_ALIAS: ${{ secrets.KEYALIAS }}
+          VIP_KEY_PASSWORD: ${{ secrets.KEYPASSWORD || secrets.STOREPASSWORD }}
         run: bash .github/scripts/build-admin-apk.sh
 
       - name: Upload admin build log on failure
