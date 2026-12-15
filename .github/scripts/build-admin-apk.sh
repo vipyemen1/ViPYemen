@@ -19,48 +19,44 @@ python3 - <<'PY2'
 import os, re
 p='app/build.gradle'
 s=open(p).read()
-if "keystore.properties" not in s:
-    inject = r'''
+print('--- build.gradle before patch ---')
+print(s[:1600])
+if "VIP_UPLOAD_STORE_FILE" not in s:
+    if "keystore.properties" not in s:
+        inject = '''
 def keystorePropertiesFile = rootProject.file("keystore.properties")
 def keystoreProperties = new Properties()
 if (keystorePropertiesFile.exists()) { keystoreProperties.load(new FileInputStream(keystorePropertiesFile)) }
 '''
-    s=s.replace("android {", inject + "android {", 1)
-    old = """    signingConfigs {
-                debug {
-                    storeFile file('debug.keystore')
-                    storePassword 'android'
-                    keyAlias 'androiddebugkey'
-                    keyPassword 'android'
-                }
-            }"""
-    new = """    signingConfigs {
-                debug {
-                    storeFile file('debug.keystore')
-                    storePassword 'android'
-                    keyAlias 'androiddebugkey'
-                    keyPassword 'android'
-                }
-                release {
-                    if (keystoreProperties['VIP_UPLOAD_STORE_FILE']) {
-                        storeFile file(keystoreProperties['VIP_UPLOAD_STORE_FILE'])
-                        storePassword keystoreProperties['VIP_UPLOAD_STORE_PASSWORD']
-                        keyAlias keystoreProperties['VIP_UPLOAD_KEY_ALIAS']
-                        keyPassword keystoreProperties['VIP_UPLOAD_KEY_PASSWORD']
-                    } else {
-                        throw new GradleException('Release signing keystore is required; Debug signing is forbidden.')
-                    }
-                }
-            }"""
-    if old not in s:
-        s=re.sub(r"(signingConfigs\s*\{.*?debug\s*\{.*?\}\s*\})", new, s, count=1, flags=re.S)
-    else:
-        s=s.replace(old, new)
-    s=s.replace("signingConfig signingConfigs.debug", "signingConfig signingConfigs.release", 1)
+        s = s.replace("android {", inject + "android {", 1)
+    release_block = '''
+        release {
+            if (keystoreProperties['VIP_UPLOAD_STORE_FILE']) {
+                storeFile file(keystoreProperties['VIP_UPLOAD_STORE_FILE'])
+                storePassword keystoreProperties['VIP_UPLOAD_STORE_PASSWORD']
+                keyAlias keystoreProperties['VIP_UPLOAD_KEY_ALIAS']
+                keyPassword keystoreProperties['VIP_UPLOAD_KEY_PASSWORD']
+            } else {
+                throw new GradleException('Release signing keystore is required; Debug signing is forbidden.')
+            }
+        }
+'''
+    # Insert the release signingConfig right after the signingConfigs opening brace.
+    m = re.search(r"signingConfigs\s*\{", s)
+    if not m:
+        raise SystemExit('signingConfigs block not found in build.gradle')
+    s = s[:m.end()] + release_block + s[m.end():]
+    # Every debug signing reference must become the release one.
+    s = s.replace("signingConfig signingConfigs.debug", "signingConfig signingConfigs.release")
     open(p,'w').write(s)
     print('patched signing')
 else:
     print('signing already patched')
+s=open(p).read()
+if 'signingConfigs.release' not in s or 'VIP_UPLOAD_STORE_FILE' not in s:
+    raise SystemExit('release signing patch did not apply')
+print('--- build.gradle after patch ---')
+print(s[:2200])
 colors='app/src/main/res/values/colors.xml'
 if os.path.exists(colors):
     c=open(colors).read()
@@ -95,7 +91,8 @@ EOF
 echo "keystore configured"
 
 chmod +x gradlew
-./gradlew assembleRelease bundleRelease --no-daemon --stacktrace --console=plain
+unset JAVA_OPTS
+./gradlew assembleRelease bundleRelease --no-daemon --stacktrace --console=plain --info 2>&1 | tail -n 400
 
 cd "$ROOT"
 APK="apps/admin-app/android/app/build/outputs/apk/release/app-release.apk"

@@ -94,7 +94,8 @@ export async function totpCode(secret: string, offset = 0): Promise<string> {
   const counter = Math.floor(Date.now() / 30000) + offset;
   const buf = new ArrayBuffer(8); const view = new DataView(buf);
   view.setUint32(0, Math.floor(counter / 2 ** 32)); view.setUint32(4, counter >>> 0);
-  const key = await crypto.subtle.importKey('raw', fromBase32(secret), { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
+  const keyBytes = fromBase32(secret) as unknown as BufferSource;
+  const key = await crypto.subtle.importKey('raw', keyBytes, { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
   const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, buf));
   const o = mac[mac.length - 1] & 0x0f;
   const bin = ((mac[o] & 0x7f) << 24) | (mac[o + 1] << 16) | (mac[o + 2] << 8) | mac[o + 3];
