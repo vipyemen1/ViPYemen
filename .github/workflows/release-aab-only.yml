@@ -121,7 +121,6 @@ jobs:
             [[ "$attempt" == "4" ]] && { echo "::error::asset upload failed"; exit 1; }
             sleep $((attempt * 5))
           done
-          gh release upload "$NEW_TAG" --repo "$GITHUB_REPOSITORY" --clobber release-upload/*
           echo "--- draft assets ---"
           gh release view "$NEW_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | "\(.name) \(.size)"'
       - name: Publish release and verify assets
@@ -133,13 +132,14 @@ jobs:
           node - <<'NODE'
           const { execFileSync } = require('child_process');
           const tag = process.env.NEW_TAG;
-          const raw = execFileSync('gh', ['release', 'view', tag, '--repo', process.env.GITHUB_REPOSITORY, '--json', 'isDraft,isImmutable,url,assets,tagName'], { encoding: 'utf8' });
+          const repo = process.env.GITHUB_REPOSITORY;
+          const raw = execFileSync('gh', ['api', `repos/${repo}/releases/tags/${tag}`, '--jq', '{draft:.draft, immutable:.immutable, url:.html_url, tagName:.tag_name, assets:[.assets[].name]}'], { encoding: 'utf8' });
           const r = JSON.parse(raw);
           const names = (r.assets || []).map(a => a.name).sort();
           const expected = ['CHECKSUMS.txt', 'README-RELEASE.txt', 'ViPYemen-Admin-v6.30.3.aab', 'ViPYemen-User-v6.30.3.aab'].sort();
-          console.log('Release:', r.tagName, 'draft:', r.isDraft, 'immutable:', r.isImmutable, 'url:', r.url);
+          console.log('Release:', r.tagName, 'draft:', r.draft, 'immutable:', r.immutable, 'url:', r.url);
           console.log('Assets:', names.join(', '));
-          if (r.isDraft) { console.error('::error::Release is still draft'); process.exit(1); }
+          if (r.draft) { console.error('::error::Release is still draft'); process.exit(1); }
           if (JSON.stringify(names) !== JSON.stringify(expected)) { console.error('::error::Unexpected asset list'); process.exit(1); }
           console.log('AAB-only release assets verified: exactly 4 files.');
           NODE
@@ -149,8 +149,8 @@ jobs:
         run: |
           set -euo pipefail
           echo "v6.30.3 tag: $(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/v6.30.3" --jq '.object.sha')"
-          echo "v6.30.3-hotfix1 assets:"
-          gh release view v6.30.3-hotfix1 --repo "$GITHUB_REPOSITORY" --json isDraft,isImmutable,assets --jq '{draft:.isDraft, immutable:.isImmutable, assets:[.assets[].name]}'
+          echo "v6.30.3-hotfix1:"
+          gh api "repos/${GITHUB_REPOSITORY}/releases/tags/v6.30.3-hotfix1" --jq '{draft:.draft, immutable:.immutable, assets:[.assets[].name]}'
           echo "new tag: $(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${NEW_TAG}" --jq '.object.sha')"
           [[ "$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/v6.30.3" --jq '.object.sha')" == "$TARGET_SHA" ]] || { echo "::error::v6.30.3 tag changed"; exit 1; }
           echo "Old tag v6.30.3 is unchanged."
