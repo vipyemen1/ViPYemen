@@ -78,7 +78,7 @@ if [ -n "${VIP_KEYSTORE_BASE64:-}" ]; then
   printf '%s' "$CLEANED" | base64 -d > keystore/release.p12
   STORE_FILE="keystore/release.p12"
 else
-  STORE_FILE="../../../native/android/keystore/vipyemen-release.p12"
+  STORE_FILE="../../../android/keystore/vipyemen-release.p12"
   test -s "$STORE_FILE" || { echo "::error::Official release keystore is unavailable; refusing Debug signing."; exit 1; }
 fi
 test -n "${VIP_KEYSTORE_PASSWORD:-}" || { echo "::error::Missing official keystore password."; exit 1; }
