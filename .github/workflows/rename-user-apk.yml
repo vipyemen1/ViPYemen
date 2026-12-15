@@ -14,13 +14,13 @@ jobs:
   rename:
     name: Rename vip-yemen-native.apk -> vip-yemen-user-v6.30.3.apk
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     env:
       TAG: v6.30.3
       OLD: vip-yemen-native.apk
       NEW: vip-yemen-user-v6.30.3.apk
     steps:
-      - name: Rename asset via GitHub API
+      - name: Rename asset via GitHub REST API
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -28,54 +28,64 @@ jobs:
           API="https://api.github.com/repos/$GITHUB_REPOSITORY"
           UPLOADS="https://uploads.github.com/repos/$GITHUB_REPOSITORY"
 
-          # 1. release id
           RELEASE_ID=$(curl -s -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$API/releases/tags/$TAG" | python3 -c "import sys,json; print(json.load(sys.stdin)['id'])")
           echo "release_id=$RELEASE_ID"
 
-          # helper: asset id by name (empty if not found)
           asset_id() {
             curl -s -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$API/releases/$RELEASE_ID/assets?per_page=100" \
-              | python3 -c "import sys,json; d=json.load(sys.stdin); print(next((a['id'] for a in d if a['name']=='$1'), ''))"
+              | python3 -c "import sys,json; d=json.load(sys.stdin); print(next((str(a['id']) for a in d if a['name']=='$1'), ''))"
           }
 
-          # 2. download old asset (public URL)
+          # download old asset
           mkdir -p /tmp/rename
           curl -sL -o /tmp/rename/"$OLD" "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$OLD"
-          test -s /tmp/rename/"$OLD"
-          echo "downloaded $OLD ($(stat -c%s /tmp/rename/$OLD) bytes)"
+          test -s /tmp/rename/"$OLD" || { echo "::error::download of $OLD failed"; exit 1; }
           OLD_SHA=$(sha256sum /tmp/rename/"$OLD" | awk '{print $1}')
-          echo "old sha256=$OLD_SHA"
+          echo "old sha256=$OLD_SHA size=$(stat -c%s /tmp/rename/$OLD)"
 
-          # 3. upload new asset (delete if exists first)
+          # delete new asset if exists
           EXISTING=$(asset_id "$NEW")
           if [ -n "$EXISTING" ]; then
             echo "deleting existing $NEW (id=$EXISTING)"
             curl -s -X DELETE -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$API/releases/assets/$EXISTING" >/dev/null
           fi
-          cp /tmp/rename/"$OLD" /tmp/rename/"$NEW"
-          echo "uploading $NEW"
-          cd /tmp/rename
-          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber "$NEW" 2>&1
-          echo "gh upload exit: $?"
 
-          # 4. update SHA256SUMS.txt
+          # upload new asset
+          cp /tmp/rename/"$OLD" /tmp/rename/"$NEW"
+          echo "uploading $NEW ($(stat -c%s /tmp/rename/$NEW) bytes)"
+          RESP=$(curl -s -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Content-Type: application/vnd.android.package-archive" \
+            --data-binary @/tmp/rename/"$NEW" \
+            "$UPLOADS/releases/$RELEASE_ID/assets?name=$NEW")
+          echo "UPLOAD RESPONSE: ${RESP:0:300}"
+          echo "$RESP" | python3 -c "import sys,json; d=json.load(sys.stdin); assert d.get('name')=='$NEW', d; print('uploaded OK:', d.get('name'), d.get('size'))" || { echo "::error::UPLOAD FAILED: ${RESP:0:500}"; exit 1; }
+
+          # update SHA256SUMS.txt
           curl -sL -o /tmp/rename/SHA256SUMS.txt "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/SHA256SUMS.txt" || true
           if [ -s /tmp/rename/SHA256SUMS.txt ]; then
-            # remove old name line, add new name line
             grep -v "  $OLD\$" /tmp/rename/SHA256SUMS.txt > /tmp/rename/SHA256SUMS.new || true
             echo "$OLD_SHA  $NEW" >> /tmp/rename/SHA256SUMS.new
             mv /tmp/rename/SHA256SUMS.new /tmp/rename/SHA256SUMS.txt
-            cd /tmp/rename
-            gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber SHA256SUMS.txt 2>&1
-            cd - >/dev/null
+            EXISTING=$(asset_id SHA256SUMS.txt)
+            if [ -n "$EXISTING" ]; then
+              curl -s -X DELETE -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$API/releases/assets/$EXISTING" >/dev/null
+            fi
+            RESP=$(curl -s -X POST \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Content-Type: text/plain" \
+              --data-binary @/tmp/rename/SHA256SUMS.txt \
+              "$UPLOADS/releases/$RELEASE_ID/assets?name=SHA256SUMS.txt")
+            echo "SHA256SUMS RESPONSE: ${RESP:0:200}"
+            echo "$RESP" | python3 -c "import sys,json; d=json.load(sys.stdin); assert d.get('name')=='SHA256SUMS.txt', d; print('updated SHA256SUMS.txt OK')" || { echo "::error::SHA256SUMS UPLOAD FAILED: ${RESP:0:500}"; exit 1; }
           fi
 
-          # 5. delete old asset
+          # delete old asset
           OLD_ID=$(asset_id "$OLD")
           if [ -n "$OLD_ID" ]; then
             echo "deleting old $OLD (id=$OLD_ID)"
-            curl -s -X DELETE -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$API/releases/assets/$OLD_ID" >/dev/null
-            echo "deleted $OLD"
+            DEL=$(curl -s -o /dev/null -w "%{http_code}" -X DELETE -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$API/releases/assets/$OLD_ID")
+            echo "delete response code: $DEL"
           else
             echo "$OLD already absent"
           fi
@@ -85,8 +95,11 @@ jobs:
       - name: Verify
         run: |
           set -euo pipefail
-          code=$(curl -s -o /dev/null -w "%{http_code}" -L "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$NEW")
-          echo "$NEW -> $code"
+          # wait for CDN
+          for i in 1 2 3 4 5; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" -L "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$NEW")
+            echo "$NEW -> $code"
+            [ "$code" = "200" ] && break
+            sleep 5
+          done
           test "$code" = "200"
-          code2=$(curl -s -o /dev/null -w "%{http_code}" -L "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$OLD")
-          echo "$OLD -> $code2 (expect 404)"
