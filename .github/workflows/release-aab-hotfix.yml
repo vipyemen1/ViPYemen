@@ -117,9 +117,10 @@ jobs:
           fi
           AAB="app/build/outputs/bundle/release/app-release.aab"
           test -s "$AAB" || { echo "::error::AAB output missing"; exit 1; }
-          mkdir -p user-aab
-          cp "$AAB" "user-aab/ViPYemen-User-v${VIP_VERSION_NAME}.aab"
-          ls -lh user-aab
+          REPO_ROOT="$(cd ../.. && pwd)"
+          mkdir -p "$REPO_ROOT/user-aab"
+          cp "$AAB" "$REPO_ROOT/user-aab/ViPYemen-User-v${VIP_VERSION_NAME}.aab"
+          ls -lh "$REPO_ROOT/user-aab"
       - uses: actions/upload-artifact@v4
         with:
           name: aab-user
