@@ -40,7 +40,7 @@ export async function checkIsAdmin() {
 
     const { data: profile, error: profileError } = await supabase
       .from('profiles')
-      .select('id,email,name,role,status')
+      .select('id,email,full_name,role,status')
       .eq('id', authUser.id)
       .maybeSingle();
     if (profileError) return { ok: false, reason: 'PROFILE_ERROR', error: profileError.message };
@@ -103,7 +103,7 @@ export async function adminLogin(email, password) {
 
   const { data: profile, error: profileError } = await supabase
     .from('profiles')
-    .select('id,email,name,role,status')
+    .select('id,email,full_name,role,status')
     .eq('id', authUser.id)
     .maybeSingle();
   if (profileError) {
