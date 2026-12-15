@@ -24,7 +24,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: aab-hotfix-v6303-1
+  group: aab-hotfix-v6303-1-${{ github.run_id }}
   cancel-in-progress: false
 
 env:
