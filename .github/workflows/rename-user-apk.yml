@@ -54,11 +54,9 @@ jobs:
           fi
           cp /tmp/rename/"$OLD" /tmp/rename/"$NEW"
           echo "uploading $NEW"
-          curl -s -X POST \
-            -H "Authorization: Bearer $GH_TOKEN" \
-            -H "Content-Type: application/vnd.android.package-archive" \
-            --data-binary @/tmp/rename/"$NEW" \
-            "$UPLOADS/releases/$RELEASE_ID/assets?name=$NEW" | python3 -c "import sys,json; d=json.load(sys.stdin); print('uploaded:', d.get('name'), d.get('size'))"
+          cd /tmp/rename
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber "$NEW" 2>&1
+          echo "gh upload exit: $?"
 
           # 4. update SHA256SUMS.txt
           curl -sL -o /tmp/rename/SHA256SUMS.txt "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/SHA256SUMS.txt" || true
@@ -67,15 +65,9 @@ jobs:
             grep -v "  $OLD\$" /tmp/rename/SHA256SUMS.txt > /tmp/rename/SHA256SUMS.new || true
             echo "$OLD_SHA  $NEW" >> /tmp/rename/SHA256SUMS.new
             mv /tmp/rename/SHA256SUMS.new /tmp/rename/SHA256SUMS.txt
-            EXISTING=$(asset_id SHA256SUMS.txt)
-            if [ -n "$EXISTING" ]; then
-              curl -s -X DELETE -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$API/releases/assets/$EXISTING" >/dev/null
-            fi
-            curl -s -X POST \
-              -H "Authorization: Bearer $GH_TOKEN" \
-              -H "Content-Type: text/plain" \
-              --data-binary @/tmp/rename/SHA256SUMS.txt \
-              "$UPLOADS/releases/$RELEASE_ID/assets?name=SHA256SUMS.txt" | python3 -c "import sys,json; d=json.load(sys.stdin); print('uploaded:', d.get('name'))"
+            cd /tmp/rename
+            gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber SHA256SUMS.txt 2>&1
+            cd - >/dev/null
           fi
 
           # 5. delete old asset
