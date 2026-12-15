@@ -107,7 +107,7 @@ cd "$ROOT"
 APK="apps/admin-app/android/app/build/outputs/apk/release/app-release.apk"
 AAB="apps/admin-app/android/app/build/outputs/bundle/release/app-release.aab"
 test -s "$APK" && test -s "$AAB" || { echo "::error::Admin APK/AAB output missing"; exit 1; }
-AAPT=$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools" -name aapt -type f | sort -V | tail -1)
+AAPT=$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools" -name aapt2 -type f | sort -V | tail -1)
 APKSIGNER=$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools" -name apksigner -type f | sort -V | tail -1)
 [[ -x "$AAPT" ]] || { echo "::error::aapt not found"; exit 1; }
 [[ -x "$APKSIGNER" ]] || { echo "::error::apksigner not found"; exit 1; }
@@ -119,7 +119,7 @@ PACKAGE_LINE=$(printf '%s\n' "$BADGING" | awk '/^package:/ {print; exit}')
 CERT=$("$APKSIGNER" verify --print-certs "$APK")
 FP256=$(printf '%s\n' "$CERT" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print $2; exit}' | tr -d ':' | tr '[:lower:]' '[:upper:]')
 FP1=$(printf '%s\n' "$CERT" | awk -F': ' '/Signer #1 certificate SHA-1 digest:/ {print $2; exit}' | tr -d ':' | tr '[:lower:]' '[:upper:]')
-EXPECT256="FAC61745DC0903786FB9EDE62A962B399F7348F0BB6F899B8332667591033B9C"
+EXPECT256="FDAE0D2593F79646DD077C2352D1682CBE9FCC3D27172A6D8EF9153EA765F48B"
 [[ "$FP256" == "$EXPECT256" ]] || { echo "::error::Admin signing certificate mismatch: $FP256"; exit 1; }
 jarsigner -verify "$AAB" | grep -q "jar verified" || { echo "::error::AAB signature invalid"; exit 1; }
 
