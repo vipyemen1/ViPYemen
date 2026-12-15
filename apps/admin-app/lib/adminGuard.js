@@ -1,4 +1,5 @@
 import { getSupabase, supabaseConfigError } from './supabaseClient';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { clearTwoFactorVerified, getTwoFactorStatus, isTwoFactorVerified } from './twoFactor';
 
 const ADMIN_EMAILS = new Set([
@@ -40,7 +41,7 @@ export async function checkIsAdmin() {
 
     const { data: profile, error: profileError } = await supabase
       .from('profiles')
-      .select('id,email,name,role,status')
+      .select('id,email,role,status')
       .eq('id', authUser.id)
       .maybeSingle();
     if (profileError) return { ok: false, reason: 'PROFILE_ERROR', error: profileError.message };
@@ -69,14 +70,39 @@ export async function checkIsAdmin() {
   }
 }
 
+const RL_KEY = 'admin_login_attempts';
+const RL_WINDOW_MS = 15 * 60 * 1000;
+const RL_MAX = 5;
+async function rlCheck(email) {
+  try {
+    const raw = await AsyncStorage.getItem(RL_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    const now = Date.now();
+    const recent = arr.filter((a) => a.email === email && now - a.t < RL_WINDOW_MS && !a.ok);
+    if (recent.length >= RL_MAX) throw new Error('تم تجاوز عدد المحاولات. حاول لاحقاً.');
+  } catch (e) { if (String(e?.message || '').includes('تجاوز')) throw e; }
+}
+async function rlRecord(email, ok) {
+  try {
+    const raw = await AsyncStorage.getItem(RL_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    arr.push({ email, t: Date.now(), ok });
+    const now = Date.now();
+    const pruned = arr.filter((a) => now - a.t < RL_WINDOW_MS);
+    await AsyncStorage.setItem(RL_KEY, JSON.stringify(pruned));
+  } catch {}
+}
+
 export async function adminLogin(email, password) {
+  const normalized = normalizedEmail(email);
+  await rlCheck(normalized);
   if (supabaseConfigError) {
     const error = new Error(supabaseConfigError);
     error.code = 'NO_CONFIG';
     throw error;
   }
-  const normalized = normalizedEmail(email);
   if (!isAllowedEmail(normalized)) {
+    rlRecord(normalized, false);
     const error = new Error('هذا البريد غير مخوّل لإدارة المنصة.');
     error.code = 'EMAIL_NOT_ALLOWED';
     throw error;
@@ -87,10 +113,11 @@ export async function adminLogin(email, password) {
     email: normalized,
     password: String(password || ''),
   });
-  if (error) throw error;
+  if (error) { rlRecord(normalized, false); throw error; }
   const token = data?.session?.access_token;
   if (!token || !data?.user?.id) {
     await supabase.auth.signOut().catch(() => {});
+    rlRecord(normalized, false);
     throw new Error('تعذّر إنشاء جلسة دخول صالحة.');
   }
 
@@ -98,24 +125,28 @@ export async function adminLogin(email, password) {
   const authUser = authData?.user;
   if (authError || !authUser || authUser.id !== data.user.id || !isAllowedEmail(authUser.email)) {
     await supabase.auth.signOut().catch(() => {});
+    rlRecord(normalized, false);
     throw new Error('تعذّر التحقق من هوية حساب الإدارة.');
   }
 
   const { data: profile, error: profileError } = await supabase
     .from('profiles')
-    .select('id,email,name,role,status')
+    .select('id,email,role,status')
     .eq('id', authUser.id)
     .maybeSingle();
   if (profileError) {
     await supabase.auth.signOut().catch(() => {});
+    rlRecord(normalized, false);
     throw profileError;
   }
   if (!profile || profile.id !== authUser.id || profile.role !== 'admin' || profile.status !== 'active' || !isAllowedEmail(profile.email || authUser.email)) {
     await supabase.auth.signOut().catch(() => {});
     const error = new Error('الحساب لا يملك صلاحية إدارة نشطة في profiles.');
     error.code = 'NOT_ADMIN';
+    rlRecord(normalized, false);
     throw error;
   }
+  rlRecord(normalized, true);
   return { user: profile, session: data.session, token };
 }
 

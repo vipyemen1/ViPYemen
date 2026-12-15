@@ -257,6 +257,8 @@ export function AdminSettings({ token }: { token: string }) {
 
       <ChannelPublishCard token={token} />
 
+      <RemoteConfigCard token={token} />
+
       <BiometricCard accountName={values.brandName || "admin"} />
 
       <div className="flex items-center gap-3">
@@ -1444,6 +1446,96 @@ function BiometricCard({ accountName }: { accountName: string }) {
         </div>
       )}
       {msg && <p className="mt-3 text-xs leading-relaxed text-gold-300">{msg}</p>}
+    </Card>
+  );
+}
+export function RemoteConfigCard({ token }: { token: string }) {
+  const rows = useQuery((api as any).remoteConfig.getAll, { token });
+  const update = useMutation((api as any).remoteConfig.update);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [draft, setDraft] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+
+  async function save(key: string) {
+    setBusy(true);
+    setMsg("");
+    try {
+      let vj: any = undefined;
+      if (draft.trim()) vj = JSON.parse(draft);
+      await update({ token, key, valueJson: vj });
+      setEditing(null);
+      setDraft("");
+      setMsg("تم الحفظ — سيُطبَّق على التطبيق خلال <5 ثوانٍ");
+    } catch (e: any) {
+      setMsg(String(e?.message || e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function toggle(key: string, current: boolean) {
+    setBusy(true);
+    setMsg("");
+    try {
+      await update({ token, key, isActive: !current });
+      setMsg("تم التحديث");
+    } catch (e: any) {
+      setMsg(String(e?.message || e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card className="p-5">
+      <h3 className="mb-3 text-sm font-extrabold text-cream">Remote Config (OTA/flags)</h3>
+      <p className="mb-3 text-xs text-ink-300">التطبيق يقرأ هذه القيم عند البدء وفي كل 5 ثوانٍ — تغيير is_active/value_json ينعكس بدون إعادة تثبيت.</p>
+      <div className="space-y-2">
+        {(rows || []).map((r: any) => (
+          <div key={r.key} className="rounded-lg border border-ink-700/50 bg-ink-800/40 p-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-black text-cream">{r.key}</span>
+              <button
+                type="button"
+                onClick={() => toggle(r.key, r.is_active)}
+                className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${r.is_active ? "bg-emerald-500/20 text-emerald-300" : "bg-ink-600 text-ink-300"}`}
+              >
+                {r.is_active ? "active" : "inactive"}
+              </button>
+            </div>
+            <pre className="mt-1 overflow-x-auto text-[10px] text-ink-300">{JSON.stringify(r.value_json)}</pre>
+            {editing === r.key ? (
+              <div className="mt-2 space-y-2">
+                <textarea
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  placeholder='{"enabled":true}'
+                  className="w-full rounded border border-ink-600 bg-ink-900 p-2 text-[11px] text-cream"
+                  rows={3}
+                />
+                <div className="flex gap-2">
+                  <button type="button" onClick={() => save(r.key)} disabled={busy} className="rounded bg-gold-500 px-3 py-1 text-[11px] font-bold text-ink-900">
+                    حفظ
+                  </button>
+                  <button type="button" onClick={() => { setEditing(null); setDraft(""); }} className="rounded border border-ink-600 px-3 py-1 text-[11px] text-ink-300">
+                    إلغاء
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => { setEditing(r.key); setDraft(JSON.stringify(r.value_json)); }}
+                className="mt-2 text-[11px] text-gold-300"
+              >
+                تعديل value_json
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
+      {msg && <p className="mt-3 text-xs text-gold-300">{msg}</p>}
     </Card>
   );
 }

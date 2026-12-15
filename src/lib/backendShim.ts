@@ -400,6 +400,13 @@ async function queryByRef(name: string, args: Any): Promise<any> {
     return data || [];
   }
 
+  // --- Remote config (auto-update) ---
+  if (has(name, 'remoteConfig', 'getAll')) {
+    const { data, error } = await c.from('remote_config').select('*').order('key', { ascending: true });
+    if (error) throw new Error(error.message || 'تعذّر تحميل الإعدادات عن بُعد');
+    return data || [];
+  }
+
   throw new Error(`استعلام غير مدعوم: ${name || 'غير معروف'}`);
 }
 
@@ -412,8 +419,14 @@ async function actionByRef(name: string, args: Any): Promise<any> {
     const email = normalizedEmail(args?.email);
     const password = String(args?.password || '');
     if (!isAllowedAdmin(email)) throw new Error('هذا البريد غير مخوّل لإدارة المنصة');
+    // rate limit: 5 failed attempts per 15 min
+    try {
+      const since = new Date(Date.now() - 15*60*1000).toISOString();
+      const { count } = await c.from('login_attempts').select('id', { count: 'exact', head: true }).eq('email', email).eq('success', false).gte('attempted_at', since);
+      if ((count ?? 0) >= 5) throw new Error('تم تجاوز عدد المحاولات. حاول لاحقاً.');
+    } catch (e: any) { if (String(e?.message||'').includes('تجاوز')) throw e; }
     const { data, error } = await c.auth.signInWithPassword({ email, password });
-    if (error) throw new Error(error.message || 'بيانات الدخول غير صحيحة');
+    if (error) { c.from('login_attempts').insert({ email, success: false }).catch(() => undefined); throw new Error(error.message || 'بيانات الدخول غير صحيحة'); }
     const token = data?.session?.access_token;
     if (!token) throw new Error('تعذّر إنشاء الجلسة');
     const { data: authData, error: authError } = await c.auth.getUser(token);
@@ -425,8 +438,10 @@ async function actionByRef(name: string, args: Any): Promise<any> {
     const { data: profile, error: profileError } = await c.from('profiles').select('id,email,role,status').eq('id', user.id).maybeSingle();
     if (profileError || profile?.id !== user.id || profile?.role !== 'admin' || profile?.status !== 'active' || !isAllowedAdmin(profile?.email || user.email)) {
       await c.auth.signOut().catch(() => undefined);
+      c.from('login_attempts').insert({ email, success: false }).catch(() => undefined);
       throw new Error(profileError?.message || 'هذا الحساب لا يملك صلاحية إدارة المنصة');
     }
+    c.from('login_attempts').insert({ email, success: true }).catch(() => undefined);
     return { token, mustChangePassword: false, twoFactorRequired: false };
   }
   if (has(name, 'twoFactor', 'verifyLogin')) {
@@ -485,6 +500,15 @@ async function mutationByRef(name: string, args: Any): Promise<any> {
   case has(name, 'settings', 'updateSetting'): {
     const { key, value } = args || {};
     const { error } = await c.from('app_config').upsert({ key, value, updated_at: new Date().toISOString() });
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  }
+  case has(name, 'remoteConfig', 'update'): {
+    const { key, valueJson, isActive } = args || {};
+    const patch: any = { key, updated_at: new Date().toISOString() };
+    if (valueJson !== undefined) patch.value_json = valueJson;
+    if (isActive !== undefined) patch.is_active = Boolean(isActive);
+    const { error } = await c.from('remote_config').upsert(patch);
     if (error) throw new Error(error.message);
     return { ok: true };
   }

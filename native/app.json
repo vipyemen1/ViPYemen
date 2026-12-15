@@ -4,6 +4,7 @@
     "slug": "vip-yemen",
     "version": "6.30.3",
     "orientation": "default",
+    "jsEngine": "hermes",
     "scheme": "vipyemen",
     "userInterfaceStyle": "dark",
     "icon": "./assets/icon.png",
@@ -68,6 +69,14 @@
     "extra": {
       "router": {},
       "owner": "Eng. Ali Al-Dahan — VIP Yemen"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/vip-yemen",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
     }
   }
 }

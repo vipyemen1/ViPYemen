@@ -262,6 +262,15 @@ export function AdminPromotions({ token }: { readonly token: string }) {
   const [verifyForm, setVerifyForm] = useState({ method: "whatsapp", note: "", days: 45 });
   const [messageFilter, setMessageFilter] = useState("new");
   const [messageBusy, setMessageBusy] = useState<string | null>(null);
+  const [pullBusy, setPullBusy] = useState(false);
+  const [publishBusy, setPublishBusy] = useState(false);
+  const [lastPull, setLastPull] = useState<string | null>(null);
+  const [pulledCount, setPulledCount] = useState(0);
+  const [publishedCount, setPublishedCount] = useState(0);
+  const [lastMsgId, setLastMsgId] = useState<number | null>(null);
+  const [promoTgError, setPromoTgError] = useState('');
+  const runIngest = useAction(api.ingest.syncNow);
+  const publishManual = useAction(api.channels.publishManual);
 
   const data = useQuery(api.promotions.board, {
     token,
@@ -463,8 +472,45 @@ export function AdminPromotions({ token }: { readonly token: string }) {
     }
   }
 
+  async function pullPromotionsNow() {
+    setPullBusy(true); setPromoTgError('');
+    try {
+      const res = await runIngest({ token });
+      const total = (res?.results ?? []).reduce((a: number, r: any) => a + (Number(r?.inserted) || 0), 0);
+      setPulledCount((p) => p + total);
+      setLastPull(new Date().toISOString());
+    } catch (e: any) {
+      setPromoTgError(String(e?.message || e));
+    } finally { setPullBusy(false); }
+  }
+  async function publishPromotionsToTelegram() {
+    setPublishBusy(true); setPromoTgError('');
+    try {
+      const res = await publishManual({ token, text: 'VIP Yemen - promotional sync - OK' });
+      setPublishedCount((p) => p + 1);
+      setLastMsgId(res?.message_id ?? null);
+    } catch (e: any) {
+      setPromoTgError(String(e?.message || e));
+    } finally { setPublishBusy(false); }
+  }
+
   return (
     <div className="space-y-5">
+      <Card className="p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-black text-cream">سحب الإعلانات من المواقع المدمجة + نشر تلغرام</h3>
+            <p className="mt-1 text-[11px] text-ink-300">
+              آخر سحب: {lastPull ? new Date(lastPull).toLocaleString() : 'لم يتم'} • Pulled: {pulledCount} • Published: {publishedCount} {lastMsgId ? `• message_id: ${lastMsgId}` : ''}
+            </p>
+            {promoTgError && <p className="mt-1 text-[11px] text-rose-300">{promoTgError}</p>}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button disabled={pullBusy} onClick={pullPromotionsNow}>{pullBusy ? '...' : 'سحب الآن'}</Button>
+            <Button disabled={publishBusy} onClick={publishPromotionsToTelegram}>{publishBusy ? '...' : 'نشر في تلجرام الآن'}</Button>
+          </div>
+        </div>
+      </Card>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="flex items-center gap-2 text-lg font-black text-cream">

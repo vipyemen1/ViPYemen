@@ -116,7 +116,7 @@ export default function AdminDashboard() {
     <ScrollView style={ui.scroll} contentContainerStyle={ui.content}>
       <View style={ui.header}>
         <Text style={ui.headerTitle}>لوحة تحكم ViP Yemen</Text>
-        <Text style={ui.headerSub}>{user?.name || ''} {user?.email ? `(${user.email})` : ''}</Text>
+        <Text style={ui.headerSub}>{user?.email || ''}</Text>
         <Text style={[ui.muted, { marginTop: 6 }]}>الحالة: {status}</Text>
       </View>
 

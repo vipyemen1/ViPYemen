@@ -31,6 +31,68 @@ export default function PromotionsScreen() {
   const [replyTo, setReplyTo] = useState(null);
   const [replyText, setReplyText] = useState('');
   const [busy, setBusy] = useState(false);
+  const [busyPull, setBusyPull] = useState(false);
+  const [busyPublish, setBusyPublish] = useState(false);
+  const [lastPullTime, setLastPullTime] = useState(null);
+  const [pulledCount, setPulledCount] = useState(0);
+  const [publishedCount, setPublishedCount] = useState(0);
+  const [pullError, setPullError] = useState('');
+  const [publishError, setPublishError] = useState('');
+  const [lastMessageId, setLastMessageId] = useState(null);
+  const [tgConfigError, setTgConfigError] = useState('');
+  const [tgConfigOk, setTgConfigOk] = useState(false);
+
+  async function checkTelegramConfig() {
+    try {
+      const sb = getSupabase();
+      const { data, error } = await sb.functions.invoke('telegram-admin', { body: { action: 'getBotProfile' } });
+      if (error) throw new Error(error.message || 'TG_CHECK_FAILED');
+      if (data?.ok === false) throw new Error(String(data.error || 'TG_CHECK_FAILED'));
+      setTgConfigOk(true); setTgConfigError('');
+    } catch (e) {
+      setTgConfigOk(false); setTgConfigError(String(e?.message || e));
+    }
+  }
+
+  async function pullNow() {
+    setBusyPull(true); setPullError('');
+    try {
+      await requireAdmin();
+      const sb = getSupabase();
+      const { data, error } = await sb.functions.invoke('auto-ingest', { body: { action: 'sync' } });
+      if (error) throw new Error(error.message || 'PULL_FAILED');
+      if (data?.ok === false) throw new Error(String(data.error || 'PULL_FAILED'));
+      const results = Array.isArray(data?.results) ? data.results : [];
+      const pulled = results.reduce((n, r) => n + (Number(r?.inserted) || 0), 0);
+      setPulledCount((prev) => prev + pulled);
+      setLastPullTime(new Date().toISOString());
+      const perSource = results.map((r) => `${r?.source || '?'}: fetched ${r?.fetched || 0}, pulled ${r?.inserted || 0}, dup ${r?.skipped_duplicate || 0}`).join('\n');
+      Alert.alert('سحب الإعلانات', `مصادر: ${results.length} • Pulled: ${pulled}\n${perSource}`);
+      await load();
+    } catch (e) {
+      const message = String(e?.message || e);
+      setPullError(message);
+      Alert.alert('خطأ في السحب', message);
+    } finally { setBusyPull(false); }
+  }
+
+  async function publishToTelegramNow() {
+    setBusyPublish(true); setPublishError('');
+    try {
+      await requireAdmin();
+      const sb = getSupabase();
+      const { data, error } = await sb.functions.invoke('telegram-admin', { body: { action: 'publishManual', text: 'VIP Yemen - promotional sync - OK' } });
+      if (error) throw new Error(error.message || 'PUBLISH_FAILED');
+      if (data?.ok === false) throw new Error(String(data.error || 'PUBLISH_FAILED'));
+      setPublishedCount((prev) => prev + 1);
+      setLastMessageId(data?.message_id ?? null);
+      Alert.alert('نشر في تلجرام', `message_id: ${data?.message_id ?? '-'} • chat_id: ${data?.chat_id ?? '-'}`);
+    } catch (e) {
+      const message = String(e?.message || e);
+      setPublishError(message);
+      Alert.alert('خطأ في النشر', message);
+    } finally { setBusyPublish(false); }
+  }
 
   async function load() {
     setLoading(true);
@@ -45,7 +107,7 @@ export default function PromotionsScreen() {
       setPublishers(p); setVerifications(v); setOffers(o); setAds(a); setReplies(r);
     } catch (e) { showError(e); } finally { setLoading(false); }
   }
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); checkTelegramConfig(); }, []);
 
   function openEdit(row) {
     setEditId(row.id);
@@ -136,6 +198,19 @@ export default function PromotionsScreen() {
           <Text style={[ui.muted, { marginTop: 4 }]}>الناشرون {publishers.length} • التحققات {verifications.length} • العروض {offers.length} • الإعلانات {ads.length}</Text>
         </View>
         <Pressable onPress={load} style={ui.smallBtn}><Text style={ui.smallBtnText}>{loading ? '...' : 'تحديث'}</Text></Pressable>
+      </View>
+
+      <View style={ui.card}>
+        <Text style={ui.h2}>سحب الإعلانات من المواقع المدمجة + نشر تلغرام</Text>
+        <Text style={[ui.muted, { marginBottom: 8 }]}>آخر سحب: {lastPullTime ? new Date(lastPullTime).toLocaleString() : 'لم يتم'} • Pulled: {pulledCount} • Published: {publishedCount} {lastMessageId ? `• message_id: ${lastMessageId}` : ''}</Text>
+        {pullError ? <Text style={[ui.error, { marginBottom: 6 }]}>{pullError}</Text> : null}
+        {publishError ? <Text style={[ui.error, { marginBottom: 6 }]}>{publishError}</Text> : null}
+        {tgConfigError ? <Text style={[ui.error, { marginBottom: 6 }]}>تلغرام: {tgConfigError}</Text> : null}
+        {tgConfigOk ? <Text style={[ui.muted, { marginBottom: 6 }]}>تلغرام: تم التحقق من البوت والقناة</Text> : null}
+        <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>
+          <Pressable onPress={pullNow} disabled={busyPull} style={[ui.btnGold, { flex: 1 }]}><Text style={ui.btnGoldText}>{busyPull ? '...' : 'سحب الآن'}</Text></Pressable>
+          <Pressable onPress={publishToTelegramNow} disabled={busyPublish} style={[ui.btnGhost, { flex: 1 }]}><Text style={ui.btnGhostText}>{busyPublish ? '...' : 'نشر في تلجرام الآن'}</Text></Pressable>
+        </View>
       </View>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, marginBottom: 12 }}>

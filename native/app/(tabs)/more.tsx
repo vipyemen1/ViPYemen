@@ -1,5 +1,6 @@
 // @ts-nocheck — V6.28.0 Supabase migration
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useEffect, useState } from "react";
 import { useRouter } from "expo-router";
 import Constants from "expo-constants";
 import {
@@ -36,6 +37,9 @@ import {
   PLATFORM_WHATSAPP,
 } from "@/theme";
 import { openUrl } from "@/lib/utils";
+import { checkForOtaUpdate, applyOtaUpdate } from "@/lib/updates";
+import { runCleanup, getCacheSize, getLastCleanup } from "@/lib/cleanup";
+import { startRemoteConfigSync } from "@/lib/remoteConfig";
 import { useResponsive } from "@/lib/responsive";
 
 const LINKS = [
@@ -63,6 +67,9 @@ export default function MoreTab() {
   const router = useRouter();
   const { pagePadding } = useResponsive();
   const version = Constants.expoConfig?.version || "6.20.5";
+  const [updateMsg, setUpdateMsg] = useState("");
+  const [cleanupMsg, setCleanupMsg] = useState("");
+  useEffect(() => { startRemoteConfigSync(); }, []);
 
   return (
     <Screen>
@@ -117,6 +124,27 @@ export default function MoreTab() {
           <ArrowLeft size={17} color={colors.gold} />
         </Pressable>
 
+        <Card style={{ padding: 12, gap: 8 }}>
+          <Text style={styles.sectionTitle}>التحديث والتخزين</Text>
+          <Pressable onPress={async () => {
+            setUpdateMsg("جاري التحقق...");
+            const r = await checkForOtaUpdate();
+            if (r.downloaded) { setUpdateMsg("تم تنزيل تحديث — إعادة تشغيل..."); await applyOtaUpdate(); }
+            else setUpdateMsg(r.message);
+          }} style={styles.row}>
+            <Text style={styles.rowLabel}>التحقق من التحديث</Text>
+          </Pressable>
+          {updateMsg ? <Text style={styles.rowLabel}>{updateMsg}</Text> : null}
+          <Pressable onPress={async () => {
+            setCleanupMsg("جاري التنظيف...");
+            const sz = await getCacheSize();
+            const r = await runCleanup("manual");
+            setCleanupMsg(`حرّر ${(r.freedBytes/1024/1024).toFixed(1)}MB · أزال ${r.filesRemoved} ملف · حجم قبل: ${(sz/1024/1024).toFixed(1)}MB`);
+          }} style={styles.row}>
+            <Text style={styles.rowLabel}>تنظيف التخزين الآن</Text>
+          </Pressable>
+          {cleanupMsg ? <Text style={styles.rowLabel}>{cleanupMsg}</Text> : null}
+        </Card>
         <AppFooter />
       </ScrollView>
     </Screen>

@@ -31,6 +31,88 @@ async function tg(token: string, method: string, payload?: Record<string, unknow
   return data.result;
 }
 
+function adminTelegramIds(): Set<string> {
+  return new Set(
+    ENV("ADMIN_IDS")
+      .split(/[,\s]+/)
+      .map((s) => s.trim())
+      .filter(Boolean),
+  );
+}
+
+const PROFILE_GUARD_KEY = "bot_profile_guard_last_run";
+
+async function auditBotProfile(entry: Record<string, unknown>) {
+  try {
+    const url = ENV("SUPABASE_URL");
+    const service = ENV("SUPABASE_SERVICE_ROLE_KEY");
+    if (!url || !service) return;
+    const admin = createClient(url, service, { auth: { persistSession: false } });
+    await admin.from("bot_profile_audit").insert(entry);
+  } catch { /* audit must never break the request */ }
+}
+
+// Startup + hourly guard: keep the bot description equal to APPROVED_BOT_DESCRIPTION.
+// If APPROVED_BOT_DESCRIPTION is empty, never change anything; only log.
+async function enforceBotProfile(
+  token: string,
+  opts: { force?: boolean; actor?: string } = {},
+): Promise<Record<string, unknown>> {
+  const approved = ENV("APPROVED_BOT_DESCRIPTION").trim();
+  const url = ENV("SUPABASE_URL");
+  const service = ENV("SUPABASE_SERVICE_ROLE_KEY");
+  if (!token || !url || !service) return { ok: false, skipped: "not_configured" };
+  const admin = createClient(url, service, { auth: { persistSession: false } });
+
+  if (!opts.force) {
+    const { data: state } = await admin
+      .from("app_config")
+      .select("value")
+      .eq("key", PROFILE_GUARD_KEY)
+      .maybeSingle();
+    const last = state?.value?.at ? Date.parse(String(state.value.at)) : 0;
+    if (Date.now() - last < 60 * 60 * 1000) return { ok: true, skipped: "throttled" };
+  }
+  await admin.from("app_config").upsert({ key: PROFILE_GUARD_KEY, value: { at: new Date().toISOString() } });
+
+  if (!approved) {
+    await auditBotProfile({
+      actor: opts.actor || "system",
+      action: "enforce_skipped",
+      ok: true,
+      detail: "APPROVED_BOT_DESCRIPTION is empty; no change made.",
+    });
+    return { ok: true, skipped: "no_approved_description" };
+  }
+
+  const current = await tg(token, "getMyDescription");
+  const currentDesc = String(current?.description ?? "");
+  if (currentDesc === approved) return { ok: true, changed: false };
+
+  await tg(token, "setMyDescription", { description: approved });
+  await auditBotProfile({
+    actor: opts.actor || "system",
+    action: "enforce_restore",
+    field: "description",
+    old_value: currentDesc,
+    new_value: approved,
+    ok: true,
+  });
+
+  const alertChat = ENV("ADMIN_CHAT_ID");
+  if (alertChat) {
+    try {
+      await tg(token, "sendMessage", {
+        chat_id: alertChat,
+        text: "Bot description changed. Restored APPROVED_BOT_DESCRIPTION.",
+        disable_web_page_preview: true,
+      });
+    } catch { /* alert failure must not fail the guard */ }
+  }
+
+  return { ok: true, changed: true };
+}
+
 async function requireAdmin(req: Request): Promise<{ ok: true } | { ok: false; res: Response }> {
   const url = ENV("SUPABASE_URL");
   const service = ENV("SUPABASE_SERVICE_ROLE_KEY");
@@ -52,14 +134,20 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ ok: false, error: "METHOD_NOT_ALLOWED" }, 405);
 
+  const token = Deno.env.get("TELEGRAM_BOT_TOKEN") || "";
+  const channelId = Deno.env.get("TELEGRAM_CHANNEL_ID") || Deno.env.get("TELEGRAM_CHAT_ID") || "";
+
+  // Run the bot profile guard on every request, throttled to once per hour.
+  if (token) {
+    try { await enforceBotProfile(token, { actor: "startup" }); } catch { /* non-fatal */ }
+  }
+
   const gate = await requireAdmin(req);
   if (!gate.ok) return gate.res;
 
   let body: Record<string, unknown> = {};
   try { body = await req.json(); } catch { /* empty body */ }
   const action = String(body.action || "");
-  const token = Deno.env.get("TELEGRAM_BOT_TOKEN") || "";
-  const channelId = Deno.env.get("TELEGRAM_CHANNEL_ID") || Deno.env.get("TELEGRAM_CHAT_ID") || "";
   const needsToken = action !== "webhookStatus" && action !== "getGuardStatus";
   if (needsToken && !token) return notConfigured("TELEGRAM_BOT_TOKEN");
 
@@ -109,12 +197,29 @@ Deno.serve(async (req) => {
       }
       case "saveTelegram":
       case "setBotProfile": {
+        // Profile changes are locked: only ADMIN_IDS from env may change them.
+        const actor = String(body.telegram_user_id || body.telegram_id || "").trim();
+        if (!actor || !adminTelegramIds().has(actor)) {
+          await auditBotProfile({
+            actor: actor || null,
+            action: "profile_update_denied",
+            ok: false,
+            detail: "actor is not in ADMIN_IDS",
+          });
+          return json({ ok: false, error: "FORBIDDEN: only ADMIN_IDS can change the bot profile" }, 403);
+        }
         const name = String(body.name || "").trim();
-        if (name) await tg(token, "setMyName", { name });
         const desc = String(body.description || "").trim();
-        if (desc) await tg(token, "setMyDescription", { description: desc });
+        const shortDesc = String(body.short_description || "").trim();
+        const updated: string[] = [];
+        if (name) { await tg(token, "setMyName", { name }); updated.push("name"); }
+        if (desc) { await tg(token, "setMyDescription", { description: desc }); updated.push("description"); }
+        if (shortDesc) { await tg(token, "setMyShortDescription", { short_description: shortDesc }); updated.push("short_description"); }
+        for (const field of updated) {
+          await auditBotProfile({ actor, action: "profile_update", field, ok: true });
+        }
         const me = await tg(token, "getMe");
-        return json({ ok: true, username: me.username, name: me.first_name });
+        return json({ ok: true, username: me.username, name: me.first_name, updated });
       }
       case "webhookStatus": {
         if (!token) return notConfigured("TELEGRAM_BOT_TOKEN");
@@ -153,6 +258,10 @@ Deno.serve(async (req) => {
         ];
         await tg(token, "setMyCommands", { commands });
         return json({ ok: true, commands });
+      }
+      case "enforceBotProfile": {
+        const result = await enforceBotProfile(token, { force: true, actor: "admin" });
+        return json({ ok: true, ...result });
       }
       case "getChannelSwitches": {
         const url = ENV("SUPABASE_URL"); const service = ENV("SUPABASE_SERVICE_ROLE_KEY");

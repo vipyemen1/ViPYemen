@@ -45,6 +45,7 @@ import {
   YOUTUBE_URL,
 } from "@/lib/socialLinks";
 import { DEFAULT_APP_STORES, normalizeAppStores, resolveStore } from "@/lib/appStores";
+import { APP_VERSION } from "@/lib/version";
 
 // وجهة أيقونة أندرويد: متجر APKPure (تُنشر النسخة الأحدث هناك يدوياً).
 // أي رابط يضعه المشرف في لوحة المطوّر يتقدّم على هذا الافتراضي.
@@ -367,7 +368,7 @@ export function Footer() {
       <div className="border-t border-ink-700/50 py-4">
         <div className="container-app flex flex-col items-center justify-between gap-4 text-xs text-ink-400 lg:flex-row">
           <p className="text-center text-cream/70 lg:text-left">
-            © 2026 VIP Yemen — {t("footerAllRights")} · {lang === "ar" ? "المالك: المهندس علي درهم الدحان" : "Owned by Eng. Ali Al-Dahan"}
+            © 2026 VIP Yemen — {t("footerAllRights")} · {lang === "ar" ? "المالك: المهندس علي درهم الدحان" : "Owned by Eng. Ali Al-Dahan"} · <span dir="ltr">{APP_VERSION}</span>
           </p>
 
           {/* Quick direct contact — call + WhatsApp */}

@@ -1,0 +1,391 @@
+name: Release hotfix (v6.30.3-hotfix1)
+
+# Safe hotfix release:
+# - NEVER touches the published release or tag v6.30.3.
+# - App version inside code stays 6.30.3; only the release/tag name is v6.30.3-hotfix1.
+# Trigger: push to main touching release/.hotfix-v6303-1, or manual dispatch.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'release/.hotfix-v6303-1'
+      - '.github/workflows/release-hotfix.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-hotfix-v6303-1
+  cancel-in-progress: false
+
+env:
+  NODE_OPTIONS: "--max-old-space-size=6144"
+  HOTFIX_TAG: "v6.30.3-hotfix1"
+  HOTFIX_VERSION: "6.30.3"
+
+jobs:
+  meta:
+    name: Resolve hotfix metadata
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      version: ${{ steps.meta.outputs.version }}
+      code: ${{ steps.meta.outputs.code }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: meta
+        run: |
+          set -euo pipefail
+          VERSION="$(node -p "require('./package.json').version")"
+          if [ "$VERSION" != "6.30.3" ]; then
+            echo "::error::package.json version is $VERSION; this hotfix must keep 6.30.3"
+            exit 1
+          fi
+          CODE="$(node -p "require('./native/app.json').expo.android.versionCode")"
+          echo "tag=$HOTFIX_TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$HOTFIX_VERSION" >> "$GITHUB_OUTPUT"
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          echo "Hotfix: $HOTFIX_TAG (app version $HOTFIX_VERSION, code $CODE)"
+
+  web:
+    name: Web + source package
+    needs: meta
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+      - name: Type check
+        run: npm run typecheck
+      - name: Build web
+        run: npm run build
+      - name: Package web, source, README
+        env:
+          TAG: ${{ needs.meta.outputs.tag }}
+          VERSION: ${{ needs.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          OUT="release-hotfix-assets"
+          mkdir -p "$OUT"
+          ( cd dist && zip -qry "../$OUT/ViPYemen-Web-v${VERSION}.zip" . )
+          zip -qry "$OUT/ViPYemen-Source-v${VERSION}.zip" \
+            src index.html public scripts native apps supabase docs .github \
+            package.json package-lock.json \
+            tsconfig.json tsconfig.app.json tsconfig.node.json \
+            vite.config.ts capacitor.config.ts \
+            netlify.toml vercel.json render.yaml codemagic.yaml \
+            edgeone.config.js edgeone.json env.example .env.example \
+            -x 'native/node_modules/*' 'native/android/*' 'native/ios/*' \
+               'native/.expo/*' 'native/dist/*' 'native/release/*' \
+               '*.log' '*.tmp' '*.bak' '*.map' \
+               '*keystore*' '*.p12' '*.jks' '*.env' || true
+          cat > "$OUT/README-RELEASE.txt" <<EOF
+          ViP Yemen — Release $TAG
+          App version inside code: $VERSION
+          Date (UTC): $(date -u +%Y-%m-%d)
+
+          WHAT WAS FIXED
+          - BUG 1: Telegram secret fix. Edge functions read TELEGRAM_CHAT_ID as a
+            fallback for TELEGRAM_CHANNEL_ID. Bot token comes from secrets only.
+          - BUG 2: Admin app login query is now .select('id,email,role,status')
+            on profiles, matching the web login query. No full_name / name.
+          - BOT Protection: bot profile changes are locked to ADMIN_IDS and logged
+            in bot_profile_audit. An hourly guard restores the approved bot
+            description and alerts ADMIN_CHAT_ID. Token was rotated.
+          - Redeploy: auto-ingest and telegram-admin were deployed with the
+            rotated TELEGRAM_BOT_TOKEN.
+
+          INSTALL THE ANDROID APPS
+          - User app: ViPYemen-User-v${VERSION}.apk (com.vip.yemen)
+          - Admin app: ViPYemen-Admin-v${VERSION}.apk (com.vipyemen.admin)
+          - Allow "install unknown apps", then open the APK and install.
+          - Both APKs keep the same official signing key and package names.
+
+          DEPLOY THE WEB APP
+          - Unzip ViPYemen-Web-v${VERSION}.zip and serve it as static files
+            (any static host, or GitHub Pages). Version $VERSION shows in the footer.
+
+          SUPABASE SECRETS (NAMES ONLY — NO VALUES)
+          - TELEGRAM_BOT_TOKEN
+          - TELEGRAM_CHAT_ID
+          - TELEGRAM_CHANNEL_ID (optional alias)
+          - APPROVED_BOT_DESCRIPTION
+          - ADMIN_IDS
+          - ADMIN_CHAT_ID
+          - SUPABASE_URL
+          - SUPABASE_ANON_KEY
+
+          Important: Set secret values only in Supabase Dashboard → Edge Functions →
+          Secrets or GitHub Secrets. Never put secret values in this file or the app.
+          EOF
+          sha256sum "$OUT/ViPYemen-Web-v${VERSION}.zip" "$OUT/ViPYemen-Source-v${VERSION}.zip" > /tmp/web-sha.txt
+          ls -lh "$OUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hotfix-web
+          path: release-hotfix-assets/*
+          if-no-files-found: error
+          retention-days: 7
+
+  android:
+    name: User APK (signed)
+    needs: meta
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      VIP_VERSION_NAME: ${{ needs.meta.outputs.version }}
+      VIP_VERSION_CODE: ${{ needs.meta.outputs.code }}
+      VIP_KEYSTORE_FILE: ${{ github.workspace }}/native/android/keystore/vipyemen-release.p12
+      VIP_KEYSTORE_B64: ${{ secrets.VIP_KEYSTORE_BASE64 }}
+      VIP_KEYSTORE_PASSWORD: ${{ secrets.STOREPASSWORD || secrets.KEYPASSWORD }}
+      VIP_KEY_PASSWORD: ${{ secrets.KEYPASSWORD || secrets.STOREPASSWORD }}
+      VIP_KEY_ALIAS: ${{ secrets.KEYALIAS }}
+      EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL || vars.EXPO_PUBLIC_SUPABASE_URL || '' }}
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY || vars.EXPO_PUBLIC_SUPABASE_ANON_KEY || '' }}
+      NODE_ENV: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Setup Android SDK
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          if [ -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+            "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0" "platforms;android-36" >/dev/null 2>&1 || true
+          fi
+      - name: Verify and install native dependencies
+        run: |
+          test -f native/package-lock.json
+          cd native && npm ci --legacy-peer-deps --no-audit --no-fund --ignore-scripts
+      - name: Set native version
+        run: cd native && npm run version:set
+      - name: Generate native Android project
+        run: cd native && npx expo prebuild --platform android --no-install --clean
+      - name: Configure official keystore + release signing
+        run: cd native && npm run android:configure
+      - name: Build signed APK
+        run: |
+          set -uo pipefail
+          cd native/android
+          chmod +x gradlew
+          set +e
+          ./gradlew assembleRelease --no-daemon --stacktrace --console=plain 2>&1 | tee /tmp/gradle.log
+          STATUS=${PIPESTATUS[0]}
+          set -e
+          if [ "$STATUS" -ne 0 ]; then
+            echo "::error::Gradle exited with status $STATUS"
+            tail -n 40 /tmp/gradle.log
+            exit "$STATUS"
+          fi
+          mkdir -p ../release
+          cp app/build/outputs/apk/release/app-release.apk ../release/vip-yemen-native.apk
+      - name: Verify package, version and official signature
+        run: |
+          set -euo pipefail
+          APK="native/release/vip-yemen-native.apk"
+          AAPT=$(find "$ANDROID_HOME"/build-tools -name aapt2 -type f | sort -V | tail -1)
+          APKSIGNER=$(find "$ANDROID_HOME"/build-tools -name apksigner -type f | sort -V | tail -1)
+          "$AAPT" dump badging "$APK" | grep -q "package: name='com.vip.yemen'"
+          "$AAPT" dump badging "$APK" | grep -q "versionCode='${VIP_VERSION_CODE}'"
+          "$AAPT" dump badging "$APK" | grep -q "versionName='${VIP_VERSION_NAME}'"
+          APK_CERT=$("$APKSIGNER" verify --print-certs "$APK")
+          FP256=$(printf '%s\n' "$APK_CERT" | grep -i "SHA-256 digest" | head -1 | awk '{print $NF}' | tr -d ':' | tr '[:lower:]' '[:upper:]')
+          EXPECT256="FDAE0D2593F79646DD077C2352D1682CBE9FCC3D27172A6D8EF9153EA765F48B"
+          echo "User APK SHA-256: $FP256"
+          [[ "$FP256" == "$EXPECT256" ]] || { echo "::error::APK signature does not match the official key"; exit 1; }
+          mkdir -p user-out
+          cp "$APK" "user-out/ViPYemen-User-v${VIP_VERSION_NAME}.apk"
+          ( cd user-out && sha256sum "ViPYemen-User-v${VIP_VERSION_NAME}.apk" > "ViPYemen-User-v${VIP_VERSION_NAME}.apk.sha256" )
+          ls -lh user-out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hotfix-user-apk
+          path: user-out/*
+          if-no-files-found: error
+          retention-days: 7
+
+  admin:
+    name: Admin APK (signed)
+    needs: meta
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      VIP_VERSION_NAME: ${{ needs.meta.outputs.version }}
+      VIP_VERSION_CODE: ${{ needs.meta.outputs.code }}
+      EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL || vars.EXPO_PUBLIC_SUPABASE_URL || '' }}
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY || vars.EXPO_PUBLIC_SUPABASE_ANON_KEY || '' }}
+      NODE_ENV: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Setup Android SDK
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          if [ -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+            "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "build-tools;34.0.0" "platforms;android-34" >/dev/null 2>&1 || true
+          fi
+      - name: Install admin app deps
+        working-directory: apps/admin-app
+        run: npm install --legacy-peer-deps --no-audit --no-fund
+      - name: Expo prebuild (admin Android)
+        working-directory: apps/admin-app
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: ${{ env.EXPO_PUBLIC_SUPABASE_URL }}
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ env.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+        run: npx expo prebuild --platform android --no-install
+      - name: Build signed admin APK
+        env:
+          VIP_KEYSTORE_BASE64: ${{ secrets.VIP_KEYSTORE_BASE64 }}
+          VIP_KEYSTORE_PASSWORD: ${{ secrets.STOREPASSWORD || secrets.KEYPASSWORD }}
+          VIP_KEY_ALIAS: ${{ secrets.KEYALIAS }}
+          VIP_KEY_PASSWORD: ${{ secrets.KEYPASSWORD || secrets.STOREPASSWORD }}
+        run: bash .github/scripts/build-admin-apk.sh
+      - name: Rename admin APK for hotfix
+        run: |
+          set -euo pipefail
+          mkdir -p admin-final
+          cp "admin-out/vip-yemen-admin-v${VIP_VERSION_NAME}.apk" "admin-final/ViPYemen-Admin-v${VIP_VERSION_NAME}.apk"
+          ( cd admin-final && sha256sum "ViPYemen-Admin-v${VIP_VERSION_NAME}.apk" > "ViPYemen-Admin-v${VIP_VERSION_NAME}.apk.sha256" )
+          ls -lh admin-final
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: hotfix-admin-apk
+          path: admin-final/*
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish release v6.30.3-hotfix1
+    needs: [meta, web, android, admin]
+    if: ${{ always() && needs.web.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Download web/source assets
+        uses: actions/download-artifact@v4
+        with:
+          name: hotfix-web
+          path: assets
+      - name: Download user APK (optional)
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: hotfix-user-apk
+          path: apk-user
+      - name: Download admin APK (optional)
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: hotfix-admin-apk
+          path: apk-admin
+      - name: Collect assets and build CHECKSUMS.txt
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p assets
+          shopt -s nullglob
+          for f in apk-user/ViPYemen-User-v${VERSION}.apk apk-admin/ViPYemen-Admin-v${VERSION}.apk; do
+            [ -s "$f" ] && cp "$f" assets/
+          done
+          rm -f assets/*.sha256
+          cd assets
+          files=(*)
+          test ${#files[@]} -gt 0 || { echo "::error::No assets"; exit 1; }
+          sha256sum "${files[@]}" > CHECKSUMS.txt
+          cat CHECKSUMS.txt
+      - name: Create tag and draft release (never touch v6.30.3)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.meta.outputs.tag }}
+          VERSION: ${{ needs.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          if [[ "$TAG" == "v6.30.3" ]]; then echo "::error::refusing to touch v6.30.3"; exit 1; fi
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.name "github-actions[bot]"
+          if ! git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            git tag "$TAG" "$GITHUB_SHA"
+            git push origin "refs/tags/$TAG"
+          fi
+          STATE="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft' 2>/dev/null || echo 'absent')"
+          if [[ "$STATE" == "absent" ]]; then
+            cat > /tmp/notes.md <<EOF
+          # ViP Yemen $TAG (app version $VERSION)
+
+          Safe hotfix release. Release v6.30.3 is not changed.
+
+          - BUG 1: Telegram secret fix (TELEGRAM_CHAT_ID fallback + TELEGRAM_CHANNEL_ID).
+          - BUG 2: adminGuard uses .select('id,email,role,status') only, matching web.
+          - BOT Protection: bot profile locked to ADMIN_IDS, audit log in bot_profile_audit,
+            hourly guard restores approved description, token rotated, no hardcoded token.
+          - Redeploy: auto-ingest + telegram-admin with rotated TELEGRAM_BOT_TOKEN.
+          EOF
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" --title "ViP Yemen $TAG (app $VERSION)" --notes-file /tmp/notes.md
+            STATE="true"
+          fi
+          echo "release_state=$STATE" >> "$GITHUB_OUTPUT"
+        id: stage
+      - name: Upload assets to draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.meta.outputs.tag }}
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3 4; do
+            if gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber assets/*; then
+              echo "uploaded on attempt $attempt"
+              break
+            fi
+            [ "$attempt" = 4 ] && { echo "::error::asset upload failed"; exit 1; }
+            sleep $((attempt * 5))
+          done
+      - name: Publish only when both APKs are present, else keep draft
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.meta.outputs.tag }}
+          VERSION: ${{ needs.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          HAVE_USER=0; HAVE_ADMIN=0
+          [ -s "assets/ViPYemen-User-v${VERSION}.apk" ] && HAVE_USER=1
+          [ -s "assets/ViPYemen-Admin-v${VERSION}.apk" ] && HAVE_ADMIN=1
+          if [ "$HAVE_USER" = "1" ] && [ "$HAVE_ADMIN" = "1" ]; then
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false
+            echo "Published $TAG with both APKs."
+          else
+            echo "APKs pending Actions build (user=$HAVE_USER admin=$HAVE_ADMIN). Release stays DRAFT."
+            printf '\n\n> APKs pending Actions build. Web + Source only for now. No fake APKs.\n' >> /tmp/notes.md || true
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file /tmp/notes.md || true
+          fi
