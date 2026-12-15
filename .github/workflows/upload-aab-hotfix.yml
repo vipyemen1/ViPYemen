@@ -1,0 +1,164 @@
+name: Upload verified AABs only (v6.30.3-hotfix1)
+
+# Reuses the verified AABs from run 49672956149.
+# Does NOT rebuild User AAB or Admin AAB.
+# Does NOT create a keystore, tag, or release.
+# Tries to attach only to the EXISTING release v6.30.3-hotfix1.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'release/.upload-aab-v6303-1'
+      - '.github/workflows/upload-aab-hotfix.yml'
+
+permissions:
+  contents: write
+  actions: read
+
+env:
+  RELEASE_TAG: "v6.30.3-hotfix1"
+  VERSION_NAME: "6.30.3"
+
+jobs:
+  upload:
+    name: Reuse verified User/Admin AABs and attach to existing release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Download verified AABs from run 49672956149
+        uses: actions/download-artifact@v4
+        with:
+          name: aab-verified-release
+          path: verified-bundle
+          run-id: 49672956149
+          repository: ${{ github.repository }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Show verified files and verification reports
+        run: |
+          set -euo pipefail
+          ls -lh verified-bundle
+          cat verified-bundle/AAB-VERIFICATION-USER.txt
+          echo ""
+          cat verified-bundle/AAB-VERIFICATION-ADMIN.txt
+      - name: Download existing release assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --dir release-assets
+          ls -lh release-assets
+      - name: Build updated README-RELEASE.txt and CHECKSUMS.txt
+        env:
+          KEY_ALIAS: ${{ secrets.KEYALIAS }}
+        run: |
+          set -euo pipefail
+          source verified-bundle/fingerprints.env
+          : "${KEY_ALIAS:?KEYALIAS secret is required to document the keystore alias}"
+          cp "verified-bundle/ViPYemen-User-v${VERSION_NAME}.aab" release-assets/
+          cp "verified-bundle/ViPYemen-Admin-v${VERSION_NAME}.aab" release-assets/
+          BUILD_DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          cat > release-assets/README-RELEASE.txt <<EOF
+          ViP Yemen — Release v6.30.3-hotfix1 (AAB update)
+          App version inside code: 6.30.3
+          Build date (UTC): $BUILD_DATE
+
+          ANDROID AAB — SAME KEYSTORE, SAME PACKAGE, SAME SIGNING
+          Keystore alias: ${KEY_ALIAS}
+          User AAB: ViPYemen-User-v6.30.3.aab
+            Package name: ${USER_PACKAGE}
+            versionName: ${USER_VERSION_NAME}
+            versionCode: ${USER_VERSION_CODE} (previous 6301000 + 1)
+            Certificate SHA1: ${USER_SHA1}
+            Certificate SHA256: ${USER_SHA256}
+            Certificate subject: ${USER_SUBJECT}
+            Certificate issuer: ${USER_ISSUER}
+          Admin AAB: ViPYemen-Admin-v6.30.3.aab
+            Package name: ${ADMIN_PACKAGE}
+            versionName: ${ADMIN_VERSION_NAME}
+            versionCode: ${ADMIN_VERSION_CODE} (previous 6301000 + 1)
+            Certificate SHA1: ${ADMIN_SHA1}
+            Certificate SHA256: ${ADMIN_SHA256}
+            Certificate subject: ${ADMIN_SUBJECT}
+            Certificate issuer: ${ADMIN_ISSUER}
+
+          MANDATORY VERIFICATION BEFORE PUBLISH (OLD APK vs NEW AAB)
+          - Package names are IDENTICAL.
+          - SHA1 fingerprints are IDENTICAL.
+          - SHA256 fingerprints are IDENTICAL.
+          - Certificate subject and issuer are IDENTICAL.
+          - Full report: AAB-VERIFICATION-USER.txt and AAB-VERIFICATION-ADMIN.txt
+            in workflow artifact aab-verified-release.
+
+          ANDROID APKs (unchanged in this release)
+          - User app: ViPYemen-User-v6.30.3.apk (${USER_PACKAGE})
+          - Admin app: ViPYemen-Admin-v6.30.3.apk (${ADMIN_PACKAGE})
+          - Both APKs keep the same official signing key and package names.
+
+          WHAT WAS FIXED IN v6.30.3-hotfix1
+          - BUG 1: Telegram secret fix. Edge functions read TELEGRAM_CHAT_ID as a
+            fallback for TELEGRAM_CHANNEL_ID. Bot token comes from secrets only.
+          - BUG 2: Admin app login query is now .select('id,email,role,status')
+            on profiles, matching the web login query. No full_name / name.
+          - BOT Protection: bot profile changes are locked to ADMIN_IDS and logged
+            in bot_profile_audit. An hourly guard restores the approved bot
+            description and alerts ADMIN_CHAT_ID. Token was rotated.
+          - Redeploy: auto-ingest and telegram-admin were deployed with the
+            rotated TELEGRAM_BOT_TOKEN.
+
+          DEPLOY THE WEB APP
+          - Unzip ViPYemen-Web-v6.30.3.zip and serve it as static files
+            (any static host, or GitHub Pages). Version 6.30.3 shows in the footer.
+
+          SUPABASE SECRETS (NAMES ONLY — NO VALUES)
+          - TELEGRAM_BOT_TOKEN
+          - TELEGRAM_CHAT_ID
+          - TELEGRAM_CHANNEL_ID (optional alias)
+          - APPROVED_BOT_DESCRIPTION
+          - ADMIN_IDS
+          - ADMIN_CHAT_ID
+          - SUPABASE_URL
+          - SUPABASE_ANON_KEY
+
+          Important: Set secret values only in Supabase Dashboard → Edge Functions →
+          Secrets or GitHub Secrets. Never put secret values in this file or the app.
+          EOF
+          cd release-assets
+          rm -f CHECKSUMS.txt
+          mapfile -t files < <(find . -maxdepth 1 -type f ! -name 'CHECKSUMS.txt' -printf '%f\n' | sort)
+          test "${#files[@]}" -gt 0
+          sha256sum "${files[@]}" > CHECKSUMS.txt
+          cat CHECKSUMS.txt
+          echo "--- AAB hashes ---"
+          sha256sum "ViPYemen-User-v${VERSION_NAME}.aab" "ViPYemen-Admin-v${VERSION_NAME}.aab"
+      - name: Save upload bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: aab-release-bundle-final
+          path: |
+            release-assets/ViPYemen-User-v6.30.3.aab
+            release-assets/ViPYemen-Admin-v6.30.3.aab
+            release-assets/README-RELEASE.txt
+            release-assets/CHECKSUMS.txt
+            verified-bundle/AAB-VERIFICATION-USER.txt
+            verified-bundle/AAB-VERIFICATION-ADMIN.txt
+          if-no-files-found: error
+          retention-days: 30
+      - name: Attach AABs and updated docs to existing release only
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          IMMUTABLE="$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${RELEASE_TAG}" --jq '.immutable // false')"
+          if [ "$IMMUTABLE" = "true" ]; then
+            echo "::error::Release ${RELEASE_TAG} is published and immutable. GitHub returns HTTP 422 for asset uploads to an immutable release. The verified User AAB, Admin AAB, README-RELEASE.txt and CHECKSUMS.txt are saved in artifact aab-release-bundle-final. Nothing was attached."
+            exit 1
+          fi
+          gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --clobber \
+            "release-assets/ViPYemen-User-v${VERSION_NAME}.aab" \
+            "release-assets/ViPYemen-Admin-v${VERSION_NAME}.aab" \
+            release-assets/README-RELEASE.txt \
+            release-assets/CHECKSUMS.txt
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name'
