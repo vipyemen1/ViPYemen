@@ -91,11 +91,18 @@ jobs:
           fi
           echo "v6.30.3 tag: $(git rev-list -n 1 refs/tags/v6.30.3 2>/dev/null || echo unknown)"
       - name: Create draft release and upload only four assets
+        id: stage
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           STATE="$(gh release view "$NEW_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft' 2>/dev/null || echo absent)"
+          if [[ "$STATE" == "false" ]]; then
+            echo "already_published=true" >> "$GITHUB_OUTPUT"
+            echo "Release $NEW_TAG is already published. Skipping create/upload and verifying only."
+            exit 0
+          fi
+          echo "already_published=false" >> "$GITHUB_OUTPUT"
           if [[ "$STATE" == "absent" ]]; then
             cat > /tmp/notes.md <<EOF
           Same build as v6.30.3-hotfix1, AAB files only for Google Play upload. Same fingerprint, same package, same signing.
@@ -137,16 +144,20 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          gh release edit "$NEW_TAG" --repo "$GITHUB_REPOSITORY" --draft=false
+          if [[ "${{ steps.stage.outputs.already_published }}" == "true" ]]; then
+            echo "Release $NEW_TAG is already published. Skipping edit."
+          else
+            gh release edit "$NEW_TAG" --repo "$GITHUB_REPOSITORY" --draft=false
+          fi
           node - <<'NODE'
           const { execFileSync } = require('child_process');
           const tag = process.env.NEW_TAG;
           const repo = process.env.GITHUB_REPOSITORY;
-          const raw = execFileSync('gh', ['api', `repos/${repo}/releases/tags/${tag}`, '--jq', '{draft:.draft, immutable:.immutable, url:.html_url, tagName:.tag_name, assets:[.assets[].name]}'], { encoding: 'utf8' });
+          const raw = execFileSync('gh', ['api', `repos/${repo}/releases/tags/${tag}`], { encoding: 'utf8' });
           const r = JSON.parse(raw);
           const names = (r.assets || []).map(a => a.name).sort();
           const expected = ['CHECKSUMS.txt', 'README-RELEASE.txt', 'ViPYemen-Admin-v6.30.3.aab', 'ViPYemen-User-v6.30.3.aab'].sort();
-          console.log('Release:', r.tagName, 'draft:', r.draft, 'immutable:', r.immutable, 'url:', r.url);
+          console.log('Release:', r.tag_name, 'draft:', r.draft, 'immutable:', r.immutable, 'url:', r.html_url);
           console.log('Assets:', names.join(', '));
           if (r.draft) { console.error('::error::Release is still draft'); process.exit(1); }
           if (JSON.stringify(names) !== JSON.stringify(expected)) { console.error('::error::Unexpected asset list'); process.exit(1); }
