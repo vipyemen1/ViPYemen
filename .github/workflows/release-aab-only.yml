@@ -48,11 +48,20 @@ jobs:
       - name: Prepare exactly four release assets
         run: |
           set -euo pipefail
+          echo "--- downloaded artifact files ---"
+          find bundle -type f -printf '%p %s bytes\n' | sort
           mkdir -p release-upload
-          cp bundle/ViPYemen-Admin-v6.30.3.aab release-upload/
-          cp bundle/ViPYemen-User-v6.30.3.aab release-upload/
-          cp bundle/README-RELEASE.txt release-upload/
-          cp bundle/CHECKSUMS.txt release-upload/
+          ADMIN_AAB="$(find bundle -type f -name 'ViPYemen-Admin-v6.30.3.aab' -print -quit)"
+          USER_AAB="$(find bundle -type f -name 'ViPYemen-User-v6.30.3.aab' -print -quit)"
+          README_FILE="$(find bundle -type f -name 'README-RELEASE.txt' -print -quit)"
+          CHECKSUMS_FILE="$(find bundle -type f -name 'CHECKSUMS.txt' -print -quit)"
+          for f in "$ADMIN_AAB" "$USER_AAB" "$README_FILE" "$CHECKSUMS_FILE"; do
+            [[ -n "$f" && -s "$f" ]] || { echo "::error::Missing verified artifact file"; exit 1; }
+          done
+          cp "$ADMIN_AAB" release-upload/ViPYemen-Admin-v6.30.3.aab
+          cp "$USER_AAB" release-upload/ViPYemen-User-v6.30.3.aab
+          cp "$README_FILE" release-upload/README-RELEASE.txt
+          cp "$CHECKSUMS_FILE" release-upload/CHECKSUMS.txt
           ls -lh release-upload
           echo "--- checksum check for attached files ---"
           cd release-upload
