@@ -1,4 +1,4 @@
-# iOS Upload Guide (Prepare Only) — v6.30.3-hotfix1
+# iOS Upload Guide (Prepare Only) — v6.30.3-FULL
 
 This guide prepares the iOS builds. It does not create or upload an IPA.
 No IPA is attached to the GitHub release. Do not upload a fake or unsigned IPA.

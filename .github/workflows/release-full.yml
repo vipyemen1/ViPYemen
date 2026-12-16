@@ -1,0 +1,260 @@
+name: Publish FULL bundle release (v6.30.3-FULL)
+
+# Reuses exact APKs from v6.30.3-hotfix1 and exact AABs from v6.30.3-hotfix1-aab.
+# Does NOT rebuild anything.
+# Does NOT delete or change old releases.
+# Creates tag/release v6.30.3-FULL from commit 00c81ef.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'release/.release-full-v6303'
+      - '.github/workflows/release-full.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-full-v6303
+  cancel-in-progress: false
+
+env:
+  NEW_TAG: "v6.30.3-FULL"
+  TARGET_SHA: "00c81efb52eba112c6f77e6f9a5d07b0a0e26f3f"
+  HOTFIX_TAG: "v6.30.3-hotfix1"
+  AAB_TAG: "v6.30.3-hotfix1-aab"
+
+jobs:
+  publish:
+    name: Create FULL bundle release from existing assets
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Download APKs from v6.30.3-hotfix1 and AABs from v6.30.3-hotfix1-aab
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p release-upload
+          gh release download "$HOTFIX_TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern "ViPYemen-Admin-v6.30.3.apk" \
+            --pattern "ViPYemen-User-v6.30.3.apk" \
+            --dir release-upload
+          gh release download "$AAB_TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern "ViPYemen-Admin-v6.30.3.aab" \
+            --pattern "ViPYemen-User-v6.30.3.aab" \
+            --dir release-upload
+          cp IOS-UPLOAD-GUIDE.md release-upload/
+          cp PLAY-UPLOAD-GUIDE.md release-upload/
+          cp native/eas.json release-upload/eas.json
+          cp native/app.json release-upload/app.json
+          ls -lh release-upload
+      - name: Build README-RELEASE.txt and CHECKSUMS.txt for all files
+        env:
+          KEY_ALIAS: ${{ secrets.KEYALIAS }}
+        run: |
+          set -euo pipefail
+          : "${KEY_ALIAS:?KEYALIAS secret is required to document the keystore alias}"
+          BUILD_DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          cat > release-upload/README-RELEASE.txt <<EOF
+          ViP Yemen — Release v6.30.3-FULL
+          Complete bundle: APK + AAB + iOS ready. Same fingerprint, same package, same signing.
+          App version: 6.30.3
+          Build date (UTC): $BUILD_DATE
+          Keystore alias: $KEY_ALIAS
+
+          ANDROID USER APP
+          - Package name: com.vip.yemen
+          - APK: ViPYemen-User-v6.30.3.apk (versionName 6.30.3, versionCode 6301000)
+          - AAB: ViPYemen-User-v6.30.3.aab (versionName 6.30.3, versionCode 6301001)
+          - Certificate SHA1: C6F7D4A709771EDC9BB190A6CB6E5B2955BD113F
+          - Certificate SHA256: FDAE0D2593F79646DD077C2352D1682CBE9FCC3D27172A6D8EF9153EA765F48B
+          - Certificate subject: EMAILADDRESS=vipservicesyemen@gmail.com, CN=ViP Yemen, OU=Mobile Development, O=ViP Yemen, L=Sanaa, ST=Sanaa, C=YE
+          - Certificate issuer: EMAILADDRESS=vipservicesyemen@gmail.com, CN=ViP Yemen, OU=Mobile Development, O=ViP Yemen, L=Sanaa, ST=Sanaa, C=YE
+
+          ANDROID ADMIN APP
+          - Package name: com.vipyemen.admin
+          - APK: ViPYemen-Admin-v6.30.3.apk (versionName 6.30.3, versionCode 6301000)
+          - AAB: ViPYemen-Admin-v6.30.3.aab (versionName 6.30.3, versionCode 6301001)
+          - Certificate SHA1: C6F7D4A709771EDC9BB190A6CB6E5B2955BD113F
+          - Certificate SHA256: FDAE0D2593F79646DD077C2352D1682CBE9FCC3D27172A6D8EF9153EA765F48B
+          - Certificate subject: EMAILADDRESS=vipservicesyemen@gmail.com, CN=ViP Yemen, OU=Mobile Development, O=ViP Yemen, L=Sanaa, ST=Sanaa, C=YE
+          - Certificate issuer: EMAILADDRESS=vipservicesyemen@gmail.com, CN=ViP Yemen, OU=Mobile Development, O=ViP Yemen, L=Sanaa, ST=Sanaa, C=YE
+
+          IOS — PREPARED ONLY, NO IPA
+          - Bundle IDs: com.vip.yemen (user), com.vipyemen.admin (admin)
+          - Version 6.30.3, build 6301001
+          - Read IOS-UPLOAD-GUIDE.md, eas.json and app.json.
+          - No fake IPA is included. Upload a real signed IPA through App Store Connect.
+
+          ANDROID PLAY UPLOAD
+          - Read PLAY-UPLOAD-GUIDE.md.
+          - Upload the AAB files to Google Play Console (versionCode 6301001).
+
+          RELEASE ASSETS (10 files)
+          - ViPYemen-Admin-v6.30.3.apk
+          - ViPYemen-User-v6.30.3.apk
+          - ViPYemen-Admin-v6.30.3.aab
+          - ViPYemen-User-v6.30.3.aab
+          - IOS-UPLOAD-GUIDE.md
+          - PLAY-UPLOAD-GUIDE.md
+          - eas.json
+          - app.json
+          - README-RELEASE.txt
+          - CHECKSUMS.txt
+
+          SOURCES
+          - APKs copied from release v6.30.3-hotfix1 (unchanged).
+          - AABs copied from release v6.30.3-hotfix1-aab (unchanged).
+          - Old releases are kept as backup. Nothing was rebuilt.
+          - Release v6.30.3 and tag v6.30.3 are not changed.
+
+          MANDATORY VERIFICATION (done before this release)
+          - Old APK and new AAB package names are IDENTICAL.
+          - Old APK and new AAB SHA1 fingerprints are IDENTICAL.
+          - Old APK and new AAB SHA256 fingerprints are IDENTICAL.
+          - Old APK and new AAB certificate subject and issuer are IDENTICAL.
+          EOF
+          cd release-upload
+          rm -f CHECKSUMS.txt
+          mapfile -t files < <(find . -maxdepth 1 -type f ! -name 'CHECKSUMS.txt' -printf '%f\n' | sort)
+          test "${#files[@]}" -eq 9 || { echo "::error::Expected 9 files before CHECKSUMS.txt, got ${#files[@]}"; exit 1; }
+          sha256sum "${files[@]}" > CHECKSUMS.txt
+          cat CHECKSUMS.txt
+          ls -lh
+      - name: Save FULL bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: v6.30.3-FULL-bundle
+          path: release-upload/*
+          if-no-files-found: error
+          retention-days: 30
+      - name: Create tag v6.30.3-FULL at 00c81ef
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.name "github-actions[bot]"
+          if git rev-parse -q --verify "refs/tags/${NEW_TAG}" >/dev/null; then
+            EXISTING="$(git rev-list -n 1 "refs/tags/${NEW_TAG}")"
+            [[ "$EXISTING" == "$TARGET_SHA" ]] || { echo "::error::Tag ${NEW_TAG} exists at $EXISTING, expected $TARGET_SHA"; exit 1; }
+            echo "Tag already exists at $TARGET_SHA"
+          else
+            git tag "$NEW_TAG" "$TARGET_SHA"
+            git push origin "refs/tags/${NEW_TAG}"
+            echo "Created tag ${NEW_TAG} at $TARGET_SHA"
+          fi
+      - name: Create draft release and upload all files
+        id: stage
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          STATE="$(gh release view "$NEW_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft' 2>/dev/null || echo absent)"
+          if [[ "$STATE" == "false" ]]; then
+            echo "already_published=true" >> "$GITHUB_OUTPUT"
+            echo "Release $NEW_TAG is already published. Skipping create/upload and verifying only."
+            exit 0
+          fi
+          echo "already_published=false" >> "$GITHUB_OUTPUT"
+          if [[ "$STATE" == "absent" ]]; then
+            cat > /tmp/notes-full.md <<EOF
+          Complete bundle: APK + AAB + iOS ready. Same fingerprint, same package, same signing.
+
+          App version: 6.30.3
+          versionCode: 6301001 (AAB), 6301000 (APK)
+          Tag target commit: 00c81efb52eba112c6f77e6f9a5d07b0a0e26f3f (same as v6.30.3)
+
+          Assets (10 files):
+          - ViPYemen-Admin-v6.30.3.apk
+          - ViPYemen-User-v6.30.3.apk
+          - ViPYemen-Admin-v6.30.3.aab
+          - ViPYemen-User-v6.30.3.aab
+          - IOS-UPLOAD-GUIDE.md
+          - PLAY-UPLOAD-GUIDE.md
+          - eas.json
+          - app.json
+          - README-RELEASE.txt
+          - CHECKSUMS.txt
+
+          Old releases v6.30.3-hotfix1 and v6.30.3-hotfix1-aab are kept as backup.
+          Release v6.30.3 and tag v6.30.3 are not changed.
+          EOF
+            gh release create "$NEW_TAG" --repo "$GITHUB_REPOSITORY" --draft \
+              --target "$TARGET_SHA" \
+              --title "ViP Yemen $NEW_TAG (Full Bundle: APK + AAB + iOS ready)" \
+              --notes-file /tmp/notes-full.md
+            STATE="true"
+          fi
+          if [[ "$STATE" != "true" ]]; then
+            echo "::error::Release $NEW_TAG exists and is not a draft. Refusing to modify."
+            exit 1
+          fi
+          for attempt in 1 2 3 4; do
+            if gh release upload "$NEW_TAG" --repo "$GITHUB_REPOSITORY" --clobber release-upload/*; then
+              echo "uploaded on attempt $attempt"
+              break
+            fi
+            [[ "$attempt" == "4" ]] && { echo "::error::asset upload failed"; exit 1; }
+            sleep $((attempt * 5))
+          done
+          echo "--- draft assets ---"
+          gh release view "$NEW_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | "\(.name) \(.size)"'
+      - name: Publish release and verify all 10 assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ "${{ steps.stage.outputs.already_published }}" == "true" ]]; then
+            echo "Release $NEW_TAG is already published. Skipping edit."
+          else
+            gh release edit "$NEW_TAG" --repo "$GITHUB_REPOSITORY" --draft=false
+          fi
+          node - <<'NODE'
+          const { execFileSync } = require('child_process');
+          const tag = process.env.NEW_TAG;
+          const repo = process.env.GITHUB_REPOSITORY;
+          const raw = execFileSync('gh', ['api', `repos/${repo}/releases/tags/${tag}`], { encoding: 'utf8' });
+          const r = JSON.parse(raw);
+          const actual = (r.assets || []).map(a => a.name).sort();
+          const expected = [
+            'CHECKSUMS.txt',
+            'IOS-UPLOAD-GUIDE.md',
+            'PLAY-UPLOAD-GUIDE.md',
+            'README-RELEASE.txt',
+            'ViPYemen-Admin-v6.30.3.aab',
+            'ViPYemen-Admin-v6.30.3.apk',
+            'ViPYemen-User-v6.30.3.aab',
+            'ViPYemen-User-v6.30.3.apk',
+            'app.json',
+            'eas.json',
+          ].sort();
+          console.log('Release:', r.tag_name, 'draft:', r.draft, 'immutable:', r.immutable, 'url:', r.html_url);
+          console.log('Assets:', actual.join(', '));
+          if (r.draft) { console.error('::error::Release is still draft'); process.exit(1); }
+          if (JSON.stringify(actual) !== JSON.stringify(expected)) { console.error('::error::Unexpected asset list'); process.exit(1); }
+          if (!String(r.body || '').startsWith('Complete bundle: APK + AAB + iOS ready. Same fingerprint, same package, same signing.')) {
+            console.error('::error::Release notes do not start with required sentence'); process.exit(1);
+          }
+          console.log('FULL bundle release verified: exactly 10 files.');
+          NODE
+      - name: Verify old releases are untouched
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          V303="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/v6.30.3" --jq '.object.sha')"
+          echo "v6.30.3 tag: $V303"
+          [[ "$V303" == "$TARGET_SHA" ]] || { echo "::error::v6.30.3 tag changed"; exit 1; }
+          echo "new tag: $(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${NEW_TAG}" --jq '.object.sha')"
+          echo "v6.30.3-hotfix1:"
+          gh api "repos/${GITHUB_REPOSITORY}/releases/tags/v6.30.3-hotfix1" --jq '{draft:.draft, assets:[.assets[].name]}'
+          echo "v6.30.3-hotfix1-aab:"
+          gh api "repos/${GITHUB_REPOSITORY}/releases/tags/v6.30.3-hotfix1-aab" --jq '{draft:.draft, assets:[.assets[].name]}'
+          echo "Old releases are still present."
