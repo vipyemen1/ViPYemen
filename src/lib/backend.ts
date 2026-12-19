@@ -42,9 +42,9 @@ export class backendHttpClient {
         }
         return null;
       }
-      // Generic fallback: no-op for unknown refs (prevents crash, logs for diagnosis)
+      // Generic fallback: honest failure for unknown refs (no fake success)
       console.warn("[backendHttpClient] unhandled query ref:", key);
-      return null;
+      return { ok: false, error: 'unsupported_action' };
     } catch (err) {
       console.warn("[backendHttpClient] query failed:", key, err);
       return null;
@@ -54,13 +54,13 @@ export class backendHttpClient {
   async mutation(ref?: any, args?: any): Promise<any> {
     const key = String(ref || "");
     console.warn("[backendHttpClient] unhandled mutation ref:", key);
-    return null;
+    return { ok: false, error: 'unsupported_action' };
   }
 
   async action(ref?: any, args?: any): Promise<any> {
     const key = String(ref || "");
     console.warn("[backendHttpClient] unhandled action ref:", key);
-    return null;
+    return { ok: false, error: 'unsupported_action' };
   }
 }
 

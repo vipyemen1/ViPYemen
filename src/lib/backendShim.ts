@@ -749,7 +749,7 @@ async function mutationByRef(name: string, args: Any): Promise<any> {
   }
 
   console.warn('[shim] unsupported mutation:', name);
-  return { ok: false, error: 'unsupported_mutation' };
+  return { ok: false, error: 'unsupported_action' };
 }
 
 export type QueryFailure = { ok: false; error: string };
