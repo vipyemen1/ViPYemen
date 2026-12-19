@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
 import {
   disableTwoFactor,
   enableTwoFactor,
@@ -11,12 +12,24 @@ import {
 import { adminLogout, checkIsAdmin } from '../lib/adminGuard';
 import { ui, C } from '../lib/ui';
 
-/**
- * Two states:
- *  - enabled = false -> show the secret and confirm the first code (setup).
- *  - enabled = true  -> ask for the current code (verify).
- * A lock after 5 wrong codes is enforced by the database; the message shows the time.
- */
+function extractSetup(setup) {
+  let payload = setup;
+  if (typeof payload === 'string') {
+    try {
+      payload = JSON.parse(payload);
+    } catch {
+      payload = {};
+    }
+  }
+  if (Array.isArray(payload)) {
+    payload = (payload && payload.length ? payload[0] : {}) || {};
+  }
+  if (!payload || typeof payload !== 'object') payload = {};
+  const secret = payload.secret ?? payload.key ?? payload.two_factor_secret ?? payload.totp_secret ?? '';
+  const otpauth = payload.otpauth_url ?? payload.otpauth ?? payload.otpauthUrl ?? payload.url ?? '';
+  return { secret: String(secret || ''), otpauth: String(otpauth || '') };
+}
+
 export default function TwoFactorScreen({ navigation }) {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -28,6 +41,7 @@ export default function TwoFactorScreen({ navigation }) {
   const [notice, setNotice] = useState('');
   const [lockedUntil, setLockedUntil] = useState(null);
   const [rpcMissing, setRpcMissing] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -54,12 +68,6 @@ export default function TwoFactorScreen({ navigation }) {
         setEnabled(status.enabled === true);
         setLockedUntil(status.locked_until || null);
         setLoading(false);
-        if (status.enabled !== true) {
-          const setup = await startTwoFactorSetup();
-          if (!active) return;
-          setSecret(setup.secret || '');
-          setOtpauth(setup.otpauth_url || '');
-        }
       } catch (cause) {
         if (!active) return;
         const msg = String(cause?.message || 'تعذّر تحميل حالة التحقق بخطوتين.');
@@ -121,11 +129,23 @@ export default function TwoFactorScreen({ navigation }) {
     setNotice('');
     try {
       const setup = await startTwoFactorSetup();
-      setSecret(setup.secret || '');
-      setOtpauth(setup.otpauth_url || '');
+      const extracted = extractSetup(setup);
+      setSecret(extracted.secret);
+      setOtpauth(extracted.otpauth);
       setNotice('تم إنشاء مفتاح جديد. أضفه إلى تطبيق المصادقة.');
     } catch (cause) {
       setError(String(cause?.message || 'تعذّر إنشاء مفتاح جديد.'));
+    }
+  }
+
+  async function copySecret() {
+    if (!secret) return;
+    try {
+      await Clipboard.setStringAsync(secret);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      // ignore
     }
   }
 
@@ -141,10 +161,13 @@ export default function TwoFactorScreen({ navigation }) {
       if (result.enabled === false) {
         setEnabled(false);
         setCode('');
+        setSecret('');
+        setOtpauth('');
         setNotice('تم إيقاف التحقق بخطوتين. يجب إعادة التفعيل قبل الدخول التالي.');
         const setup = await startTwoFactorSetup();
-        setSecret(setup.secret || '');
-        setOtpauth(setup.otpauth_url || '');
+        const extracted = extractSetup(setup);
+        setSecret(extracted.secret);
+        setOtpauth(extracted.otpauth);
       } else {
         setError('الرمز غير صحيح. لم يتم الإيقاف.');
       }
@@ -170,10 +193,23 @@ export default function TwoFactorScreen({ navigation }) {
             <View>
               <Text style={[ui.h2, { fontSize: 16, marginBottom: 8 }]}>١. أضف المفتاح إلى تطبيق المصادقة</Text>
               <Text style={[ui.muted, { marginBottom: 8 }]}>Google Authenticator أو Microsoft Authenticator أو أي تطبيق TOTP.</Text>
-              <View style={{ backgroundColor: C.ink950, borderWidth: 1, borderColor: C.inputBorder, borderRadius: 12, padding: 12, marginBottom: 8 }}>
-                <Text selectable style={{ color: C.gold300, fontSize: 15, textAlign: 'center', letterSpacing: 2 }}>{secret || '…'}</Text>
-              </View>
-              {!!otpauth && <Text selectable numberOfLines={2} style={[ui.muted, { fontSize: 10, marginBottom: 10 }]}>{otpauth}</Text>}
+              {secret ? (
+                <View>
+                  <View style={{ backgroundColor: C.ink950, borderWidth: 1, borderColor: C.inputBorder, borderRadius: 12, padding: 12, marginBottom: 8 }}>
+                    <Text selectable style={{ color: C.gold300, fontSize: 15, textAlign: 'center', letterSpacing: 2 }}>{secret}</Text>
+                  </View>
+                  <View style={{ flexDirection: 'row', justifyContent: 'center', marginBottom: 10 }}>
+                    <Pressable onPress={copySecret} style={{ padding: 8 }}>
+                      <Text style={[ui.muted, { textAlign: 'center' }]}>{copied ? 'تم النسخ' : 'نسخ'}</Text>
+                    </Pressable>
+                    {!!otpauth && <Text selectable numberOfLines={2} style={[ui.muted, { fontSize: 10, marginBottom: 10 }]}>{otpauth}</Text>}
+                  </View>
+                </View>
+              ) : (
+                <Pressable onPress={resetSetup} disabled={busy} style={{ marginBottom: 10, padding: 10, borderWidth: 1, borderColor: C.inputBorder, borderRadius: 12 }}>
+                  <Text style={[ui.muted, { textAlign: 'center' }]}>إنشاء مفتاح جديد</Text>
+                </Pressable>
+              )}
               <Text style={[ui.h2, { fontSize: 16, marginBottom: 8 }]}>٢. أدخل الرمز الظاهر للتأكيد</Text>
             </View>
           ) : null}
@@ -209,7 +245,7 @@ export default function TwoFactorScreen({ navigation }) {
             </Pressable>
           ) : null}
 
-          {!loading && enabled === false ? (
+          {!loading && enabled === false && !!secret ? (
             <Pressable onPress={resetSetup} disabled={busy} style={{ marginTop: 10, padding: 10 }}>
               <Text style={[ui.muted, { textAlign: 'center' }]}>إنشاء مفتاح جديد</Text>
             </Pressable>
