@@ -62,7 +62,7 @@ jobs:
           MINOR=$((10#${BASH_REMATCH[2]}))
           PATCH=$((10#${BASH_REMATCH[3]}))
           CODE=$(( MAJOR * 1000000 + MINOR * 10000 + PATCH ))
-          # v6.30.3 ships versionCode 6301000 for both apps: use the value in native/app.json when it matches this version.
+          # v6.30.4 ships versionCode 6301002 for both apps: use the value in native/app.json when it matches this version.
           if [ -f native/app.json ]; then
             APP_CODE=$(node -p "require('./native/app.json').expo.android.versionCode")
             APP_VER=$(node -p "require('./native/app.json').expo.version")
