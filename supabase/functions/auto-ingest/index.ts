@@ -112,8 +112,6 @@ Deno.serve(async (req) => {
     if (!supabaseUrl || !serviceKey) return new Response(JSON.stringify({ ok:false, error: "missing_env", hasUrl: !!supabaseUrl, hasKey: !!serviceKey }), { status: 500, headers: { "Content-Type": "application/json" } });
 
     const sb = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
-    const telegramBotToken = Deno.env.get("TELEGRAM_BOT_TOKEN") || "";
-    const telegramChannelId = Deno.env.get("TELEGRAM_CHANNEL_ID") || Deno.env.get("TELEGRAM_CHAT_ID") || "";
     let telegramPosted = 0;
     const TELEGRAM_MAX_PER_RUN = 10;
 
@@ -214,8 +212,8 @@ Deno.serve(async (req) => {
           if (error) {
             const msg = String(error.message || "");
             if (msg.toLowerCase().includes("duplicate") || msg.includes("23505")) { stats.skipped_duplicate++; continue; }
-            // if schema mismatch, count as error but don't leak
-            stats.error = "insert_error";
+            console.error(`[auto-ingest] source=${source.name} insert failed: ${msg}`);
+            stats.error = `insert_error: ${msg}`.slice(0, 300);
             continue;
           }
           if (status === "blocked") stats.blocked++; else {
@@ -226,7 +224,9 @@ Deno.serve(async (req) => {
                 await tgSend(telegramBotToken, telegramChannelId, listingTelegramText(row));
                 telegramPosted++;
               } catch (tgErr) {
-                console.warn("[auto-ingest] telegram post failed:", String((tgErr as any)?.message || tgErr));
+                const tgMsg = String((tgErr as any)?.message || tgErr);
+                console.error(`[auto-ingest] source=${source.name} telegram post failed: ${tgMsg}`);
+                stats.error = (stats.error ? stats.error + '; ' : '') + `telegram_error: ${tgMsg}`.slice(0, 200);
               }
             }
           }
@@ -239,8 +239,9 @@ Deno.serve(async (req) => {
         const status = msg.includes("403") ? 403 : msg.includes("429") ? 429 : 0;
         const failCount = (source.fail_count || 0) + ((status === 403 || status === 429) ? 1 : 0);
         await sb.from("ingest_sources").update({ last_run_at: new Date().toISOString(), last_status: `error`, fail_count: failCount, is_active: failCount >= 3 ? false : source.is_active }).eq("id", source.id);
-        await sb.from("ingest_logs").insert({ source_id: source.id, fetched: stats.fetched, inserted: stats.inserted, skipped_duplicate: stats.skipped_duplicate, blocked: stats.blocked, error: "run_error" });
-        stats.error = "run_error";
+        console.error(`[auto-ingest] source=${source.name} run failed: ${msg}`);
+        await sb.from("ingest_logs").insert({ source_id: source.id, fetched: stats.fetched, inserted: stats.inserted, skipped_duplicate: stats.skipped_duplicate, blocked: stats.blocked, error: `run_error: ${msg}`.slice(0, 300) });
+        stats.error = `run_error: ${msg}`.slice(0, 300);
       }
       results.push(stats);
     }
