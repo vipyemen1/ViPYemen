@@ -265,7 +265,13 @@ jobs:
             exit 1
           fi
           if [[ "$STATE" != "true" ]]; then
-            echo "::error::Unified release $TAG is already published. GitHub immutable releases do not accept new assets; bump the version and use the unified release workflow."
+            # Release already published (immutable): verify the admin assets are present.
+            NAMES="$(gh release view "$TAG" --repo "${{ github.repository }}" --json assets --jq '.assets[].name' | sort | tr '\n' ' ')"
+            if [[ " $NAMES " == *" vip-yemen-admin-v${VERSION}.apk "* && " $NAMES " == *" vip-yemen-admin-v${VERSION}.aab "* ]]; then
+              echo "Admin assets already present in published release $TAG; nothing to upload."
+              exit 0
+            fi
+            echo "::error::Unified release $TAG is already published and admin assets are missing."
             exit 1
           fi
           gh release upload "$TAG" admin-out/* --clobber --repo "${{ github.repository }}"
