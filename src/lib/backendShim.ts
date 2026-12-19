@@ -155,7 +155,6 @@ async function queryByRef(name: string, args: Any): Promise<any> {
       const alts = c1 === 'e_marketing' ? [c1, 'emarket'] : c1 === 'real_estate' ? [c1, 'realestate'] : [c1];
       q = alts.length > 1 ? q.in('category', alts) : q.eq('category', c1);
     }
-    q = q.gt('expires_at', new Date().toISOString());
     q = q.order('created_at', { ascending: false }).limit(args?.limit || 200);
     const { data, error } = await q;
     if (error) throw new Error(error.message || 'تعذّر تحميل الإعلانات');

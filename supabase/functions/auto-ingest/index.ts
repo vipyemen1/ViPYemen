@@ -93,10 +93,57 @@ function parseRssItems(xml: string) {
   }
   return items;
 }
+type SitemapEntry = { url: string; lastmod?: string };
+
+function parseSitemapEntriesFromUrls(xml: string) {
+  const entries: SitemapEntry[] = [];
+  // <url><loc>...</loc><lastmod>...</lastmod></url>
+  for (const m of xml.matchAll(/<url\b[\s\S]*?<\/url>/gi)) {
+    const block = m[0];
+    const loc = block.match(/<loc>\s*([^<\s]+)\s*<\/loc>/i)?.[1];
+    const lastmod = block.match(/<lastmod>\s*([^<\s]+)\s*<\/lastmod>/i)?.[1];
+    if (loc) entries.push({ url: loc.trim(), lastmod: lastmod?.trim() });
+  }
+  if (entries.length) return entries;
+  // fallback: bare <loc>
+  for (const m of xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi)) entries.push({ url: m[1].trim() });
+  return entries;
+}
+
+function parseSitemapIndexEntries(xml: string) {
+  const entries: SitemapEntry[] = [];
+  for (const m of xml.matchAll(/<sitemap\b[\s\S]*?<\/sitemap>/gi)) {
+    const block = m[0];
+    const loc = block.match(/<loc>\s*([^<\s]+)\s*<\/loc>/i)?.[1];
+    const lastmod = block.match(/<lastmod>\s*([^<\s]+)\s*<\/lastmod>/i)?.[1];
+    if (loc) entries.push({ url: loc.trim(), lastmod: lastmod?.trim() });
+  }
+  if (entries.length) return entries;
+  for (const m of xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi)) entries.push({ url: m[1].trim() });
+  return entries;
+}
+
+async function fetchSitemapEntries(url: string, depth = 0): Promise<SitemapEntry[]> {
+  const r = await fetchText(url);
+  if (!r.ok || !r.text) return [];
+  const text = r.text;
+  // sitemap index -> fetch child sitemaps (newest first), one level deep
+  if (/<sitemapindex/i.test(text)) {
+    if (depth >= 1) return [];
+    const children = parseSitemapIndexEntries(text)
+      .sort((a, b) => (b.lastmod || '').localeCompare(a.lastmod || ''))
+      .slice(0, 10);
+    const out: SitemapEntry[] = [];
+    for (const child of children) {
+      out.push(...(await fetchSitemapEntries(child.url, depth + 1)));
+    }
+    return out;
+  }
+  return parseSitemapEntriesFromUrls(text);
+}
+
 function parseSitemapLocs(xml: string) {
-  const locs: string[] = [];
-  for (const m of xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi)) locs.push(m[1].trim());
-  return [...new Set(locs)];
+  return parseSitemapEntriesFromUrls(xml).map(e => e.url);
 }
 function looksLikeListingUrl(url: string) {
   return /job|jobs|vacanc|career|offer|property|real|estate|ad|listing|item|details|product|car|phone|house|land|apartment/i.test(url);
@@ -148,13 +195,19 @@ Deno.serve(async (req) => {
           lastStatus = r.status;
           if (!r.ok) continue;
           if (source.type === "rss" || /<rss|<feed|<item|<entry/i.test(r.text)) {
-            items = parseRssItems(r.text).map(x => ({ title: x.title, link: x.link, description: x.description || x.title }));
+            items = parseRssItems(r.text)
+              .sort((a, b) => (Date.parse(b.pubDate || '') || 0) - (Date.parse(a.pubDate || '') || 0))
+              .map(x => ({ title: x.title, link: x.link, description: x.description || x.title }));
             if (items.length) break;
           }
-          // sitemap: pick listing-like locs
-          const locs = parseSitemapLocs(r.text).filter(looksLikeListingUrl).slice(0, MAX_PER_SOURCE);
-          if (locs.length) {
-            items = locs.map(u => {
+          // sitemap: support index + lastmod, scan up to 200 listing-like urls
+          const entries = await fetchSitemapEntries(c);
+          const sorted = entries
+            .filter(e => looksLikeListingUrl(e.url))
+            .sort((a, b) => (b.lastmod || '').localeCompare(a.lastmod || ''));
+          const uniqueUrls = [...new Set(sorted.map(e => e.url))].slice(0, 200);
+          if (uniqueUrls.length) {
+            items = uniqueUrls.map(u => {
               let slug = u.split("/").filter(Boolean).pop() || "إعلان";
               try { slug = decodeURIComponent(slug); } catch (_) {}
               return { title: slug.replace(/[-_]+/g, " ").slice(0,120), link: u, description: "" };
@@ -173,10 +226,12 @@ Deno.serve(async (req) => {
           continue;
         }
 
-        items = items.slice(0, MAX_PER_SOURCE);
+        // Keep up to 200 candidates; the limit applies to newly inserted rows, not to the first read.
         stats.fetched = items.length;
 
+        let newRows = 0;
         for (const item of items) {
+          if (newRows >= MAX_PER_SOURCE) break;
           const title = cleanTitle(item.title || "");
           const sourceUrl = (item.link || "").trim();
           if (!title || !sourceUrl) continue;
@@ -204,11 +259,12 @@ Deno.serve(async (req) => {
             contact_name: null,
             contact_phone: null,
             contact_whatsapp: null,
-            expires_at: expiresAt(category === "pending_review" ? "e_marketing" : category),
+            expires_at: null,
             published_at: new Date().toISOString(),
           };
 
           const { error } = await sb.from("listings").insert(row);
+          if (!error) newRows++;
           if (error) {
             const msg = String(error.message || "");
             if (msg.toLowerCase().includes("duplicate") || msg.includes("23505")) { stats.skipped_duplicate++; continue; }
