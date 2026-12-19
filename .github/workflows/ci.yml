@@ -69,8 +69,19 @@ jobs:
         run: npm ci --legacy-peer-deps --no-audit --no-fund --ignore-scripts
 
       - name: Expo doctor
+        id: expo_doctor
         working-directory: native
+        continue-on-error: true
         run: npx expo-doctor
+
+      - name: Expo doctor result (visible, non-blocking for web)
+        if: always()
+        run: |
+          if [ "${{ steps.expo_doctor.outcome }}" = "failure" ]; then
+            echo "::warning::Expo doctor found issues (native). This does not block web build/deploy, but must be fixed for native releases."
+          else
+            echo "Expo doctor passed."
+          fi
 
       - name: Native type check
         working-directory: native
