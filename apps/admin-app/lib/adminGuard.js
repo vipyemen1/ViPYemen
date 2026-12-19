@@ -45,7 +45,9 @@ export async function checkIsAdmin() {
       .eq('id', authUser.id)
       .maybeSingle();
     if (profileError) return { ok: false, reason: 'PROFILE_ERROR', error: profileError.message };
-    if (!profile || profile.id !== authUser.id || profile.role !== 'admin' || profile.status !== 'active' || !isAllowedEmail(profile.email || authUser.email)) {
+    const profileEmail = normalizedEmail(profile?.email || authUser.email);
+    const statusOk = !profile?.status || profile.status === 'active' || profile.status === 'enabled';
+    if (!profile || profile.id !== authUser.id || profile.role !== 'admin' || !statusOk || !isAllowedEmail(profileEmail)) {
       await supabase.auth.signOut().catch(() => {});
       return { ok: false, reason: 'NOT_ADMIN' };
     }
@@ -151,7 +153,9 @@ export async function adminLogin(email, password) {
     rlRecord(normalized, false);
     throw profileError;
   }
-  if (!profile || profile.id !== authUser.id || profile.role !== 'admin' || profile.status !== 'active' || !isAllowedEmail(profile.email || authUser.email)) {
+  const profileEmail = normalizedEmail(profile?.email || authUser.email);
+  const statusOk = !profile?.status || profile.status === 'active' || profile.status === 'enabled';
+  if (!profile || profile.id !== authUser.id || profile.role !== 'admin' || !statusOk || !isAllowedEmail(profileEmail)) {
     await supabase.auth.signOut().catch(() => {});
     const error = new Error('الحساب لا يملك صلاحية إدارة نشطة في profiles.');
     error.code = 'NOT_ADMIN';
