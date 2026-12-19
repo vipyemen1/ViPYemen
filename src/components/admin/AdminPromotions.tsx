@@ -26,7 +26,7 @@ import {
   Archive,
 } from "lucide-react";
 import { api } from '@/lib/api';
-import { Badge, Card, EmptyState, Input, Modal, Spinner } from "@/components/ui";
+import { Badge, Button, Card, EmptyState, Input, Modal, Spinner } from "@/components/ui";
 import { downloadContractPdf } from "@/lib/contractPdf";
 import { getCategory } from "@/lib/categories";
 import { cn, formatDateTime, formatPrice, whatsappLink } from "@/lib/utils";
