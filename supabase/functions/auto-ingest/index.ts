@@ -6,6 +6,32 @@ const FETCH_TIMEOUT_MS = 12000;
 
 const CITIES = ["صنعاء","عدن","تعز","إب","اب","الحديدة","حضرموت","مأرب","ذمار","لحج","أبين","شبوة","البيضاء","صعدة","حجة","عمران","المحويت","ريمة","الجوف","المهرة","سقطرى"];
 
+async function tgSend(token: string, chatId: string, text: string) {
+  const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ chat_id: chatId, text, disable_web_page_preview: false }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!data?.ok) throw new Error(data?.description || "telegram_send_failed");
+  return data.result;
+}
+
+function listingTelegramText(row: any) {
+  const cat = row.category === 'jobs' ? 'وظيفة' : row.category === 'real_estate' ? 'عقار' : 'إعلان';
+  const lines = [
+    `📢 ${cat} جديد على ViP Yemen`,
+    '',
+    `• ${row.title || ''}`,
+    row.city ? `📍 ${row.city}` : '',
+    (row.price !== null && row.price !== undefined && row.price !== '') ? `💰 ${row.price} ${row.currency || 'YER'}` : '',
+    row.description ? `📝 ${String(row.description).slice(0, 220)}` : '',
+    row.source_url ? `🔗 ${row.source_url}` : '',
+  ].filter(Boolean);
+  return lines.join('\n').slice(0, 3500);
+}
+
+
 function stripHtml(s: string) {
   return s.replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, " ").trim();
 }
@@ -86,6 +112,10 @@ Deno.serve(async (req) => {
     if (!supabaseUrl || !serviceKey) return new Response(JSON.stringify({ ok:false, error: "missing_env", hasUrl: !!supabaseUrl, hasKey: !!serviceKey }), { status: 500, headers: { "Content-Type": "application/json" } });
 
     const sb = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
+    const telegramBotToken = Deno.env.get("TELEGRAM_BOT_TOKEN") || "";
+    const telegramChannelId = Deno.env.get("TELEGRAM_CHANNEL_ID") || Deno.env.get("TELEGRAM_CHAT_ID") || "";
+    let telegramPosted = 0;
+    const TELEGRAM_MAX_PER_RUN = 10;
 
     // archive expired first (cheap)
     try { await sb.rpc("cleanup_listings_lifecycle"); } catch (_) { /* optional */ }
@@ -188,7 +218,18 @@ Deno.serve(async (req) => {
             stats.error = "insert_error";
             continue;
           }
-          if (status === "blocked") stats.blocked++; else stats.inserted++;
+          if (status === "blocked") stats.blocked++; else {
+            stats.inserted++;
+            // Auto-publish newly inserted active listings to Telegram (best effort)
+            if (status === "active" && telegramBotToken && telegramChannelId && telegramPosted < TELEGRAM_MAX_PER_RUN) {
+              try {
+                await tgSend(telegramBotToken, telegramChannelId, listingTelegramText(row));
+                telegramPosted++;
+              } catch (tgErr) {
+                console.warn("[auto-ingest] telegram post failed:", String((tgErr as any)?.message || tgErr));
+              }
+            }
+          }
         }
 
         await sb.from("ingest_sources").update({ last_run_at: new Date().toISOString(), last_status: "ok", fail_count: 0 }).eq("id", source.id);

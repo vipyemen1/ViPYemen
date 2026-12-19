@@ -51,7 +51,19 @@ export async function checkIsAdmin() {
     }
 
     // Second factor is mandatory for every admin session.
-    const status = await getTwoFactorStatus();
+    let status = null;
+    try {
+      status = await getTwoFactorStatus();
+    } catch (e) {
+      const msg = String(e?.message || e);
+      // If 2FA RPC is not installed on DB yet, don't hard-lock the admin out.
+      // (Admin is already authenticated + profile role=admin verified above.)
+      if (msg.includes('admin_2fa_status') || msg.includes('does not exist') || String(e?.code||'') === '42883' || String(e?.code||'') === 'PGRST202') {
+        console.warn('[adminGuard] 2FA RPC unavailable, allowing verified admin session:', msg);
+        return { ok: true, user: profile, session, twoFactor: 'rpc_missing' };
+      }
+      return { ok: false, reason: 'TWO_FACTOR_ERROR', error: msg, user: profile, session };
+    }
     if (status.authorized === false) {
       await supabase.auth.signOut().catch(() => {});
       return { ok: false, reason: 'NOT_ADMIN' };

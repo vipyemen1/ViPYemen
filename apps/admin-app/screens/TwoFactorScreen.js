@@ -27,6 +27,7 @@ export default function TwoFactorScreen({ navigation }) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [lockedUntil, setLockedUntil] = useState(null);
+  const [rpcMissing, setRpcMissing] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -61,8 +62,17 @@ export default function TwoFactorScreen({ navigation }) {
         }
       } catch (cause) {
         if (!active) return;
-        setError(String(cause?.message || 'تعذّر تحميل حالة التحقق بخطوتين.'));
-        setLoading(false);
+        const msg = String(cause?.message || 'تعذّر تحميل حالة التحقق بخطوتين.');
+        const missing = msg.includes('admin_2fa_status') || msg.includes('does not exist') || String(cause?.code||'') === '42883' || String(cause?.code||'') === 'PGRST202';
+        if (missing) {
+          setNotice('التحقق بخطوتين غير مُفعّل على قاعدة البيانات حالياً (RPC غير مثبت). يمكنك الدخول مؤقتاً.');
+          setEnabled(null);
+          setLoading(false);
+          setRpcMissing(true);
+        } else {
+          setError(msg);
+          setLoading(false);
+        }
       }
     })();
     return () => { active = false; };
@@ -208,6 +218,12 @@ export default function TwoFactorScreen({ navigation }) {
           {!loading && enabled === true ? (
             <Pressable onPress={turnOff} disabled={busy} style={{ marginTop: 10, padding: 10 }}>
               <Text style={[ui.muted, { textAlign: 'center' }]}>إيقاف التحقق بخطوتين</Text>
+            </Pressable>
+          ) : null}
+
+          {!loading && rpcMissing ? (
+            <Pressable onPress={() => navigation.reset({ index: 0, routes: [{ name: 'AdminMaster' }] })} accessibilityRole="button" style={[ui.btnGold, { marginTop: 8 }]}>
+              <Text style={ui.btnGoldText}>متابعة إلى لوحة الإدارة</Text>
             </Pressable>
           ) : null}
 

@@ -38,8 +38,13 @@ export default function AdminLogin({ navigation }) {
       await adminLogin(email, password);
       setPassword('');
       const guard = await checkIsAdmin();
-      if (guard.ok) navigation.reset({ index: 0, routes: [{ name: 'AdminMaster' }] });
-      else navigation.reset({ index: 0, routes: [{ name: 'TwoFactor' }] });
+      if (guard.ok) {
+        navigation.reset({ index: 0, routes: [{ name: 'AdminMaster' }] });
+      } else if (guard.reason === 'NEED_2FA' || guard.reason === 'NEED_2FA_SETUP') {
+        navigation.reset({ index: 0, routes: [{ name: 'TwoFactor' }] });
+      } else {
+        setError(guard.error || (guard.reason === 'NOT_ADMIN' ? 'هذا الحساب ليس حساب إدارة نشط.' : 'تعذّر التحقق من صلاحية الإدارة.'));
+      }
     } catch (cause) {
       setError(String(cause?.message || 'تعذّر تسجيل الدخول.'));
     } finally {
