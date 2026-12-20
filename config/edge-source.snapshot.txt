@@ -1,0 +1,845 @@
+// Supabase Edge Function: telegram-admin
+// Holds the Telegram bot token server-side. The browser never sees it.
+// Secrets (Supabase > Edge Functions > Secrets):
+//   TELEGRAM_BOT_TOKEN, TELEGRAM_CHANNEL_ID (or TELEGRAM_CHAT_ID), TELEGRAM_WEBHOOK_SECRET
+// Deploy: supabase functions deploy telegram-admin --no-verify-jwt
+// Auth: the caller's Supabase JWT must belong to an active admin profile.
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+const ENV = (k: string) => Deno.env.get(k) ?? "";
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
+
+function notConfigured(name: string) {
+  return json({ ok: false, error: `NOT_CONFIGURED: ${name} not set in Supabase Secrets` }, 200);
+}
+
+async function tg(token: string, method: string, payload?: Record<string, unknown>) {
+  const res = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload ?? {}),
+  });
+  const data = await res.json().catch(() => ({ ok: false, description: "bad response" }));
+  if (!data.ok) throw new Error(`TELEGRAM_API: ${data.description || method} (code ${data.error_code || "?"})`);
+  return data.result;
+}
+
+function adminTelegramIds(): Set<string> {
+  return new Set(
+    ENV("ADMIN_IDS")
+      .split(/[,\s]+/)
+      .map((s) => s.trim())
+      .filter(Boolean),
+  );
+}
+
+const PROFILE_GUARD_KEY = "bot_profile_guard_last_run";
+
+async function auditBotProfile(entry: Record<string, unknown>) {
+  try {
+    const url = ENV("SUPABASE_URL");
+    const service = ENV("SUPABASE_SERVICE_ROLE_KEY");
+    if (!url || !service) return;
+    const admin = createClient(url, service, { auth: { persistSession: false } });
+    await admin.from("bot_profile_audit").insert(entry);
+  } catch { /* audit must never break the request */ }
+}
+
+// Startup + hourly guard: keep the bot description equal to APPROVED_BOT_DESCRIPTION.
+// If APPROVED_BOT_DESCRIPTION is empty, never change anything; only log.
+async function enforceBotProfile(
+  token: string,
+  opts: { force?: boolean; actor?: string } = {},
+): Promise<Record<string, unknown>> {
+  const approved = ENV("APPROVED_BOT_DESCRIPTION").trim();
+  const url = ENV("SUPABASE_URL");
+  const service = ENV("SUPABASE_SERVICE_ROLE_KEY");
+  if (!token || !url || !service) return { ok: false, skipped: "not_configured" };
+  const admin = createClient(url, service, { auth: { persistSession: false } });
+
+  if (!opts.force) {
+    const { data: state } = await admin
+      .from("app_config")
+      .select("value")
+      .eq("key", PROFILE_GUARD_KEY)
+      .maybeSingle();
+    const last = state?.value?.at ? Date.parse(String(state.value.at)) : 0;
+    if (Date.now() - last < 60 * 60 * 1000) return { ok: true, skipped: "throttled" };
+  }
+  await admin.from("app_config").upsert({ key: PROFILE_GUARD_KEY, value: { at: new Date().toISOString() } });
+
+  if (!approved) {
+    await auditBotProfile({
+      actor: opts.actor || "system",
+      action: "enforce_skipped",
+      ok: true,
+      detail: "APPROVED_BOT_DESCRIPTION is empty; no change made.",
+    });
+    return { ok: true, skipped: "no_approved_description" };
+  }
+
+  const current = await tg(token, "getMyDescription");
+  const currentDesc = String(current?.description ?? "");
+  if (currentDesc === approved) return { ok: true, changed: false };
+
+  await tg(token, "setMyDescription", { description: approved });
+  await auditBotProfile({
+    actor: opts.actor || "system",
+    action: "enforce_restore",
+    field: "description",
+    old_value: currentDesc,
+    new_value: approved,
+    ok: true,
+  });
+
+  const alertChat = ENV("ADMIN_CHAT_ID");
+  if (alertChat) {
+    try {
+      await tg(token, "sendMessage", {
+        chat_id: alertChat,
+        text: "Bot description changed. Restored APPROVED_BOT_DESCRIPTION.",
+        disable_web_page_preview: true,
+      });
+    } catch { /* alert failure must not fail the guard */ }
+  }
+
+  return { ok: true, changed: true };
+}
+
+async function requireAdmin(req: Request): Promise<{ ok: true } | { ok: false; res: Response }> {
+  const url = ENV("SUPABASE_URL");
+  const service = ENV("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !service) return { ok: false, res: notConfigured("SUPABASE_SERVICE_ROLE_KEY") };
+  const auth = req.headers.get("Authorization") || "";
+  const jwt = auth.replace(/^Bearer\s+/i, "");
+  if (!jwt) return { ok: false, res: json({ ok: false, error: "UNAUTHORIZED: missing token" }, 401) };
+  const admin = createClient(url, service, { auth: { persistSession: false } });
+  const { data, error } = await admin.auth.getUser(jwt);
+  if (error || !data?.user) return { ok: false, res: json({ ok: false, error: "UNAUTHORIZED: bad token" }, 401) };
+  const { data: profile } = await admin.from("profiles").select("role,status").eq("id", data.user.id).maybeSingle();
+  if (profile?.role !== "admin" || profile?.status !== "active") {
+    return { ok: false, res: json({ ok: false, error: "FORBIDDEN: admin only" }, 403) };
+  }
+  return { ok: true };
+}
+
+
+// Keep an honest channel health record in app_config so the admin UI can show
+// the channel name, whether the bot is an admin, the last success and the last
+// error text without exposing the bot token.
+async function recordChannelHealth(entry: Record<string, unknown>) {
+  try {
+    const url = ENV("SUPABASE_URL"); const service = ENV("SUPABASE_SERVICE_ROLE_KEY");
+    if (!url || !service) return;
+    const admin = createClient(url, service, { auth: { persistSession: false } });
+    const { data } = await admin.from("app_config").select("value").eq("key", "telegram_health").maybeSingle();
+    const prev = (data?.value && typeof data.value === "object") ? data.value : {};
+    const next = { ...prev, ...entry, updated_at: new Date().toISOString() };
+    await admin.from("app_config").upsert({ key: "telegram_health", value: next, updated_at: new Date().toISOString() });
+  } catch { /* health must never break a request */ }
+}
+
+function listingText(row: Record<string, any>) {
+  const cat = row.category === "jobs" ? "وظيفة" : row.category === "real_estate" ? "عقار" : "إعلان";
+  const lines = [
+    `📢 ${cat} جديد على ViP Yemen`,
+    "",
+    `• ${String(row.title || "").slice(0, 120)}`,
+    row.city ? `📍 ${row.city}` : "",
+    (row.price !== null && row.price !== undefined && row.price !== "") ? `💰 ${row.price} ${row.currency || "YER"}` : "",
+    row.description ? `📝 ${String(row.description).slice(0, 280)}` : "",
+  ].filter(Boolean);
+  return lines.join("\n").slice(0, 3500);
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  if (req.method !== "POST") return json({ ok: false, error: "METHOD_NOT_ALLOWED" }, 405);
+
+  const token = Deno.env.get("TELEGRAM_BOT_TOKEN") || "";
+  const channelId = Deno.env.get("TELEGRAM_CHANNEL_ID") || Deno.env.get("TELEGRAM_CHAT_ID") || "";
+
+  // Run the bot profile guard on every request, throttled to once per hour.
+  if (token) {
+    try { await enforceBotProfile(token, { actor: "startup" }); } catch { /* non-fatal */ }
+  }
+
+  const gate = await requireAdmin(req);
+  if (!gate.ok) return gate.res;
+
+  let body: Record<string, unknown> = {};
+  try { body = await req.json(); } catch { /* empty body */ }
+  const rawAction = String(body.action || "");
+  const action = rawAction.includes(".") || rawAction.includes(":") ? rawAction.split(/[.:]/).pop() || rawAction : rawAction;
+  const needsToken = action !== "webhookStatus" && action !== "getGuardStatus";
+  if (needsToken && !token) return notConfigured("TELEGRAM_BOT_TOKEN");
+
+  try {
+    switch (action) {
+      case "getBotProfile": {
+        const me = await tg(token, "getMe");
+        return json({ ok: true, id: me.id, username: me.username, name: me.first_name, is_bot: me.is_bot });
+      }
+      case "getStatus":
+      case "test": {
+        const me = await tg(token, "getMe");
+        const info = await tg(token, "getWebhookInfo");
+        return json({ ok: true, username: me.username, name: me.first_name, webhook: info.url || null, pending: info.pending_update_count ?? 0 });
+      }
+      case "getGuardStatus": {
+        const secret = ENV("TELEGRAM_WEBHOOK_SECRET");
+        const configured = Boolean(token && secret);
+        let webhook: string | null = null;
+        if (token) {
+          try { webhook = (await tg(token, "getWebhookInfo")).url || null; } catch { webhook = null; }
+        }
+        return json({ ok: true, configured, has_secret: Boolean(secret), webhook });
+      }
+      case "getChannelHealth": {
+        if (!channelId) return notConfigured("TELEGRAM_CHANNEL_ID");
+        const chat = await tg(token, "getChat", { chat_id: channelId });
+        let botIsAdmin = false;
+        let botStatus = "unknown";
+        try {
+          const me = await tg(token, "getMe");
+          const member = await tg(token, "getChatMember", { chat_id: channelId, user_id: me.id });
+          botStatus = member.status;
+          botIsAdmin = member.status === "administrator" || member.status === "creator";
+        } catch { /* bot may not be in the channel */ }
+        let health: any = {};
+        try {
+          const admin = createClient(ENV("SUPABASE_URL"), ENV("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
+          const { data } = await admin.from("app_config").select("value").eq("key", "telegram_health").maybeSingle();
+          health = data?.value && typeof data.value === "object" ? data.value : {};
+        } catch { health = {}; }
+        await recordChannelHealth({ channel_id: String(chat.id), title: chat.title ?? null, bot_is_admin: botIsAdmin, bot_status: botStatus, checked_at: new Date().toISOString() });
+        return json({
+          ok: true, channel_id: String(chat.id), title: chat.title ?? null, username: chat.username ?? null,
+          type: chat.type, bot_status: botStatus, is_admin: botIsAdmin,
+          last_success: health.last_success ?? null, last_error: health.last_error ?? null,
+        });
+      }
+      case "publishListing": {
+        const listingId = String(body.listingId || body.id || "").trim();
+        if (!listingId) return json({ ok: false, error: "BAD_REQUEST: listingId required" }, 400);
+        const url = ENV("SUPABASE_URL"); const service = ENV("SUPABASE_SERVICE_ROLE_KEY");
+        const admin = createClient(url, service, { auth: { persistSession: false } });
+        const { data: row, error: rowErr } = await admin.from("listings").select("*").eq("id", listingId).maybeSingle();
+        if (rowErr) return json({ ok: false, error: rowErr.message }, 200);
+        if (!row) return json({ ok: false, error: "LISTING_NOT_FOUND" }, 200);
+        if (row.status !== "active") {
+          return json({ ok: false, error: `LISTING_NOT_ACTIVE: status=${row.status} (blocked/pending/rejected are never published)` }, 200);
+        }
+        if (row.telegram_message_id) {
+          return json({ ok: true, already_published: true, message_id: row.telegram_message_id });
+        }
+        if (!channelId) {
+          await recordChannelHealth({ last_error: { at: new Date().toISOString(), text: "TELEGRAM_CHANNEL_ID not set in Supabase Secrets", listing_id: listingId } });
+          return notConfigured("TELEGRAM_CHANNEL_ID");
+        }
+        try {
+          const payload: Record<string, unknown> = {
+            chat_id: channelId,
+            text: listingText(row),
+            disable_web_page_preview: true,
+          };
+          if (row.source_url) {
+            payload.reply_markup = {
+              inline_keyboard: [[{ text: "عرض المصدر الأصلي", url: String(row.source_url) }]],
+            };
+          }
+          const sent = await tg(token, "sendMessage", payload);
+          await admin.from("listings").update({
+            telegram_message_id: sent.message_id,
+            telegram_published_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          }).eq("id", listingId);
+          await recordChannelHealth({
+            last_success: { at: new Date().toISOString(), message_id: sent.message_id, title: row.title ?? null, listing_id: listingId, chat_id: String(sent.chat?.id ?? channelId) },
+          });
+          return json({ ok: true, message_id: sent.message_id, chat_id: String(sent.chat?.id ?? channelId) });
+        } catch (e) {
+          const msg = String((e as Error)?.message || e);
+          await recordChannelHealth({ last_error: { at: new Date().toISOString(), text: msg, listing_id: listingId } });
+          return json({ ok: false, error: msg }, 200);
+        }
+      }
+      case "publishManual": {
+        if (!channelId) return notConfigured("TELEGRAM_CHANNEL_ID");
+        const text = String(body.text || "VIP Yemen - Telegram test - OK");
+        try {
+          const sent = await tg(token, "sendMessage", { chat_id: channelId, text, disable_web_page_preview: true });
+          await recordChannelHealth({ last_success: { at: new Date().toISOString(), message_id: sent.message_id, title: "manual", chat_id: String(sent.chat?.id ?? channelId) } });
+          return json({ ok: true, message_id: sent.message_id, chat_id: String(sent.chat?.id ?? channelId), text });
+        } catch (e) {
+          const msg = String((e as Error)?.message || e);
+          await recordChannelHealth({ last_error: { at: new Date().toISOString(), text: msg, listing_id: null } });
+          return json({ ok: false, error: msg }, 200);
+        }
+      }
+      case "getChannelSetup": {
+        const me = await tg(token, "getMe");
+        return json({ ok: true, bot_username: me.username, channel_configured: Boolean(channelId), channel_id: channelId || null });
+      }
+      case "saveTelegram":
+      case "setBotProfile": {
+        // Profile changes are locked: only ADMIN_IDS from env may change them.
+        const actor = String(body.telegram_user_id || body.telegram_id || "").trim();
+        if (!actor || !adminTelegramIds().has(actor)) {
+          await auditBotProfile({
+            actor: actor || null,
+            action: "profile_update_denied",
+            ok: false,
+            detail: "actor is not in ADMIN_IDS",
+          });
+          return json({ ok: false, error: "FORBIDDEN: only ADMIN_IDS can change the bot profile" }, 403);
+        }
+        const name = String(body.name || "").trim();
+        const desc = String(body.description || "").trim();
+        const shortDesc = String(body.short_description || "").trim();
+        const updated: string[] = [];
+        if (name) { await tg(token, "setMyName", { name }); updated.push("name"); }
+        if (desc) { await tg(token, "setMyDescription", { description: desc }); updated.push("description"); }
+        if (shortDesc) { await tg(token, "setMyShortDescription", { short_description: shortDesc }); updated.push("short_description"); }
+        for (const field of updated) {
+          await auditBotProfile({ actor, action: "profile_update", field, ok: true });
+        }
+        const me = await tg(token, "getMe");
+        return json({ ok: true, username: me.username, name: me.first_name, updated });
+      }
+      case "webhookStatus": {
+        if (!token) return notConfigured("TELEGRAM_BOT_TOKEN");
+        const info = await tg(token, "getWebhookInfo");
+        return json({ ok: true, url: info.url || null, pending: info.pending_update_count ?? 0, last_error: info.last_error_message ?? null, last_error_at: info.last_error_date ?? null });
+      }
+      case "registerWebhook": {
+        const url = String(body.url || "");
+        if (!url) return json({ ok: false, error: "BAD_REQUEST: url required" }, 400);
+        const secret = ENV("TELEGRAM_WEBHOOK_SECRET");
+        await tg(token, "setWebhook", secret ? { url, secret_token: secret, allowed_updates: ["message", "channel_post", "callback_query"] } : { url });
+        return json({ ok: true, url });
+      }
+      case "unregisterWebhook": {
+        await tg(token, "deleteWebhook", { drop_pending_updates: Boolean(body.dropPending) });
+        return json({ ok: true, url: null });
+      }
+      case "setPolling": {
+        const enabled = Boolean(body.enabled);
+        if (enabled) {
+          await tg(token, "deleteWebhook", { drop_pending_updates: false });
+          return json({ ok: true, polling: true, note: "This function is request-driven. Run a scheduler for continuous polling." });
+        }
+        return json({ ok: true, polling: false });
+      }
+      case "pollNow": {
+        const me = await tg(token, "getMe");
+        const info = await tg(token, "getWebhookInfo");
+        return json({ ok: true, bot: me.username, webhook: info.url || null, note: "No long-poll loop in this request. Use registerWebhook for updates." });
+      }
+      case "syncCommands": {
+        const commands = [
+          { command: "start", description: "بدء استخدام البوت" },
+          { command: "latest", description: "أحدث الإعلانات" },
+          { command: "status", description: "حالة القناة" },
+        ];
+        await tg(token, "setMyCommands", { commands });
+        return json({ ok: true, commands });
+      }
+      case "enforceBotProfile": {
+        const result = await enforceBotProfile(token, { force: true, actor: "admin" });
+        return json({ ok: true, ...result });
+      }
+      case "getChannelSwitches": {
+        const url = ENV("SUPABASE_URL"); const service = ENV("SUPABASE_SERVICE_ROLE_KEY");
+        const admin = createClient(url, service, { auth: { persistSession: false } });
+        const { data } = await admin.from("app_config").select("value").eq("key", "telegram_channel_state").maybeSingle();
+        return json({ ok: true, switches: data?.value ?? { paused: false } });
+      }
+      case "setChannelPaused": {
+        const url = ENV("SUPABASE_URL"); const service = ENV("SUPABASE_SERVICE_ROLE_KEY");
+        const admin = createClient(url, service, { auth: { persistSession: false } });
+        const value = { paused: Boolean(body.paused), at: new Date().toISOString() };
+        const { error } = await admin.from("app_config").upsert({ key: "telegram_channel_state", value });
+        if (error) return json({ ok: false, error: error.message }, 200);
+        return json({ ok: true, ...value });
+      }
+      case "requestChannelCheck": {
+        const chat = channelId ? await tg(token, "getChat", { chat_id: channelId }) : null;
+        return json({ ok: true, checked: true, channel: chat ? { id: String(chat.id), title: chat.title ?? null } : null });
+      }
+      case "repush": {
+        const text = String(body.text || "VIP Yemen - Telegram repush test - OK");
+        if (!channelId) return notConfigured("TELEGRAM_CHANNEL_ID");
+        const sent = await tg(token, "sendMessage", { chat_id: channelId, text });
+        return json({ ok: true, message_id: sent.message_id });
+      }
+      case "saveYouTube":
+        return json({ ok: false, error: "NOT_CONFIGURED: YouTube token not set. Set YOUTUBE_API_KEY / YOUTUBE_REFRESH_TOKEN in Supabase Secrets." });
+      default:
+        return json({ ok: false, error: `UNKNOWN_ACTION: ${action || "(empty)"}` }, 400);
+    }
+  } catch (e) {
+    return json({ ok: false, error: String((e as Error)?.message || e) }, 200);
+  }
+});
+
+// redeploy trigger: TELEGRAM_BOT_TOKEN rotated
+
+// Supabase Edge Function: auto-ingest (v6.30.9)
+// Official RSS / Sitemap / API sources only. No HTML scraping.
+// Auth: admin JWT, OR Bearer service_role key, OR x-ingest-secret == INGEST_SECRET.
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const UA = "ViPYemenBot/1.0 (+https://vipyemen.app)";
+const MAX_PER_SOURCE = 20;
+const FETCH_TIMEOUT_MS = 15000;
+
+// Approved hosts only (the allowlist required by the release spec).
+const ALLOWED_HOSTS = new Set([
+  "yemenhr.com", "www.yemenhr.com",
+  "yemenhrportal.com", "www.yemenhrportal.com",
+  "cpfyemen.com", "www.cpfyemen.com",
+  "al-yemen.com", "www.al-yemen.com",
+  "hrajye.com", "www.hrajye.com",
+  "alharajyemen.com", "www.alharajyemen.com",
+  "ye.opensooq.com",
+  "sakank.com", "www.sakank.com",
+  "ye.alaqarya.com",
+  "aqaralyemen.com", "www.aqaralyemen.com",
+  "sanaaonline.net", "www.sanaaonline.net",
+  "mazyemen.com", "www.mazyemen.com",
+]);
+const BANNED_HOST_PARTS = [
+  "facebook.com", "fb.com", "instagram.com", "whatsapp.com", "wa.me", "t.me", "telegram.me",
+  "play.google.com", "apps.apple.com", "linktr.ee",
+];
+
+const CITIES = ["صنعاء","عدن","تعز","إب","الحديدة","حضرموت","مأرب","ذمار","لحج","أبين","شبوة","البيضاء","صعدة","حجة","عمران","المحويت","ريمة","الجوف","المهرة","سقطرى"];
+
+const CATEGORY_DAYS: Record<string, number> = { jobs: 30, real_estate: 45, e_marketing: 21 };
+
+const REAL_ESTATE_WORDS = ["عقار","شقة","شقق","فيلا","أرض","ارض","منزل","بيت","عمارة","إيجار","ايجار","للبيع","للإيجار","مكتب","محل","مزرعة","عقارات","سكن","تمليك","أراضي","اراضي"];
+const JOB_WORDS = ["وظيفة","وظائف","توظيف","مطلوب","راتب","دوام","عمل","شاغر","فرصة عمل","مهندس","محاسب","مبيعات","سائق","مندوب"];
+const MARKET_WORDS = ["سيارة","سيارات","جوال","جوالات","هاتف","لابتوب","كمبيوتر","أثاث","اجهزة","أجهزة","للبيع","مستعمل","جديد","حراج","سلعة","منتج","دراجة","اجهزة كهربائية","ملابس"];
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+}
+
+function stripHtml(s: string) {
+  return String(s || "")
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+    .replace(/&#\d+;/g, " ")
+    .replace(/\s+/g, " ").trim();
+}
+function stripPhones(s: string) {
+  return s
+    .replace(/\+?\d[\d\s\-]{7,}\d/g, " ")
+    .replace(/واتساب|واتس\s*اب|للتواصل\s*على\s*رقم/gi, " ")
+    .replace(/\s+/g, " ").trim();
+}
+function cleanTitle(s: string) {
+  return stripPhones(stripHtml(s)).replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, "").trim().slice(0, 120);
+}
+function summarize(s: string, fallback: string) {
+  const t = stripPhones(stripHtml(s || fallback));
+  if (!t) return "";
+  if (t.length <= 280) return t;
+  return t.slice(0, 277).trimEnd() + "...";
+}
+function detectCity(text: string) {
+  const t = text || "";
+  for (const c of CITIES) if (t.includes(c)) return c;
+  return "اليمن";
+}
+function detectPrice(text: string): number | null {
+  const m = (text || "").replace(/,/g, "").match(/(\d{2,9})\s*(?:ريال|YER|ر\.ي|USD|\$|دولار)/i);
+  if (!m) return null;
+  const n = Number(m[1]);
+  return Number.isFinite(n) ? n : null;
+}
+async function sha256Hex(input: string): Promise<string> {
+  const data = new TextEncoder().encode(input);
+  const hash = await crypto.subtle.digest("SHA-256", data);
+  return Array.from(new Uint8Array(hash)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+function isBlocked(text: string, blocklist: string[]) {
+  const lower = (text || "").toLowerCase();
+  return blocklist.find((k) => k && lower.includes(k.toLowerCase())) || null;
+}
+function isAllowedUrl(raw: string): URL | null {
+  let u: URL;
+  try { u = new URL(raw); } catch { return null; }
+  if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+  const host = u.hostname.toLowerCase();
+  if (BANNED_HOST_PARTS.some((p) => host === p || host.endsWith("." + p))) return null;
+  if (!ALLOWED_HOSTS.has(host)) return null;
+  u.protocol = "https:";
+  return u;
+}
+function classifyMixed(text: string, url: string): { category: string; certain: boolean } {
+  const t = `${text} ${decodeURIComponent(url)}`.toLowerCase();
+  const re = REAL_ESTATE_WORDS.filter((w) => t.includes(w)).length;
+  const jo = JOB_WORDS.filter((w) => t.includes(w)).length;
+  const ma = MARKET_WORDS.filter((w) => t.includes(w)).length;
+  const path = url.toLowerCase();
+  if (/\/jobs?\/|\/wazائف|career|vacanc|job-/.test(path)) return { category: "jobs", certain: true };
+  if (/\/properties\/|\/property\/|\/aqar|\/real-?estate|\/عقار|\/شقق|\/اراضي/.test(path)) return { category: "real_estate", certain: true };
+  if (/\/cars?\/|\/items?\/|\/product|\/ads?\/|\/market|\/سيارات|\/اجهزة/.test(path)) return { category: "e_marketing", certain: true };
+  const top = Math.max(re, jo, ma);
+  if (top === 0) return { category: "e_marketing", certain: false };
+  if (re === top) return { category: "real_estate", certain: re > jo && re > ma };
+  if (jo === top) return { category: "jobs", certain: jo > re && jo > ma };
+  return { category: "e_marketing", certain: ma > re && ma > jo };
+}
+
+async function tgApi(token: string, method: string, payload: Record<string, unknown>) {
+  const res = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!data?.ok) throw new Error(data?.description || `${method}_failed`);
+  return data.result;
+}
+
+function listingText(row: Record<string, any>) {
+  const cat = row.category === "jobs" ? "وظيفة" : row.category === "real_estate" ? "عقار" : "إعلان";
+  const lines = [
+    `📢 ${cat} جديد على ViP Yemen`, "",
+    `• ${String(row.title || "").slice(0, 120)}`,
+    row.city ? `📍 ${row.city}` : "",
+    (row.price !== null && row.price !== undefined && row.price !== "") ? `💰 ${row.price} ${row.currency || "YER"}` : "",
+    row.description ? `📝 ${String(row.description).slice(0, 280)}` : "",
+  ].filter(Boolean);
+  return lines.join("\n").slice(0, 3500);
+}
+
+async function saveHealth(sb: any, entry: Record<string, unknown>) {
+  try {
+    const { data } = await sb.from("app_config").select("value").eq("key", "telegram_health").maybeSingle();
+    const prev = data?.value && typeof data.value === "object" ? data.value : {};
+    await sb.from("app_config").upsert({ key: "telegram_health", value: { ...prev, ...entry, updated_at: new Date().toISOString() }, updated_at: new Date().toISOString() });
+  } catch { /* health is best effort */ }
+}
+
+async function fetchText(url: string) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS);
+  try {
+    const res = await fetch(url, { headers: { "User-Agent": UA, "Accept": "application/rss+xml,application/xml,text/xml,application/json,*/*" }, signal: ctrl.signal });
+    return { ok: res.ok, status: res.status, text: res.ok ? await res.text() : "" };
+  } catch {
+    return { ok: false, status: 0, text: "" };
+  } finally { clearTimeout(t); }
+}
+
+type Item = { title: string; link: string; description: string; pubDate?: string };
+
+function decodeEntities(s: string) {
+  return s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#\d+;/g, " ");
+}
+
+function parseRss(xml: string): Item[] {
+  const items: Item[] = [];
+  for (const m of xml.matchAll(/<item\b[\s\S]*?<\/item>|<entry\b[\s\S]*?<\/entry>/gi)) {
+    const block = m[0];
+    const title = decodeEntities(block.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || "");
+    const link = decodeEntities(
+      block.match(/<link[^>]*>([\s\S]*?)<\/link>/i)?.[1] || block.match(/<link[^>]*href=["']([^"']+)["']/i)?.[1] || block.match(/<guid[^>]*>([\s\S]*?)<\/guid>/i)?.[1] || ""
+    ).trim();
+    const description = decodeEntities(
+      block.match(/<description[^>]*>([\s\S]*?)<\/description>/i)?.[1] || block.match(/<summary[^>]*>([\s\S]*?)<\/summary>/i)?.[1] || block.match(/<content[^>]*>([\s\S]*?)<\/content>/i)?.[1] || ""
+    );
+    const pubDate = block.match(/<pubDate[^>]*>([\s\S]*?)<\/pubDate>/i)?.[1] || block.match(/<updated[^>]*>([\s\S]*?)<\/updated>/i)?.[1];
+    if (title && link) items.push({ title, link, description, pubDate });
+  }
+  return items;
+}
+
+type SmEntry = { url: string; lastmod?: string };
+function parseSitemapUrls(xml: string): SmEntry[] {
+  const out: SmEntry[] = [];
+  for (const m of xml.matchAll(/<url\b[\s\S]*?<\/url>/gi)) {
+    const b = m[0];
+    const loc = b.match(/<loc>\s*([^<\s]+)\s*<\/loc>/i)?.[1];
+    const lastmod = b.match(/<lastmod>\s*([^<\s]+)\s*<\/lastmod>/i)?.[1];
+    if (loc) out.push({ url: decodeEntities(loc.trim()), lastmod });
+  }
+  if (!out.length) for (const m of xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi)) out.push({ url: decodeEntities(m[1].trim()) });
+  return out;
+}
+async function fetchSitemapFeed(url: string): Promise<SmEntry[]> {
+  const r = await fetchText(url);
+  if (!r.ok || !r.text) return [];
+  if (/<sitemapindex/i.test(r.text)) {
+    const children = parseSitemapUrls(r.text).sort((a, b) => (b.lastmod || "").localeCompare(a.lastmod || "")).slice(0, 6);
+    const out: SmEntry[] = [];
+    for (const ch of children) {
+      const u = isAllowedUrl(ch.url);
+      if (!u) continue;
+      const cr = await fetchText(u.toString());
+      if (cr.ok && cr.text) out.push(...parseSitemapUrls(cr.text));
+      if (out.length >= 600) break;
+    }
+    return out;
+  }
+  return parseSitemapUrls(r.text);
+}
+
+function looksLikeListing(url: string): boolean {
+  let p = "";
+  try { p = new URL(url).pathname; } catch { return false; }
+  if (p === "/" || /\/$/.test(p)) return false;
+  if (/\/(jobs?|careers?|opportunities|properties|property|offers|ads?|posts?|categories|cities|static|pages|blog|tags?|brands|shops?)\/?$/i.test(p)) return false;
+  const seg = p.split("/").filter(Boolean).pop() || "";
+  return seg.length >= 3 && /[a-z\u0600-\u06FF]/i.test(seg);
+}
+function titleFromUrl(url: string) {
+  try {
+    let seg = new URL(url).pathname.split("/").filter(Boolean).pop() || "";
+    seg = decodeURIComponent(seg).replace(/\.(html?|php|aspx?)$/i, "").replace(/[-_]+/g, " ").replace(/\b\d{5,}\b/g, " ").trim();
+    return cleanTitle(seg);
+  } catch { return ""; }
+}
+
+function extractJsonItems(json: unknown): Item[] {
+  const arr = Array.isArray(json) ? json : Array.isArray((json as any)?.items) ? (json as any).items : Array.isArray((json as any)?.data) ? (json as any).data : [];
+  return arr.map((x: any) => ({
+    title: String(x.title || x.name || ""),
+    link: String(x.url || x.link || x.href || ""),
+    description: String(x.description || x.summary || x.body || ""),
+    pubDate: x.pubDate || x.date || x.created_at,
+  })).filter((x: Item) => x.title && x.link);
+}
+
+Deno.serve(async (req) => {
+  try {
+    const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+    if (!supabaseUrl || !serviceKey) return json({ ok: false, error: "missing_env" }, 500);
+    const sb = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
+
+    // ---- Auth gate (function is never open to anonymous callers) ----
+    const auth = req.headers.get("Authorization") || "";
+    const bearer = auth.replace(/^Bearer\s+/i, "").trim();
+    const ingestSecret = Deno.env.get("INGEST_SECRET") || "";
+    let authorized = Boolean(bearer && bearer === serviceKey) || Boolean(ingestSecret && req.headers.get("x-ingest-secret") === ingestSecret);
+    if (!authorized && bearer) {
+      const { data: u } = await sb.auth.getUser(bearer);
+      if (u?.user?.id) {
+        const { data: p } = await sb.from("profiles").select("role,status").eq("id", u.user.id).maybeSingle();
+        authorized = p?.role === "admin" && p?.status === "active";
+      }
+    }
+    if (!authorized) return json({ ok: false, error: "UNAUTHORIZED: admin JWT, service role key or x-ingest-secret required" }, 401);
+
+    // ---- Telegram config ----
+    const tgToken = Deno.env.get("TELEGRAM_BOT_TOKEN") || "";
+    const tgChannel = Deno.env.get("TELEGRAM_CHANNEL_ID") || Deno.env.get("TELEGRAM_CHAT_ID") || "";
+    let paused = false;
+    try {
+      const { data: state } = await sb.from("app_config").select("value").eq("key", "telegram_channel_state").maybeSingle();
+      paused = Boolean(state?.value?.paused);
+    } catch { paused = false; }
+    let telegramPosted = 0;
+    let telegramErrors = 0;
+    const TELEGRAM_MAX_PER_RUN = 40;
+
+    // ---- Lifecycle cleanup first (expire -> archive -> delete) ----
+    let cleanup: any = null;
+    try { const r = await sb.rpc("cleanup_listings_lifecycle"); cleanup = r.data; } catch { /* optional */ }
+
+    const { data: blockRows } = await sb.from("ingest_blocklist").select("keyword");
+    const blocklist = (blockRows || []).map((r: any) => String(r.keyword));
+
+    const { data: sources, error: srcErr } = await sb.from("ingest_sources")
+      .select("id,name,url,category,type,is_active,mixed,fail_count")
+      .eq("is_active", true)
+      .lt("fail_count", 3)
+      .order("name", { ascending: true })
+      .limit(50);
+    if (srcErr) return json({ ok: false, error: srcErr.message }, 500);
+
+    const results: any[] = [];
+    for (const source of sources || []) {
+      const nowIso = new Date().toISOString();
+      const runId = crypto.randomUUID();
+      const stats = { source: source.name, source_id: source.id, feed_url: source.url, fetched: 0, inserted: 0, skipped_duplicate: 0, blocked: 0, pending: 0, telegram_posted: 0, telegram_errors: 0, error: null as string | null };
+
+      try {
+        const feedUrl = isAllowedUrl(source.url);
+        if (!feedUrl) {
+          stats.error = `source_not_allowed: ${source.url}`;
+          await sb.from("ingest_sources").update({ last_run_at: nowIso, last_status: "invalid_url", last_checked_at: nowIso }).eq("id", source.id);
+          await sb.from("ingest_logs").insert({ source_id: source.id, run_id: runId, run_at: nowIso, fetched: 0, inserted: 0, skipped_duplicate: 0, blocked: 0, error: stats.error });
+          results.push(stats);
+          continue;
+        }
+
+        let items: Item[] = [];
+        const fetched = await fetchText(feedUrl.toString());
+        if (!fetched.ok || !fetched.text) {
+          stats.error = `feed_http_${fetched.status || "error"}`;
+          const failCount = (source.fail_count || 0) + 1;
+          await sb.from("ingest_sources").update({ last_run_at: nowIso, last_checked_at: nowIso, last_status: stats.error, fail_count: failCount, is_active: failCount >= 5 ? false : source.is_active }).eq("id", source.id);
+          await sb.from("ingest_logs").insert({ source_id: source.id, run_id: runId, run_at: nowIso, fetched: 0, inserted: 0, skipped_duplicate: 0, blocked: 0, error: stats.error });
+          results.push(stats);
+          continue;
+        }
+
+        if (source.type === "api" || /^\s*[\[{]/.test(fetched.text)) {
+          try { items = extractJsonItems(JSON.parse(fetched.text)); } catch { items = []; }
+        } else if (source.type === "rss" || /<rss|<feed\b/i.test(fetched.text)) {
+          items = parseRss(fetched.text);
+        } else {
+          const entries = await fetchSitemapFeed(feedUrl.toString());
+          stats.fetched = entries.length;
+          items = entries
+            .filter((e) => looksLikeListing(e.url))
+            .sort((a, b) => (b.lastmod || "").localeCompare(a.lastmod || ""))
+            .map((e) => ({ title: titleFromUrl(e.url), link: e.url, description: "", pubDate: e.lastmod }));
+        }
+        if (source.type !== "sitemap") stats.fetched = items.length;
+
+        if (!items.length) {
+          stats.error = "no_items";
+          await sb.from("ingest_sources").update({ last_run_at: nowIso, last_checked_at: nowIso, last_status: "no_items_http_200", feed_items: 0 }).eq("id", source.id);
+          await sb.from("ingest_logs").insert({ source_id: source.id, run_id: runId, run_at: nowIso, fetched: stats.fetched, inserted: 0, skipped_duplicate: 0, blocked: 0, error: stats.error });
+          results.push(stats);
+          continue;
+        }
+
+        let newRows = 0;
+        for (const item of items) {
+          if (newRows >= MAX_PER_SOURCE) break;
+          const link = isAllowedUrl(String(item.link || "").trim());
+          if (!link) continue;
+          const sourceUrl = link.toString();
+          const rawTitle = cleanTitle(item.title || titleFromUrl(sourceUrl));
+          if (!rawTitle || rawTitle.length < 3) continue;
+          if (/^(jobs?|jobtypes|careers?|وظائف|عقارات|عروض|إعلانات|الرئيسية)$/i.test(rawTitle)) continue;
+
+          const desc = summarize(item.description, rawTitle);
+          const textForWords = `${rawTitle} ${desc}`;
+          const blockedWord = isBlocked(textForWords, blocklist);
+
+          // Category + status
+          let category = source.category;
+          let certain = true;
+          if (source.mixed) {
+            const cls = classifyMixed(textForWords, sourceUrl);
+            category = cls.category;
+            certain = cls.certain;
+          }
+          let status = blockedWord ? "blocked" : certain ? "active" : "pending_review";
+          const dedupe = await sha256Hex(`${sourceUrl.toLowerCase()}|${rawTitle.toLowerCase()}`);
+          const days = CATEGORY_DAYS[category] || 21;
+          const row = {
+            id: crypto.randomUUID(),
+            source_id: source.id,
+            source_url: sourceUrl,
+            source_name: source.name,
+            dedupe_key: dedupe,
+            origin: "auto_ingest",
+            status,
+            category,
+            title: rawTitle.slice(0, 120),
+            description: desc,
+            price: detectPrice(textForWords),
+            currency: "YER",
+            city: detectCity(textForWords),
+            image_url: null,
+            contact_name: null,
+            contact_phone: null,
+            contact_whatsapp: null,
+            phone_verified: false,
+            expires_at: new Date(Date.now() + days * 86400000).toISOString(),
+            platform_visible_days: days,
+            published_at: nowIso,
+            created_at: nowIso,
+            updated_at: nowIso,
+          };
+
+          const { error } = await sb.from("listings").insert(row);
+          if (error) {
+            const msg = String(error.message || "");
+            if (msg.toLowerCase().includes("duplicate") || error.code === "23505") { stats.skipped_duplicate++; continue; }
+            stats.error = `insert_error: ${msg}`.slice(0, 300);
+            continue;
+          }
+          newRows++;
+          if (status === "blocked") { stats.blocked++; continue; }
+          if (status === "pending_review") { stats.pending++; continue; }
+
+          // active + new => publish to Telegram exactly once.
+          stats.inserted++;
+          if (tgToken && tgChannel && !paused && telegramPosted < TELEGRAM_MAX_PER_RUN) {
+            try {
+              const payload: Record<string, unknown> = {
+                chat_id: tgChannel,
+                text: listingText(row),
+                disable_web_page_preview: true,
+                reply_markup: { inline_keyboard: [[{ text: "عرض المصدر الأصلي", url: sourceUrl }]] },
+              };
+              const sent = await tgApi(tgToken, "sendMessage", payload);
+              await sb.from("listings").update({ telegram_message_id: sent.message_id, telegram_published_at: new Date().toISOString() }).eq("id", row.id);
+              telegramPosted++; stats.telegram_posted++;
+              await saveHealth(sb, { last_success: { at: nowIso, message_id: sent.message_id, title: row.title, listing_id: row.id, chat_id: String(sent.chat?.id ?? tgChannel) } });
+            } catch (tgErr) {
+              const tgMsg = String((tgErr as any)?.message || tgErr).slice(0, 300);
+              telegramErrors++; stats.telegram_errors++;
+              stats.error = (stats.error ? stats.error + "; " : "") + `telegram_error: ${tgMsg}`.slice(0, 300);
+              await saveHealth(sb, { last_error: { at: nowIso, text: tgMsg, listing_id: row.id } });
+              if (/chat not found/i.test(tgMsg)) {
+                // Stop trying this run and record the real cause for the admin panel.
+                const failCount = (source.fail_count || 0);
+                await sb.from("ingest_sources").update({ last_status: "telegram_chat_not_found" }).eq("id", source.id);
+              }
+            }
+          }
+        }
+
+        await sb.from("ingest_sources").update({
+          last_run_at: nowIso, last_checked_at: nowIso,
+          last_status: stats.error ? "ok_with_errors" : "ok",
+          fail_count: 0, http_status: 200, feed_items: stats.fetched,
+        }).eq("id", source.id);
+        await sb.from("ingest_logs").insert({
+          source_id: source.id, run_id: runId, run_at: nowIso,
+          fetched: stats.fetched, inserted: stats.inserted, skipped_duplicate: stats.skipped_duplicate,
+          blocked: stats.blocked, error: stats.error,
+          telegram_posted: stats.telegram_posted, telegram_errors: stats.telegram_errors,
+        });
+      } catch (e) {
+        const msg = String((e as any)?.message || e).slice(0, 300);
+        await sb.from("ingest_sources").update({ last_run_at: nowIso, last_checked_at: nowIso, last_status: "error" }).eq("id", source.id);
+        await sb.from("ingest_logs").insert({ source_id: source.id, run_id: runId, run_at: nowIso, fetched: stats.fetched, inserted: stats.inserted, skipped_duplicate: stats.skipped_duplicate, blocked: stats.blocked, error: `run_error: ${msg}` });
+        stats.error = `run_error: ${msg}`;
+      }
+      results.push(stats);
+    }
+
+    const totals = results.reduce((a, r) => ({
+      fetched: a.fetched + r.fetched, inserted: a.inserted + r.inserted,
+      skipped_duplicate: a.skipped_duplicate + r.skipped_duplicate, blocked: a.blocked + r.blocked,
+      pending: a.pending + r.pending, telegram_posted: a.telegram_posted + r.telegram_posted,
+      telegram_errors: a.telegram_errors + r.telegram_errors,
+    }), { fetched: 0, inserted: 0, skipped_duplicate: 0, blocked: 0, pending: 0, telegram_posted: 0, telegram_errors: 0 });
+
+    return json({ ok: true, run_id: crypto.randomUUID(), sources: results.length, totals, cleanup, paused, results });
+  } catch (e) {
+    const msg = String((e as any)?.message || e).slice(0, 500);
+    return json({ ok: false, error: "internal_error", detail: msg }, 500);
+  }
+});

@@ -88,6 +88,10 @@
   الأقدم من `WAREHOUSE_RETENTION_DAYS` (افتراضياً 180 يوماً).
 - `.github/workflows/storage-governor.yml` (يومياً 04:20 UTC): نفس التقليم من
   جهة GitHub عبر `scripts/prune-supabase.mjs`، ويعمل حتى لو توقف نشر Convex.
+- `.github/workflows/auto-cleanup-platform.yml` (يومياً 02:00 UTC): تنظيف موحّد عبر
+  `scripts/cleanup-platform.mjs` -> `public.cleanup_platform_lifecycle()`:
+  `ingest_logs` > 30 يوماً، أجيال `public_cache` القديمة، `event_warehouse` > 180 يوماً،
+  إعلانات/عروض مؤرشفة > 7 أيام، ودورة حياة `listings`.
 - بصمة SHA-256 لمحتوى `public_cache`: لا تُكتب الصفوف إلى Supabase إذا لم يتغيّر
   شيء، ما يوفّر حصة الكتابة والـ egress.
 

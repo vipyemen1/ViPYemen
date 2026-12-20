@@ -18,7 +18,36 @@ if (!existsSync(contractFile)) { console.error('missing config/admin-contracts.j
 const contracts = JSON.parse(readFileSync(contractFile, 'utf8')).actions || {};
 const shim = readFileSync(join(root, 'src/lib/backendShim.ts'), 'utf8');
 const modules = readFileSync(join(root, 'src/lib/adminModules.ts'), 'utf8');
-const edge = readFileSync(join(root, 'supabase/functions/telegram-admin/index.ts'), 'utf8') + '\n' + readFileSync(join(root, 'supabase/functions/auto-ingest/index.ts'), 'utf8');
+// Edge function source: read the live files when they exist (local / CI), otherwise
+// fall back to the committed snapshot so the Vercel build (which excludes the
+// supabase/ folder via .vercelignore) still runs the check strictly against a
+// frozen copy. If neither is available the check fails loudly instead of being
+// skipped silently.
+const tgPath = join(root, 'supabase/functions/telegram-admin/index.ts');
+const aiPath = join(root, 'supabase/functions/auto-ingest/index.ts');
+const snapshotPath = join(root, 'config/edge-source.snapshot.txt');
+let edge = '';
+let edgeSource = 'none';
+if (existsSync(tgPath) && existsSync(aiPath)) {
+  edge = readFileSync(tgPath, 'utf8') + '\n' + readFileSync(aiPath, 'utf8');
+  edgeSource = 'supabase';
+  // Keep the committed snapshot honest: if it drifts from the source, fail so
+  // the developer regenerates it with `npm run contracts:snapshot`.
+  if (existsSync(snapshotPath)) {
+    const snap = readFileSync(snapshotPath, 'utf8');
+    if (snap !== edge) {
+      console.error('edge snapshot is stale: run `npm run contracts:snapshot` to refresh config/edge-source.snapshot.txt');
+      process.exit(1);
+    }
+  }
+} else if (existsSync(snapshotPath)) {
+  edge = readFileSync(snapshotPath, 'utf8');
+  edgeSource = 'snapshot';
+  console.log('note: supabase/ not present in this build; using committed edge snapshot.');
+} else {
+  console.error('missing edge source: neither supabase/functions nor config/edge-source.snapshot.txt found');
+  process.exit(1);
+}
 const allSource = shim + '\n' + modules;
 
 const used = new Set();

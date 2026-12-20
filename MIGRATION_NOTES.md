@@ -81,3 +81,23 @@ Applied locally in PGlite on 2026-12-20 (twice, idempotent; 18 checks passed). N
 | 4 | `cleanup_listings_lifecycle()`: active expired -> expired; expired >7 days -> archived; archived >30 days -> deleted; rejected/blocked >7 days -> archived |
 | 5 | Seeds 12 verified sources with proof fields; deactivates old base-URL seeds |
 | 6 | Sets expiry 30/45/21 days on legacy active rows; archives legacy category-page garbage; adds `listings` to `supabase_realtime`; `notify pgrst, 'reload schema'` |
+
+## v6.30.9 follow-up — 20261221010000_v6309_platform_cleanup.sql (NEW)
+
+Consolidated periodic cleanup for free-plan protection. Idempotent.
+
+| Section | Contents |
+| --- | --- |
+| 1 | `cleanup_platform_lifecycle(p_warehouse_days default 180)`: deletes `ingest_logs` older than 30 days |
+| 2 | Prunes every `public_cache` generation except the newest per kind |
+| 3 | Deletes `event_warehouse` rows older than `p_warehouse_days` (default 180) |
+| 4 | Calls `cleanup_listings_lifecycle()` (expire -> archive -> delete) |
+| 5 | Calls `cleanup_ads_offers_lifecycle()` (archived ads/offers after 7 days) |
+
+### Scheduling
+
+- GitHub Actions workflow `.github/workflows/auto-cleanup-platform.yml` runs daily at 02:00 UTC and on `workflow_dispatch`.
+- It calls `scripts/cleanup-platform.mjs`, which invokes `public.cleanup_platform_lifecycle()` with `WAREHOUSE_RETENTION_DAYS` (default 180).
+- Existing `auto-cleanup-lifecycle.yml` (every 30 min) still calls `cleanup_ads_offers_lifecycle()`.
+- Existing `auto-ingest-cron.yml` (every 6 hours) runs `cleanup_listings_lifecycle()` inside auto-ingest.
+- Retention is bounded to protect the free plan: ingest_logs 30 days, ads/offers archived 7 days, event_warehouse 180 days, public_cache newest generation only.
