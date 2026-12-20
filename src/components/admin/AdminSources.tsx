@@ -1,670 +1,322 @@
-// @ts-nocheck — V6.28.0 Supabase migration (web admin shim)
-/**
- * 🗂️ إدارة المصادر وإخفاء الهوية (Source Anonymity — القسم ١١)
- *
- * كل ما في هذه البطاقة بيانات داخلية: أسماء المتاجر/الصفحات/الشركات،
- * روابط المصادر الأصلية، وملاحظات المزامنة. لا يخرج أي منها إلى واجهات
- * المنصة أو التطبيق؛ الإشارة العامة الوحيدة هي "يتبع …" وتُفعَّل يدوياً
- * لكل منشور على حدة، والافتراضي هو الإخفاء الكامل.
- */
-import { useState } from "react";
-import { useAction, useMutation, useQuery } from "@/lib/backendShim";
-import {
-  EyeOff,
-  Link2,
-  Loader2,
-  Plus,
-  Trash2,
-  RefreshCw,
-  ShieldCheck,
-  Search,
-  ToggleLeft,
-  ToggleRight,
-} from "lucide-react";
-import { api } from '@/lib/api';
-import { Badge, Button, Card, Input, Label, Select } from "@/components/ui";
+// @ts-nocheck — V6.30.9 Supabase admin shim; every action below is a real handler.
+import { useEffect, useState } from "react";
+import { useMutation, useQuery_experimental } from "@/lib/backendShim";
+import { api } from "@/lib/api";
+import { Button, Card, Input, Spinner } from "@/components/ui";
 import { useLang } from "@/lib/i18n";
 
 type SourceRow = {
-  _id: string;
-  name: string;
-  kind: string;
-  category?: string;
-  url?: string;
-  notes?: string;
-  active: boolean;
-  syncFrequencyMinutes?: number;
-  lastSyncAt?: number;
-  createdAt: number;
+  id: string; name: string; url: string; category: string; type: string;
+  is_active: boolean; mixed?: boolean; http_status?: number | null; feed_items?: number | null;
+  proof_note?: string | null; inactive_reason?: string | null;
+  last_run_at?: string | null; last_status?: string | null; fail_count?: number | null;
 };
-
-type FoundRow = {
-  _id: string;
-  title: string;
-  fullName: string;
-  category: string;
-  status: string;
-  internalSourceRef: string | null;
-  sourceUrl: string | null;
-  showSourceBadge: boolean;
+type PendingRow = {
+  id: string; title: string; description?: string; category: string; city?: string;
+  source_url?: string; source_name?: string; created_at?: string;
 };
-
-const KIND_LABELS: Record<string, string> = {
-  platform: "منصة",
-  page: "صفحة",
-  store: "متجر",
-  company: "شركة",
-  whatsapp: "واتساب",
-  facebook: "فيسبوك",
-  telegram: "تيليجرام",
-  other: "أخرى",
-};
-
-const CATEGORY_LABELS: Record<string, string> = {
-  jobs: "التوظيف",
-  real_estate: "العقارات",
-  emarket: "التسويق الإلكتروني",
-  offers: "العروض",
-  all: "كل الأقسام",
+type LogRow = {
+  id: string; source_id?: string; run_at?: string; fetched?: number; inserted?: number;
+  skipped_duplicate?: number; blocked?: number; telegram_posted?: number; telegram_errors?: number; error?: string | null;
 };
 
 export function AdminSources({ token }: { token: string }) {
   const { lang } = useLang();
   const L = (ar: string, en: string) => (lang === "ar" ? ar : en);
 
-  const sources = useQuery(api.sources.list, { token }) as SourceRow[] | undefined;
-  const status = useQuery(api.sources.getAnonymityStatus, { token }) as
-    | {
-        sourcesTotal: number;
-        sourcesActive: number;
-        submissionsBound: number;
-        submissionsWithBadge: number;
-        adsBound: number;
-        offersBound: number;
-        publicExposure: number;
-      }
-    | undefined;
+  const statusQ = useQuery_experimental({ query: api.ingest.status, args: { token } });
+  const healthQ = useQuery_experimental({ query: api.channelPush.getChannelHealth, args: { token } });
+  const pendingQ = useQuery_experimental({ query: api.ingest.listPending, args: { token } });
 
+  const syncNow = useMutation(api.ingest.syncNow);
+  const reviewPending = useMutation(api.ingest.reviewPending);
+  const addBlocklist = useMutation(api.ingest.addBlocklist);
+  const removeBlocklist = useMutation(api.ingest.removeBlocklist);
   const createSource = useMutation(api.sources.create);
   const updateSource = useMutation(api.sources.update);
   const removeSource = useMutation(api.sources.remove);
-  const attach = useMutation(api.sources.attachToSubmission);
-  // 🌐 محرك النسخ الآلي: مزامنة فورية لمصدر واحد أو للمصادر المستحقة كلها.
-  const runIngest = useAction(api.ingest.syncNow);
-  const engine = useQuery(api.ingest.status, { token }) as
-    | {
-        adapters: { key: string; label: string; hosts: string[]; category: string }[];
-        excluded: { host: string; reason: string }[];
-        catalog?: { size: number; auto: number; api: number; manual: number; facebookTokensEnv: string };
-        sources: {
-          _id: string;
-          name: string;
-          url?: string;
-          adapter: string | null;
-          reason: string | null;
-          lastSyncAt?: number;
-          lastSyncStatus?: string;
-          lastFoundCount: number;
-          lastAddedCount: number;
-          syncFrequencyMinutes: number;
-          mode?: "auto" | "api" | "manual";
-          secretEnvVar?: string | null;
-          notifyChatId?: string | null;
-          blockedReason?: string | null;
-        }[];
-        caps: { perSource: number; perRun: number; visibleDaysWhileListed: number; visibleDaysAfterGone: number };
-      }
-    | undefined;
+  const setAutomation = useMutation(api.sources.setAutomation);
 
-  const [name, setName] = useState("");
-  const [kind, setKind] = useState("page");
-  const [category, setCategory] = useState("all");
-  const [url, setUrl] = useState("");
-  const [syncMinutes, setSyncMinutes] = useState("0");
   const [busy, setBusy] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [keyword, setKeyword] = useState("");
+  const [newSource, setNewSource] = useState({ name: "", url: "", category: "jobs", type: "rss" });
 
-  const [search, setSearch] = useState("");
-  const [picked, setPicked] = useState<Record<string, string>>({});
-  const [badge, setBadge] = useState<Record<string, boolean>>({});
-  // ⚙️ ضبط الأتمتة لكل مصدر: نمط التشغيل + مفتاح الـ API + محادثة إشعار البيع.
-  const setAutomation = useMutation(api.sources.setAutomation);
-  const [secretDraft, setSecretDraft] = useState<Record<string, string>>({});
-  const [chatDraft, setChatDraft] = useState<Record<string, string>>({});
+  const data = statusQ.status === "success" ? statusQ.data : undefined;
+  const sources: SourceRow[] = Array.isArray(data?.sources) ? data.sources : [];
+  const logs: LogRow[] = Array.isArray(data?.logs) ? data.logs : [];
+  const blocklist: { keyword: string; reason?: string }[] = Array.isArray(data?.blocklist) ? data.blocklist : [];
+  const pending: PendingRow[] = pendingQ.status === "success" && Array.isArray(pendingQ.data) ? pendingQ.data : [];
+  const health = healthQ.status === "success" ? healthQ.data : undefined;
 
-  async function handleAutomation(row: SourceRow, mode?: "auto" | "api" | "manual") {
-    setBusy(`auto-${row._id}`);
-    setMsg(null);
-    try {
-      await setAutomation({
-        token,
-        id: row._id as any,
-        mode,
-        secretEnvVar: secretDraft[row._id] ?? undefined,
-        notifyChatId: chatDraft[row._id] ?? undefined,
-      });
-      setMsg({ ok: true, text: L(`حُفظت أتمتة «${row.name}».`, `Automation saved for "${row.name}".`) });
-    } catch (e: any) {
-      setMsg({ ok: false, text: e?.message ?? String(e) });
-    } finally {
-      setBusy("");
-    }
+  useEffect(() => {
+    if (statusQ.status === "error") setMsg({ ok: false, text: statusQ.error?.message || "تعذّر تحميل المصادر" });
+  }, [statusQ.status]);
+
+  function reportError(e: any) {
+    setMsg({ ok: false, text: e?.message || String(e) });
   }
 
-  // 🔎 بحث إداري مباشر — يعمل فقط بجملة من حرفين على الأقل (توفيراً للقراءات)
-  const found = useQuery(
-    api.sources.findSubmissions,
-    search.trim().length >= 2 ? { token, search } : "skip",
-  ) as FoundRow[] | undefined;
+  async function runAll() {
+    setBusy("sync");
+    setMsg(null);
+    try {
+      const res = await syncNow({ token });
+      if (res?.ok === false) throw new Error(res.error || "فشل التشغيل");
+      const t = res?.totals || {};
+      setMsg({
+        ok: true,
+        text: L(
+          `شُغّل ${res?.sources ?? 0} مصدراً — جديد ${t.inserted ?? 0} · مكرر ${t.skipped_duplicate ?? 0} · محظور ${t.blocked ?? 0} · مراجعة ${t.pending ?? 0} · تيليجرام ${t.telegram_posted ?? 0} (أخطاء ${t.telegram_errors ?? 0})`,
+          `Ran ${res?.sources ?? 0} sources — new ${t.inserted ?? 0} · duplicate ${t.skipped_duplicate ?? 0} · blocked ${t.blocked ?? 0} · review ${t.pending ?? 0} · telegram ${t.telegram_posted ?? 0} (errors ${t.telegram_errors ?? 0})`,
+        ),
+      });
+      statusQ.status; // refresh is triggered by realtime/query retry; reload below
+      window.setTimeout(() => window.location.reload(), 800);
+    } catch (e) { reportError(e); } finally { setBusy(""); }
+  }
 
-  async function handleCreate() {
+  async function toggleSource(row: SourceRow) {
+    setBusy(row.id);
+    try {
+      await updateSource({ token, id: row.id, isActive: !row.is_active });
+      setMsg({ ok: true, text: L(`تم ${row.is_active ? "تعطيل" : "تفعيل"} «${row.name}».`, `Source ${row.is_active ? "disabled" : "enabled"}.`) });
+    } catch (e) { reportError(e); } finally { setBusy(""); }
+  }
+
+  async function toggleAutomation(row: SourceRow) {
+    setBusy(`a-${row.id}`);
+    try {
+      await setAutomation({ token, id: row.id, enabled: !row.is_active });
+      setMsg({ ok: true, text: L("حُفظت حالة المصدر.", "Source state saved.") });
+    } catch (e) { reportError(e); } finally { setBusy(""); }
+  }
+
+  async function remove(row: SourceRow) {
+    if (!window.confirm(L(`حذف المصدر «${row.name}»؟`, `Delete source "${row.name}"?`))) return;
+    setBusy(row.id);
+    try {
+      await removeSource({ token, id: row.id });
+      setMsg({ ok: true, text: L("حُذف المصدر.", "Source deleted.") });
+    } catch (e) { reportError(e); } finally { setBusy(""); }
+  }
+
+  async function addSource() {
+    if (!newSource.name.trim() || !newSource.url.trim()) return;
     setBusy("create");
-    setMsg(null);
     try {
-      await createSource({
-        token,
-        name,
-        kind,
-        category,
-        url: url.trim() || undefined,
-        syncFrequencyMinutes: Number(syncMinutes) || 0,
-      });
-      setMsg({ ok: true, text: L("تمت إضافة المصدر إلى السجل الداخلي.", "Source added to the internal registry.") });
-      setName("");
-      setUrl("");
-      setSyncMinutes("0");
-    } catch (e: any) {
-      setMsg({ ok: false, text: e?.message ?? String(e) });
-    } finally {
-      setBusy("");
-    }
+      await createSource({ token, name: newSource.name.trim(), url: newSource.url.trim(), category: newSource.category, type: newSource.type });
+      setNewSource({ name: "", url: "", category: "jobs", type: "rss" });
+      setMsg({ ok: true, text: L("أُضيف المصدر.", "Source added.") });
+    } catch (e) { reportError(e); } finally { setBusy(""); }
   }
 
-  async function handleToggle(row: SourceRow) {
-    setBusy(row._id);
-    setMsg(null);
+  async function review(row: PendingRow, decision: "approve" | "reject" | "delete") {
+    setBusy(`p-${row.id}`);
     try {
-      await updateSource({ token, id: row._id as any, active: !row.active });
+      const res = await reviewPending({ token, id: row.id, decision });
+      const tg = res?.telegram;
       setMsg({
         ok: true,
-        text: row.active
-          ? L(`عُطّل المصدر «${row.name}» — لن تدخل مزامنته.`, `Source "${row.name}" disabled.`)
-          : L(`فُعّل المصدر «${row.name}».`, `Source "${row.name}" enabled.`),
-      });
-    } catch (e: any) {
-      setMsg({ ok: false, text: e?.message ?? String(e) });
-    } finally {
-      setBusy("");
-    }
-  }
-
-  async function handleSync(row: SourceRow, minutes: number) {
-    setBusy(row._id);
-    setMsg(null);
-    try {
-      await updateSource({ token, id: row._id as any, syncFrequencyMinutes: minutes });
-      setMsg({
-        ok: true,
-        text: minutes > 0
-          ? L(`تكرار مزامنة «${row.name}»: كل ${minutes} دقيقة.`, `Sync frequency for "${row.name}": every ${minutes} min.`)
-          : L(`أُوقفت المزامنة الآلية لـ «${row.name}».`, `Automatic sync disabled for "${row.name}".`),
-      });
-    } catch (e: any) {
-      setMsg({ ok: false, text: e?.message ?? String(e) });
-    } finally {
-      setBusy("");
-    }
-  }
-
-  async function handleRunNow(row: SourceRow) {
-    setBusy(`run-${row._id}`);
-    setMsg(null);
-    try {
-      const res = await runIngest({ token, sourceId: row._id as any });
-      const first = res.results?.[0];
-      setMsg({
-        ok: Boolean(first && first.added >= 0),
-        text: first
+        text: decision === "approve"
           ? L(
-              `«${row.name}»: ${first.found} عنصراً لدى المصدر · ${first.added} جديد · ${first.gone} انتهى · ${first.archived} أُرشف في تيليجرام`,
-              `"${row.name}": ${first.found} found · ${first.added} new · ${first.gone} gone · ${first.archived} archived`,
+              `نُشر «${row.title}». تيليجرام: ${tg?.ok ? `رسالة ${tg.message_id}` : `لم يُرسل — ${tg?.error || "راجع حالة تيليجرام"}`}`,
+              `Published "${row.title}". Telegram: ${tg?.ok ? `message ${tg.message_id}` : `not sent — ${tg?.error || "check Telegram status"}`}`,
             )
-          : L("لم تُنفّذ مزامنة.", "No sync ran."),
+          : decision === "reject"
+            ? L("رُفض الإعلان وأُخفي من المستخدم.", "Listing rejected and hidden from users.")
+            : L("حُذف الإعلان نهائياً.", "Listing deleted."),
       });
-    } catch (e: any) {
-      setMsg({ ok: false, text: e?.message ?? String(e) });
-    } finally {
-      setBusy("");
-    }
+    } catch (e) { reportError(e); } finally { setBusy(""); }
   }
 
-  async function handleRunAll() {
-    setBusy("run-all");
-    setMsg(null);
+  async function addKeyword() {
+    const k = keyword.trim();
+    if (!k) return;
+    setBusy("kw");
     try {
-      const res = await runIngest({ token });
-      const total = (res.results ?? []).reduce(
-        (acc: number, r: { added: number }) => acc + r.added,
-        0,
-      );
-      setMsg({
-        ok: true,
-        text: res.ran === 0
-          ? (res.note ?? L("لا مصدر مستحق الآن.", "No source due now."))
-          : L(`شُغّلت مزامنة ${res.ran} مصدراً — ${total} منشوراً جديداً.`, `Synced ${res.ran} sources — ${total} new items.`),
-      });
-    } catch (e: any) {
-      setMsg({ ok: false, text: e?.message ?? String(e) });
-    } finally {
-      setBusy("");
-    }
+      await addBlocklist({ token, keyword: k, reason: "manual" });
+      setKeyword("");
+      setMsg({ ok: true, text: L("أُضيفت كلمة الحظر.", "Block keyword added.") });
+    } catch (e) { reportError(e); } finally { setBusy(""); }
   }
 
-  async function handleRemove(row: SourceRow) {
-    if (!confirm(L(`حذف المصدر «${row.name}» وفكّ ربط كل منشوراته؟`, `Delete source "${row.name}" and detach all items?`))) return;
-    setBusy(row._id);
-    setMsg(null);
+  async function removeKeyword(k: string) {
+    setBusy(`kw-${k}`);
     try {
-      const res = await removeSource({ token, id: row._id as any });
-      setMsg({
-        ok: true,
-        text: L(`حُذف المصدر وفُكّ ربط ${res.detached} عنصراً.`, `Source deleted, ${res.detached} items detached.`),
-      });
-    } catch (e: any) {
-      setMsg({ ok: false, text: e?.message ?? String(e) });
-    } finally {
-      setBusy("");
-    }
+      await removeBlocklist({ token, keyword: k });
+      setMsg({ ok: true, text: L("حُذفت كلمة الحظر.", "Block keyword removed.") });
+    } catch (e) { reportError(e); } finally { setBusy(""); }
   }
 
-  async function handleAttach(row: FoundRow) {
-    const sourceId = picked[row._id];
-    setBusy(row._id);
-    setMsg(null);
-    try {
-      await attach({
-        token,
-        submissionId: row._id as any,
-        sourceId: (sourceId || undefined) as any,
-        showSourceBadge: badge[row._id] === true,
-      });
-      setMsg({
-        ok: true,
-        text: sourceId
-          ? L("رُبط المنشور بمصدره الداخلي — لا يظهر في أي واجهة عامة.", "Item bound to its internal source — hidden from all public views.")
-          : L("فُكّ ربط المنشور بمصدره الداخلي.", "Internal source unbound."),
-      });
-    } catch (e: any) {
-      setMsg({ ok: false, text: e?.message ?? String(e) });
-    } finally {
-      setBusy("");
-    }
-  }
+  const statusColor = (row: SourceRow) =>
+    !row.is_active ? "border-ink-600 text-ink-400"
+      : row.last_status === "ok" ? "border-emerald-500/40 text-emerald-300"
+        : row.last_status ? "border-amber-500/40 text-amber-300" : "border-sky-500/40 text-sky-300";
 
   return (
-    <Card className="p-5">
-      <div className="mb-4 flex items-start gap-3">
-        <EyeOff className="mt-0.5 h-5 w-5 shrink-0 text-gold-400" />
-        <div>
-          <h3 className="font-semibold">{L("المصادر وإخفاء الهوية", "Sources & Anonymity")}</h3>
-          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-            {L(
-              "أسماء المنصات والمتاجر والصفحات مخفية تماماً عن المستخدم النهائي. تظهر هنا وفي أرشيف تيليجرام فقط، ويمكن ربط أي منشور بمصدره أو تعديله أو حذفه في أي وقت.",
-              "Platform, store and page names never reach end users. They live here and in the Telegram archive only — bind, edit or clear any item's source at any time.",
-            )}
+    <div className="space-y-4">
+      <Card className="p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-base font-black text-cream">{L("مصادر السحب الآلي", "Auto-ingest sources")}</h3>
+            <p className="mt-1 text-[11px] text-ink-400">
+              {L("مصادر رسمية فقط (RSS/Sitemap/API). كل 6 ساعات، 20 عنصراً جديداً لكل مصدر.", "Official sources only (RSS/Sitemap/API). Every 6 hours, 20 new items per source.")}
+            </p>
+          </div>
+          <Button loading={busy === "sync"} onClick={runAll}>{L("تشغيل السحب الآن", "Run ingest now")}</Button>
+        </div>
+        {msg && <p className={`mt-2 text-xs font-bold ${msg.ok ? "text-emerald-300" : "text-rose-300"}`}>{msg.text}</p>}
+      </Card>
+
+      <Card className="p-4">
+        <h3 className="mb-2 text-sm font-black text-cream">{L("حالة تيليجرام", "Telegram status")}</h3>
+        {healthQ.status === "pending" && <Spinner className="h-5 w-5" />}
+        {healthQ.status === "error" && (
+          <p className="text-xs font-bold text-rose-300">
+            {healthQ.error?.message || "تعذّر فحص القناة"}
           </p>
-        </div>
-      </div>
-
-      {status && (
-        <div className="mb-4 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
-          <div className="rounded-lg border border-white/10 bg-white/5 p-2">
-            <div className="text-muted-foreground">{L("مصادر", "Sources")}</div>
-            <div className="font-semibold">
-              {status.sourcesActive}/{status.sourcesTotal}
-            </div>
-          </div>
-          <div className="rounded-lg border border-white/10 bg-white/5 p-2">
-            <div className="text-muted-foreground">{L("منشورات مربوطة", "Bound items")}</div>
-            <div className="font-semibold">{status.submissionsBound}</div>
-          </div>
-          <div className="rounded-lg border border-white/10 bg-white/5 p-2">
-            <div className="text-muted-foreground">{L("إعلانات/عروض", "Ads / offers")}</div>
-            <div className="font-semibold">{status.adsBound + status.offersBound}</div>
-          </div>
-          <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-2">
-            <div className="text-emerald-300">{L("ظاهرة للجمهور", "Public badges")}</div>
-            <div className="font-semibold">{status.publicExposure}</div>
-          </div>
-        </div>
-      )}
-
-      <div className="grid gap-2 sm:grid-cols-2">
-        <div>
-          <Label>{L("اسم المصدر (داخلي)", "Source name (internal)")}</Label>
-          <Input value={name} onChange={(e) => setName(e.target.value)} placeholder={L("متجر / صفحة / شركة", "Store / page / company")} />
-        </div>
-        <div>
-          <Label>{L("النوع", "Kind")}</Label>
-          <Select value={kind} onChange={(e) => setKind(e.target.value)}>
-            {Object.entries(KIND_LABELS).map(([k, label]) => (
-              <option key={k} value={k}>
-                {lang === "ar" ? label : k}
-              </option>
-            ))}
-          </Select>
-        </div>
-        <div>
-          <Label>{L("القسم", "Category")}</Label>
-          <Select value={category} onChange={(e) => setCategory(e.target.value)}>
-            {Object.entries(CATEGORY_LABELS).map(([k, label]) => (
-              <option key={k} value={k}>
-                {lang === "ar" ? label : k}
-              </option>
-            ))}
-          </Select>
-        </div>
-        <div>
-          <Label>{L("تكرار المزامنة (دقائق، 0 = يدوي)", "Sync frequency (min, 0 = manual)")}</Label>
-          <Input
-            type="number"
-            min={0}
-            value={syncMinutes}
-            onChange={(e) => setSyncMinutes(e.target.value)}
-            placeholder="0"
-          />
-        </div>
-        <div className="sm:col-span-2">
-          <Label>{L("الرابط الأصلي (اختياري)", "Original URL (optional)")}</Label>
-          <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://" dir="ltr" />
-        </div>
-      </div>
-
-      <div className="mt-3 flex items-center gap-2">
-        <Button onClick={handleCreate} disabled={busy === "create" || name.trim().length < 2}>
-          {busy === "create" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-          {L("إضافة مصدر", "Add source")}
-        </Button>
-      </div>
-
-      {msg && (
-        <p className={`mt-3 text-xs ${msg.ok ? "text-emerald-400" : "text-red-400"}`}>{msg.text}</p>
-      )}
-
-      {/* 🌐 محرك النسخ الآلي — حالة حيّة وتحكم فوري */}
-      {engine && (
-        <div className="mt-5 rounded-xl border border-white/10 bg-white/5 p-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h4 className="flex items-center gap-2 text-sm font-semibold">
-              <RefreshCw className="h-4 w-4 text-gold-400" />
-              {L("محرك النسخ الآلي", "Automation engine")}
-            </h4>
-            <Button
-              className="px-2 py-1 text-xs"
-              onClick={handleRunAll}
-              disabled={busy === "run-all"}
-            >
-              {busy === "run-all" ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-              {L("مزامنة الآن", "Sync now")}
-            </Button>
-          </div>
-          <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
-            {L(
-              `كتالوج ${engine.catalog?.size ?? 0} مصدراً: ${engine.catalog?.auto ?? 0} يعمل آلياً الآن · ${engine.catalog?.api ?? 0} جاهز بمجرد إضافة مفتاح API في أسرار المستودع · ${engine.catalog?.manual ?? 0} يدوي/مستثنى لحماية المنصة. يعمل كل ٣٠ دقيقة، حتى ${engine.caps.perSource} عنصراً لكل مصدر، ظهور ${engine.caps.visibleDaysWhileListed} يوماً ما دام الإعلان قائماً و${engine.caps.visibleDaysAfterGone} أيام بعد البيع.`,
-              `Catalog of ${engine.catalog?.size ?? 0} sources: ${engine.catalog?.auto ?? 0} live · ${engine.catalog?.api ?? 0} ready once an API key is added · ${engine.catalog?.manual ?? 0} manual/excluded. Every 30 min, up to ${engine.caps.perSource} items per source, ${engine.caps.visibleDaysWhileListed} days while listed, ${engine.caps.visibleDaysAfterGone} after sold.`,
-            )}
-          </p>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {engine.adapters.map((a) => (
-              <Badge key={a.key} className="border-emerald-500/40 text-[10px] text-emerald-300">
-                {a.label}
-              </Badge>
-            ))}
-          </div>
-          {engine.excluded.length > 0 && (
-            <details className="mt-2 text-[11px] text-muted-foreground">
-              <summary className="cursor-pointer">
-                {L(
-                  `${engine.excluded.length} مصدراً مستثنى من السحب الآلي (حماية من الحظر) — اضغط للأسباب`,
-                  `${engine.excluded.length} sources excluded from scraping (ban protection) — click for reasons`,
-                )}
-              </summary>
-              <ul className="mt-1 list-disc space-y-1 pr-5">
-                {engine.excluded.map((e) => (
-                  <li key={e.host} dir="auto">
-                    <b dir="ltr">{e.host}</b>: {e.reason}
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
-        </div>
-      )}
-
-      <div className="mt-5 space-y-2">
-        {sources === undefined && <p className="text-xs text-muted-foreground">{L("جارٍ التحميل…", "Loading…")}</p>}
-        {sources?.length === 0 && (
-          <p className="text-xs text-muted-foreground">{L("لا مصادر بعد — أضف أول مصدر داخلي.", "No sources yet.")}</p>
         )}
-        {sources?.map((row) => (
-          <div key={row._id} className="rounded-lg border border-white/10 bg-white/5 p-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="truncate font-medium">{row.name}</span>
-                  <Badge className="text-[10px]">{KIND_LABELS[row.kind] ?? row.kind}</Badge>
-                  <Badge className="text-[10px]">{CATEGORY_LABELS[row.category ?? "all"] ?? row.category}</Badge>
-                  {row.active ? (
-                    <Badge className="border-emerald-500/40 text-[10px] text-emerald-300">{L("نشط", "Active")}</Badge>
-                  ) : (
-                    <Badge className="border-red-500/40 text-[10px] text-red-300">{L("معطّل", "Disabled")}</Badge>
-                  )}
-                </div>
-                {row.url && (
-                  <a
-                    href={row.url}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                    className="mt-1 block truncate text-[11px] text-gold-300/80 hover:underline"
-                    dir="ltr"
-                  >
-                    {row.url}
-                  </a>
-                )}
-                <p className="mt-1 text-[11px] text-muted-foreground">
-                  {row.syncFrequencyMinutes
-                    ? L(`مزامنة كل ${row.syncFrequencyMinutes} دقيقة`, `Sync every ${row.syncFrequencyMinutes} min`)
-                    : L("مزامنة يدوية", "Manual sync")}
-                </p>
-                {engine?.sources.find((s) => s._id === row._id)?.lastSyncStatus && (
-                  <p className="mt-1 text-[11px] text-emerald-400/90">
-                    {engine.sources.find((s) => s._id === row._id)?.lastSyncStatus}
-                  </p>
-                )}
-                {engine?.sources.find((s) => s._id === row._id)?.reason && (
-                  <p className="mt-1 text-[11px] text-amber-400/90">
-                    ⏸️ {engine.sources.find((s) => s._id === row._id)?.reason}
-                  </p>
-                )}
-                {/* ⚙️ أتمتة المصدر: يعمل الآن / جاهز بمجرد إضافة المفتاح / يدوي */}
-                {(() => {
-                  const meta = engine?.sources.find((s) => s._id === row._id);
-                  if (!meta) return null;
-                  const mode = meta.mode ?? "manual";
-                  const label =
-                    mode === "auto"
-                      ? L("🌐 يعمل آلياً الآن", "Live automation")
-                      : mode === "api"
-                        ? L(`🔑 جاهز بمجرد إضافة ${meta.secretEnvVar ?? "المفتاح"}`, `Ready once ${meta.secretEnvVar ?? "key"} is set`)
-                        : L("✋ يدوي (أضف عرضك)", "Manual");
-                  return (
-                    <div className="mt-2 space-y-1.5 rounded-md border border-white/10 bg-black/20 p-2">
-                      <p className="text-[11px] text-sky-300/90">{label}</p>
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <Input
-                          value={secretDraft[row._id] ?? meta.secretEnvVar ?? ""}
-                          onChange={(e) => setSecretDraft((p) => ({ ...p, [row._id]: e.target.value }))}
-                          placeholder={L("اسم متغير المفتاح (مثال FACEBOOK_PAGE_TOKENS)", "Secret env var name")}
-                          className="h-7 max-w-[240px] text-[11px]"
-                          dir="ltr"
-                        />
-                        <Input
-                          value={chatDraft[row._id] ?? meta.notifyChatId ?? ""}
-                          onChange={(e) => setChatDraft((p) => ({ ...p, [row._id]: e.target.value }))}
-                          placeholder={L("إشعار البيع: @chat أو ID", "Sold notice chat")}
-                          className="h-7 max-w-[200px] text-[11px]"
-                          dir="ltr"
-                        />
-                        <Button
-                          className="h-7 px-2 py-0 text-[11px]"
-                          onClick={() => handleAutomation(row)}
-                          disabled={busy === `auto-${row._id}`}
-                        >
-                          {busy === `auto-${row._id}` ? <Loader2 className="h-4 w-4 animate-spin" /> : L("حفظ", "Save")}
-                        </Button>
-                      </div>
-                    </div>
-                  );
-                })()}
-              </div>
-              <div className="flex items-center gap-1">
-                <Button
-                  variant="ghost"
-                  className="px-2 py-1 text-xs"
-                  onClick={() => handleRunNow(row)}
-                  disabled={busy === `run-${row._id}` || !row.url}
-                  title={L("سحب فوري من هذا المصدر", "Fetch from this source now")}
-                >
-                  {busy === `run-${row._id}` ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <RefreshCw className="h-4 w-4 text-emerald-400" />
-                  )}
-                </Button>
-                <Button
-                  variant="ghost"
-                  className="px-2 py-1 text-[10px]"
-                  onClick={() => handleSync(row, row.syncFrequencyMinutes ? 0 : 180)}
-                  disabled={busy === row._id}
-                  title={L("تبديل تكرار المزامنة الآلية (٣ ساعات / يدوي)", "Toggle automatic frequency (3h / manual)")}
-                >
-                  ⏱
-                </Button>
-                <Button variant="ghost" className="px-2 py-1 text-xs" onClick={() => handleToggle(row)} disabled={busy === row._id}>
-                  {row.active ? <ToggleRight className="h-4 w-4 text-emerald-400" /> : <ToggleLeft className="h-4 w-4" />}
-                </Button>
-                <Button variant="ghost" className="px-2 py-1 text-xs" onClick={() => handleRemove(row)} disabled={busy === row._id}>
-                  <Trash2 className="h-4 w-4 text-red-400" />
-                </Button>
-              </div>
-            </div>
+        {health && (
+          <div className="space-y-1 text-[12px] text-ink-200">
+            {health.ok === false ? (
+              <p className="font-bold text-rose-300">{L("الخطأ", "Error")}: {health.error || "TELEGRAM_ERROR"}</p>
+            ) : (
+              <>
+                <p>{L("القناة", "Channel")}: <b className="text-cream">{health.title || health.username || health.channel_id || "—"}</b> <span className="text-ink-400" dir="ltr">{health.channel_id ? `(${health.channel_id})` : ""}</span></p>
+                <p>{L("البوت مشرف؟", "Bot is admin?")}: <b className={health.is_admin ? "text-emerald-300" : "text-rose-300"}>{health.is_admin ? L("نعم", "Yes") : L("لا", "No")}</b> <span className="text-ink-400">({health.bot_status || "unknown"})</span></p>
+              </>
+            )}
+            <p>{L("آخر رسالة ناجحة", "Last success")}: <span dir="ltr">{health.last_success ? `#${health.last_success.message_id} — ${health.last_success.at}` : "—"}</span></p>
+            <p className="text-rose-300">{L("آخر خطأ", "Last error")}: <span dir="ltr">{health.last_error?.text || "—"}</span></p>
+            {health.ok === false && (
+              <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-2 text-[11px] text-amber-300">
+                {L("إن ظهر chat not found: صحّح TELEGRAM_CHANNEL_ID في Supabase Secrets (أو TELEGRAM_CHAT_ID)، وتأكد أن البوت مشرف في القناة. لا تضع التوكن في أي عميل.", "If you see chat not found: fix TELEGRAM_CHANNEL_ID (or TELEGRAM_CHAT_ID) in Supabase Secrets, and make the bot an admin in the channel. Never put the token in a client.")}
+              </p>
+            )}
           </div>
-        ))}
-      </div>
+        )}
+      </Card>
 
-      <div className="mt-6 border-t border-white/10 pt-4">
-        <h4 className="mb-2 flex items-center gap-2 text-sm font-semibold">
-          <Link2 className="h-4 w-4 text-gold-400" />
-          {L("ربط منشور بمصدره الداخلي", "Bind an item to its internal source")}
-        </h4>
-        <p className="mb-2 text-[11px] text-muted-foreground">
-          {L(
-            "الربط داخلي بالكامل. فعّل «إظهار الإشارة» فقط إذا أردت أن يظهر «يتبع …» للجمهور.",
-            "Binding stays internal. Enable the badge only if you want a public “belongs to …” line.",
-          )}
-        </p>
-        <div className="relative">
-          <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={L("ابحث بالعنوان أو الاسم أو الهاتف (حرفان على الأقل)", "Search title, name or phone (min 2 chars)")}
-            className="pr-9"
-          />
-        </div>
-
-        {search.trim().length >= 2 && (
-          <div className="mt-3 space-y-2">
-            {found === undefined && <p className="text-xs text-muted-foreground">{L("جارٍ البحث…", "Searching…")}</p>}
-            {found?.length === 0 && <p className="text-xs text-muted-foreground">{L("لا نتائج.", "No results.")}</p>}
-            {found?.map((row) => (
-              <div key={row._id} className="rounded-lg border border-white/10 bg-white/5 p-3">
-                <div className="flex flex-wrap items-start justify-between gap-2">
+      <Card className="p-4">
+        <h3 className="mb-2 text-sm font-black text-cream">{L("طلبات بانتظار المراجعة", "Pending review")} ({pending.length})</h3>
+        {pending.length === 0 ? (
+          <p className="text-xs text-ink-400">{L("لا توجد طلبات معلّقة.", "No pending items.")}</p>
+        ) : (
+          <div className="space-y-2">
+            {pending.map((row) => (
+              <div key={row.id} className="rounded-xl border border-ink-700/60 bg-ink-900/40 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="truncate text-sm font-medium">{row.title}</div>
-                    <div className="text-[11px] text-muted-foreground">
-                      {row.fullName} · {CATEGORY_LABELS[row.category] ?? row.category} · {row.status}
-                    </div>
-                    <div className="mt-1 flex items-center gap-2 text-[11px]">
-                      {row.internalSourceRef ? (
-                        <Badge className="border-gold-500/40 text-[10px] text-gold-300">
-                          {L("المصدر", "Source")}: {row.internalSourceRef}
-                        </Badge>
-                      ) : (
-                        <span className="text-muted-foreground">{L("بلا مصدر", "No source")}</span>
-                      )}
-                      {row.showSourceBadge && (
-                        <Badge className="text-[10px] text-emerald-300">{L("إشارة ظاهرة", "Public badge")}</Badge>
-                      )}
-                    </div>
+                    <p className="truncate text-xs font-black text-cream">{row.title}</p>
+                    <p className="mt-0.5 text-[10px] text-ink-400" dir="ltr">{row.id} · {row.category} · {row.source_name || row.city || ""}</p>
+                    {row.source_url && <a href={row.source_url} target="_blank" rel="noopener noreferrer" className="text-[10px] text-gold-300 underline" dir="ltr">{row.source_url}</a>}
                   </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Select
-                      value={picked[row._id] ?? ""}
-                      onChange={(e) => setPicked((p) => ({ ...p, [row._id]: e.target.value }))}
-                      className="w-40"
-                    >
-                      <option value="">{L("— اختر مصدراً —", "— pick source —")}</option>
-                      {sources
-                        ?.filter((s) => s.active)
-                        .map((s) => (
-                          <option key={s._id} value={s._id}>
-                            {s.name}
-                          </option>
-                        ))}
-                    </Select>
-                    <label className="flex items-center gap-1 text-[11px] text-muted-foreground">
-                      <input
-                        type="checkbox"
-                        checked={badge[row._id] === true}
-                        onChange={(e) => setBadge((b) => ({ ...b, [row._id]: e.target.checked }))}
-                      />
-                      {L("إظهار الإشارة", "Show badge")}
-                    </label>
-                    <Button
-                      className="px-2 py-1 text-xs"
-                      onClick={() => handleAttach(row)}
-                      disabled={busy === row._id || !picked[row._id]}
-                    >
-                      <Link2 className="h-3.5 w-3.5" />
-                      {L("ربط", "Bind")}
-                    </Button>
-                    <Button
-                      className="px-2 py-1 text-xs"
-                      variant="ghost"
-                      onClick={() => {
-                        setPicked((p) => ({ ...p, [row._id]: "" }));
-                        void handleAttach(row);
-                      }}
-                      disabled={busy === row._id || !row.internalSourceRef}
-                    >
-                      {L("فكّ الربط", "Unbind")}
-                    </Button>
+                  <div className="flex gap-1.5">
+                    <Button className="!px-2 !py-1 text-[11px]" loading={busy === `p-${row.id}`} onClick={() => review(row, "approve")}>{L("قبول ونشر", "Approve")}</Button>
+                    <Button variant="ghost" className="!px-2 !py-1 text-[11px]" onClick={() => review(row, "reject")}>{L("رفض", "Reject")}</Button>
+                    <Button variant="ghost" className="!px-2 !py-1 text-[11px]" onClick={() => review(row, "delete")}>{L("حذف", "Delete")}</Button>
                   </div>
                 </div>
               </div>
             ))}
           </div>
         )}
+      </Card>
 
-        <p className="mt-4 flex items-start gap-2 text-[11px] text-emerald-300/90">
-          <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          {L(
-            "مضمون تقنياً: حقول المصدر غير موجودة في أي إسقاط عام (قائمة بيضاء)، ويفحص CI عدم تسرّبها عند كل دفعة.",
-            "Enforced in code: source fields are absent from every public projection (allow-list), and CI checks for leaks on each push.",
-          )}
-        </p>
-      </div>
-    </Card>
+      <Card className="p-4">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <h3 className="text-sm font-black text-cream">{L("المصادر المعتمدة", "Approved sources")} ({sources.length})</h3>
+          {statusQ.status === "pending" && <Spinner className="h-4 w-4" />}
+        </div>
+        <div className="space-y-2">
+          {sources.map((row) => (
+            <div key={row.id} className="rounded-xl border border-ink-700/60 bg-ink-900/40 p-3">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-black text-cream">{row.name} <span className="text-[10px] text-ink-400">· {row.category} · {row.type}{row.mixed ? " · مختلط" : ""}</span></p>
+                  <p className="mt-0.5 truncate text-[10px] text-ink-400" dir="ltr">{row.url}</p>
+                  <p className="mt-1 text-[10px] text-ink-300">
+                    HTTP {row.http_status ?? "—"} · {L("عناصر", "items")} {row.feed_items ?? "—"} · {L("آخر تشغيل", "last run")}: <span dir="ltr">{row.last_run_at || "—"}</span>
+                    {row.last_status ? ` · ${row.last_status}` : ""}
+                  </p>
+                  {row.inactive_reason && <p className="mt-1 text-[10px] font-bold text-amber-300">{L("سبب التعطيل", "Inactive reason")}: {row.inactive_reason}</p>}
+                  {row.proof_note && <p className="mt-0.5 text-[10px] text-ink-400">{row.proof_note}</p>}
+                </div>
+                <div className="flex shrink-0 flex-wrap gap-1.5">
+                  <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${statusColor(row)}`}>{row.is_active ? L("نشط", "Active") : L("معطّل", "Inactive")}</span>
+                  <Button variant="ghost" className="!px-2 !py-1 text-[10px]" loading={busy === row.id || busy === `a-${row.id}`} onClick={() => toggleSource(row)}>{row.is_active ? L("تعطيل", "Disable") : L("تفعيل", "Enable")}</Button>
+                  <Button variant="ghost" className="!px-2 !py-1 text-[10px]" loading={busy === `a-${row.id}`} onClick={() => toggleAutomation(row)}>{L("أتمتة", "Automation")}</Button>
+                  <Button variant="ghost" className="!px-2 !py-1 text-[10px]" onClick={() => remove(row)}>{L("حذف", "Delete")}</Button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="mt-3 grid gap-2 sm:grid-cols-5">
+          <Input placeholder={L("اسم المصدر", "Name")} value={newSource.name} onChange={(e) => setNewSource({ ...newSource, name: e.target.value })} />
+          <Input placeholder="https://…" dir="ltr" className="sm:col-span-2" value={newSource.url} onChange={(e) => setNewSource({ ...newSource, url: e.target.value })} />
+          <select className="input-app" value={newSource.category} onChange={(e) => setNewSource({ ...newSource, category: e.target.value })}>
+            <option value="jobs">jobs</option>
+            <option value="real_estate">real_estate</option>
+            <option value="e_marketing">e_marketing</option>
+          </select>
+          <select className="input-app" value={newSource.type} onChange={(e) => setNewSource({ ...newSource, type: e.target.value })}>
+            <option value="rss">rss</option>
+            <option value="sitemap">sitemap</option>
+            <option value="api">api</option>
+          </select>
+        </div>
+        <Button className="mt-2 !py-1.5 text-xs" loading={busy === "create"} onClick={addSource}>{L("إضافة مصدر", "Add source")}</Button>
+      </Card>
+
+      <Card className="p-4">
+        <h3 className="mb-2 text-sm font-black text-cream">{L("كلمات الحظر", "Block keywords")} ({blocklist.length})</h3>
+        <div className="mb-2 flex gap-2">
+          <Input placeholder={L("كلمة محظورة", "Blocked keyword")} value={keyword} onChange={(e) => setKeyword(e.target.value)} />
+          <Button loading={busy === "kw"} onClick={addKeyword}>{L("إضافة", "Add")}</Button>
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {blocklist.map((b) => (
+            <button key={b.keyword} onClick={() => removeKeyword(b.keyword)} title={L("اضغط للحذف", "Click to remove")}
+              className="rounded-full border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 text-[11px] font-bold text-rose-300 hover:bg-rose-500/20">
+              {b.keyword} ✕
+            </button>
+          ))}
+          {blocklist.length === 0 && <p className="text-xs text-ink-400">{L("لا توجد كلمات حظر.", "No block keywords.")}</p>}
+        </div>
+      </Card>
+
+      <Card className="p-4">
+        <h3 className="mb-2 text-sm font-black text-cream">{L("سجل السحب", "Ingest log")}</h3>
+        {logs.length === 0 ? (
+          <p className="text-xs text-ink-400">{L("لا توجد عمليات سحب بعد.", "No ingest runs yet.")}</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-[11px] text-ink-200">
+              <thead className="text-ink-400">
+                <tr>
+                  <th className="p-1 text-right">run_at</th><th className="p-1">fetched</th><th className="p-1">inserted</th>
+                  <th className="p-1">dup</th><th className="p-1">blocked</th><th className="p-1">tg</th><th className="p-1 text-right">error</th>
+                </tr>
+              </thead>
+              <tbody>
+                {logs.map((l) => (
+                  <tr key={l.id} className="border-t border-ink-800">
+                    <td className="p-1" dir="ltr">{l.run_at ? new Date(l.run_at).toLocaleString() : "—"}</td>
+                    <td className="p-1 text-center">{l.fetched ?? 0}</td>
+                    <td className="p-1 text-center">{l.inserted ?? 0}</td>
+                    <td className="p-1 text-center">{l.skipped_duplicate ?? 0}</td>
+                    <td className="p-1 text-center">{l.blocked ?? 0}</td>
+                    <td className="p-1 text-center">{l.telegram_posted ?? 0}/{l.telegram_errors ?? 0}</td>
+                    <td className="p-1 text-rose-300" dir="ltr">{l.error || "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+    </div>
   );
 }

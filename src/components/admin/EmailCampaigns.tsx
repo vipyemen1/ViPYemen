@@ -40,7 +40,6 @@ export function EmailCampaigns({ token }: { token: string }) {
   const status = useQuery(api.campaigns.getEmailStatus, { token });
   const campaigns = useQuery(api.campaigns.listCampaigns, { token });
   const subscribers = useQuery(api.campaigns.listSubscribers, { token, limit: 100 });
-  const startCampaign = useAction(api.campaigns.startCampaign);
   const changeState = useMutation(api.campaigns.changeCampaignState);
   const removeCampaign = useMutation(api.campaigns.removeCampaign);
   const setSubscriberStatus = useMutation(api.campaigns.setSubscriberStatus);
@@ -156,16 +155,6 @@ export function EmailCampaigns({ token }: { token: string }) {
                   </div>
                   {c.lastError && <p className="mt-2 text-[11px] text-rose-300">آخر خطأ: {c.lastError}</p>}
                   <div className="mt-3 flex flex-wrap gap-2">
-                    {c.status === "draft" && (
-                      <Button
-                        loading={busyId === c.id}
-                        onClick={() => run(() => startCampaign({ token, id: c.id }), c.id)}
-                        className="!py-1.5 text-[11px]"
-                      >
-                        <Play className="h-3.5 w-3.5" />
-                        إرسال الآن
-                      </Button>
-                    )}
                     {c.status === "sending" && (
                       <Button
                         variant="ghost"

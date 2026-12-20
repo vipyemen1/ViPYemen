@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { FlatList, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from "react-native";
+import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { refreshNativeQuery, useOptionalQuery } from "@/lib/useOptionalQuery";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
@@ -23,6 +23,7 @@ export function CategoryScreen({ categoryKey }: { categoryKey: string }) {
   const { isTablet, pagePadding, maxContentWidth } = useResponsive();
   const [search, setSearch] = useState("");
   const [type, setType] = useState("all");
+  const [gov, setGov] = useState("all");
   const [refreshing, setRefreshing] = useState(false);
   const favorites = useFavorites();
 
@@ -38,13 +39,17 @@ export function CategoryScreen({ categoryKey }: { categoryKey: string }) {
     const q = search.trim().toLowerCase();
     return (data || []).filter((row: any) => {
       if (type !== "all" && row.type !== type) return false;
+      if (gov !== "all") {
+        const loc = `${row.city || ""} ${row.address || ""} ${row.fields?.governorate || ""}`;
+        if (!loc.includes(gov)) return false;
+      }
       if (!q) return true;
       return [row.title, row.description, row.address, JSON.stringify(row.fields || {})]
         .join(" ")
         .toLowerCase()
         .includes(q);
     });
-  }, [data, search, type]);
+  }, [data, search, type, gov]);
 
   const subjects = useMemo(
     () => rows.slice(0, 60).map((row: any) => ({ subjectType: "submission", subjectId: row._id })),
@@ -116,6 +121,16 @@ export function CategoryScreen({ categoryKey }: { categoryKey: string }) {
               />
             </View>
 
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
+              {["all", "صنعاء", "عدن", "تعز", "إب", "الحديدة", "حضرموت", "مأرب", "ذمار", "لحج", "أبين", "شبوة", "البيضاء", "صعدة", "حجة", "عمران", "المحويت", "ريمة", "الجوف", "المهرة", "سقطرى"].map((g) => {
+                const active = gov === g;
+                return (
+                  <Pressable key={g} onPress={() => setGov(g)} style={[styles.filter, active && { backgroundColor: theme.accent, borderColor: theme.accent }]}>
+                    <Text style={[styles.filterText, active && { color: colors.bg }]}>{g === "all" ? "كل المحافظات" : g}</Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
             <View style={styles.filters}>
               {filters.map((filter) => {
                 const active = type === filter.value;

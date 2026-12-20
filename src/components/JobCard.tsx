@@ -40,6 +40,10 @@ export function JobCard({ item, rating }: { item: PublicSubmission; rating?: Rat
             className="line-clamp-2 text-base font-extrabold leading-snug text-cream transition-colors hover:text-gold-200"
           >
             {item.title}
+            {(item as any).sourceUrl && (
+              <a href={String((item as any).sourceUrl)} target="_blank" rel="noopener noreferrer"
+                className="mt-1 block text-[11px] font-bold text-gold-300 underline">عرض المصدر الأصلي ↗</a>
+            )}
           </Link>
           <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-ink-300">
             <Building2 className="h-3.5 w-3.5 shrink-0 text-ink-400" />

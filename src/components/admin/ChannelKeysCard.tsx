@@ -15,7 +15,7 @@
  */
 import { useState } from "react";
 import { useAction, useMutation, useQuery } from "@/lib/backendShim";
-import { KeyRound, Save, ShieldCheck, Stethoscope, Send, Radio, Bot, RefreshCw, LucidePlayCircle as Youtube } from "lucide-react";
+import { KeyRound, Save, ShieldCheck, Stethoscope, Send, Radio, Bot, RefreshCw } from "lucide-react";
 import { api } from '@/lib/api';
 import { Button, Card, Input, Label, Textarea } from "@/components/ui";
 
@@ -81,7 +81,6 @@ export function ChannelKeysCard({ token }: { token: string }) {
   const status = useQuery(api.channelKeys.getStatus, { token });
   const guardStatus = useQuery(api.channelKeys.getGuardStatus, { token });
   const saveTelegram = useMutation(api.channelKeys.saveTelegram);
-  const saveYouTube = useMutation(api.channelKeys.saveYouTube);
   const test = useAction(api.channelKeys.test);
   const loadProfile = useAction(api.channelKeys.getBotProfile);
   const setProfile = useAction(api.channelKeys.setBotProfile);
@@ -94,9 +93,6 @@ export function ChannelKeysCard({ token }: { token: string }) {
 
   const [tgToken, setTgToken] = useState("");
   const [tgChats, setTgChats] = useState("");
-  const [ytId, setYtId] = useState("");
-  const [ytSecret, setYtSecret] = useState("");
-  const [ytRefresh, setYtRefresh] = useState("");
   const [busy, setBusy] = useState<
     "" | "tg" | "yt" | "test" | "profileLoad" | "profileSave" | "webhookLoad" | "webhookOn" | "webhookOff" | "commands" | "pollNow" | "pollToggle"
   >("");
@@ -273,31 +269,6 @@ export function ChannelKeysCard({ token }: { token: string }) {
     }
   }
 
-  async function saveYouTubeKeys() {
-    setBusy("yt");
-    setMessage("");
-    try {
-      const res = await saveYouTube({
-        token,
-        clientId: ytId.trim() || undefined,
-        clientSecret: ytSecret.trim() || undefined,
-        refreshToken: ytRefresh.trim() || undefined,
-      });
-      setMessage(
-        res.ready
-          ? "✅ حُفظت مفاتيح يوتيوب — رفع الفيديوهات يعمل الآن."
-          : `⚠️ حُفظ ما أدخلته، وما زالت ناقصة: ${res.missing.join(" · ")}`
-      );
-      setYtId("");
-      setYtSecret("");
-      setYtRefresh("");
-    } catch (err: any) {
-      setMessage(`⛔ ${err?.message ?? "تعذر الحفظ"}`);
-    } finally {
-      setBusy("");
-    }
-  }
-
   async function runTest() {
     setBusy("test");
     setMessage("");
@@ -382,48 +353,6 @@ export function ChannelKeysCard({ token }: { token: string }) {
       </div>
 
       {/* ── يوتيوب ───────────────────────────────────────────── */}
-      <div className="mb-4 rounded-xl border border-ink-700/60 bg-ink-900/40 p-4">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <p className="flex items-center gap-2 text-sm font-black text-cream">
-            <Youtube className="h-4 w-4 text-red-400" /> قناة يوتيوب
-          </p>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {status?.youtube?.ready ? (
-              <span className="rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-black text-emerald-300">
-                ✓ مضبوطة — الرفع يعمل
-              </span>
-            ) : (
-              <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-black text-amber-300">
-                ناقصة: {Array.isArray(status?.youtube?.missing) ? status.youtube.missing.join(" · ") : "…"}
-              </span>
-            )}
-            <SourceChip source={status?.youtube?.source?.youtubeClientId ?? "none"} />
-          </div>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <div>
-            <Label>معرّف عميل OAuth</Label>
-            <Input value={ytId} onChange={(e) => setYtId(e.target.value)} dir="ltr" className="text-left" placeholder="…apps.googleusercontent.com" autoComplete="off" />
-          </div>
-          <div>
-            <Label>سرّ عميل OAuth</Label>
-            <Input value={ytSecret} onChange={(e) => setYtSecret(e.target.value)} dir="ltr" className="text-left" placeholder="GOCSPX-…" autoComplete="off" />
-          </div>
-          <div>
-            <Label>رمز التحديث</Label>
-            <Input value={ytRefresh} onChange={(e) => setYtRefresh(e.target.value)} dir="ltr" className="text-left" placeholder="1//0eXa…" autoComplete="off" />
-          </div>
-        </div>
-        <div className="mt-3">
-          <Button loading={busy === "yt"} onClick={saveYouTubeKeys} className="!py-2 text-xs">
-            <Save className="h-4 w-4" /> حفظ مفاتيح يوتيوب
-          </Button>
-        </div>
-        <p className="mt-2 text-[10px] leading-relaxed text-ink-400">
-          تحتاج المفاتيح الثلاثة معاً. الفراغ في أي حقل يعني «اترك القيمة المحفوظة كما هي».
-        </p>
-      </div>
-
       {/* ── هوية البوت عبر Bot API (بلا BotFather) ──────────── */}
       <div className="mb-4 rounded-xl border border-ink-700/60 bg-ink-900/40 p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -631,7 +560,7 @@ export function ChannelKeysCard({ token }: { token: string }) {
 
       {result && (
         <div className="mt-3 space-y-1.5">
-          {(["telegram", "youtube"] as const).map((k) => (
+          {(["telegram"] as const).map((k) => (
             <p
               key={k}
               className={`rounded-lg border p-2.5 text-[11px] font-bold leading-relaxed ${

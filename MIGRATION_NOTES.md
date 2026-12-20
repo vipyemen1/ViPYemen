@@ -68,3 +68,16 @@ select proname from pg_proc
 
 - A fix is code + migration + test note + changelog entry. No silent fix.
 - Next change gets a new file, for example `20261215_v6301_<topic>.sql`. Never overwrite.
+
+## v6.30.9 — 20261221000000_v6309_ingest_pipeline.sql (NOT YET APPLIED to live; apply manually)
+
+Applied locally in PGlite on 2026-12-20 (twice, idempotent; 18 checks passed). Not applied to production here.
+
+| Section | Contents |
+| --- | --- |
+| 1 | Repair live drift: adds missing columns to listings, offers, ads, notifications, followups, job_applications, contracts, publishing_logs, finance, releases, email_campaigns, app_config; creates `orders`; adds `rejected` to listings status check; unique indexes on `source_url` and `dedupe_key`; `set_updated_at` trigger; `is_admin` / `is_active_admin` helpers |
+| 2 | Ingest pipeline columns on `ingest_sources`, `ingest_logs`, `ingest_blocklist` |
+| 3 | RLS: public reads active non-expired listings only; public inserts `pending_review` as `origin='user'` only; users read own rows; admins manage via `is_admin`/`is_active_admin`; `ingest_logs` admin read only, writes revoked from anon/authenticated, service_role all |
+| 4 | `cleanup_listings_lifecycle()`: active expired -> expired; expired >7 days -> archived; archived >30 days -> deleted; rejected/blocked >7 days -> archived |
+| 5 | Seeds 12 verified sources with proof fields; deactivates old base-URL seeds |
+| 6 | Sets expiry 30/45/21 days on legacy active rows; archives legacy category-page garbage; adds `listings` to `supabase_realtime`; `notify pgrst, 'reload schema'` |

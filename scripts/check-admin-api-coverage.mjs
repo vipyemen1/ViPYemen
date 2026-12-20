@@ -44,7 +44,7 @@ const stubs = new Set();
 if (stubBlock) for (const m of stubBlock[1].matchAll(/'([a-zA-Z_]+\.[a-zA-Z_]+)':/g)) stubs.add(`api.${m[1]}`);
 const telegramModules = new Set(['telegramBot', 'channelKeys', 'channelPush', 'channels']);
 
-const handled = (u) => explicit.has(u) || groupA.has(u) || stubs.has(u) || telegramModules.has(u.split('.')[1]);
+const handled = (u) => explicit.has(u) || groupA.has(u) || telegramModules.has(u.split('.')[1]);
 const missing = [...used].filter((u) => !handled(u)).sort();
 const groups = {};
 for (const u of missing) { const mod = u.split('.')[1]; (groups[mod] ||= []).push(u.split('.')[2]); }
@@ -52,7 +52,9 @@ for (const u of missing) { const mod = u.split('.')[1]; (groups[mod] ||= []).pus
 const count = (pred) => [...used].filter(pred).length;
 console.log(`api.* used: ${used.size}`);
 console.log(`handled: ${used.size - missing.length} (explicit shim/branch ${count((u) => explicit.has(u) || groupA.has(u))}, telegram edge ${count((u) => telegramModules.has(u.split('.')[1]))}, honest stubs ${count((u) => stubs.has(u))})`);
+const stubsUsed = [...used].filter((u) => stubs.has(u)).sort();
+if (stubsUsed.length) console.log(`dead buttons that must be removed: ${stubsUsed.join(', ')}`);
 console.log(`missing: ${missing.length}`);
 for (const mod of Object.keys(groups).sort()) console.log(`- ${mod} (${groups[mod].length}): ${groups[mod].sort().join(', ')}`);
-if (missing.length === 0) console.log('RESULT: 163/163 handled, 0 "استعلام غير مدعوم" paths.');
-if (process.argv.includes('--strict') && missing.length) process.exit(1);
+if (missing.length === 0 && stubsUsed.length === 0) console.log(`RESULT: ${used.size}/${used.size} handled, 0 unsupported_action paths, 0 dead buttons.`);
+if (process.argv.includes('--strict') && (missing.length || stubsUsed.length)) process.exit(1);

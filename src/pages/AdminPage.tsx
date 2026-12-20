@@ -51,9 +51,7 @@ import { AdminDeveloper } from "@/components/admin/AdminDeveloper";
 import { AdminContracts } from "@/components/admin/AdminContracts";
 import { ChannelPublishCard } from "@/components/admin/ChannelPublishCard";
 import { ChannelKeysCard } from "@/components/admin/ChannelKeysCard";
-import { VideoPublishCard } from "@/components/admin/VideoPublishCard";
 import { EmailCampaigns } from "@/components/admin/EmailCampaigns";
-import { TeamAccessCard } from "@/components/admin/TeamAccessCard";
 import { AdminSources } from "@/components/admin/AdminSources";
 import { AdminRequests } from "@/components/admin/AdminRequests";
 import { AdminPromotions } from "@/components/admin/AdminPromotions";
@@ -551,7 +549,6 @@ export function AdminPage() {
             {tab === "channel_publish" && (
               <div className="mx-auto max-w-3xl space-y-4">
                 <ChannelKeysCard token={token} />
-                <VideoPublishCard token={token} />
                 <ChannelPublishCard token={token} />
               </div>
             )}
@@ -563,7 +560,6 @@ export function AdminPage() {
             {tab === "developer" && (
               <div className="mx-auto max-w-3xl space-y-4">
                 <AdminDeveloper token={token} />
-                <TeamAccessCard token={token} />
               </div>
             )}
           </motion.div>

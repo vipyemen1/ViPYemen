@@ -86,9 +86,7 @@ export function ControlMatching({ token }: { token: string }) {
   });
   const stats = useQuery(api.matching.getMatchStats, { token });
   const runMatch = useMutation(api.matching.runMatchNow);
-  const notifyPair = useMutation(api.matching.notifyPair);
   const updateSuggestion = useMutation(api.matching.updateSuggestion);
-  const notifySuggestion = useMutation(api.matching.notifyMatchedParties);
   const contracts = useQuery(api.contracts.list, { token });
 
   // أحدث وثيقة توثيق فعّالة لكل مطابقة (تُفضَّل الموقّعة/المسدَّدة على المسودة).
@@ -104,17 +102,6 @@ export function ControlMatching({ token }: { token: string }) {
     }
     return map;
   }, [contracts]);
-
-  async function notify(categoryKey: string, requestId: string, offerId: string) {
-    setBusy(`${requestId}|${offerId}`);
-    try {
-      await notifyPair({ token, category: categoryKey, requestId, offerId });
-    } catch (error: any) {
-      alert(error?.message ?? L("تعذّر الإبلاغ", "Notify failed"));
-    } finally {
-      setBusy(null);
-    }
-  }
 
   return (
     <div className="space-y-5">
@@ -233,15 +220,6 @@ export function ControlMatching({ token }: { token: string }) {
                 </div>
 
                 <div className="flex shrink-0 flex-col gap-2">
-                  <Button
-                    variant="success"
-                    className="!px-3 !py-1.5 text-[11px]"
-                    loading={busy === `${match.request.id}|${match.offer.id}`}
-                    onClick={() => notify(match.category, match.request.id, match.offer.id)}
-                  >
-                    <MessageCircle className="h-3.5 w-3.5" />
-                    {L("أبلغ الطرفين في القنوات", "Notify both in channels")}
-                  </Button>
                   <a
                     href={whatsappLink(
                       match.offer.phone,
@@ -395,12 +373,6 @@ export function ControlMatching({ token }: { token: string }) {
                                     : L("توقيع معلّق", "Pending sign")
                                 : L("توثيق", "Certify")}
                             </span>
-                          </button>
-                          <button
-                            onClick={() => notifySuggestion({ token, id: row._id })}
-                            className="rounded-lg border border-sky-500/40 bg-sky-500/10 px-2.5 py-1 text-[10px] font-bold text-sky-300 transition-colors hover:bg-sky-500/20"
-                          >
-                            {L("إبلاغ", "Notify")}
                           </button>
                           <a
                             href={whatsappLink(row.requestPhone, `${L("مطابقة", "Match")} ${row.score}%: "${row.offerTitle}" — ViP Yemen`)}

@@ -44,6 +44,7 @@ const STATUS_FILTERS = [
   { key: 'pending_review', label: 'بانتظار المراجعة' },
   { key: 'active', label: 'منشور' },
   { key: 'blocked', label: 'محظور' },
+  { key: 'rejected', label: 'مرفوض' },
   { key: 'archived', label: 'مؤرشف' },
 ];
 
@@ -101,13 +102,26 @@ export default function ListingsScreen({ route }) {
       const patch = { status, updated_at: new Date().toISOString() };
       if (edit && edit.id === item.id && edit.adminNote !== undefined) patch.admin_note = edit.adminNote.trim() || null;
       if (status === 'active') {
-        const days = Number(item.platform_visible_days) || 30;
+        const days = item.category === 'jobs' ? 30 : item.category === 'real_estate' ? 45 : 21;
         patch.published_at = new Date().toISOString();
         patch.expires_at = new Date(Date.now() + days * 86400000).toISOString();
+        patch.platform_visible_days = days;
       }
-      if (status === 'archived') patch.archived_at = new Date().toISOString();
+      if (status === 'archived' || status === 'rejected') patch.archived_at = new Date().toISOString();
       const { error } = await sb.from('listings').update(patch).eq('id', item.id).eq('origin', 'user');
       if (error) throw error;
+      if (status === 'active') {
+        try {
+          const { data: tg, error: tgErr } = await sb.functions.invoke('telegram-admin', { body: { action: 'publishListing', listingId: item.id } });
+          if (tg?.ok === false || tgErr) {
+            Alert.alert('نُشر الإعلان', `نُشر في المنصة. تعذّر إرسال تيليجرام: ${tg?.error || tgErr?.message || 'خطأ غير معروف'}`);
+          } else {
+            Alert.alert('نُشر الإعلان', `نُشر وأُرسل إلى تيليجرام (رسالة ${tg?.message_id ?? '—'}).`);
+          }
+        } catch (tgErr) {
+          Alert.alert('نُشر الإعلان', `نُشر في المنصة. تعذّر إرسال تيليجرام: ${String(tgErr?.message || tgErr)}`);
+        }
+      }
       await load();
     } catch (e) { Alert.alert('خطأ', String(e?.message || e)); } finally { setBusyId(null); }
   }

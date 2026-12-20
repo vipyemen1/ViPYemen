@@ -479,56 +479,32 @@ function ControlAutomation({ token }: { token: string }) {
               {L("فحص الآن", "Check now")}
             </Button>
           </div>
-          {channelHealth && channelHealth.rows.length > 0 ? (
+          {channelHealth && (
             <div className="space-y-2 text-[11px] font-bold">
-              {channelHealth.rows.map((row) => (
-                <div
-                  key={row.channel}
-                  className="rounded-lg border border-ink-700/50 bg-ink-800/40 px-3 py-2"
-                >
+              {channelHealth.ok === false ? (
+                <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-rose-300">
+                  {L("تعذّر فحص القناة", "Channel check failed")}: {channelHealth.error || "TELEGRAM_ERROR"}
+                </div>
+              ) : (
+                <div className="rounded-lg border border-ink-700/50 bg-ink-800/40 px-3 py-2">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-ink-200">
-                      {CHANNEL_LABELS[row.channel]?.(L) ?? row.channel}
+                      {L("قناة تيليجرام", "Telegram channel")}: {channelHealth.title || channelHealth.username || channelHealth.channel_id || "—"}
                     </span>
-                    <span
-                      className={cn(
-                        "shrink-0",
-                        row.status === "ok"
-                          ? "text-emerald-300"
-                          : row.status === "degraded"
-                            ? "text-amber-300"
-                            : "text-rose-300"
-                      )}
-                    >
-                      {row.status === "ok"
-                        ? L("يعمل", "Live")
-                        : row.status === "degraded"
-                          ? L("جزئي", "Degraded")
-                          : L("متوقف", "Down")}
-                      {row.latencyMs !== null && (
-                        <span className="mr-1 text-ink-400"> · {row.latencyMs}ms</span>
-                      )}
+                    <span className={cn("shrink-0", channelHealth.is_admin ? "text-emerald-300" : "text-rose-300")}>
+                      {channelHealth.is_admin ? L("البوت مشرف", "Bot is admin") : L("البوت ليس مشرفاً", "Bot is not admin")}
                     </span>
                   </div>
-                  {row.detail && (
-                    <p className="mt-1 font-normal leading-relaxed text-ink-400">{row.detail}</p>
-                  )}
+                  <p className="mt-1 font-normal text-ink-400" dir="ltr">{channelHealth.channel_id || "—"} · {channelHealth.bot_status || "unknown"}</p>
                 </div>
-              ))}
-              <p className="text-[11px] font-normal text-ink-400">
-                {L(
-                  `آخر فحص آلي: ${channelHealth.checkedAt ? formatDateTime(channelHealth.checkedAt) : "—"} · ${channelHealth.healthy}/${channelHealth.total} قناة تعمل — الفحص يتكرر تلقائياً كل 6 ساعات، وأي رسالة تفشل تُعاد إرسالها تلقائياً حتى 5 محاولات.`,
-                  `Last automatic check: ${channelHealth.checkedAt ? formatDateTime(channelHealth.checkedAt) : "—"} · ${channelHealth.healthy}/${channelHealth.total} channels live — checks repeat automatically every 6 hours, and any failed post is retried up to 5 times.`
-                )}
+              )}
+              <p className="font-normal text-ink-300">
+                {L("آخر رسالة ناجحة", "Last success")}: <span dir="ltr">{channelHealth.last_success ? `#${channelHealth.last_success.message_id} — ${formatDateTime(channelHealth.last_success.at)}` : "—"}</span>
+              </p>
+              <p className="font-normal text-rose-300">
+                {L("آخر خطأ", "Last error")}: <span dir="ltr">{channelHealth.last_error?.text || "—"}</span>
               </p>
             </div>
-          ) : (
-            <p className="text-[11px] text-ink-400">
-              {L(
-                "لم يُسجَّل فحص بعد — اضغط «فحص الآن» ليتحقق النظام فعلياً من تلجرام وواتساب وصفحة/مجموعة فيسبوك ويسجّل النتيجة.",
-                "No check recorded yet — press “Check now” to verify Telegram, WhatsApp and the Facebook page/group for real."
-              )}
-            </p>
           )}
         </div>
 

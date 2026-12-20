@@ -25,6 +25,8 @@ export interface PublicSubmission {
   fields: Record<string, string>;
   attachments: { name: string; kind: string; url: string | null }[];
   phoneVerified: boolean;
+  sourceUrl?: string | null;
+  sourceName?: string | null;
   emailVerified?: boolean;
   publishedAt?: number;
   soldAt?: number;
@@ -115,6 +117,16 @@ export function SubmissionCard({ item }: { item: PublicSubmission }) {
             <h3 className="line-clamp-2 break-words text-sm font-extrabold leading-snug text-cream">
               {item.title}
             </h3>
+            {item.sourceUrl && (
+              <a
+                href={item.sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-gold-300 underline decoration-gold-500/40 hover:text-gold-200"
+              >
+                {lang === "ar" ? "عرض المصدر الأصلي ↗" : "View original source ↗"}
+              </a>
+            )}
             <div className="mt-1 flex flex-wrap items-center gap-1.5">
               <Badge className="border-ink-600/60 bg-ink-800/60 text-ink-200">{tField(item.category, item.type, "label")}</Badge>
               {/* الحالة الحية على الواجهة: شاغرة / تم التوظيف · متاح / تم البيع */}

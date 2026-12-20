@@ -500,7 +500,6 @@ function EditModal({
   const [showOriginal, setShowOriginal] = useState(false);
   const [saving, setSaving] = useState(false);
   const [emailMsg, setEmailMsg] = useState("");
-  const resendEmail = useMutation(api.submissions.resendEmailVerification);
 
   async function save(publishMode: "auto" | "manual") {
     setSaving(true);
@@ -625,24 +624,9 @@ function EditModal({
               {row.phoneVerified ? "إلغاء التوثيق" : "تأكيد توثيق الرقم"}
             </button>
             {row.email && (
-              <div className="mt-2">
-                <button
-                  type="button"
-                  onClick={async () => {
-                    try {
-                      await resendEmail({ token, id: row._id });
-                      setEmailMsg("أُرسل رابط التأكيد إلى البريد");
-                    } catch (err: any) {
-                      setEmailMsg(err?.message ?? "تعذّر إرسال رابط التأكيد");
-                    }
-                  }}
-                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 py-2 text-xs font-black text-sky-300 hover:bg-sky-500/20"
-                >
-                  <BadgeCheck className="h-4 w-4" />
-                  {row.emailVerified ? "البريد موثّق ✓" : "إرسال رابط تأكيد البريد"}
-                </button>
-                {emailMsg && <p className="mt-1 text-[10px] font-bold text-ink-400">{emailMsg}</p>}
-              </div>
+              <p className="mt-2 text-[10px] font-bold text-ink-400" dir="ltr">
+                {row.email} {row.emailVerified ? "✓" : ""}
+              </p>
             )}
           </div>
         </div>

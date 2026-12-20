@@ -130,6 +130,35 @@ async function requireAdmin(req: Request): Promise<{ ok: true } | { ok: false; r
   return { ok: true };
 }
 
+
+// Keep an honest channel health record in app_config so the admin UI can show
+// the channel name, whether the bot is an admin, the last success and the last
+// error text without exposing the bot token.
+async function recordChannelHealth(entry: Record<string, unknown>) {
+  try {
+    const url = ENV("SUPABASE_URL"); const service = ENV("SUPABASE_SERVICE_ROLE_KEY");
+    if (!url || !service) return;
+    const admin = createClient(url, service, { auth: { persistSession: false } });
+    const { data } = await admin.from("app_config").select("value").eq("key", "telegram_health").maybeSingle();
+    const prev = (data?.value && typeof data.value === "object") ? data.value : {};
+    const next = { ...prev, ...entry, updated_at: new Date().toISOString() };
+    await admin.from("app_config").upsert({ key: "telegram_health", value: next, updated_at: new Date().toISOString() });
+  } catch { /* health must never break a request */ }
+}
+
+function listingText(row: Record<string, any>) {
+  const cat = row.category === "jobs" ? "وظيفة" : row.category === "real_estate" ? "عقار" : "إعلان";
+  const lines = [
+    `📢 ${cat} جديد على ViP Yemen`,
+    "",
+    `• ${String(row.title || "").slice(0, 120)}`,
+    row.city ? `📍 ${row.city}` : "",
+    (row.price !== null && row.price !== undefined && row.price !== "") ? `💰 ${row.price} ${row.currency || "YER"}` : "",
+    row.description ? `📝 ${String(row.description).slice(0, 280)}` : "",
+  ].filter(Boolean);
+  return lines.join("\n").slice(0, 3500);
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ ok: false, error: "METHOD_NOT_ALLOWED" }, 405);
@@ -147,7 +176,8 @@ Deno.serve(async (req) => {
 
   let body: Record<string, unknown> = {};
   try { body = await req.json(); } catch { /* empty body */ }
-  const action = String(body.action || "");
+  const rawAction = String(body.action || "");
+  const action = rawAction.includes(".") || rawAction.includes(":") ? rawAction.split(/[.:]/).pop() || rawAction : rawAction;
   const needsToken = action !== "webhookStatus" && action !== "getGuardStatus";
   if (needsToken && !token) return notConfigured("TELEGRAM_BOT_TOKEN");
 
@@ -183,13 +213,76 @@ Deno.serve(async (req) => {
           botStatus = member.status;
           botIsAdmin = member.status === "administrator" || member.status === "creator";
         } catch { /* bot may not be in the channel */ }
-        return json({ ok: true, channel_id: String(chat.id), title: chat.title ?? null, username: chat.username ?? null, type: chat.type, bot_status: botStatus, is_admin: botIsAdmin });
+        let health: any = {};
+        try {
+          const admin = createClient(ENV("SUPABASE_URL"), ENV("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
+          const { data } = await admin.from("app_config").select("value").eq("key", "telegram_health").maybeSingle();
+          health = data?.value && typeof data.value === "object" ? data.value : {};
+        } catch { health = {}; }
+        await recordChannelHealth({ channel_id: String(chat.id), title: chat.title ?? null, bot_is_admin: botIsAdmin, bot_status: botStatus, checked_at: new Date().toISOString() });
+        return json({
+          ok: true, channel_id: String(chat.id), title: chat.title ?? null, username: chat.username ?? null,
+          type: chat.type, bot_status: botStatus, is_admin: botIsAdmin,
+          last_success: health.last_success ?? null, last_error: health.last_error ?? null,
+        });
+      }
+      case "publishListing": {
+        const listingId = String(body.listingId || body.id || "").trim();
+        if (!listingId) return json({ ok: false, error: "BAD_REQUEST: listingId required" }, 400);
+        const url = ENV("SUPABASE_URL"); const service = ENV("SUPABASE_SERVICE_ROLE_KEY");
+        const admin = createClient(url, service, { auth: { persistSession: false } });
+        const { data: row, error: rowErr } = await admin.from("listings").select("*").eq("id", listingId).maybeSingle();
+        if (rowErr) return json({ ok: false, error: rowErr.message }, 200);
+        if (!row) return json({ ok: false, error: "LISTING_NOT_FOUND" }, 200);
+        if (row.status !== "active") {
+          return json({ ok: false, error: `LISTING_NOT_ACTIVE: status=${row.status} (blocked/pending/rejected are never published)` }, 200);
+        }
+        if (row.telegram_message_id) {
+          return json({ ok: true, already_published: true, message_id: row.telegram_message_id });
+        }
+        if (!channelId) {
+          await recordChannelHealth({ last_error: { at: new Date().toISOString(), text: "TELEGRAM_CHANNEL_ID not set in Supabase Secrets", listing_id: listingId } });
+          return notConfigured("TELEGRAM_CHANNEL_ID");
+        }
+        try {
+          const payload: Record<string, unknown> = {
+            chat_id: channelId,
+            text: listingText(row),
+            disable_web_page_preview: true,
+          };
+          if (row.source_url) {
+            payload.reply_markup = {
+              inline_keyboard: [[{ text: "عرض المصدر الأصلي", url: String(row.source_url) }]],
+            };
+          }
+          const sent = await tg(token, "sendMessage", payload);
+          await admin.from("listings").update({
+            telegram_message_id: sent.message_id,
+            telegram_published_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          }).eq("id", listingId);
+          await recordChannelHealth({
+            last_success: { at: new Date().toISOString(), message_id: sent.message_id, title: row.title ?? null, listing_id: listingId, chat_id: String(sent.chat?.id ?? channelId) },
+          });
+          return json({ ok: true, message_id: sent.message_id, chat_id: String(sent.chat?.id ?? channelId) });
+        } catch (e) {
+          const msg = String((e as Error)?.message || e);
+          await recordChannelHealth({ last_error: { at: new Date().toISOString(), text: msg, listing_id: listingId } });
+          return json({ ok: false, error: msg }, 200);
+        }
       }
       case "publishManual": {
         if (!channelId) return notConfigured("TELEGRAM_CHANNEL_ID");
         const text = String(body.text || "VIP Yemen - Telegram test - OK");
-        const sent = await tg(token, "sendMessage", { chat_id: channelId, text, disable_web_page_preview: true });
-        return json({ ok: true, message_id: sent.message_id, chat_id: String(sent.chat?.id ?? channelId), text });
+        try {
+          const sent = await tg(token, "sendMessage", { chat_id: channelId, text, disable_web_page_preview: true });
+          await recordChannelHealth({ last_success: { at: new Date().toISOString(), message_id: sent.message_id, title: "manual", chat_id: String(sent.chat?.id ?? channelId) } });
+          return json({ ok: true, message_id: sent.message_id, chat_id: String(sent.chat?.id ?? channelId), text });
+        } catch (e) {
+          const msg = String((e as Error)?.message || e);
+          await recordChannelHealth({ last_error: { at: new Date().toISOString(), text: msg, listing_id: null } });
+          return json({ ok: false, error: msg }, 200);
+        }
       }
       case "getChannelSetup": {
         const me = await tg(token, "getMe");

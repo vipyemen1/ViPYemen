@@ -30,8 +30,9 @@ function has(name: string, ...parts: string[]) { return parts.every(p => name.in
 
 const TELEGRAM_MODULES = new Set(['telegramBot', 'channelKeys', 'channelPush', 'channels']);
 function moduleFn(name: string): [string, string] {
-  const parts = String(name || '').split('.');
-  return [parts[1] || '', parts[2] || ''];
+  // api.* refs arrive as "module:fn" (src/lib/api.ts) or "module.fn" (legacy). Accept both.
+  const parts = String(name || '').split(/[.:]/);
+  return [parts[0] || '', parts[1] || ''];
 }
 async function handleModuleRef(kind: 'query' | 'mutation', c: Any, name: string, args: Any): Promise<Any> {
   const [mod, fn] = moduleFn(name);
@@ -165,6 +166,8 @@ async function queryByRef(name: string, args: Any): Promise<any> {
       const alts = c1 === 'e_marketing' ? [c1, 'emarket'] : c1 === 'real_estate' ? [c1, 'realestate'] : [c1];
       q = alts.length > 1 ? q.in('category', alts) : q.eq('category', c1);
     }
+    const nowIso = new Date().toISOString();
+    q = q.or(`expires_at.is.null,expires_at.gt.${nowIso}`);
     q = q.order('created_at', { ascending: false }).limit(args?.limit || 200);
     const { data, error } = await q;
     if (error) throw new Error(error.message || 'تعذّر تحميل الإعلانات');
@@ -289,15 +292,69 @@ async function queryByRef(name: string, args: Any): Promise<any> {
     const approvalRate = all ? Math.round(published / all * 100) : 0;
     const archiveRate = all ? Math.round((archived.count || 0) / all * 100) : 0;
     const pendingRate = all ? Math.round((pending.count || 0) / all * 100) : 0;
+    // Extra aggregate shapes used by the Control Panel UI (automation + per-section).
+    const [clientsRes, returningRes, ratingsRes, matchesRes, filesRes, recentRes] = await Promise.all([
+      c.from('profiles').select('id', { count: 'exact', head: true }),
+      c.from('followups').select('id', { count: 'exact', head: true }).in('status', ['converted', 'interested']),
+      c.from('employer_ratings').select('id', { count: 'exact', head: true }),
+      c.from('match_suggestions').select('id,status').limit(2000),
+      c.from('listings').select('id,status', { count: 'exact', head: true }).in('status', ['pending_review']),
+      c.from('listings').select('id,title,category,status,created_at').gte('created_at', new Date(Date.now() - 14 * 86400000).toISOString()).order('created_at', { ascending: false }).limit(2000),
+    ]);
+    const matchRows: any[] = matchesRes.data || [];
+    const matchStates: Record<string, number> = { all: matchRows.length, new: 0, suggested: 0, notified: 0, contacted: 0, matched: 0, closed: 0 };
+    for (const r of matchRows) matchStates[r.status] = (matchStates[r.status] || 0) + 1;
+    matchStates.new = matchStates.new + matchStates.suggested;
+    const timelineMap: Record<string, number> = {};
+    for (let i = 13; i >= 0; i -= 1) timelineMap[new Date(Date.now() - i * 86400000).toISOString().slice(0, 10)] = 0;
+    for (const r of recentRes.data || []) {
+      const day = String(r.created_at || '').slice(0, 10);
+      if (day in timelineMap) timelineMap[day] += 1;
+    }
+    const timeline = Object.entries(timelineMap).map(([day, count]) => ({ day, count }));
+    const catDefs = [
+      { category: 'jobs', vals: ['jobs'] },
+      { category: 'real_estate', vals: ['real_estate', 'realestate'] },
+      { category: 'emarket', vals: ['e_marketing', 'emarket'] },
+      { category: 'software', vals: ['software'] },
+    ];
+    const byCategory = await Promise.all(catDefs.map(async (def) => {
+      const { data: rows } = await c.from('listings').select('status').in('category', def.vals).limit(10000);
+      const list: any[] = rows || [];
+      const pendingN = list.filter((x) => x.status === 'pending_review').length;
+      const closedN = list.filter((x) => ['sold', 'hired', 'closed'].includes(x.status)).length;
+      const archivedN = list.filter((x) => x.status === 'archived').length;
+      const activeN = list.filter((x) => x.status === 'active').length;
+      return { category: def.category, total: list.length, pending: pendingN, open: activeN, closed: closedN, archived: archivedN, matches: 0 };
+    }));
+    const { data: indexCfg } = await c.from('app_config').select('value').eq('key', 'search_index').maybeSingle();
+    const idxVal: any = indexCfg?.value || null;
+    const lastArchive = (await c.from('listings').select('id,title,status,updated_at').eq('status', 'archived').order('updated_at', { ascending: false }).limit(5)).data || [];
     return {
-      totals: { submissions: all, pending: pending.count ?? 0, archived: archived.count ?? 0, users: users.count ?? 0, orders: orders.count ?? 0 },
+      totals: {
+        submissions: all, pending: pending.count ?? 0, archived: archived.count ?? 0,
+        users: users.count ?? 0, clients: clientsRes.count ?? 0, orders: orders.count ?? 0,
+        returningClients: returningRes.count ?? 0, matchSuggestions: matchRows.length,
+        employers: ratingsRes.count ?? 0, files: filesRes.count ?? 0,
+      },
       rates: { approvalRate, archiveRate, pendingRate, approval: approvalRate, closeRate: 0, verified: 0, fileDelivery: 0, indexed: 0 },
       notices: { vacant: jobs.count ?? 0, hired: hired.count ?? 0, available: estate.count ?? 0, sold: sold.count ?? 0 },
       ads: { active: ads.count ?? 0 },
       offers: { active: offers.count ?? 0 },
       requests: { total: orders.count ?? 0 },
-      timeline: [],
-      byCategory: [],
+      timeline,
+      byCategory,
+      automation: {
+        stalePending: pending.count ?? 0,
+        archiveDueIn: 30,
+        fileStates: { queued: 0, delivered: 0, failed: 0 },
+        matchStates,
+        index: idxVal ? { count: idxVal.public_listings ?? 0, keys: 0, builtAt: idxVal.built_at || null } : null,
+        lastArchive: (lastArchive as any[]).map((r) => ({ _id: r.id, title: r.title, reason: r.status })),
+        recentEvents: [],
+      },
+      policy: { publishedArchiveDays: 30, minMatchScore: 40 },
+      generatedAt: now,
       now,
     };
   }
@@ -522,33 +579,59 @@ async function mutationByRef(name: string, args: Any): Promise<any> {
   }
   case has(name, 'submissions', 'submit'): {
     const category = normalizeListingCategory(args?.category);
-    if (!['jobs','real_estate','e_marketing'].includes(category) || !String(args?.title || '').trim() || !String(args?.phone || '').trim()) throw new Error('بيانات الإعلان الأساسية غير مكتملة');
-    const { data, error } = await c.from('listings').insert({
-      origin: 'user', category, type: args?.type || null,
-      title: String(args.title).trim(), description: args?.description || '',
+    if (!['jobs','real_estate','e_marketing','software'].includes(category) || !String(args?.title || '').trim() || !String(args?.phone || '').trim()) throw new Error('بيانات الإعلان الأساسية غير مكتملة');
+    // Generate the id on the client and insert WITHOUT .select(): the row is
+    // pending_review, and public users have no SELECT policy for pending rows.
+    // A RETURNING clause would fail RLS and the submission would never arrive.
+    const id = (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function')
+      ? crypto.randomUUID()
+      : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (ch) => {
+          const r = Math.floor(Math.random() * 16);
+          return (ch === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+        });
+    const row = {
+      id, origin: 'user', category, type: args?.type || null,
+      title: String(args.title).trim().slice(0, 200), description: String(args?.description || ''),
       contact_name: args?.fullName || null, contact_phone: args?.phone || null,
       contact_email: args?.email || null, city: args?.address || null,
       price: args?.price ?? null, currency: String(args?.currency || 'YER').toUpperCase(),
-      fields: { ...args?.fields, attachments: args?.attachments || [], certification: args?.certification || null },
+      fields: { ...(args?.fields || {}), attachments: args?.attachments || [], certification: args?.certification || null },
       status: 'pending_review',
-    }).select('*').single();
+      platform_visible_days: category === 'jobs' ? 30 : category === 'real_estate' ? 45 : 21,
+      created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+    };
+    const { error } = await c.from('listings').insert(row);
     if (error) throw new Error(error.message || 'تعذّر إرسال الإعلان');
-    if (!data?.id) throw new Error('لم يُرجع Supabase معرّف الإعلان');
-    return { ...data, _id: data.id, receiptNo: data.id.slice(0, 8), status: 'pending' };
+    return { id, _id: id, receiptNo: id.slice(0, 8), status: 'pending' };
   }
   case has(name, 'submissions', 'setStatus'): {
     const target = String(args?.status || '');
     const status = target === 'pending' ? 'pending_review' : target;
-    if (!['active','pending_review','expired','sold','hired','vacant','archived','blocked'].includes(status)) throw new Error('حالة الإعلان غير مدعومة');
+    if (!['active','pending_review','expired','sold','hired','vacant','archived','blocked','rejected'].includes(status)) throw new Error('حالة الإعلان غير مدعومة');
     const patch: Any = { status, admin_note: args?.note || null, updated_at: new Date().toISOString() };
     if (status === 'active') {
+      const { data: current } = await c.from('listings').select('category').eq('id', args?.id).maybeSingle();
+      const days = current?.category === 'jobs' ? 30 : current?.category === 'real_estate' ? 45 : 21;
       patch.published_at = new Date().toISOString();
-      patch.expires_at = new Date(Date.now() + 30 * 86400000).toISOString();
+      patch.expires_at = new Date(Date.now() + days * 86400000).toISOString();
     }
+    if (status === 'archived' || status === 'rejected') patch.archived_at = new Date().toISOString();
     const { data, error } = await c.from('listings').update(patch).eq('id', args?.id).eq('origin', 'user').select('*').maybeSingle();
     if (error) throw new Error(error.message || 'تعذّر تحديث حالة الإعلان');
     if (!data) throw new Error('الإعلان غير موجود أو لا تملك صلاحية تعديله');
-    return { ok: true, id: data.id, status: data.status };
+    let telegram: Any = null;
+    if (status === 'active') {
+      try {
+        telegram = await telegram(c, 'channelPush.publishListing', { listingId: data.id });
+      } catch (tgErr: Any) {
+        telegram = { ok: false, error: String(tgErr?.message || tgErr) };
+      }
+    }
+    if (status === 'archived' || status === 'rejected') {
+      // Reject/archive removes the listing from the user section (status is no longer active).
+      try { await c.from('listings').update({ status }).eq('id', data.id); } catch { /* already saved */ }
+    }
+    return { ok: true, id: data.id, status: data.status, telegram };
   }
   case has(name, 'submissions', 'reviewAndUpdate'): {
     const p = args?.patch || {};
@@ -563,14 +646,21 @@ async function mutationByRef(name: string, args: Any): Promise<any> {
     };
     for (const key of Object.keys(update)) if (update[key] === undefined) delete update[key];
     if (target) {
+      const { data: current } = await c.from('listings').select('category').eq('id', args?.id).maybeSingle();
+      const days = current?.category === 'jobs' ? 30 : current?.category === 'real_estate' ? 45 : 21;
       update.status = target;
       update.published_at = new Date().toISOString();
-      update.expires_at = new Date(Date.now() + update.platform_visible_days * 86400000).toISOString();
+      update.expires_at = new Date(Date.now() + (Number(args?.platformVisibleDays) > 0 ? update.platform_visible_days : days) * 86400000).toISOString();
     }
     const { data, error } = await c.from('listings').update(update).eq('id', args?.id).eq('origin', 'user').select('*').maybeSingle();
     if (error) throw new Error(error.message || 'تعذّر حفظ مراجعة الإعلان');
     if (!data) throw new Error('الإعلان غير موجود أو لا تملك صلاحية تعديله');
-    return { ok: true, id: data.id, status: data.status };
+    let telegram: Any = null;
+    if (target === 'active') {
+      try { telegram = await telegram(c, 'channelPush.publishListing', { listingId: data.id }); }
+      catch (tgErr: Any) { telegram = { ok: false, error: String(tgErr?.message || tgErr) }; }
+    }
+    return { ok: true, id: data.id, status: data.status, telegram };
   }
   case has(name, 'submissions', 'togglePhoneVerified'): {
     const { data, error } = await c.from('listings').update({ phone_verified: Boolean(args?.verified), updated_at: new Date().toISOString() }).eq('id', args?.id).eq('origin', 'user').select('id,phone_verified').maybeSingle();
@@ -580,6 +670,7 @@ async function mutationByRef(name: string, args: Any): Promise<any> {
   }
   case has(name, 'ads', 'createAd'): {
     const payload: Record<string, unknown> = { title: args?.title, message: args?.message || '', status: args?.status || 'draft', priority: Number(args?.priority) || 1, link: args?.link || null, starts_at: toIso(args?.startsAt) || null, ends_at: toIso(args?.endsAt) || null };
+    if (args?.imageUrl !== undefined) payload.image_url = args.imageUrl || null;
     const { data, error } = await c.from('ads').insert(payload).select('*').single();
     if (error) throw new Error(error.message || 'تعذّر إنشاء الإعلان الترويجي');
     return { ...data, _id: data.id, imageUrl: data.image_url };
@@ -592,7 +683,7 @@ async function mutationByRef(name: string, args: Any): Promise<any> {
     if ('message' in p) patch.message = p.message;
     if ('priority' in p) patch.priority = Number(p.priority);
     if ('link' in p) patch.link = p.link;
-    // image_url intentionally omitted (ads schema compatibility)
+    if ('imageUrl' in p) patch.image_url = p.imageUrl || null;
     if ('startsAt' in p) patch.starts_at = toIso(p.startsAt);
     if ('endsAt' in p) patch.ends_at = toIso(p.endsAt);
     const { data, error } = await c.from('ads').update(patch).eq('id', args?.id).select('*').maybeSingle();

@@ -38,6 +38,8 @@ export function SectionPage({ category }: { category: CategoryConfig }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [stateType, setStateType] = useState<string>("all");
   const [showForm, setShowForm] = useState(false);
+  const [query, setQuery] = useState("");
+  const [gov, setGov] = useState("all");
   const compareIds = useStoredIds("compare");
 
   // 🏠 فلاتر العقارات محفوظة في الرابط نفسه (?type=rent&district=…&min=…) —
@@ -70,17 +72,27 @@ export function SectionPage({ category }: { category: CategoryConfig }) {
 
   function clearFilters() {
     setSearchParams(new URLSearchParams(), { replace: true });
+    setGov("all");
+    setQuery("");
+    setStateType("all");
   }
 
   const hasFilters =
     (isRealEstate && [typeFilter, purposeFilter, propertyTypeFilter].some((v) => v !== "all")) ||
     Boolean(districtFilter || minPrice || maxPrice || minArea) ||
-    Boolean(jobWork || jobField || jobNoExp);
+    Boolean(jobWork || jobField || jobNoExp) || gov !== "all" || Boolean(query.trim());
 
   const items = useMemo(() => {
     if (!Array.isArray(published)) return [];
     let rows = published as unknown as PublicSubmission[];
     if (typeFilter !== "all") rows = rows.filter((r) => r.type === typeFilter);
+    if (gov !== "all") {
+      rows = rows.filter((r) => `${locationOf(r)} ${(r as any).city ?? ""} ${(r.fields as any)?.governorate ?? ""}`.includes(gov));
+    }
+    if (query.trim()) {
+      const q = query.trim().toLowerCase();
+      rows = rows.filter((r) => `${r.title} ${r.description ?? ""} ${locationOf(r)} ${JSON.stringify(r.fields ?? {})}`.toLowerCase().includes(q));
+    }
     if (isJobs) {
       if (jobWork) rows = rows.filter((r) => (r.fields?.workType ?? "") === jobWork);
       if (jobField.trim()) {
@@ -131,6 +143,8 @@ export function SectionPage({ category }: { category: CategoryConfig }) {
     jobWork,
     jobField,
     jobNoExp,
+    query,
+    gov,
   ]);
 
   const ratingSubjects = useMemo(
@@ -260,6 +274,24 @@ export function SectionPage({ category }: { category: CategoryConfig }) {
               </div>
             </div>
 
+            <div className="mb-6 grid gap-3 rounded-2xl border border-ink-700/50 bg-ink-900/40 p-4 sm:grid-cols-2">
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={lang === "ar" ? "ابحث في هذا القسم…" : "Search this section…"}
+                className="w-full rounded-lg border border-ink-600/60 bg-ink-950/70 px-3 py-2 text-xs font-semibold text-cream outline-none placeholder:text-ink-500 focus:border-gold-500/60"
+              />
+              <select
+                value={gov}
+                onChange={(e) => setGov(e.target.value)}
+                className="w-full rounded-lg border border-ink-600/60 bg-ink-950/70 px-3 py-2 text-xs font-semibold text-cream outline-none focus:border-gold-500/60"
+              >
+                <option value="all">{lang === "ar" ? "كل المحافظات" : "All governorates"}</option>
+                {["صنعاء","عدن","تعز","إب","الحديدة","حضرموت","مأرب","ذمار","لحج","أبين","شبوة","البيضاء","صعدة","حجة","عمران","المحويت","ريمة","الجوف","المهرة","سقطرى"].map((g) => (
+                  <option key={g} value={g}>{g}</option>
+                ))}
+              </select>
+            </div>
             {isRealEstate && (
               <div className="mb-6 rounded-2xl border border-ink-700/50 bg-ink-900/40 p-4">
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">

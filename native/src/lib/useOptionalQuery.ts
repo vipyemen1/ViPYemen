@@ -94,6 +94,8 @@ function mapListing(row: any) {
     image: row?.image_url || row?.imageUrl || row?.image || null,
     createdAt: row?.published_at || row?.created_at || row?.createdAt || null,
     expiresAt: row?.expires_at || row?.expiresAt || null,
+    sourceUrl: row?.source_url || row?.sourceUrl || null,
+    sourceName: row?.source_name || row?.sourceName || null,
     fields: {
       ...(row?.fields && typeof row.fields === "object" ? row.fields : {}),
       city,

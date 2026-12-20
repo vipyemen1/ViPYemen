@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { fetchRows, insertRow, patchRow, removeRow, requireAdmin, showError, statusColor } from '../lib/adminApi';
+import { fetchRows, insertRow, patchRow, removeRow, requireAdmin, showError, statusColor, nowIso } from '../lib/adminApi';
 import { getSupabase } from '../lib/supabaseClient';
 import { ui, C } from '../lib/ui';
 
@@ -24,23 +24,26 @@ export default function AutoIngestScreen() {
   const [attachQuery, setAttachQuery] = useState('');
   const [attachResults, setAttachResults] = useState([]);
   const [busy, setBusy] = useState(false);
+  const [telegram, setTelegram] = useState(null);
 
   async function load() {
     setLoading(true);
     try {
       const sb = getSupabase();
-      const [s, l, p, b, cfg] = await Promise.all([
+      const [s, l, p, b, cfg, tg] = await Promise.all([
         fetchRows('ingest_sources', { limit: 200 }),
         sb.from('ingest_logs').select('*,ingest_sources(name)').order('run_at', { ascending: false }).limit(30),
-        fetchRows('listings', { limit: 30, filters: [{ col: 'status', val: 'pending_review' }] }),
+        fetchRows('listings', { limit: 100, filters: [{ col: 'status', val: 'pending_review' }] }),
         fetchRows('ingest_blocklist', { order: 'keyword', limit: 200 }),
         sb.from('app_config').select('value').eq('key', 'anonymity').maybeSingle(),
+        sb.functions.invoke('telegram-admin', { body: { action: 'getChannelHealth' } }).catch(() => ({ data: null })),
       ]);
       setSources(s);
       setLogs(l.data || []);
       setPending(p);
       setBlocklist(b);
       setAnonymity(cfg.data?.value || null);
+      setTelegram(tg?.data || null);
     } catch (e) { showError(e); } finally { setLoading(false); }
   }
   useEffect(() => { load(); }, []);
@@ -79,16 +82,38 @@ export default function AutoIngestScreen() {
     try {
       await requireAdmin();
       const sb = getSupabase();
-      const { data, error } = await sb.functions.invoke('auto-ingest', { body: { manual: true } });
+      const { data, error } = await sb.functions.invoke('auto-ingest', { body: { action: 'sync' } });
       if (error) throw error;
-      Alert.alert('تم التشغيل', JSON.stringify(data).slice(0, 300));
+      if (data?.ok === false) throw new Error(data.error || 'فشل التشغيل');
+      const t = data?.totals || {};
+      Alert.alert('تم التشغيل', `مصادر: ${data?.sources ?? 0}\nجديد: ${t.inserted ?? 0} · مكرر: ${t.skipped_duplicate ?? 0} · محظور: ${t.blocked ?? 0} · مراجعة: ${t.pending ?? 0}\nتيليجرام: ${t.telegram_posted ?? 0} (أخطاء ${t.telegram_errors ?? 0})`);
       await load();
     } catch (e) { Alert.alert('تعذر التشغيل', String(e?.message || e)); } finally { setBusy(false); }
   }
 
-  async function review(id, status) {
-    try { await patchRow('listings', id, { status }); await load(); }
-    catch (e) { showError(e); }
+  async function review(row, decision) {
+    setBusy(true);
+    try {
+      await requireAdmin();
+      const sb = getSupabase();
+      if (decision === 'delete') {
+        const { error } = await sb.from('listings').delete().eq('id', row.id);
+        if (error) throw error;
+      } else if (decision === 'reject') {
+        const { error } = await sb.from('listings').update({ status: 'rejected', updated_at: nowIso() }).eq('id', row.id);
+        if (error) throw error;
+      } else {
+        const days = row.category === 'jobs' ? 30 : row.category === 'real_estate' ? 45 : 21;
+        const { error } = await sb.from('listings').update({
+          status: 'active', published_at: nowIso(), updated_at: nowIso(),
+          expires_at: new Date(Date.now() + days * 86400000).toISOString(), platform_visible_days: days,
+        }).eq('id', row.id);
+        if (error) throw error;
+        const { data: tg } = await sb.functions.invoke('telegram-admin', { body: { action: 'publishListing', listingId: row.id } });
+        Alert.alert('نُشر الإعلان', tg?.ok ? `أُرسل إلى تيليجرام (رسالة ${tg.message_id}).` : `نُشر. تيليجرام: ${tg?.error || 'لم يُرسل'}`);
+      }
+      await load();
+    } catch (e) { showError(e); } finally { setBusy(false); }
   }
 
   async function addBlocked() {
@@ -190,6 +215,22 @@ export default function AutoIngestScreen() {
         </View>
       ) : null}
 
+      <View style={ui.card}>
+        <Text style={ui.h2}>حالة تيليجرام</Text>
+        {telegram ? (
+          telegram.ok === false ? (
+            <Text style={[ui.muted, { color: C.danger, marginTop: 4 }]}>خطأ: {telegram.error || 'TELEGRAM_ERROR'}</Text>
+          ) : (
+            <>
+              <Text style={[ui.muted, { marginTop: 4 }]}>القناة: {telegram.title || telegram.username || telegram.channel_id || '-'} ({telegram.channel_id || '-'})</Text>
+              <Text style={[ui.muted, { marginTop: 2 }]}>البوت مشرف؟ {telegram.is_admin ? 'نعم' : 'لا'} ({telegram.bot_status || 'unknown'})</Text>
+              <Text style={[ui.muted, { marginTop: 2 }]}>آخر رسالة ناجحة: {telegram.last_success ? `#${telegram.last_success.message_id} — ${telegram.last_success.at}` : '-'}</Text>
+              <Text style={[ui.muted, { marginTop: 2, color: C.danger }]}>آخر خطأ: {telegram.last_error?.text || '-'}</Text>
+            </>
+          )
+        ) : <Text style={ui.muted}>اضغط تحديث لفحص القناة.</Text>}
+      </View>
+
       <Text style={[ui.h2, { marginTop: 8 }]}>مراجعة المعلّق ({pending.length})</Text>
       {pending.length === 0 ? <Text style={ui.muted}>لا يوجد.</Text> : pending.map((p) => (
         <View key={p.id} style={ui.card}>
@@ -197,8 +238,9 @@ export default function AutoIngestScreen() {
           <Text style={[ui.muted, { marginTop: 2 }]}>{p.category} • {p.city || '-'} • {p.source_name || '-'}</Text>
           <Text style={[ui.muted, { marginTop: 2 }]}>{p.source_url || ''}</Text>
           <View style={{ flexDirection: 'row-reverse', gap: 8, marginTop: 8 }}>
-            <Pressable onPress={() => review(p.id, 'active')} style={ui.successBtn}><Text style={ui.successBtnText}>قبول</Text></Pressable>
-            <Pressable onPress={() => review(p.id, 'blocked')} style={ui.dangerBtn}><Text style={ui.dangerBtnText}>حظر</Text></Pressable>
+            <Pressable onPress={() => review(p, 'approve')} style={ui.successBtn}><Text style={ui.successBtnText}>قبول ونشر</Text></Pressable>
+            <Pressable onPress={() => review(p, 'reject')} style={ui.warnBtn}><Text style={ui.warnBtnText}>رفض</Text></Pressable>
+            <Pressable onPress={() => review(p, 'delete')} style={ui.dangerBtn}><Text style={ui.dangerBtnText}>حذف</Text></Pressable>
           </View>
         </View>
       ))}

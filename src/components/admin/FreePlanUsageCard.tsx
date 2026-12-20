@@ -31,7 +31,6 @@ export function FreePlanUsageCard({ token }: { token: string }) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const collectNow = useMutation(api.usageMetrics.collectNow);
   const purge = useMutation(api.usageMetrics.purgeArchivedFiles);
-  const cleanupOrphans = useMutation(api.storage.cleanupOrphansNow);
   const updateSetting = useMutation(api.settings.updateSetting);
   const [storage, setStorage] = useState<any>(null);
   const [busy, setBusy] = useState<"refresh" | "purge" | null>(null);
@@ -159,20 +158,6 @@ export function FreePlanUsageCard({ token }: { token: string }) {
     }
   }
 
-  async function handleOrphanCleanup() {
-    setBusy("purge");
-    setNote(null);
-    try {
-      const r = await cleanupOrphans({ token });
-      setNote(`تم حذف ${r.removed} ملفاً يتيماً وتحرير ${(r.bytes / 1024 / 1024).toFixed(1)}MB.`);
-      setStorage(await backend.query(api.storage.stats, { token }));
-    } catch (e: any) {
-      setNote(e.message ?? "تعذّر تنظيف الملفات اليتيمة");
-    } finally {
-      setBusy(null);
-    }
-  }
-
   async function handlePurge() {
     const ok = window.confirm(
       "تنظيف الملفات المؤرشفة من تخزين المنصة؟\n\nسيُحذف محتوى ملفات الطلبات المنتهية (المؤرشفة) فقط — تبقى سجلاتها وبياناتها كما هي للاستئناف. لا يمكن التراجع عن الحذف."
@@ -276,15 +261,6 @@ export function FreePlanUsageCard({ token }: { token: string }) {
             <div className="rounded-lg bg-ink-950/50 p-2">المساحة: <b className="text-cream">{(storage.totalBytes / 1024 / 1024).toFixed(1)}MB</b></div>
             <div className="rounded-lg bg-ink-950/50 p-2">مساحة يتيمة: <b className="text-amber-300">{(storage.orphanBytes / 1024 / 1024).toFixed(1)}MB</b></div>
           </div>
-          <Button
-            variant="ghost"
-            className="mt-2 !px-3 !py-1.5 text-[11px]"
-            disabled={busy !== null}
-            onClick={handleOrphanCleanup}
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-            تنظيف اليتيمة الآن
-          </Button>
         </div>
       )}
 

@@ -143,6 +143,10 @@ export function RealEstateCard({ item, rating }: { item: PublicSubmission; ratin
           className="mt-2 line-clamp-2 text-sm font-extrabold leading-snug text-cream transition-colors hover:text-gold-200"
         >
           {item.title}
+          {(item as any).sourceUrl && (
+            <a href={String((item as any).sourceUrl)} target="_blank" rel="noopener noreferrer"
+              className="mr-1 inline-block text-[11px] font-bold text-gold-300 underline">عرض المصدر الأصلي ↗</a>
+          )}
         </Link>
 
         {district && (

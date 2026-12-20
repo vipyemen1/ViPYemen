@@ -1,0 +1,828 @@
+{
+ "_note": "Action contract registry for v6.30.9. Every api.* used in the admin UI must be listed here and handled by backendShim.ts, adminModules.ts or telegram-admin edge.",
+ "actions": {
+  "api.ads.createAd": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.ads.deleteAd": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.ads.listAll": {
+   "type": "array",
+   "returns": [],
+   "reads": []
+  },
+  "api.ads.updateAd": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.campaigns.changeCampaignState": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.campaigns.getEmailStatus": {
+   "type": "object",
+   "returns": [
+    "configured",
+    "keyPrefix",
+    "fromName",
+    "fromAddress",
+    "replyTo",
+    "subscribers",
+    "unsubscribed"
+   ],
+   "reads": [
+    "configured",
+    "keyPrefix",
+    "fromName",
+    "fromAddress",
+    "replyTo",
+    "subscribers",
+    "unsubscribed"
+   ]
+  },
+  "api.campaigns.listCampaigns": {
+   "type": "array",
+   "returns": [],
+   "reads": []
+  },
+  "api.campaigns.listSubscribers": {
+   "type": "array",
+   "returns": [],
+   "reads": []
+  },
+  "api.campaigns.removeCampaign": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.campaigns.removeSubscriber": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.campaigns.saveCampaign": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.campaigns.setSubscriberStatus": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.channelKeys.getBotProfile": {
+   "type": "edge",
+   "returns": [],
+   "reads": []
+  },
+  "api.channelKeys.getGuardStatus": {
+   "type": "edge",
+   "returns": [],
+   "reads": []
+  },
+  "api.channelKeys.getStatus": {
+   "type": "edge",
+   "returns": [],
+   "reads": []
+  },
+  "api.channelKeys.saveTelegram": {
+   "type": "edge",
+   "returns": [],
+   "reads": []
+  },
+  "api.channelKeys.setBotProfile": {
+   "type": "edge",
+   "returns": [],
+   "reads": []
+  },
+  "api.channelKeys.test": {
+   "type": "edge",
+   "returns": [],
+   "reads": []
+  },
+  "api.channelPush.getChannelHealth": {
+   "type": "edge",
+   "returns": [
+    "ok",
+    "title",
+    "channel_id",
+    "is_admin",
+    "bot_status",
+    "last_success",
+    "last_error"
+   ],
+   "reads": [
+    "ok",
+    "title",
+    "channel_id",
+    "is_admin",
+    "bot_status",
+    "last_success",
+    "last_error"
+   ]
+  },
+  "api.channelPush.getChannelSwitches": {
+   "type": "edge",
+   "returns": [],
+   "reads": []
+  },
+  "api.channelPush.repush": {
+   "type": "edge",
+   "returns": [],
+   "reads": []
+  },
+  "api.channelPush.requestChannelCheck": {
+   "type": "edge",
+   "returns": [],
+   "reads": []
+  },
+  "api.channelPush.setChannelPaused": {
+   "type": "edge",
+   "returns": [],
+   "reads": []
+  },
+  "api.channels.getChannelSetup": {
+   "type": "edge",
+   "returns": [],
+   "reads": []
+  },
+  "api.channels.publishManual": {
+   "type": "edge",
+   "returns": [],
+   "reads": []
+  },
+  "api.contracts.archiveContract": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.contracts.createContract": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.contracts.createDraft": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.contracts.getVoiceUrl": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.contracts.list": {
+   "type": "array",
+   "returns": [],
+   "reads": []
+  },
+  "api.contracts.markPaid": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.contracts.updateDraft": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.contracts.voidContract": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.controlPanel.buildIndexNow": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.controlPanel.getControlPanel": {
+   "type": "object",
+   "returns": [
+    "totals",
+    "rates",
+    "notices",
+    "automation",
+    "policy",
+    "timeline",
+    "byCategory"
+   ],
+   "reads": [
+    "totals",
+    "rates",
+    "notices",
+    "automation",
+    "policy",
+    "timeline",
+    "byCategory",
+    "generatedAt"
+   ]
+  },
+  "api.controlPanel.listArchive": {
+   "type": "array",
+   "returns": [],
+   "reads": []
+  },
+  "api.controlPanel.listLiveNotices": {
+   "type": "array",
+   "returns": [],
+   "reads": []
+  },
+  "api.controlPanel.listReturningClients": {
+   "type": "array",
+   "returns": [],
+   "reads": []
+  },
+  "api.controlPanel.publishLiveNotice": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.controlPanel.runArchiveNow": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.controlPanel.searchIndex": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.employers.getRatingStats": {
+   "type": "object",
+   "returns": [
+    "total",
+    "average",
+    "filled",
+    "manual",
+    "buckets"
+   ],
+   "reads": [
+    "total",
+    "average",
+    "filled",
+    "manual",
+    "buckets"
+   ]
+  },
+  "api.employers.listRatings": {
+   "type": "array",
+   "returns": [],
+   "reads": []
+  },
+  "api.employers.recalcNow": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.employers.setRating": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.finance.addEntry": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.finance.deleteEntry": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.finance.listEntries": {
+   "type": "array",
+   "returns": [],
+   "reads": []
+  },
+  "api.followups.addManualFollowup": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.followups.deleteFollowup": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.followups.getFollowupStats": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.followups.listFollowups": {
+   "type": "array",
+   "returns": [],
+   "reads": []
+  },
+  "api.followups.updateFollowup": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.ingest.addBlocklist": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.ingest.listPending": {
+   "type": "array",
+   "returns": [],
+   "reads": [
+    "title",
+    "id",
+    "category",
+    "source_url"
+   ]
+  },
+  "api.ingest.removeBlocklist": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.ingest.reviewPending": {
+   "type": "object",
+   "returns": [
+    "ok",
+    "id",
+    "status",
+    "telegram"
+   ],
+   "reads": [
+    "ok",
+    "telegram"
+   ]
+  },
+  "api.ingest.status": {
+   "type": "object",
+   "returns": [
+    "sources",
+    "logs",
+    "blocklist"
+   ],
+   "reads": [
+    "sources",
+    "logs",
+    "blocklist"
+   ]
+  },
+  "api.ingest.syncNow": {
+   "type": "object",
+   "returns": [
+    "ok",
+    "sources",
+    "totals",
+    "results"
+   ],
+   "reads": [
+    "ok",
+    "sources",
+    "totals",
+    "results"
+   ]
+  },
+  "api.jobApplications.list": {
+   "type": "array",
+   "returns": [],
+   "reads": []
+  },
+  "api.jobApplications.setStatus": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.jobApplications.stats": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.matching.getMatchStats": {
+   "type": "object",
+   "returns": [
+    "total",
+    "top",
+    "average",
+    "counts"
+   ],
+   "reads": [
+    "top",
+    "average",
+    "counts",
+    "total"
+   ]
+  },
+  "api.matching.listMatches": {
+   "type": "array",
+   "returns": [
+    "matches",
+    "total"
+   ],
+   "reads": [
+    "matches",
+    "total"
+   ]
+  },
+  "api.matching.listSuggestions": {
+   "type": "array",
+   "returns": [],
+   "reads": [
+    "_id",
+    "requestPhone",
+    "offerTitle"
+   ]
+  },
+  "api.matching.runMatchNow": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.matching.updateSuggestion": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.notifications.createNotification": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.notifications.deleteNotification": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.notifications.listAll": {
+   "type": "array",
+   "returns": [],
+   "reads": []
+  },
+  "api.offers.createOffer": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.offers.deleteOffer": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.offers.listAll": {
+   "type": "array",
+   "returns": [],
+   "reads": []
+  },
+  "api.offers.updateOffer": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.operations.create": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.operations.list": {
+   "type": "array",
+   "returns": [],
+   "reads": []
+  },
+  "api.operations.remove": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.operations.setArchived": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.operations.setStatus": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.operations.stats": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.operations.update": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.payments.deletePayment": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.payments.listPayments": {
+   "type": "array",
+   "returns": [],
+   "reads": []
+  },
+  "api.payments.reviewPayment": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.payments.settlePayment": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.promotions.board": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.promotions.markForwarded": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.promotions.recordVerification": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.promotions.replyToCustomer": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.promotions.runVerificationSweep": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.promotions.savePublisher": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.releases.createRelease": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.releases.deleteRelease": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.releases.listAll": {
+   "type": "array",
+   "returns": [],
+   "reads": []
+  },
+  "api.releases.updateRelease": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.requests.addNote": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.requests.list": {
+   "type": "array",
+   "returns": [],
+   "reads": []
+  },
+  "api.requests.listContactMessages": {
+   "type": "array",
+   "returns": [],
+   "reads": []
+  },
+  "api.requests.remove": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.requests.setContactMessageStatus": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.requests.setStatus": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.requests.stats": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.secureDocs.deleteDoc": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.secureDocs.getDocValue": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.secureDocs.getFileUrl": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.secureDocs.listDocs": {
+   "type": "array",
+   "returns": [],
+   "reads": []
+  },
+  "api.secureDocs.uploadFile": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.secureDocs.upsertDoc": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.settings.ensureDefaults": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.settings.getAll": {
+   "type": "array",
+   "returns": [],
+   "reads": []
+  },
+  "api.settings.updateSetting": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.sinkSource.mirrorStatus": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.sources.create": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.sources.remove": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.sources.setAutomation": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.sources.update": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.storage.generateUploadUrl": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.storage.stats": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.submissions.deleteSubmission": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.submissions.getAdminStats": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.submissions.getOriginal": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.submissions.listAll": {
+   "type": "array",
+   "returns": [
+    "id",
+    "title",
+    "status",
+    "category",
+    "_id"
+   ],
+   "reads": [
+    "_id",
+    "status",
+    "title"
+   ]
+  },
+  "api.submissions.logPublication": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.submissions.reviewAndUpdate": {
+   "type": "object",
+   "returns": [
+    "ok",
+    "id",
+    "status",
+    "telegram"
+   ],
+   "reads": [
+    "ok",
+    "status"
+   ]
+  },
+  "api.submissions.setStatus": {
+   "type": "object",
+   "returns": [
+    "ok",
+    "id",
+    "status",
+    "telegram"
+   ],
+   "reads": [
+    "ok",
+    "status"
+   ]
+  },
+  "api.submissions.togglePhoneVerified": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.telegramBot.pollNow": {
+   "type": "edge",
+   "returns": [],
+   "reads": []
+  },
+  "api.telegramBot.registerWebhook": {
+   "type": "edge",
+   "returns": [],
+   "reads": []
+  },
+  "api.telegramBot.setPolling": {
+   "type": "edge",
+   "returns": [],
+   "reads": []
+  },
+  "api.telegramBot.syncCommands": {
+   "type": "edge",
+   "returns": [],
+   "reads": []
+  },
+  "api.telegramBot.unregisterWebhook": {
+   "type": "edge",
+   "returns": [],
+   "reads": []
+  },
+  "api.telegramBot.webhookStatus": {
+   "type": "edge",
+   "returns": [],
+   "reads": []
+  },
+  "api.usageMetrics.collectNow": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.usageMetrics.purgeArchivedFiles": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.usageMetrics.summary": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.users.changePasswordAction": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  },
+  "api.users.getSession": {
+   "type": "object",
+   "returns": [],
+   "reads": []
+  }
+ }
+}

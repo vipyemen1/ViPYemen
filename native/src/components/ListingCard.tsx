@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { Image } from "expo-image";
 import { Heart, MapPin, Star } from "lucide-react-native";
 import type { NativeCategory } from "@/lib/categories";
@@ -96,6 +96,15 @@ export function ListingCard({
         <Stars rating={rating} />
       </View>
 
+      {(row?.sourceUrl || row?.source_url) ? (
+        <Pressable
+          onPress={(e) => { e.stopPropagation?.(); Linking.openURL(String(row.sourceUrl || row.source_url)); }}
+          style={styles.sourceBtn}
+        >
+          <Text style={styles.sourceText}>عرض المصدر الأصلي ↗</Text>
+        </Pressable>
+      ) : null}
+
       <View style={styles.footer}>
         {!isJob && row?.price ? <Text style={styles.price}>{money(row.price, row.currency)}</Text> : <View />}
         {isJob ? <Text style={styles.jobType}>{row?.type === "employer" ? "وظيفة متاحة" : "باحث عن عمل"}</Text> : null}
@@ -118,6 +127,8 @@ const styles = StyleSheet.create({
   badges: { flexDirection: "row-reverse", gap: 6, flexWrap: "wrap", flex: 1 },
   heart: { width: 30, height: 30, borderRadius: 15, backgroundColor: "rgba(255,255,255,0.04)", alignItems: "center", justifyContent: "center" },
   image: { width: "100%", height: 154, borderRadius: radius.md, backgroundColor: colors.bgDeep },
+  sourceBtn: { marginTop: 8, alignSelf: "flex-start", borderRadius: radius.sm, borderWidth: 1, borderColor: colors.gold, paddingHorizontal: 10, paddingVertical: 5 },
+  sourceText: { color: colors.gold, fontSize: 11, fontWeight: "700" },
   title: { fontFamily: fonts.black, fontSize: 16, color: colors.text, textAlign: "right", lineHeight: 24 },
   description: { fontFamily: fonts.regular, fontSize: 12, color: colors.muted, textAlign: "right", lineHeight: 20 },
   metaRow: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between", gap: 8 },
