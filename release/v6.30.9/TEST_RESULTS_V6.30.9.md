@@ -40,9 +40,9 @@ These require live Supabase SQL/service access, admin login, Telegram token and 
 
 | # | Acceptance item | Result | Why / how to test |
 |---|-----------------|--------|-------------------|
-| 1 | Apply `20261221000000_v6309_ingest_pipeline.sql` on live Supabase | **NOT TESTED — TO APPLY MANUALLY** | no live SQL access here |
-| 2 | Deploy `auto-ingest` + `telegram-admin` to live Supabase | **NOT TESTED** | push to `main` triggers workflows if `SUPABASE_ACCESS_TOKEN`/`SUPABASE_PROJECT_REF` secrets exist; otherwise deploy manually |
-| 3 | Web deploy shows v6.30.9 | **NOT TESTED** | Vercel auto-deploys `main`; verify footer |
+| 1 | Apply `20261221000000_v6309_ingest_pipeline.sql` on live Supabase | **NOT TESTED — TO APPLY MANUALLY** | no live SQL access here; live check on 2026-12-20: REST `/rest/v1/orders` returns HTTP 404 PGRST205, so the migration is not applied yet. |
+| 2 | Deploy `auto-ingest` + `telegram-admin` to live Supabase | **PASS (deployed)** | GitHub Actions runs 50671188936 and 50671188948 completed `success`; live endpoints return HTTP 401 for anon (not 404). Runtime with real Telegram token still NOT TESTED. |
+| 3 | Web deploy shows v6.30.9 | **FAIL (Vercel still serves v6.30.8)** | `https://vi-p-yemen.vercel.app` still returned `assets/index-eLSOHUPj.js` with `6.30.8` (age ~19h) after the push; Vercel did not build `8b9071b` during this run. The 6.30.9 web build is in the release asset `vip-yemen-web-pwa-v6.30.9.zip`. Redeploy Vercel from `main` in the dashboard or with the Vercel CLI. |
 | 4 | Full action inventory tested one by one with written result | **NOT TESTED (live)** | static contract check PASS; live test needs admin login. Inventory table in `PHASE1_INVENTORY.md` is the checklist. |
 | 5 | Every admin task works on web | **NOT TESTED** | needs live admin login |
 | 6 | Every admin task works on admin app | **NOT TESTED** | needs signed APK + real device + admin login |
@@ -58,10 +58,16 @@ These require live Supabase SQL/service access, admin login, Telegram token and 
 | 16 | Mixed markets: classified by words + path; unclear -> `pending_review` | **PASS in code / NOT TESTED live** | logic present; live run needed |
 | 17 | User section shows only own category active+unexpired, search, governorate filter, Pull-to-Refresh, Realtime | **NOT TESTED** | web build passes; UI not viewed in browser here; native tsc not run |
 | 18 | «عرض المصدر الأصلي» button on cards/web and native | **NOT TESTED** | code present, UI not viewed |
-| 19 | Signed admin APK v6.30.9 installed and opened | **NOT TESTED** | built by release workflow; needs device |
-| 20 | Signed user APK v6.30.9 installed and opened | **NOT TESTED** | built by release workflow; needs device |
+| 19 | Signed admin APK v6.30.9 installed and opened | **NOT TESTED (APK built)** | release workflow run 50671322568 success, signature verified in CI; asset `vip-yemen-admin-v6.30.9.apk` (66.4 MB) downloaded to `release-package/v6.30.9`; needs device |
+| 20 | Signed user APK v6.30.9 installed and opened | **NOT TESTED (APK built)** | release workflow run 50671322568 success, signature verified in CI; asset `vip-yemen-native.apk` (55.1 MB) downloaded to `release-package/v6.30.9`; needs device |
 | 21 | No 2FA/TOTP added; biometric lock unchanged | PASS (source) | no new 2FA code; native biometric code untouched |
 
 ## D. Known open issues
 - Live verification of all section C items is pending.
 - Real estate ads, e-marketing, and Telegram delivery need live confirmation.
+
+## E. Release and deployment facts observed
+- GitHub release `v6.30.9` published 2026-12-20T19:57:42Z from commit `8b9071b4ef6a69573ea56b402e2c0aeceed78e01`, 51 assets.
+- SHA256 verification of downloaded assets: 49/49 present files OK against release `SHA256SUMS.txt`; the manifest line for `README-تشغيل.md` has no matching asset in the release (not uploaded) — all binaries, APKs, AABs, web zip, source zip passed.
+- `auto-ingest` and `telegram-admin` deploy workflows: success. Edge endpoints answer HTTP 401 to anon requests (deployed and protected).
+- Vercel production `https://vi-p-yemen.vercel.app`: still `6.30.8` at time of test — needs manual redeploy/project check.
