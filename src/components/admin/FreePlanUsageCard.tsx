@@ -46,6 +46,16 @@ export function FreePlanUsageCard({ token }: { token: string }) {
   async function load() {
     try {
       const r = await backend.query(api.usageMetrics.summary, { token });
+      console.info('[AdminSettings] usageMetrics.summary shape:', {
+        type: typeof r,
+        keys: r && typeof r === 'object' ? Object.keys(r) : [],
+        historyIsArray: Array.isArray(r?.history),
+      });
+      if (!r || typeof r !== 'object' || r.ok === false) {
+        setUsage(null);
+        setLoadError(r?.error ?? 'تعذّر تحميل بيانات الاستخدام');
+        return;
+      }
       setUsage(r);
       setLoadError(null);
       try {
@@ -102,11 +112,13 @@ export function FreePlanUsageCard({ token }: { token: string }) {
     );
   }
 
-  const latest = usage.latest;
-  const history = usage.history;
-  const maxTotal = Math.max(1, ...history.map((h: any) => h.totalDocs));
-  const growth = usage.weeklyGrowthPct;
+  const latest = usage && typeof usage === 'object' ? usage.latest ?? null : null;
+  const history = Array.isArray(usage?.history) ? usage.history.filter(Boolean) : [];
+  const latestCounts = latest && latest.counts && typeof latest.counts === 'object' && !Array.isArray(latest.counts) ? latest.counts : {};
+  const maxTotal = Math.max(1, ...history.map((h: any) => Number(h?.totalDocs) || 0));
+  const growth = typeof usage?.weeklyGrowthPct === 'number' ? usage.weeklyGrowthPct : null;
   const growthHot = growth !== null && growth >= 20;
+  const quotaSource = usage?.quotas?.source || 'https://supabase.com/docs/guides/platform/billing-on-free-tier';
 
   async function handleRefresh() {
     setBusy("refresh");
@@ -280,13 +292,13 @@ export function FreePlanUsageCard({ token }: { token: string }) {
         <div className="rounded-xl border border-navy-600 bg-navy-800/50 p-3">
           <p className="text-[11px] text-ink-300">إجمالي السجلات المعدودة</p>
           <p className="mt-1 text-2xl font-extrabold text-cream">
-            {latest ? latest.totalDocs.toLocaleString("ar-YE") : "—"}
+            {latest ? (Number(latest.totalDocs) || 0).toLocaleString("ar-YE") : "—"}
           </p>
         </div>
         <div className="rounded-xl border border-navy-600 bg-navy-800/50 p-3">
           <p className="text-[11px] text-ink-300">ملفات مرفقة (حصة 1GB)</p>
           <p className="mt-1 text-2xl font-extrabold text-cream">
-            {latest ? latest.attachmentRefs.toLocaleString("ar-YE") : "—"}
+            {latest ? (Number(latest.attachmentRefs) || 0).toLocaleString("ar-YE") : "—"}
           </p>
         </div>
         <div
@@ -321,12 +333,12 @@ export function FreePlanUsageCard({ token }: { token: string }) {
         <div className="mt-4">
           <p className="mb-2 text-[11px] text-ink-300">اتجاه السجلات — آخر {history.length} يوماً</p>
           <div className="flex h-16 items-end gap-[3px]">
-            {history.map((h: any) => (
+            {history.filter(Boolean).map((h: any, index: number) => (
               <div
-                key={h.collectedAt}
+                key={`${h.collectedAt ?? index}`}
                 className="flex-1 rounded-t bg-gold-500/60 transition-all hover:bg-gold-400"
-                style={{ height: `${Math.max(6, Math.round((h.totalDocs / maxTotal) * 100))}%` }}
-                title={`${new Date(h.collectedAt).toLocaleDateString("ar-YE")}: ${h.totalDocs} سجل`}
+                style={{ height: `${Math.max(6, Math.round(((Number(h.totalDocs) || 0) / maxTotal) * 100))}%` }}
+                title={`${new Date(h.collectedAt).toLocaleDateString("ar-YE")}: ${h.totalDocs ?? 0} سجل`}
               />
             ))}
           </div>
@@ -337,12 +349,10 @@ export function FreePlanUsageCard({ token }: { token: string }) {
         <div className="rounded-xl border border-navy-600 bg-navy-800/40 p-3">
           <p className="mb-2 text-[11px] font-bold text-cream">أكبر الجداول حجماً</p>
           <ul className="space-y-1 text-[11px] text-ink-300">
-            {(latest
-              ? (Object.entries(latest.counts) as [string, number][])
-                  .sort((a, b) => b[1] - a[1])
-                  .slice(0, 8)
-              : []
-            ).map(([table, n]: [string, number]) => (
+            {(Object.entries(latestCounts) as [string, number][])
+              .sort((a, b) => b[1] - a[1])
+              .slice(0, 8)
+              .map(([table, n]: [string, number]) => (
               <li key={table} className="flex items-center justify-between gap-2" dir="ltr">
                 <span className="truncate">{table}</span>
                 <span className="font-bold text-cream">
@@ -350,7 +360,7 @@ export function FreePlanUsageCard({ token }: { token: string }) {
                 </span>
               </li>
             ))}
-            {latest && Object.keys(latest.counts).length === 0 && (
+            {latest && Object.keys(latestCounts).length === 0 && (
               <li className="text-ink-300">لا توجد لقطات بعد — اضغط «تحديث الآن».</li>
             )}
           </ul>
@@ -371,7 +381,7 @@ export function FreePlanUsageCard({ token }: { token: string }) {
             ))}
           </ul>
           <a
-            href={usage.quotas.source}
+            href={quotaSource}
             target="_blank"
             rel="noreferrer"
             className="mt-2 inline-block text-[11px] text-gold-400 underline hover:text-gold-300"

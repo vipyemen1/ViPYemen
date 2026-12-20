@@ -49,6 +49,17 @@ if (process.argv[2]) {
   source = "package.json";
   ({ name, code } = deriveVersion(packageJson.version));
 }
+// Keep the store versionCode equal to the native app versionCode when it is
+// defined for the same version (release.yml derives the APK code the same way).
+if (!process.argv[2]) {
+  try {
+    const nativeApp = JSON.parse(readFileSync(resolve(root, "native/app.json"), "utf8")).expo;
+    if (nativeApp?.version === name && Number.isInteger(nativeApp?.android?.versionCode)) {
+      code = nativeApp.android.versionCode;
+      source += " + native/app.json";
+    }
+  } catch { /* keep the derived code */ }
+}
 
 if (!Number.isInteger(code) || code <= 0) {
   console.error(`✘ رقم إصدار غير صالح '${process.argv[3] ?? code}'.`);

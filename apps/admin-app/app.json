@@ -2,12 +2,20 @@
   "expo": {
     "name": "ViP Yemen Admin",
     "slug": "vipyemen-admin",
-    "version": "6.30.5",
+    "version": "6.30.8",
     "orientation": "portrait",
     "scheme": "vipyemen-admin",
+    "plugins": [
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "استخدم بصمة الوجه لفتح لوحة إدارة ViP Yemen"
+        }
+      ]
+    ],
     "android": {
       "package": "com.vipyemen.admin",
-      "versionCode": 6301003,
+      "versionCode": 6301008,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0B1B2B"
@@ -15,7 +23,7 @@
     },
     "ios": {
       "bundleIdentifier": "com.vipyemen.admin",
-      "buildNumber": "6301003"
+      "buildNumber": "6301008"
     },
     "extra": {
       "eas": {

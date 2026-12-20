@@ -75,7 +75,15 @@ export function AdminSettings({ token }: { token: string }) {
 
   useEffect(() => {
     if (settings) {
-      setValues(Object.fromEntries(Object.entries(settings).map(([k, v]) => [k, String(v ?? "")])));
+      const shape = Array.isArray(settings) ? { type: 'array', length: settings.length } : { type: typeof settings, keys: Object.keys(settings || {}).slice(0, 40) };
+      console.info('[AdminSettings] settings.getAll shape:', shape);
+      setValues(
+        Object.fromEntries(
+          Object.entries(settings || {})
+            .filter(([, v]) => v === null || typeof v !== 'object')
+            .map(([k, v]) => [k, String(v ?? "")])
+        )
+      );
     }
   }, [settings]);
 
@@ -456,6 +464,17 @@ function ChannelSwitchesCard({ token }: { token: string }) {
 
   if (!switches) return null;
 
+  const rawSwitches = switches as any;
+  const channels: { channel: string; paused: boolean; reason?: string }[] = Array.isArray(rawSwitches?.channels)
+    ? rawSwitches.channels
+    : rawSwitches?.switches && typeof rawSwitches.switches === 'object'
+      ? [{ channel: 'telegram', paused: Boolean(rawSwitches.switches.paused), reason: rawSwitches.switches.reason }]
+      : [];
+  console.info('[AdminSettings] channelPush.getChannelSwitches shape:', {
+    keys: Object.keys(rawSwitches || {}),
+    channelsIsArray: Array.isArray(rawSwitches?.channels),
+  });
+
   return (
     <Card className="p-5">
       <div className="mb-3 flex items-center gap-3">
@@ -471,7 +490,7 @@ function ChannelSwitchesCard({ token }: { token: string }) {
         </div>
       </div>
       <div className="grid gap-2 sm:grid-cols-2">
-        {switches.channels.map((c) => (
+        {channels.map((c) => (
           <div key={c.channel} className="flex items-center justify-between gap-3 rounded-lg border border-ink-700/50 bg-ink-800/40 px-3 py-2.5">
             <div>
               <p className="text-xs font-black text-cream">{LABEL[c.channel] ?? c.channel}</p>
@@ -657,13 +676,13 @@ function FacebookConnectCard({ token }: { token: string }) {
 
       {/* 🔎 قائمة تحقق التفعيل الحيّة — تقرأ طويل الأجل ووضع التوكن معاً
           فتُظهر البند الناقص بالضبط بدل تخمين سبب توقف النشر. */}
-      {status?.activation && (
+      {Array.isArray(status?.activation) && status.activation.length > 0 && (
         <div className="mb-3 space-y-2 rounded-lg border border-gold-500/25 bg-ink-950/60 p-3">
           <p className="text-[11px] font-black text-gold-300">
             🩺 قائمة تحقق التفعيل التلقائي الدائم
           </p>
           <div className="grid gap-1.5 text-[11px]">
-            {status.activation.map((row) => (
+            {status.activation.filter(Boolean).map((row) => (
               <div key={row.id} className="flex items-start gap-2">
                 <span className="mt-[1px] shrink-0">
                   {row.state === "ok" ? "✅" : row.state === "fail" ? "⛔" : "⚠️"}
@@ -809,10 +828,10 @@ function FacebookConnectCard({ token }: { token: string }) {
                 {report.scopes.join(" · ")}
               </p>
             )}
-            {report.warnings?.length > 0 && (
+            {Array.isArray(report.warnings) && report.warnings.length > 0 && (
               <ul className="list-inside list-disc space-y-1 text-amber-200">
-                {report.warnings.map((w: string) => (
-                  <li key={w}>{w}</li>
+                {report.warnings.map((w: string, i: number) => (
+                  <li key={`${w}-${i}`}>{w}</li>
                 ))}
               </ul>
             )}
@@ -958,7 +977,7 @@ function WhatsAppConnectCard({ token }: { token: string }) {
         )}
       </div>
 
-      {status?.connected && (
+            {status?.connected && (
         <div className="mb-3 grid gap-2 text-[11px] sm:grid-cols-2">
           <div className="rounded-lg border border-ink-700/50 bg-ink-800/40 px-3 py-2 text-ink-200">
             <span className="text-ink-400">الرقم: </span>
@@ -967,7 +986,7 @@ function WhatsAppConnectCard({ token }: { token: string }) {
           </div>
           <div className="rounded-lg border border-ink-700/50 bg-ink-800/40 px-3 py-2 text-ink-200">
             <span className="text-ink-400">المستلمون: </span>
-            {status.recipients.length > 0 ? `${status.recipients.length} رقم` : "لا يوجد مستلمون بعد"}
+            {Array.isArray(status.recipients) && status.recipients.length > 0 ? `${status.recipients.length} رقم` : "لا يوجد مستلمون بعد"}
           </div>
           <div className="sm:col-span-2 rounded-lg border border-ink-700/50 bg-ink-800/40 px-3 py-2 text-ink-200">
             <span className="text-ink-400">قالب النشر: </span>
@@ -1136,10 +1155,10 @@ function WhatsAppConnectCard({ token }: { token: string }) {
             <p className={report.testSent ? "text-emerald-300" : "text-amber-200"}>
               الرسالة التجريبية: {report.testSent ? "وصلت بنجاح ✅" : (report.testError ?? "لم تُرسل")}
             </p>
-            {report.warnings?.length > 0 && (
+            {Array.isArray(report.warnings) && report.warnings.length > 0 && (
               <ul className="list-inside list-disc space-y-1 text-amber-200">
-                {report.warnings.map((w: string) => (
-                  <li key={w}>{w}</li>
+                {report.warnings.map((w: string, i: number) => (
+                  <li key={`${w}-${i}`}>{w}</li>
                 ))}
               </ul>
             )}
@@ -1492,7 +1511,7 @@ export function RemoteConfigCard({ token }: { token: string }) {
       <h3 className="mb-3 text-sm font-extrabold text-cream">Remote Config (OTA/flags)</h3>
       <p className="mb-3 text-xs text-ink-300">التطبيق يقرأ هذه القيم عند البدء وفي كل 5 ثوانٍ — تغيير is_active/value_json ينعكس بدون إعادة تثبيت.</p>
       <div className="space-y-2">
-        {(rows || []).map((r: any) => (
+        {(Array.isArray(rows) ? rows : []).map((r: any) => (
           <div key={r.key} className="rounded-lg border border-ink-700/50 bg-ink-800/40 p-3">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-black text-cream">{r.key}</span>

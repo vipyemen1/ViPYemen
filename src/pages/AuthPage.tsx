@@ -56,7 +56,6 @@ export function AuthPage() {
   // ⚠️ الأربعة أدناه أكشنز لا معاملات: تجزئة PBKDF2 بـ 120,000 دورة تتجاوز
   // سقف الثانية الخاص بالمعاملات في backend، فتُنقل إلى الأكشنز (10 دقائق).
   const login = useAction(api.users.loginAction);
-  const verifyTwoFactor = useAction(api.twoFactor.verifyLogin);
   const changePassword = useAction(api.users.changePasswordAction);
   const requestReset = useAction(api.users.requestPasswordReset);
   const resetPassword = useAction(api.users.resetPasswordAction);
@@ -75,8 +74,6 @@ export function AuthPage() {
   const [success, setSuccess] = useState("");
   const [seedProblem, setSeedProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [challenge, setChallenge] = useState("");
-  const [twoFactorCode, setTwoFactorCode] = useState("");
 
   const mustChange = useMemo(
     () => session?.mustChangePassword === true,
@@ -119,12 +116,6 @@ export function AuthPage() {
     setBusy(true);
     try {
       const res: any = await login({ email, password });
-      if (res.twoFactorRequired) {
-        if (!res.challenge) throw new Error("تعذّر إنشاء جلسة التحقق الثنائي");
-        setChallenge(res.challenge);
-        setTwoFactorCode("");
-        return;
-      }
       if (!res.token) throw new Error("تعذّر إنشاء الجلسة");
       setAdminToken(res.token);
       if (res.mustChangePassword) {
@@ -134,22 +125,6 @@ export function AuthPage() {
       }
     } catch (err: any) {
       setError(authErrorMessage(err, t("loginError")));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleTwoFactor(e: React.FormEvent) {
-    e.preventDefault();
-    setError("");
-    setBusy(true);
-    try {
-      const res: any = await verifyTwoFactor({ challenge, code: twoFactorCode.trim() });
-      setAdminToken(res.token);
-      if (res.mustChangePassword) setMode("change");
-      else navigate(returnTo, { replace: true });
-    } catch (err: any) {
-      setError(authErrorMessage(err, "رمز التحقق غير صحيح"));
     } finally {
       setBusy(false);
     }
@@ -384,37 +359,6 @@ export function AuthPage() {
                 <h2 className="text-base font-extrabold text-cream">{t("loginTitle")}</h2>
                 <p className="mt-1 text-xs text-ink-300">{t("loginSub")}</p>
               </div>
-              {challenge ? (
-                <form onSubmit={handleTwoFactor} className="space-y-4">
-                  <div className="rounded-xl border border-gold-500/30 bg-gold-500/10 p-3 text-xs leading-relaxed text-gold-200">
-                    أدخل رمز التحقق المكوّن من 6 أرقام من تطبيق المصادقة (Google Authenticator / Authy).
-                  </div>
-                  <div>
-                    <Label>رمز التحقق الثنائي *</Label>
-                    <Input
-                      value={twoFactorCode}
-                      onChange={(e) => setTwoFactorCode(e.target.value.replace(/[^A-Za-z0-9-]/g, "").slice(0, 12))}
-                      dir="ltr"
-                      inputMode="numeric"
-                      autoComplete="one-time-code"
-                      className="text-center tracking-[0.5em]"
-                      placeholder="000000"
-                      required
-                    />
-                  </div>
-                  {error && <p className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-2.5 text-xs font-bold text-rose-300">{error}</p>}
-                  <Button type="submit" loading={busy} className="w-full">
-                    <ShieldCheck className="h-4 w-4" /> تحقق ودخول
-                  </Button>
-                  <button
-                    type="button"
-                    onClick={() => { setChallenge(""); setError(""); }}
-                    className="mx-auto block text-xs font-bold text-ink-400 hover:text-gold-300"
-                  >
-                    العودة لتسجيل الدخول
-                  </button>
-                </form>
-              ) : (
               <form onSubmit={handleLogin} className="space-y-4">
                 <div>
                   <Label>{t("email")}</Label>
@@ -447,7 +391,6 @@ export function AuthPage() {
                   {t("loginBtn")}
                 </Button>
               </form>
-              )}
               <button
                 onClick={() => setMode("reset")}
                 className="mx-auto mt-4 flex items-center gap-1.5 text-xs font-bold text-gold-400 hover:text-gold-300"

@@ -82,7 +82,7 @@ export function ChannelPublishCard({ token, compact = false }: { token: string; 
         title: "نشر يدوي من لوحة التحكم",
         channels: selected,
       });
-      const rows = (res.results as typeof results) ?? [];
+      const rows = Array.isArray(res?.results) ? (res.results as typeof results) : [];
       setResults(rows);
       if (!res.ok && rows.length === 0) {
         setError(res.error ?? "تعذّر النشر — تحقق من القنوات المختارة.");

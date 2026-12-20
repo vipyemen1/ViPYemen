@@ -52,6 +52,18 @@ select indexname from pg_indexes
                      'listings_city_idx','listings_user_id_idx','profiles_role_idx');
 ```
 
+## Migration: 20261220010000_v6308_remove_admin_2fa.sql (v6.30.8)
+
+2FA/TOTP is removed from the admin app and web. This migration drops the
+`admin_2fa` table and the 2FA-only functions (idempotent). The audit tables
+`admin_audit_logs` and `admin_login_attempts` stay because other code uses them.
+
+```sql
+select to_regclass('public.admin_2fa'); -- expected null after apply
+select proname from pg_proc
+ where proname like 'admin_2fa_%' or proname = 'admin_totp_verify'; -- expected 0 rows
+```
+
 ## Rules
 
 - A fix is code + migration + test note + changelog entry. No silent fix.

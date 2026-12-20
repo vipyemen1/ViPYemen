@@ -53,6 +53,16 @@ export function SupabaseMirrorCard({ token }: { token: string }) {
     setBusy(true);
     try {
       const r = await backend.query(api.sinkSource.mirrorStatus, { token });
+      console.info('[AdminSettings] sinkSource.mirrorStatus shape:', {
+        type: typeof r,
+        keys: r && typeof r === 'object' ? Object.keys(r) : [],
+        sourcesIsArray: Array.isArray(r?.sources),
+      });
+      if (!r || typeof r !== 'object' || r.ok === false) {
+        setStatus(null);
+        setLoadError(r?.error ?? 'تعذّر تحميل حالة المزامنة');
+        return;
+      }
       setStatus(r);
       setLoadError(null);
     } catch (e: any) {
@@ -94,7 +104,8 @@ export function SupabaseMirrorCard({ token }: { token: string }) {
     );
   }
 
-  const s = status.status;
+  const s = status && typeof status === 'object' ? status.status ?? null : null;
+  const sources = Array.isArray(status?.sources) ? status.sources.filter(Boolean) : [];
   const healthy = s?.configured === true && s?.ok === true;
   const unconfigured = s?.configured === false;
 
@@ -158,14 +169,14 @@ export function SupabaseMirrorCard({ token }: { token: string }) {
         />
       </div>
 
-      {status.sources.length > 0 && (
+      {sources.length > 0 && (
         <div className="mt-4">
           <div className="mb-2 flex items-center gap-1.5 text-[11px] font-bold text-cream/60">
             <Link2 className="h-3.5 w-3.5" />
             الجداول المُزامَنة
           </div>
           <div className="flex flex-wrap gap-2">
-            {status.sources.map((src) => (
+            {sources.map((src) => (
               <span
                 key={src}
                 className="rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] text-cream/80"

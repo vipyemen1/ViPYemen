@@ -38,7 +38,7 @@ WhatsApp opens only when the user taps a WhatsApp button.
 
 - TLS for all traffic.
 - Row Level Security (RLS) on Supabase tables.
-- Admin app: `role = 'admin'` and `status = 'active'` only, with mandatory TOTP 2FA.
+- Admin app: `role = 'admin'` and `status = 'active'` only, with account password + device biometric app lock.
 
 ## Retention and deletion
 
@@ -54,4 +54,4 @@ The apps are for users aged 18 and above.
 ## Admin app
 
 The admin app collects only the admin account email and the admin actions
-(audit log, publishing log, 2FA state). It is not for the public.
+(audit log, publishing log). It is not for the public.

@@ -20,19 +20,19 @@ Run this list before the tag. If one item fails, stop and fix it.
 ## B. Admin app (com.vipyemen.admin, v6.30.0, versionCode 6300000)
 
 13. Login with a non-admin account: rejected and signed out.
-14. Login with an admin account: the app asks for the 6-digit code (first time: setup).
-15. Setup: the secret loads, the code from the authenticator app enables 2FA.
-16. Restart the app: the session still requires a code, then opens the dashboard.
-17. Five wrong codes lock the account for 15 minutes; the message shows the lock time.
+14. Login with an admin account: the app opens the device biometric prompt, then the dashboard. No 2FA/TOTP screen appears.
+15. Cancel the biometric prompt: the app stays locked and shows a retry button.
+16. Leave the app idle for 2 minutes: the biometric prompt appears again.
+17. Background and reopen the app: the biometric prompt appears again.
 18. Dashboard shows counts; Pending / Active / Archived lists are not empty or broken.
 19. Approve a pending listing: the user app shows it as active (realtime, no manual refresh).
 20. Reject, archive, delete: the user app reflects each change at once.
 21. Users, categories, reports, settings, profile and logs screens open without error.
-22. The audit log has one row for each 2FA and listing action.
+22. The audit log has one row for each admin action.
 
 ## C. Security and backend
 
-23. RLS: with the anon key, `select * from admin_2fa` returns no rows.
+23. `public.admin_2fa` is removed; no 2FA screen or menu exists in the admin app or web.
 24. RLS: a normal user cannot update another user's listing.
 25. RLS: `admin_audit_logs` is readable only by an admin.
 26. Duplicate guard: two rapid identical create calls with the same `idempotency_key`

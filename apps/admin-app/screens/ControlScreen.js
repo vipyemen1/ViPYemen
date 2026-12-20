@@ -7,7 +7,7 @@ import { ui, C } from '../lib/ui';
 
 /**
  * لوحة الكنترول — port of web AdminControl.
- * Tables: listings, app_config, followups, admin_2fa, employer_ratings,
+ * Tables: listings, app_config, followups, employer_ratings,
  *         match_suggestions, publishing_logs.
  * Telegram health goes through the telegram-admin edge function (no token here).
  */
@@ -25,7 +25,6 @@ export default function ControlScreen() {
   const [notices, setNotices] = useState([]);
   const [archive, setArchive] = useState([]);
   const [returning, setReturning] = useState([]);
-  const [twoFa, setTwoFa] = useState(null);
   const [health, setHealth] = useState(null);
   const [healthError, setHealthError] = useState('');
   const [search, setSearch] = useState('');
@@ -43,7 +42,7 @@ export default function ControlScreen() {
         for (const f of filters) query = f.op === 'eq' ? query.eq(f.col, f.val) : f.op === 'in' ? query.in(f.col, f.val) : f.op === 'is' ? query.is(f.col, f.val) : query;
         return query;
       };
-      const [total, pending, archived, jobs, hired, estate, sold, emarket, ads, offers, users, ratings, matches, noticeRow, archiveRows, returnRows, fa] = await Promise.all([
+      const [total, pending, archived, jobs, hired, estate, sold, emarket, ads, offers, users, ratings, matches, noticeRow, archiveRows, returnRows] = await Promise.all([
         count('', [{ op: 'eq', col: 'origin', val: 'user' }]),
         count('', [{ op: 'eq', col: 'origin', val: 'user' }, { op: 'eq', col: 'status', val: 'pending_review' }]),
         count('', [{ op: 'eq', col: 'origin', val: 'user' }, { op: 'eq', col: 'status', val: 'archived' }]),
@@ -60,7 +59,6 @@ export default function ControlScreen() {
         sb.from('app_config').select('value').eq('key', 'live_notices').maybeSingle(),
         sb.from('listings').select('id,title,status,category,updated_at').eq('status', 'archived').order('updated_at', { ascending: false }).limit(30),
         sb.from('followups').select('id,full_name,status,updated_at').in('status', ['converted', 'interested']).order('updated_at', { ascending: false }).limit(30),
-        sb.from('admin_2fa').select('enabled,confirmed_at').maybeSingle(),
       ]);
       const all = total.count || 0;
       const pendingCount = pending.count || 0;
@@ -83,7 +81,6 @@ export default function ControlScreen() {
       setNotices(Array.isArray(noticeRow.data?.value) ? noticeRow.data.value : []);
       setArchive(archiveRows.data || []);
       setReturning(returnRows.data || []);
-      setTwoFa(fa.data || null);
     } catch (e) { showError(e); } finally { setLoading(false); }
   }
 
@@ -267,11 +264,6 @@ export default function ControlScreen() {
         )) : null}
       </View>
 
-      <View style={ui.card}>
-        <Text style={ui.h2}>التحقق بخطوتين</Text>
-        <Text style={[ui.body, { marginTop: 4 }]}>الحالة: {twoFa?.enabled ? 'مفعّل' : 'غير مفعّل'} {twoFa?.confirmed_at ? `• ${fmtDate(twoFa.confirmed_at)}` : ''}</Text>
-        <Text style={[ui.muted, { marginTop: 4 }]}>لإدارة 2FA افتح شاشة التحقق بخطوتين من صفحة الدخول.</Text>
-      </View>
     </ScrollView>
   );
 }

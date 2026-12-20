@@ -65,10 +65,16 @@ const pkg = JSON.parse(readFileSync(resolve(__dirname, "..", "package.json"), "u
 const rawRef = process.env.GITHUB_REF_TYPE === "tag" ? process.env.GITHUB_REF_NAME : pkg.version;
 const expectedName = String(rawRef ?? "").replace(/^v/, "").split("-")[0];
 const versionParts = expectedName.split(".");
-const expectedCode =
+let expectedCode =
   versionParts.length === 3 && versionParts.every((p) => /^\d+$/.test(p))
     ? Number(versionParts[0]) * 1000000 + Number(versionParts[1]) * 10000 + Number(versionParts[2])
     : null;
+try {
+  const nativeApp = JSON.parse(readFileSync(resolve(__dirname, "..", "native", "app.json"), "utf8")).expo;
+  if (nativeApp?.version === expectedName && Number.isInteger(nativeApp?.android?.versionCode)) {
+    expectedCode = nativeApp.android.versionCode;
+  }
+} catch { /* keep the derived code */ }
 const nameMatches = listing.app?.versionName === expectedName;
 const codeMatches = expectedCode !== null && listing.app?.versionCode === expectedCode;
 console.log(

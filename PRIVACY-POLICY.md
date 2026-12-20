@@ -33,9 +33,9 @@
 
 - التخزين في مشروع Supabase الرسمي عبر اتصال مشفّر (TLS).
 - الوصول إلى البيانات الخاصة محمي بسياسات RLS.
-- تطبيق الإدارة: حساب بدور `role = admin` وحالة `active` فقط، مع تحقق بخطوتين (TOTP) إلزامي.
+- تطبيق الإدارة: حساب بدور `role = admin` وحالة `active` فقط، مع كلمة مرور الحساب وقفل بصمة الجهاز.
 
-**English:** data lives in the official Supabase project over TLS, private rows are protected by RLS, and the admin app requires `role = admin`, `status = active` and mandatory TOTP 2FA.
+**English:** data lives in the official Supabase project over TLS, private rows are protected by RLS, and the admin app requires `role = admin`, `status = active`, account password and device biometric lock.
 
 ## ٥. مدة الاحتفاظ / Data retention
 

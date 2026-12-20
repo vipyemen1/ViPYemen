@@ -3,6 +3,7 @@ import { ActivityIndicator, View, Text, ScrollView, Pressable } from 'react-nati
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { checkIsAdmin } from './lib/adminGuard';
+import AppLockGate from './components/AppLockGate';
 import { C } from './lib/ui';
 
 const Stack = createNativeStackNavigator();
@@ -55,9 +56,7 @@ function ProtectedScreen({ Screen, navigation, ...props }) {
       (result) => {
         if (!active) return;
         if (result.ok) setAuthorized(true);
-        else if (result.reason === 'NEED_2FA' || result.reason === 'NEED_2FA_SETUP') {
-          navigation.reset({ index: 0, routes: [{ name: 'TwoFactor' }] });
-        } else navigation.reset({ index: 0, routes: [{ name: 'Login' }] });
+        else navigation.reset({ index: 0, routes: [{ name: 'Login' }] });
       },
       () => {
         if (active) navigation.reset({ index: 0, routes: [{ name: 'Login' }] });
@@ -77,7 +76,6 @@ function protectedScreen(loader) {
 }
 
 const AdminLoginScreen = LazyScreen(() => require('./screens/AdminLogin'));
-const TwoFactorScreen = LazyScreen(() => require('./screens/TwoFactorScreen'));
 const AdminMasterScreen = protectedScreen(() => require('./screens/AdminMaster'));
 const AdminDashboardScreen = protectedScreen(() => require('./screens/AdminDashboard'));
 const AdsScreen = protectedScreen(() => require('./screens/AdsScreen'));
@@ -105,10 +103,10 @@ const navTheme = {
 export default function App() {
   return (
     <ErrorBoundary>
+      <AppLockGate>
       <NavigationContainer theme={navTheme}>
         <Stack.Navigator initialRouteName="Login" screenOptions={{ headerStyle:{backgroundColor:C.ink950}, headerTintColor:C.gold400, contentStyle:{backgroundColor:C.bg} }}>
           <Stack.Screen name="Login" component={AdminLoginScreen} options={{ title: 'دخول الإدارة' }} />
-          <Stack.Screen name="TwoFactor" component={TwoFactorScreen} options={{ title: 'التحقق بخطوتين', headerBackVisible: false }} />
           <Stack.Screen name="AdminMaster" component={AdminMasterScreen} options={{ title: 'ViP Yemen Admin' }} />
           <Stack.Screen name="Dashboard" component={AdminDashboardScreen} options={{ title: 'نظرة عامة' }} />
           <Stack.Screen name="Ads" component={AdsScreen} options={{ title: 'الإعلانات الترويجية' }} />
@@ -128,6 +126,7 @@ export default function App() {
           <Stack.Screen name="Contracts" component={ContractsScreen} options={{ title: 'التوثيق الإلكتروني والعقود' }} />
         </Stack.Navigator>
       </NavigationContainer>
+      </AppLockGate>
     </ErrorBoundary>
   );
 }

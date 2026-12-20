@@ -1,6 +1,5 @@
 import { getSupabase, supabaseConfigError } from './supabaseClient';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { clearTwoFactorVerified, getTwoFactorStatus, isTwoFactorVerified } from './twoFactor';
 
 const ADMIN_EMAILS = new Set([
   'vipyemen1@outlook.com',
@@ -52,28 +51,7 @@ export async function checkIsAdmin() {
       return { ok: false, reason: 'NOT_ADMIN' };
     }
 
-    // Second factor is mandatory for every admin session.
-    let status = null;
-    try {
-      status = await getTwoFactorStatus();
-    } catch (e) {
-      const msg = String(e?.message || e);
-      // If 2FA RPC is not installed on DB yet, don't hard-lock the admin out.
-      // (Admin is already authenticated + profile role=admin verified above.)
-      if (msg.includes('admin_2fa_status') || msg.includes('does not exist') || String(e?.code||'') === '42883' || String(e?.code||'') === 'PGRST202') {
-        console.warn('[adminGuard] 2FA RPC unavailable, allowing verified admin session:', msg);
-        return { ok: true, user: profile, session, twoFactor: 'rpc_missing' };
-      }
-      return { ok: false, reason: 'TWO_FACTOR_ERROR', error: msg, user: profile, session };
-    }
-    if (status.authorized === false) {
-      await supabase.auth.signOut().catch(() => {});
-      return { ok: false, reason: 'NOT_ADMIN' };
-    }
-    if (status.enabled !== true) return { ok: false, reason: 'NEED_2FA_SETUP', user: profile, session };
-    if (status.locked) return { ok: false, reason: 'NEED_2FA', user: profile, session, lockedUntil: status.locked_until || null };
-    if (!(await isTwoFactorVerified(profile.id))) return { ok: false, reason: 'NEED_2FA', user: profile, session };
-
+    // Access = account password + device biometric lock (AppLockGate).
     return { ok: true, user: profile, session };
   } catch (error) {
     const message = String(error?.message || error);
@@ -170,7 +148,7 @@ export async function adminLogout() {
   try {
     const supabase = getSupabase();
     const { data } = await supabase.auth.getSession();
-    await clearTwoFactorVerified(data?.session?.user?.id);
+    if (!data?.session) return;
     await supabase.auth.signOut();
   } catch {}
 }

@@ -16,9 +16,6 @@ export default function AdminLogin({ navigation }) {
       (result) => {
         if (!active) return;
         if (result.ok) navigation.reset({ index: 0, routes: [{ name: 'AdminMaster' }] });
-        else if (result.reason === 'NEED_2FA' || result.reason === 'NEED_2FA_SETUP') {
-          navigation.reset({ index: 0, routes: [{ name: 'TwoFactor' }] });
-        }
         setBusy(false);
       },
       () => {
@@ -40,8 +37,6 @@ export default function AdminLogin({ navigation }) {
       const guard = await checkIsAdmin();
       if (guard.ok) {
         navigation.reset({ index: 0, routes: [{ name: 'AdminMaster' }] });
-      } else if (guard.reason === 'NEED_2FA' || guard.reason === 'NEED_2FA_SETUP') {
-        navigation.reset({ index: 0, routes: [{ name: 'TwoFactor' }] });
       } else {
         setError(guard.error || (guard.reason === 'NOT_ADMIN' ? 'هذا الحساب ليس حساب إدارة نشط.' : 'تعذّر التحقق من صلاحية الإدارة.'));
       }
@@ -88,7 +83,7 @@ export default function AdminLogin({ navigation }) {
           <Pressable onPress={submit} disabled={busy || !email.trim() || !password} accessibilityRole="button" style={[ui.btnGold, { opacity: busy ? 0.7 : 1 }]}>
             {busy ? <ActivityIndicator color={C.onGold} /> : <Text style={ui.btnGoldText}>تسجيل الدخول</Text>}
           </Pressable>
-          <Text style={[ui.muted, { marginTop: 12 }]}>يُسمح فقط بحسابات الإدارة المعتمدة ذات role=admin. التحقق بخطوتين (TOTP) إلزامي.</Text>
+          <Text style={[ui.muted, { marginTop: 12 }]}>يُسمح فقط بحسابات الإدارة المعتمدة ذات role=admin. التطبيق محمي ببصمة الجهاز عند كل فتح.</Text>
           <Pressable onPress={() => Linking.openURL(PRIVACY_URL)} accessibilityRole="link" style={{ marginTop: 12, padding: 10 }}>
             <Text style={[ui.gold, { textAlign: 'center' }]}>سياسة الخصوصية</Text>
           </Pressable>

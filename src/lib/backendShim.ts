@@ -11,6 +11,16 @@ const normalizedEmail = (value: any) => String(value || '').trim().toLowerCase()
 const isAllowedAdmin = (value: any) => ADMIN_EMAILS.has(normalizedEmail(value));
 const toIso = (value: any) => typeof value === 'number' ? new Date(value).toISOString() : value;
 
+function settingsRowsToObject(rows: Any): Record<string, Any> {
+  const out: Record<string, Any> = {};
+  if (!Array.isArray(rows)) return out;
+  for (const row of rows) {
+    if (!row || typeof row !== 'object' || !row.key) continue;
+    out[String(row.key)] = row.value;
+  }
+  return out;
+}
+
 function refName(ref?: Any): string {
   if (!ref) return '';
   if (typeof ref === 'string') return ref;
@@ -364,7 +374,15 @@ async function queryByRef(name: string, args: Any): Promise<any> {
   }
   if (has(name, 'campaigns', 'getEmailStatus')) {
     const { data } = await c.from('email_subscribers').select('id').eq('status', 'subscribed').limit(5000);
-    return { configured: Boolean((import.meta as Any).env?.VITE_RESEND_API_KEY), subscribers: (data || []).length };
+    return {
+      configured: Boolean((import.meta as Any).env?.VITE_RESEND_API_KEY),
+      keyPrefix: '',
+      fromName: '',
+      fromAddress: '',
+      replyTo: '',
+      subscribers: Array.isArray(data) ? data.length : 0,
+      unsubscribed: 0,
+    };
   }
   if (has(name, 'campaigns', 'listCampaigns')) {
     const { data, error } = await c.from('email_campaigns').select('*').order('created_at', { ascending: false }).limit(200);
@@ -393,10 +411,10 @@ async function queryByRef(name: string, args: Any): Promise<any> {
   }
 
   // --- Settings ---
-  if (has(name, 'settings', 'getAll')) {
+  if (has(name, 'settings', 'getAll') || has(name, 'settings', 'getPublicSettings')) {
     const { data, error } = await c.from('app_config').select('*').limit(200);
     if (error) throw new Error(error.message || 'تعذّر تحميل الإعدادات');
-    return data || [];
+    return settingsRowsToObject(data);
   }
 
   // --- Remote config (auto-update) ---
@@ -441,13 +459,6 @@ async function actionByRef(name: string, args: Any): Promise<any> {
       throw new Error(profileError?.message || 'هذا الحساب لا يملك صلاحية إدارة المنصة');
     }
     await c.from('login_attempts').insert({ email, success: true });
-    return { token, mustChangePassword: false, twoFactorRequired: false };
-  }
-  if (has(name, 'twoFactor', 'verifyLogin')) {
-    // Supabase auth already completed; keep compatibility
-    const { data } = await c.auth.getSession();
-    const token = data?.session?.access_token;
-    if (!token) throw new Error('الجلسة غير صالحة');
     return { token, mustChangePassword: false };
   }
   if (has(name, 'seedAdminAction')) {
@@ -482,10 +493,8 @@ async function mutationByRef(name: string, args: Any): Promise<any> {
   if (!c) throw new Error('خدمة Supabase غير مفعّلة (تحقق من إعدادات البيئة)');
 
   {
-    const mod = moduleFn(name)[0];
-    if (TELEGRAM_MODULES.has(mod) || moduleFn(name).join('.') in EXTERNAL_STUBS) {
-      return handleModuleRef('mutation', c, name, args);
-    }
+    const res = await handleModuleRef('mutation', c, name, args);
+    if (res !== NOT_HANDLED) return res;
   }
 
   switch (true) {
@@ -848,8 +857,11 @@ export function useAction(ref?: any) {
   return async (args?: Any): Promise<any> => actionByRef(name, args);
 }
 export function usebackend() {
-  const unsupported = async () => ({ ok: false, error: 'واجهة backend العامة غير مدعومة في هذا الإصدار' });
-  return { query: unsupported, mutation: unsupported, action: unsupported };
+  return {
+    query: (ref?: Any, args?: Any) => queryByRef(refName(ref), args),
+    mutation: (ref?: Any, args?: Any) => mutationByRef(refName(ref), args),
+    action: (ref?: Any, args?: Any) => actionByRef(refName(ref), args),
+  };
 }
 export function usePaginatedQuery(_ref: Any, _args: Any, _opts?: Any) { return { results: [], status: 'Exhausted', loadMore: () => {} }; }
 export const Authenticated = ({ children }: any) => children;

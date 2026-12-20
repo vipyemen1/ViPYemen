@@ -54,6 +54,7 @@ function StoreLinks({ token }: { token: string }) {
 
   useEffect(() => {
     if (!settings) return;
+    console.info('[AdminDeveloper] settings.getAll shape:', Array.isArray(settings) ? { type: 'array', length: settings.length } : { type: typeof settings, keys: Object.keys(settings || {}).slice(0, 40) });
     const managed = normalizeAppStores(settings.appStores);
     if (managed.length) {
       setStores(managed);

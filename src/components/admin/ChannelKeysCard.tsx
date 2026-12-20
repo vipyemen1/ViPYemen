@@ -232,15 +232,15 @@ export function ChannelKeysCard({ token }: { token: string }) {
         description: botDesc,
         shortDescription: botShort,
       });
-      if (!("results" in r) || !r.results) {
-        setProfileMsg(`⛔ ${r.detail}`);
+      if (!Array.isArray(r?.results)) {
+        setProfileMsg(`⛔ ${r?.detail ?? "تعذّر قراءة نتيجة التطبيق"}`);
         return;
       }
-      const failed = r.results.filter((x) => !x.ok);
+      const failed = r.results.filter((x) => !x?.ok);
       setProfileMsg(
         failed.length === 0
           ? "✅ حُدِّثت هوية البوت بنجاح — ولم يُمَسّ التوكن ولا صلاحيات النشر."
-          : r.results.map((x) => `${x.ok ? "✅" : "⛔"} ${x.field}: ${x.detail}`).join(" — ")
+          : r.results.map((x) => `${x?.ok ? "✅" : "⛔"} ${x?.field}: ${x?.detail}`).join(" — ")
       );
     } catch (err: any) {
       setProfileMsg(`⛔ ${err?.message ?? "تعذر التطبيق"}`);
@@ -332,7 +332,7 @@ export function ChannelKeysCard({ token }: { token: string }) {
             <Send className="h-4 w-4 text-sky-300" /> قناة تيليجرام
           </p>
           <div className="flex flex-wrap items-center gap-1.5">
-            {status?.telegram.ready ? (
+            {status?.telegram?.ready ? (
               <span className="rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-black text-emerald-300">
                 ✓ مضبوطة — يُنشر تلقائياً
               </span>
@@ -341,8 +341,8 @@ export function ChannelKeysCard({ token }: { token: string }) {
                 غير مضبوطة بعد
               </span>
             )}
-            <SourceChip source={status?.telegram.tokenSource ?? "none"} />
-            <SourceChip source={status?.telegram.chatSource ?? "none"} />
+            <SourceChip source={status?.telegram?.tokenSource ?? "none"} />
+            <SourceChip source={status?.telegram?.chatSource ?? "none"} />
           </div>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -353,7 +353,7 @@ export function ChannelKeysCard({ token }: { token: string }) {
               onChange={(e) => setTgToken(e.target.value)}
               dir="ltr"
               className="text-left"
-              placeholder={status?.telegram.hasToken ? "•••••••• محفوظ — اكتب توكناً جديداً لتغييره" : "123456789:AA..."}
+              placeholder={status?.telegram?.hasToken ? "•••••••• محفوظ — اكتب توكناً جديداً لتغييره" : "123456789:AA..."}
               autoComplete="off"
             />
           </div>
@@ -364,7 +364,7 @@ export function ChannelKeysCard({ token }: { token: string }) {
               onChange={(e) => setTgChats(e.target.value)}
               dir="ltr"
               className="text-left"
-              placeholder={status?.telegram.chatCount ? `${status.telegram.chatCount} وجهة — اكتبها لتغييرها` : "@vipyemen77 , -1001234567890"}
+              placeholder={status?.telegram?.chatCount ? `${status.telegram.chatCount} وجهة — اكتبها لتغييرها` : "@vipyemen77 , -1001234567890"}
               autoComplete="off"
             />
           </div>
@@ -388,16 +388,16 @@ export function ChannelKeysCard({ token }: { token: string }) {
             <Youtube className="h-4 w-4 text-red-400" /> قناة يوتيوب
           </p>
           <div className="flex flex-wrap items-center gap-1.5">
-            {status?.youtube.ready ? (
+            {status?.youtube?.ready ? (
               <span className="rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-black text-emerald-300">
                 ✓ مضبوطة — الرفع يعمل
               </span>
             ) : (
               <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-black text-amber-300">
-                ناقصة: {status?.youtube.missing?.join(" · ") ?? "…"}
+                ناقصة: {Array.isArray(status?.youtube?.missing) ? status.youtube.missing.join(" · ") : "…"}
               </span>
             )}
-            <SourceChip source={status?.youtube.source?.youtubeClientId ?? "none"} />
+            <SourceChip source={status?.youtube?.source?.youtubeClientId ?? "none"} />
           </div>
         </div>
         <div className="grid gap-3 sm:grid-cols-3">
@@ -548,10 +548,10 @@ export function ChannelKeysCard({ token }: { token: string }) {
                 ⛔ خطأ تيليجرام: {botMode.telegramError || botMode.lastError}
               </p>
             )}
-            {botMode.commands.length > 0 && (
+            {Array.isArray(botMode.commands) && botMode.commands.length > 0 && (
               <p className="rounded-lg border border-ink-700/60 bg-ink-900/40 p-2.5 text-ink-300 sm:col-span-2">
                 ⌨️ أوامر منشورة في تيليجرام ({botMode.commands.length}):{" "}
-                {botMode.commands.map((c) => `/${c.command}`).join(" · ")}
+                {botMode.commands.filter(Boolean).map((c) => `/${c.command}`).join(" · ")}
               </p>
             )}
           </div>
@@ -635,12 +635,12 @@ export function ChannelKeysCard({ token }: { token: string }) {
             <p
               key={k}
               className={`rounded-lg border p-2.5 text-[11px] font-bold leading-relaxed ${
-                result[k].ok
+                result[k]?.ok
                   ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
                   : "border-rose-500/30 bg-rose-500/10 text-rose-300"
               }`}
             >
-              {result[k].ok ? "✅" : "⛔"} {k === "telegram" ? "تيليجرام" : "يوتيوب"} — {result[k].detail}
+              {result[k]?.ok ? "✅" : "⛔"} {k === "telegram" ? "تيليجرام" : "يوتيوب"} — {result[k]?.detail ?? "—"}
             </p>
           ))}
         </div>

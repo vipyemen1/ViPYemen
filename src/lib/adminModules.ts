@@ -13,7 +13,6 @@ export const NOT_HANDLED = { notHandled: true } as const;
 
 /** Group A functions implemented below (used by scripts/check-admin-api-coverage.mjs). */
 export const GROUP_A_HANDLED: Record<string, string[]> = {
-  twoFactor: ['status', 'begin', 'enable', 'disable'],
   sources: ['list', 'getAnonymityStatus', 'create', 'update', 'remove', 'setAutomation', 'findSubmissions', 'attachToSubmission'],
   contracts: ['getVoiceUrl'],
   promotions: ['board', 'replyToCustomer', 'runVerificationSweep'],
@@ -45,7 +44,6 @@ export const EXTERNAL_STUBS: Record<string, string> = {
   'youtube.getSetup': 'YOUTUBE_API_KEY',
   'youtube.uploadVideo': 'YOUTUBE_API_KEY',
   'channelKeys.saveYouTube': 'YOUTUBE_API_KEY',
-  'sinkSource.mirrorStatus': 'INGEST_EDGE_FUNCTION',
   'campaigns.startCampaign': 'RESEND_API_KEY',
   'campaigns.sendTestEmail': 'RESEND_API_KEY',
   'matching.notifyPair': 'WHATSAPP_TOKEN',
@@ -69,7 +67,8 @@ export function stubError(mod: string, fn: string): never {
 
 /** Telegram calls: the edge function holds the token. */
 export async function telegram(c: Any, action: string, args: Any = {}): Promise<Any> {
-  const { data, error } = await c.functions.invoke('telegram-admin', { body: { action, ...args } });
+  const fn = action.includes('.') ? action.slice(action.lastIndexOf('.') + 1) : action;
+  const { data, error } = await c.functions.invoke('telegram-admin', { body: { action: fn, ...args } });
   if (error) throw new Error(`TELEGRAM_EDGE_ERROR: ${error.message || 'invoke failed'} (deploy supabase/functions/telegram-admin)`);
   if (data && data.ok === false) throw new Error(String(data.error || 'TELEGRAM_ERROR'));
   return data;
@@ -77,46 +76,10 @@ export async function telegram(c: Any, action: string, args: Any = {}): Promise<
 
 const env = (k: string) => (import.meta as Any).env?.[k];
 
-/* ------------------------------ TOTP ------------------------------ */
-const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-function base32(bytes: Uint8Array): string {
-  let bits = 0, value = 0, out = '';
-  for (const b of bytes) { value = (value << 8) | b; bits += 8; while (bits >= 5) { out += B32[(value >>> (bits - 5)) & 31]; bits -= 5; } }
-  if (bits > 0) out += B32[(value << (5 - bits)) & 31];
-  return out;
-}
-function fromBase32(s: string): Uint8Array {
-  let bits = 0, value = 0; const out: number[] = [];
-  for (const ch of s.replace(/=+$/, '').toUpperCase()) { const i = B32.indexOf(ch); if (i < 0) continue; value = (value << 5) | i; bits += 5; if (bits >= 8) { out.push((value >>> (bits - 8)) & 255); bits -= 8; } }
-  return new Uint8Array(out);
-}
-export async function totpCode(secret: string, offset = 0): Promise<string> {
-  const counter = Math.floor(Date.now() / 30000) + offset;
-  const buf = new ArrayBuffer(8); const view = new DataView(buf);
-  view.setUint32(0, Math.floor(counter / 2 ** 32)); view.setUint32(4, counter >>> 0);
-  const keyBytes = fromBase32(secret) as unknown as BufferSource;
-  const key = await crypto.subtle.importKey('raw', keyBytes, { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
-  const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, buf));
-  const o = mac[mac.length - 1] & 0x0f;
-  const bin = ((mac[o] & 0x7f) << 24) | (mac[o + 1] << 16) | (mac[o + 2] << 8) | mac[o + 3];
-  return String(bin % 1_000_000).padStart(6, '0');
-}
-async function verifyTotp(secret: string, code: string): Promise<boolean> {
-  for (const off of [-1, 0, 1]) if ((await totpCode(secret, off)) === String(code).trim()) return true;
-  return false;
-}
-
 /* ------------------------------ Group A queries ------------------------------ */
 export async function groupAQuery(c: Any, mod: string, fn: string, args: Any): Promise<Any> {
   const limit = Number(args?.limit) || 500;
 
-  if (mod === 'twoFactor' && fn === 'status') {
-    const { data: u } = await c.auth.getUser();
-    if (!u?.user?.id) return { enabled: false, configured: false };
-    const { data, error } = await c.from('admin_2fa').select('enabled,confirmed_at,last_verified_at').eq('user_id', u.user.id).maybeSingle();
-    if (error) throw new Error(error.message);
-    return { enabled: Boolean(data?.enabled), configured: Boolean(data?.secret), confirmedAt: data?.confirmed_at ?? null };
-  }
   if (mod === 'sources' && fn === 'list') {
     const { data, error } = await c.from('ingest_sources').select('*').order('created_at', { ascending: false }).limit(limit);
     if (error) throw new Error(error.message); return data || [];
@@ -207,17 +170,57 @@ export async function groupAQuery(c: Any, mod: string, fn: string, args: Any): P
     if (error) throw new Error(error.message); return data || [];
   }
   if (mod === 'usageMetrics' && fn === 'summary') {
-    const [live, archived, ads, logs] = await Promise.all([
-      c.from('listings').select('id', { count: 'exact', head: true }).neq('status', 'archived'),
-      c.from('listings').select('id', { count: 'exact', head: true }).eq('status', 'archived'),
-      c.from('ads').select('id', { count: 'exact', head: true }),
-      c.from('admin_audit_logs').select('id', { count: 'exact', head: true }),
-    ]);
-    return { listings: live.count || 0, archived: archived.count || 0, ads: ads.count || 0, auditLogs: logs.count || 0 };
+    const { data, error } = await c.from('usage_metrics').select('*').order('captured_at', { ascending: false }).limit(14);
+    if (error) throw new Error(error.message);
+    const rows = Array.isArray(data) ? data : [];
+    const mapped = rows.map((row: Any) => ({
+      collectedAt: row.captured_at,
+      totalDocs: Number(row.listings) || 0,
+      attachmentRefs: Number(row.storage_files) || 0,
+      archivedListings: Number(row.archived_listings) || 0,
+      reclaimableRefs: Number(row?.details?.reclaimableRefs) || 0,
+      counts: row?.details && typeof row.details === 'object' && row.details.counts && typeof row.details.counts === 'object'
+        ? row.details.counts
+        : { listings: Number(row.listings) || 0, archived_listings: Number(row.archived_listings) || 0, storage_files: Number(row.storage_files) || 0 },
+    }));
+    const latest = mapped[0] || null;
+    const history = mapped.slice().reverse();
+    const weekAgo = history.length > 7 ? history[history.length - 8] : null;
+    const growth = weekAgo && weekAgo.totalDocs > 0 ? Math.round(((latest.totalDocs - weekAgo.totalDocs) / weekAgo.totalDocs) * 100) : null;
+    return {
+      latest,
+      history,
+      weeklyGrowthPct: growth,
+      quotas: { source: 'https://supabase.com/docs/guides/platform/billing-on-free-tier' },
+    };
   }
   if (mod === 'sinkSource' && fn === 'mirrorStatus') {
-    const { data, error } = await c.from('mirror_cursor').select('*').limit(10);
-    if (error) throw new Error(error.message); return { cursors: data || [] };
+    // mirror_cursor is locked down (RLS deny + revoked grants). Report honestly instead of crashing.
+    try {
+      const { data, error } = await c.from('mirror_cursor').select('*').limit(10);
+      if (error) throw error;
+      const rows = Array.isArray(data) ? data : [];
+      return {
+        sources: rows.map((r: Any) => String(r.source)).filter(Boolean),
+        status: {
+          configured: rows.length > 0,
+          ok: rows.length > 0,
+          lastRunAt: null,
+          mirrored: undefined,
+          urlSource: undefined,
+          perSource: {},
+          error: null,
+          reason: rows.length ? undefined : 'لا توجد مؤشرات مزامنة بعد',
+        },
+        governor: null,
+      };
+    } catch (err: Any) {
+      return {
+        sources: [],
+        status: { configured: false, ok: false, reason: String(err?.message || 'mirror_cursor غير متاح للوحة الويب') },
+        governor: null,
+      };
+    }
   }
   if (mod === 'ingest' && fn === 'status') {
     const [{ data: src }, { data: logs }] = await Promise.all([
@@ -405,29 +408,6 @@ export async function groupAMutation(c: Any, mod: string, fn: string, args: Any)
     const { data, error } = await c.functions.invoke('auto-ingest', { body: { action: 'sync' } });
     if (error) throw new Error(`INGEST_EDGE_ERROR: ${error.message}`);
     return data ?? { ok: true };
-  }
-  if (mod === 'twoFactor') {
-    const { data: u } = await c.auth.getUser();
-    if (!u?.user?.id) throw new Error('الجلسة غير صالحة');
-    if (fn === 'begin') {
-      const secret = base32(crypto.getRandomValues(new Uint8Array(20)));
-      const { error } = await c.from('admin_2fa').upsert({ user_id: u.user.id, secret, enabled: false, updated_at: now }, { onConflict: 'user_id' });
-      if (error) throw new Error(error.message);
-      const label = encodeURIComponent(`ViP Yemen Admin:${u.user.email || ''}`);
-      return { secret, otpauth: `otpauth://totp/${label}?secret=${secret}&issuer=ViP%20Yemen&period=30&digits=6` };
-    }
-    if (fn === 'enable') {
-      const { data, error } = await c.from('admin_2fa').select('secret').eq('user_id', u.user.id).maybeSingle();
-      if (error) throw new Error(error.message);
-      if (!data?.secret) throw new Error('ابدأ إعداد التحقق بخطوتين أولاً');
-      if (!(await verifyTotp(data.secret, String(args?.code || '')))) throw new Error('رمز التحقق غير صحيح');
-      const { error: e2 } = await c.from('admin_2fa').update({ enabled: true, confirmed_at: now, last_verified_at: now, failed_attempts: 0 }).eq('user_id', u.user.id);
-      if (e2) throw new Error(e2.message); return { ok: true, enabled: true };
-    }
-    if (fn === 'disable') {
-      const { error } = await c.from('admin_2fa').update({ enabled: false, updated_at: now }).eq('user_id', u.user.id);
-      if (error) throw new Error(error.message); return { ok: true, enabled: false };
-    }
   }
   return NOT_HANDLED;
 }
