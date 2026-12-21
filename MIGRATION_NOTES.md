@@ -146,3 +146,16 @@ Apply steps:
 4. Verify `select public.system_health();` and run `.github/workflows/automation-worker.yml` once manually.
 
 Local tests: `node scripts/test-v6311-db.mjs` (35 PASS), `node scripts/test-v6311-integration.mjs` (18 PASS).
+
+## Apply order for v6.31.x (pending from v6.30.8)
+
+Apply the following files in this exact order (all idempotent):
+
+1. `20261221000000_v6309_ingest_pipeline.sql`
+2. `20261221010000_v6309_platform_cleanup.sql`
+3. `20261221020000_v6310_channel_anonymity.sql`
+4. `20261222000000_v6311_integrated_system.sql`  (tag v6311 = release series 6.31, shipped in 6.31.0)
+5. `20261223000000_v6311_quality_gate.sql`       (tag v6311, new in 6.31.1)
+
+The `v6311` tag is the 6.31 series tag, not "6.31.0 only". Apply by filename order.
+Unified runbook: `release/v6.31.1/RUNBOOK_V6.31.1.md`.

@@ -7,6 +7,8 @@
  * Group B2/C: no secret configured here, so they return a clear
  *          "NOT_CONFIGURED: ..." error. They never report success.
  */
+import { listingQualityMissing } from './listingQuality';
+
 type Any = any;
 
 export const NOT_HANDLED = { notHandled: true } as const;
@@ -501,7 +503,7 @@ export async function groupAMutation(c: Any, mod: string, fn: string, args: Any)
       if (error) throw new Error(error.message);
       return { ok: true, id, deleted: true };
     }
-    const { data: row, error: e1 } = await c.from('listings').select('category,status,title').eq('id', id).maybeSingle();
+    const { data: row, error: e1 } = await c.from('listings').select('*').eq('id', id).maybeSingle();
     if (e1) throw new Error(e1.message);
     if (!row) throw new Error('الإعلان غير موجود');
     if (decision === 'reject') {
@@ -509,11 +511,17 @@ export async function groupAMutation(c: Any, mod: string, fn: string, args: Any)
       if (error) throw new Error(error.message);
       return { ok: true, id, status: data?.status || 'rejected' };
     }
+    const override = args?.override === true;
+    if (!override && !row.quality_override) {
+      const missing = listingQualityMissing({ ...row, fields: row.fields || {} });
+      if (missing.length) throw new Error(`QUALITY_GATE: لا يمكن النشر — الحقول الناقصة: ${missing.join('، ')}`);
+    }
     const days = row.category === 'jobs' ? 30 : row.category === 'real_estate' ? 45 : 21;
+    const qualityPatch: Any = override ? { quality_override: true, quality_override_reason: String(args?.overrideReason || 'استثناء صريح من الأدمن').slice(0, 300) } : {};
     const { data, error } = await c.from('listings').update({
       status: 'active', published_at: now,
       expires_at: new Date(Date.now() + days * 86400000).toISOString(),
-      platform_visible_days: days, updated_at: now,
+      platform_visible_days: days, updated_at: now, ...qualityPatch,
     }).eq('id', id).select('id,status').maybeSingle();
     if (error) throw new Error(error.message);
     let telegram: Any = null;

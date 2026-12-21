@@ -6,6 +6,7 @@
 // Auth: the caller's Supabase JWT must belong to an active admin profile.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { normalizeChatId, parseChatIds, chatValidationError, channelHelp } from "../_shared/telegram.ts";
+import { validateForPublish } from "../_shared/quality.ts";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -313,6 +314,10 @@ Deno.serve(async (req) => {
         if (!row) return json({ ok: false, error: "LISTING_NOT_FOUND" }, 200);
         if (row.status !== "active") {
           return json({ ok: false, error: `LISTING_NOT_ACTIVE: status=${row.status} (blocked/pending/rejected are never published)` }, 200);
+        }
+        const gate = validateForPublish(row);
+        if (!gate.ok) {
+          return json({ ok: false, error: `QUALITY_GATE: لا يمكن النشر — الحقول الناقصة: ${gate.missing.join("، ")}`, missing: gate.missing }, 200);
         }
         if (row.telegram_message_id) {
           return json({ ok: true, already_published: true, message_id: row.telegram_message_id });

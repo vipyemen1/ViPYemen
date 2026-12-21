@@ -6,6 +6,7 @@ import { Icon } from '../lib/icons';
 import { ui, C } from '../lib/ui';
 import { ErrorState } from '../lib/StatusNotice';
 import { useLiveRefresh } from '../lib/useLive';
+import { listingQualityMissing, isQualityOverridden } from '../lib/listingQuality';
 
 /**
  * Listings — port of web AdminSubmissions (src/components/admin/AdminSubmissions.tsx).
@@ -104,12 +105,31 @@ export default function ListingsScreen({ route }) {
   useEffect(() => { load(); }, [category, archived, limit]);
   useLiveRefresh(load, ['listings', 'notifications'], { pollMs: 30000 });
 
-  async function setStatus(item, status) {
+  async function setStatus(item, status, opts = {}) {
+    // بوابة الجودة: لا نشر لإعلان ناقص إلا باستثناء صريح من الأدمن.
+    if (status === 'active' && !opts.override && !isQualityOverridden(item)) {
+      const missing = listingQualityMissing(item);
+      if (missing.length > 0) {
+        Alert.alert(
+          'لا يمكن نشر إعلان ناقص',
+          `الحقول الناقصة:\n• ${missing.join('\n• ')}`,
+          [
+            { text: 'إلغاء', style: 'cancel' },
+            { text: 'استثناء صريح ونشر', style: 'destructive', onPress: () => setStatus(item, status, { override: true }) },
+          ]
+        );
+        return;
+      }
+    }
     setBusyId(item.id);
     try {
       await guard();
       const sb = getSupabase();
       const patch = { status, updated_at: new Date().toISOString() };
+      if (status === 'active' && opts.override) {
+        patch.quality_override = true;
+        patch.quality_override_reason = 'استثناء صريح من الأدمن عبر تطبيق الإدارة';
+      }
       if (edit && edit.id === item.id && edit.adminNote !== undefined) patch.admin_note = edit.adminNote.trim() || null;
       if (status === 'active') {
         const days = item.category === 'jobs' ? 30 : item.category === 'real_estate' ? 45 : 21;
@@ -289,6 +309,15 @@ export default function ListingsScreen({ route }) {
               {item.contact_name || '-'} • {item.contact_phone || '-'} • {item.created_at ? new Date(item.created_at).toLocaleString() : ''}
             </Text>
             {!!item.description && <Text style={[ui.body, { marginTop: 6 }]} numberOfLines={open ? undefined : 2}>{item.description}</Text>}
+            {(() => {
+              if (isQualityOverridden(item)) {
+                return <Text style={{ color: C.warning, fontSize: 11, fontWeight: '700', marginTop: 4 }}>استثناء جودة صريح: {item.quality_override_reason || 'بدون سبب'}</Text>;
+              }
+              const missing = listingQualityMissing(item);
+              return missing.length > 0 ? (
+                <Text style={{ color: C.danger, fontSize: 11, fontWeight: '800', marginTop: 4 }}>ناقص للنشر: {missing.join(' · ')}</Text>
+              ) : null;
+            })()}
             <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
               {item.status !== 'active' && (
                 <Pressable onPress={() => setStatus(item, 'active')} disabled={busy} style={ui.successBtn} accessibilityRole="button">

@@ -25,6 +25,7 @@ import { PLATFORM_WHATSAPP_LINK, whatsappLink, timeAgo } from "@/lib/utils";
 import { RatingForm, RatingStars } from "@/components/Rating";
 import { TranslateBlock } from "@/components/TranslateBlock";
 import { ratingsSummaryRef } from "@/lib/ratings";
+import { stripDuplicateTitle } from "@/lib/listingQuality";
 
 /** 🎯 حاسبة التوافق العامة — لا تكشف أي بيانات متقدمين. */
 function JobMatchCard({ item, ar }: { item: any; ar: boolean }) {
@@ -312,7 +313,7 @@ export function JobPage() {
           {item.description && (
             <section className="mt-4 rounded-2xl border border-ink-700/50 bg-ink-900/40 p-5">
               <h2 className="text-base font-extrabold text-cream">{ar ? "وصف الوظيفة" : "Job description"}</h2>
-              <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-ink-200">{item.description}</p>
+              <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-ink-200">{stripDuplicateTitle(item.description, item.title)}</p>
             </section>
           )}
 

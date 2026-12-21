@@ -44,6 +44,7 @@ import { TranslateBlock } from "@/components/TranslateBlock";
 import { PropertyMap } from "@/components/PropertyMap";
 import { ScrollableDialog } from "@/components/ScrollableDialog";
 import { ratingsSummaryRef } from "@/lib/ratings";
+import { stripDuplicateTitle } from "@/lib/listingQuality";
 
 function requestChannel(): string {
   try {
@@ -143,6 +144,7 @@ export function PropertyPage() {
   const baths = numericField(item, "bathrooms");
   const perM2 = pricePerM2(item);
   const district = locationOf(item);
+  const cleanDescription = stripDuplicateTitle(item.description, item.title);
   const isOwner = item.type === "owner";
   const isSaved = favorites.includes(item._id);
   const shareUrl = typeof window !== "undefined" ? window.location.href : "";
@@ -245,7 +247,7 @@ export function PropertyPage() {
           {/* المعرض */}
           <div>
             <div
-              className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-ink-700/50 bg-ink-900"
+              className={`relative w-full overflow-hidden rounded-2xl border border-ink-700/50 bg-ink-900 ${images.length > 0 ? "aspect-[16/10]" : "h-16"}`}
               onTouchStart={(e) => {
                 touchX.current = e.touches[0]?.clientX ?? null;
               }}
@@ -267,9 +269,11 @@ export function PropertyPage() {
                   </span>
                 </button>
               ) : (
-                <div className="flex h-full flex-col items-center justify-center gap-2 text-ink-400">
-                  <ImageOff className="h-9 w-9" />
-                  <span className="text-xs font-bold">{ar ? "لا توجد صور لهذا العقار" : "No photos for this property"}</span>
+                <div className="flex h-full w-full items-center justify-between bg-gradient-to-l from-ink-900 via-ink-800 to-ink-900 px-4">
+                  <span className="text-sm font-black text-gold-300">ViP Yemen</span>
+                  <span className="flex items-center gap-1.5 text-[11px] font-bold text-ink-300">
+                    <ImageOff className="h-3.5 w-3.5" /> {ar ? "عقارات" : "Real estate"}
+                  </span>
                 </div>
               )}
 
@@ -335,19 +339,7 @@ export function PropertyPage() {
 
             {/* 📱 معلومات العقار الأساسية أولاً على الجوال — قبل الوصف والمواصفات */}
             <section className="mt-4 rounded-2xl border border-gold-500/25 bg-gradient-to-b from-ink-900 to-ink-950 p-5 lg:hidden">
-              <div className="flex items-start justify-between gap-2">
-                <span
-                  className={`rounded-full border px-2.5 py-1 text-[11px] font-black ${
-                    sold
-                      ? "border-ink-500/40 bg-ink-800 text-ink-300"
-                      : "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
-                  }`}
-                >
-                  {sold ? (ar ? "تم البيع" : "Sold") : ar ? "متاح" : "Available"}
-                </span>
-                <span className="text-[11px] font-bold text-ink-400">{purposeLabel(purpose, lang)}</span>
-              </div>
-              <h1 className="mt-3 text-xl font-black leading-snug text-cream">{item.title}</h1>
+              <h1 className="text-xl font-black leading-snug text-cream">{item.title}</h1>
               <div className="mt-2"><RatingStars summary={rating} /></div>
               <p className="mt-3 text-2xl font-black text-gold-300">
                 {item.price ? amountText(item.price, item.currency, lang) : ar ? "السعر عند التواصل" : "Price on request"}
@@ -383,11 +375,11 @@ export function PropertyPage() {
               </a>
             </section>
 
-            {/* الوصف */}
-            {item.description && (
+            {/* الوصف — يُخفى إن كان فارغاً أو مجرد تكرار للعنوان */}
+            {cleanDescription && (
               <section className="mt-6 rounded-2xl border border-ink-700/50 bg-ink-900/40 p-5">
                 <h2 className="text-base font-extrabold text-cream">{ar ? "وصف العقار" : "Description"}</h2>
-                <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-ink-200">{item.description}</p>
+                <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-ink-200">{cleanDescription}</p>
               </section>
             )}
 
@@ -398,24 +390,28 @@ export function PropertyPage() {
               lang={lang}
             />
 
-            {/* المواصفات */}
-            <section className="mt-4 rounded-2xl border border-ink-700/50 bg-ink-900/40 p-5">
-              <h2 className="text-base font-extrabold text-cream">{ar ? "المواصفات الكاملة" : "Full specs"}</h2>
-              <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-                {specRows.map((row) => (
-                  <div key={row.label} className="rounded-xl border border-ink-700/50 bg-ink-950/40 p-3">
-                    <dt className="text-[10px] font-bold uppercase tracking-wide text-ink-400">{row.label}</dt>
-                    <dd className="mt-1 break-words text-sm font-extrabold text-cream">{row.value}</dd>
+            {/* المواصفات — القسم يظهر فقط إذا كانت فيه بيانات فعلية */}
+            {(specRows.length > 0 || item.fields?.documents) && (
+              <section className="mt-4 rounded-2xl border border-ink-700/50 bg-ink-900/40 p-5">
+                <h2 className="text-base font-extrabold text-cream">{ar ? "المواصفات الكاملة" : "Full specs"}</h2>
+                {specRows.length > 0 && (
+                  <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    {specRows.map((row) => (
+                      <div key={row.label} className="rounded-xl border border-ink-700/50 bg-ink-950/40 p-3">
+                        <dt className="text-[10px] font-bold uppercase tracking-wide text-ink-400">{row.label}</dt>
+                        <dd className="mt-1 break-words text-sm font-extrabold text-cream">{row.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                {item.fields?.documents && (
+                  <div className="mt-4 rounded-xl border border-ink-700/50 bg-ink-950/40 p-3">
+                    <p className="text-[10px] font-bold text-ink-400">{ar ? "الأوراق والمستندات" : "Documents"}</p>
+                    <p className="mt-1 whitespace-pre-line text-sm text-ink-200">{item.fields.documents}</p>
                   </div>
-                ))}
-              </dl>
-              {item.fields?.documents && (
-                <div className="mt-4 rounded-xl border border-ink-700/50 bg-ink-950/40 p-3">
-                  <p className="text-[10px] font-bold text-ink-400">{ar ? "الأوراق والمستندات" : "Documents"}</p>
-                  <p className="mt-1 whitespace-pre-line text-sm text-ink-200">{item.fields.documents}</p>
-                </div>
-              )}
-            </section>
+                )}
+              </section>
+            )}
 
             <div className="mt-4">
               <TranslateBlock title={item.title} description={item.description ?? ""} />
@@ -450,14 +446,7 @@ export function PropertyPage() {
           {/* بطاقة الطلب */}
           <aside className="hidden lg:sticky lg:top-24 lg:block lg:self-start">
             <div className="rounded-2xl border border-gold-500/25 bg-gradient-to-b from-ink-900 to-ink-950 p-5 shadow-xl">
-              <div className="flex items-start justify-between gap-2">
-                <span className={`rounded-full border px-2.5 py-1 text-[11px] font-black ${sold ? "border-ink-500/40 bg-ink-800 text-ink-300" : "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"}`}>
-                  {sold ? (ar ? "تم البيع" : "Sold") : ar ? "متاح" : "Available"}
-                </span>
-                <span className="text-[11px] font-bold text-ink-400">{purposeLabel(purpose, lang)}</span>
-              </div>
-
-              <p className="mt-4 text-2xl font-black text-gold-300">
+              <p className="text-2xl font-black text-gold-300">
                 {item.price ? amountText(item.price, item.currency, lang) : ar ? "السعر عند التواصل" : "Price on request"}
               </p>
               {perM2 && (
@@ -466,8 +455,7 @@ export function PropertyPage() {
                 </p>
               )}
 
-              <h1 className="mt-3 text-lg font-extrabold leading-snug text-cream">{item.title}</h1>
-              <div className="mt-2">
+              <div className="mt-3">
                 <RatingStars summary={rating} />
               </div>
               {district && (

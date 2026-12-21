@@ -24,6 +24,7 @@ import { RatingForm, RatingStars } from "@/components/Rating";
 import { ScrollableDialog } from "@/components/ScrollableDialog";
 import { TranslateBlock } from "@/components/TranslateBlock";
 import { ratingsSummaryRef } from "@/lib/ratings";
+import { stripDuplicateTitle } from "@/lib/listingQuality";
 
 function channel(): string {
   try {
@@ -186,7 +187,7 @@ export function OfferPage() {
             <div className="mt-2">
               <RatingStars summary={rating} />
             </div>
-            <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-ink-200">{offer.description}</p>
+            <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-ink-200">{stripDuplicateTitle(offer.description, offer.title)}</p>
           </section>
 
           <div className="mt-4">

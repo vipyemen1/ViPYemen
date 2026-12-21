@@ -26,6 +26,7 @@ import { formatDateTime, whatsappLink, cn } from "@/lib/utils";
 import { PlatformDurationSelect } from "./PlatformDurationSelect";
 import { PublishStudio } from "./PublishStudio";
 import { downloadContractPdf } from "@/lib/contractPdf";
+import { listingQualityMissing, isListingQualityComplete } from "@/lib/listingQuality";
 
 const STATUS_FILTERS = [
   { value: "all", label: "الكل" },
@@ -80,13 +81,26 @@ export function AdminSubmissions({
 
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  async function act(id: any, action: string, note?: string) {
+  async function act(id: any, action: string, note?: string, opts?: { override?: boolean; overrideReason?: string }) {
     setBusyId(id);
     try {
-      await setStatusMut({ token, id, status: action, note });
+      await setStatusMut({ token, id, status: action, note, override: opts?.override, overrideReason: opts?.overrideReason });
+    } catch (err: any) {
+      alert(err?.message || "تعذر تحديث حالة الإعلان");
     } finally {
       setBusyId(null);
     }
+  }
+
+  async function publishWithGate(row: any) {
+    if (!isListingQualityComplete(row)) {
+      const missing = listingQualityMissing(row);
+      const ok = window.confirm(`لا يمكن نشر إعلان ناقص.\n\nالحقول الناقصة:\n• ${missing.join('\n• ')}\n\nهل تريد النشر باستثناء صريح من الأدمن؟`);
+      if (!ok) return;
+      await act(row._id, "published", `استثناء جودة صريح: ${missing.join('، ')}`, { override: true, overrideReason: `استثناء صريح من الأدمن: ${missing.join('، ')}` });
+      return;
+    }
+    await act(row._id, "published", "اعتماد ونشر");
   }
 
   async function handleDelete(id: any) {
@@ -238,6 +252,11 @@ export function AdminSubmissions({
                           نواقص: {row.jobReview.missing.join(" · ")}
                         </p>
                       )}
+                      {!row.quality_override && listingQualityMissing(row).length > 0 && (
+                        <p className="mt-1 rounded-md border border-rose-500/40 bg-rose-500/10 px-2 py-1 text-[10px] font-black text-rose-300">
+                          بوابة الجودة — ناقص: {listingQualityMissing(row).join(" · ")}
+                        </p>
+                      )}
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -281,7 +300,7 @@ export function AdminSubmissions({
                     </button>
                     {row.status !== "published" && (
                       <button
-                        onClick={() => act(row._id, "published", "اعتماد ونشر")}
+                        onClick={() => publishWithGate(row)}
                         disabled={busyId === row._id}
                         className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/15 px-2.5 py-1.5 text-[11px] font-black text-emerald-300 hover:bg-emerald-500/25 disabled:opacity-50"
                       >
@@ -436,7 +455,7 @@ export function AdminSubmissions({
           token={token}
           contract={contractBySubmission[editing._id] ?? null}
           onClose={() => setEditing(null)}
-          onSave={async (patch, publishMode, note, platformVisibleDays) => {
+          onSave={async (patch, publishMode, note, platformVisibleDays, override, overrideReason) => {
             await reviewMut({
               token,
               id: editing._id,
@@ -444,6 +463,8 @@ export function AdminSubmissions({
               publishMode,
               note,
               platformVisibleDays,
+              override,
+              overrideReason,
             });
             setEditing(null);
           }}
@@ -473,7 +494,9 @@ function EditModal({
     patch: any,
     publishMode: "auto" | "manual",
     note?: string,
-    platformVisibleDays?: number
+    platformVisibleDays?: number,
+    override?: boolean,
+    overrideReason?: string
   ) => Promise<void>;
   onTogglePhone: () => Promise<void>;
 }) {
@@ -500,8 +523,27 @@ function EditModal({
   const [showOriginal, setShowOriginal] = useState(false);
   const [saving, setSaving] = useState(false);
   const [emailMsg, setEmailMsg] = useState("");
+  const [override, setOverride] = useState(Boolean(row.quality_override));
+  const [overrideReason, setOverrideReason] = useState(String(row.quality_override_reason || ""));
+  const mergedForGate = {
+    ...row,
+    title,
+    description,
+    price: price ? Number(price) : null,
+    city: address,
+    fields,
+  };
+  const gateMissing = listingQualityMissing(mergedForGate);
 
   async function save(publishMode: "auto" | "manual") {
+    if (publishMode === "auto" && gateMissing.length > 0 && !override) {
+      alert(`لا يمكن النشر — الحقول الناقصة:\n• ${gateMissing.join('\n• ')}`);
+      return;
+    }
+    if (publishMode === "auto" && gateMissing.length > 0 && override && overrideReason.trim().length < 3) {
+      alert("اكتب سبب الاستثناء الصريح أولاً.");
+      return;
+    }
     setSaving(true);
     try {
       await onSave(
@@ -519,8 +561,12 @@ function EditModal({
         },
         publishMode,
         reviewNote.trim() || undefined,
-        platformVisibleDays
+        platformVisibleDays,
+        publishMode === "auto" && gateMissing.length > 0 ? true : undefined,
+        publishMode === "auto" && gateMissing.length > 0 ? overrideReason.trim() : undefined
       );
+    } catch (err: any) {
+      alert(err?.message || "تعذر الحفظ");
     } finally {
       setSaving(false);
     }
@@ -709,6 +755,25 @@ function EditModal({
         </div>
 
         <PlatformDurationSelect value={platformVisibleDays} onChange={setPlatformVisibleDays} />
+
+        {gateMissing.length > 0 && (
+          <div className="rounded-xl border border-rose-500/50 bg-rose-500/10 p-3">
+            <p className="text-[11px] font-black text-rose-300">بوابة الجودة — الحقول الناقصة للنشر:</p>
+            <p className="mt-1 text-[11px] font-bold text-rose-200">{gateMissing.join(" · ")}</p>
+            <label className="mt-2 flex items-center gap-2 text-[11px] font-bold text-rose-100">
+              <input type="checkbox" checked={override} onChange={(e) => setOverride(e.target.checked)} />
+              استثناء صريح من الأدمن للنشر رغم النقص
+            </label>
+            {override && (
+              <Input
+                value={overrideReason}
+                onChange={(e) => setOverrideReason(e.target.value)}
+                placeholder="سبب الاستثناء الصريح (إلزامي)"
+                className="mt-2"
+              />
+            )}
+          </div>
+        )}
 
         <div className="flex flex-wrap items-center gap-2">
           <Button loading={saving} onClick={() => save("auto")} title="حفظ التعديلات ونشر النسخة المعدَّلة فوراً على الواجهة وقنوات المنصة">

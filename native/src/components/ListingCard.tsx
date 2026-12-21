@@ -34,7 +34,13 @@ export function ListingCard({
   onFavorite?: () => void;
   onPress: () => void;
 }) {
-  const image = row?.attachments?.find((a: any) => a?.kind === "image" && a?.url)?.url;
+  const image =
+    row?.attachments?.find((a: any) => a?.kind === "image" && a?.url)?.url ||
+    row?.imageUrl ||
+    row?.image_url ||
+    row?.fields?.imageUrl ||
+    (Array.isArray(row?.fields?.images) ? row.fields.images[0] : null) ||
+    null;
   const location =
     fieldValue(row, "district") ||
     fieldValue(row, "governorate") ||
@@ -73,7 +79,14 @@ export function ListingCard({
         </View>
       </View>
 
-      {image ? <Image source={{ uri: image }} style={styles.image} contentFit="cover" transition={250} /> : null}
+      {image ? (
+        <Image source={{ uri: image }} style={styles.image} contentFit="cover" transition={250} />
+      ) : (
+        <View style={styles.placeholder}>
+          <Text style={styles.placeholderBrand}>ViP Yemen</Text>
+          <Text style={styles.placeholderCat}>{category.short}</Text>
+        </View>
+      )}
 
       <Text style={styles.title} numberOfLines={2}>
         {row?.title || "إعلان"}
@@ -127,6 +140,9 @@ const styles = StyleSheet.create({
   badges: { flexDirection: "row-reverse", gap: 6, flexWrap: "wrap", flex: 1 },
   heart: { width: 30, height: 30, borderRadius: 15, backgroundColor: "rgba(255,255,255,0.04)", alignItems: "center", justifyContent: "center" },
   image: { width: "100%", height: 154, borderRadius: radius.md, backgroundColor: colors.bgDeep },
+  placeholder: { width: "100%", height: 58, borderRadius: radius.md, backgroundColor: "rgba(212,175,55,0.08)", borderWidth: 1, borderColor: "rgba(212,175,55,0.25)", flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 12 },
+  placeholderBrand: { fontFamily: fonts.black, fontSize: 13, color: colors.goldSoft },
+  placeholderCat: { fontFamily: fonts.bold, fontSize: 10.5, color: colors.muted },
   sourceBtn: { marginTop: 8, alignSelf: "flex-start", borderRadius: radius.sm, borderWidth: 1, borderColor: colors.gold, paddingHorizontal: 10, paddingVertical: 5 },
   sourceText: { color: colors.gold, fontSize: 11, fontWeight: "700" },
   title: { fontFamily: fonts.black, fontSize: 16, color: colors.text, textAlign: "right", lineHeight: 24 },

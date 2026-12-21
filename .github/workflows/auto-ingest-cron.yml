@@ -42,3 +42,28 @@ jobs:
             echo "::error::auto-ingest did not return ok:true"
             exit 1
           fi
+
+      - name: Backfill missing images/price/fields from source pages
+        env:
+          SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          SUPABASE_URL="${SUPABASE_URL:-https://yubjinfqrrikxpcuwdum.supabase.co}"
+          URL="${SUPABASE_URL%/}/functions/v1/auto-ingest"
+          KEY="${SUPABASE_SERVICE_ROLE_KEY}"
+          if [ -z "$KEY" ]; then
+            echo "SKIP: SUPABASE_SERVICE_ROLE_KEY secret is not configured."
+            exit 0
+          fi
+          echo "Invoking auto-ingest backfill..."
+          HTTP=$(curl -s -o /tmp/backfill.json -w "%{http_code}" -X POST "$URL" \
+            -H "Authorization: Bearer $KEY" \
+            -H "Content-Type: application/json" \
+            -d '{"action":"backfill","limit":40}')
+          echo "HTTP=$HTTP"
+          cat /tmp/backfill.json | head -c 1200 || true
+          echo
+          if [ "$HTTP" != "200" ]; then
+            echo "::error::auto-ingest backfill returned HTTP $HTTP"
+            exit 1
+          fi

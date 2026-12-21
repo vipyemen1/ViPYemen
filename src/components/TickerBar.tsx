@@ -25,7 +25,7 @@ export function TickerBar() {
   const strip = [...items, ...items, ...items, ...items];
 
   return (
-    <div className="relative z-40 overflow-hidden border-b border-gold-500/25 bg-gradient-to-l from-ink-950 via-ink-900 to-ink-950">
+    <div className="safe-top relative z-40 overflow-hidden border-b border-gold-500/25 bg-gradient-to-l from-ink-950 via-ink-900 to-ink-950">
       <div className="flex items-center">
         <div className="z-10 flex shrink-0 items-center gap-1.5 border-l border-gold-500/30 bg-gold-500 px-3 py-1.5 text-[11px] font-black text-ink-950">
           <Megaphone className="h-3.5 w-3.5" />

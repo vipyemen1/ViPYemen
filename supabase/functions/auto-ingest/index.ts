@@ -3,6 +3,12 @@
 // Auth: admin JWT, OR Bearer service_role key, OR x-ingest-secret == INGEST_SECRET.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { normalizeChatId, parseChatIds } from "../_shared/telegram.ts";
+import {
+  stripHtml as xStripHtml, cleanTitle as xCleanTitle, detectCity as xDetectCity, detectPrice as xDetectPrice,
+  extractPhones, detectDistrict, detectPropertyType, detectArea, detectPurpose, stripTitleFromDescription,
+  extractFromHtml, fetchPageHtml, extractItemBlockImages, rehostImages,
+} from "../_shared/extract.ts";
+import { listingQualityMissing } from "../_shared/quality.ts";
 
 const UA = "ViPYemenBot/1.0 (+https://vipyemen.app)";
 const MAX_PER_SOURCE = 20;
@@ -150,7 +156,7 @@ async function fetchText(url: string) {
   } finally { clearTimeout(t); }
 }
 
-type Item = { title: string; link: string; description: string; pubDate?: string };
+type Item = { title: string; link: string; description: string; pubDate?: string; images?: string[] };
 
 function decodeEntities(s: string) {
   return s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
@@ -169,7 +175,9 @@ function parseRss(xml: string): Item[] {
       block.match(/<description[^>]*>([\s\S]*?)<\/description>/i)?.[1] || block.match(/<summary[^>]*>([\s\S]*?)<\/summary>/i)?.[1] || block.match(/<content[^>]*>([\s\S]*?)<\/content>/i)?.[1] || ""
     );
     const pubDate = block.match(/<pubDate[^>]*>([\s\S]*?)<\/pubDate>/i)?.[1] || block.match(/<updated[^>]*>([\s\S]*?)<\/updated>/i)?.[1];
-    if (title && link) items.push({ title, link, description, pubDate });
+    // استخراج صور المنشور من enclosure / media:content / media:thumbnail / <img> بأكبر حجم متاح
+    const images = extractItemBlockImages(block, link);
+    if (title && link) items.push({ title, link, description, pubDate, images });
   }
   return items;
 }
@@ -222,12 +230,99 @@ function titleFromUrl(url: string) {
 
 function extractJsonItems(json: unknown): Item[] {
   const arr = Array.isArray(json) ? json : Array.isArray((json as any)?.items) ? (json as any).items : Array.isArray((json as any)?.data) ? (json as any).data : [];
-  return arr.map((x: any) => ({
-    title: String(x.title || x.name || ""),
-    link: String(x.url || x.link || x.href || ""),
-    description: String(x.description || x.summary || x.body || ""),
-    pubDate: x.pubDate || x.date || x.created_at,
-  })).filter((x: Item) => x.title && x.link);
+  return arr.map((x: any) => {
+    const images: string[] = [];
+    const add = (u: any) => { if (typeof u === "string" && /^https?:\/\//i.test(u) && !images.includes(u)) images.push(u); };
+    add(x.image || x.image_url || x.imageUrl || x.thumbnail || x.thumb);
+    if (Array.isArray(x.images)) x.images.forEach((im: any) => add(typeof im === "string" ? im : im?.url || im?.src));
+    return {
+      title: String(x.title || x.name || ""),
+      link: String(x.url || x.link || x.href || ""),
+      description: String(x.description || x.summary || x.body || ""),
+      pubDate: x.pubDate || x.date || x.created_at,
+      images,
+    };
+  }).filter((x: Item) => x.title && x.link);
+}
+
+// تعبئة رجعية: تُستعاد الصور والأسعار والموقع والمواصفات من صفحة المصدر
+// وتُعاد الصور إلى Supabase Storage. أي إعلان منشور يبقى ناقصاً يُعاد للمراجعة.
+async function runBackfill(sb: any, limit = 30) {
+  const stats = { checked: 0, enriched_images: 0, enriched_price: 0, enriched_fields: 0, hidden_incomplete: 0, recovered_active: 0, still_missing: 0, updated: 0, errors: [] as string[] };
+  const { data: rows, error } = await sb.from("listings").select("*")
+    .in("status", ["active", "pending_review", "sold", "hired", "vacant"])
+    .not("source_url", "is", null)
+    .order("created_at", { ascending: false }).limit(500);
+  if (error) throw new Error(error.message);
+  const targets = (rows || []).filter((r: any) => {
+    if (r.quality_override) return false;
+    const missing = listingQualityMissing(r);
+    const phoneInTitle = /\+?\d[\d\s\-]{7,}\d/.test(String(r.title || ""));
+    return missing.length > 0 || phoneInTitle;
+  }).slice(0, limit);
+  for (const r of targets) {
+    stats.checked++;
+    try {
+      const url = isAllowedUrl(String(r.source_url || ""));
+      if (!url) continue;
+      const html = await fetchPageHtml(url.toString());
+      if (!html) { stats.still_missing++; continue; }
+      const page = extractFromHtml(html, url.toString());
+      const existingFields = r.fields && typeof r.fields === "object" ? r.fields : {};
+      let title = xCleanTitle(r.title || "");
+      if (!/[\u0600-\u06FF]/.test(title) && page.title && /[\u0600-\u06FF]/.test(page.title)) title = xCleanTitle(page.title);
+      title = xCleanTitle(title).slice(0, 120);
+      let description = stripTitleFromDescription(r.description || "", title);
+      if (!description && page.description) description = stripTitleFromDescription(page.description, title);
+      description = description.slice(0, 1500);
+      const combined = `${title} ${description} ${page.rawText}`;
+      const detected = xDetectPrice(combined);
+      const price = Number(r.price) > 0 ? Number(r.price) : (detected.price || page.price || null);
+      const currency = Number(r.price) > 0 ? (r.currency || "YER") : (detected.price ? detected.currency : (page.currency || r.currency || "YER"));
+      const cityExisting = String(r.city || "").trim();
+      const genericCity = !cityExisting || ["اليمن", "yemen", "الجمهورية اليمنية"].includes(cityExisting.toLowerCase());
+      const city = (genericCity ? (xDetectCity(combined) || page.city || cityExisting) : cityExisting) || null;
+      const fields: Record<string, any> = { ...existingFields };
+      const propertyType = fields.propertyType || detectPropertyType(combined) || page.propertyType;
+      if (propertyType) fields.propertyType = propertyType;
+      const area = fields.area || detectArea(page.rawText || combined) || page.area;
+      if (area) fields.area = area;
+      const district = fields.district || detectDistrict(combined) || page.district;
+      if (district) fields.district = district;
+      if (!fields.purpose) { const purpose = detectPurpose(combined) || page.purpose; if (purpose) fields.purpose = purpose; }
+      let images: string[] = Array.isArray(fields.images) ? fields.images.filter((u: any) => typeof u === "string" && /^https?:\/\//.test(u)) : [];
+      let imageUrl: string | null = r.image_url || fields.imageUrl || images[0] || null;
+      if (!imageUrl && page.images.length) {
+        const rehosted = await rehostImages(sb, r.id, page.images, 8);
+        if (rehosted.stored.length) {
+          images = rehosted.stored; imageUrl = images[0]; fields.images = images; fields.imageUrl = imageUrl;
+          stats.enriched_images++;
+        }
+      }
+      const phones = extractPhones(`${r.description || ""} ${page.rawText}`);
+      const contactPhone = r.contact_phone || (phones[0] ? `+${phones[0]}` : null);
+      const merged = { ...r, title, description, price, currency, city, image_url: imageUrl, fields, contact_phone: contactPhone, quality_override: Boolean(r.quality_override) };
+      const missing = listingQualityMissing(merged);
+      const patch: any = { title, description, price, currency, city, image_url: imageUrl, fields, updated_at: new Date().toISOString() };
+      if (!r.contact_phone && contactPhone) patch.contact_phone = contactPhone;
+      if (!r.contact_whatsapp && contactPhone) patch.contact_whatsapp = contactPhone;
+      if (price && !(Number(r.price) > 0)) stats.enriched_price++;
+      if (title !== (r.title || "") || description !== (r.description || "") || fields.propertyType !== existingFields.propertyType || fields.area !== existingFields.area || fields.district !== existingFields.district || contactPhone !== (r.contact_phone || null)) stats.enriched_fields++;
+      if (missing.length > 0) {
+        if (["active", "sold", "hired", "vacant"].includes(String(r.status))) { patch.status = "pending_review"; stats.hidden_incomplete++; }
+        patch.admin_note = `بوابة الجودة — ناقص: ${missing.join("، ")}`;
+        stats.still_missing++;
+      } else if (r.status === "active") {
+        stats.recovered_active++;
+      }
+      const { error: uErr } = await sb.from("listings").update(patch).eq("id", r.id);
+      if (uErr) { stats.errors.push(`${r.id}: ${uErr.message}`.slice(0, 200)); continue; }
+      stats.updated++;
+    } catch (e) {
+      stats.errors.push(`${r.id}: ${String((e as any)?.message || e)}`.slice(0, 200));
+    }
+  }
+  return stats;
 }
 
 Deno.serve(async (req) => {
@@ -251,6 +346,29 @@ Deno.serve(async (req) => {
     }
     if (!authorized) return json({ ok: false, error: "UNAUTHORIZED: admin JWT, service role key or x-ingest-secret required" }, 401);
 
+    let body: Record<string, any> = {};
+    try { body = await req.json(); } catch { /* empty body = sync */ }
+    const action = String(body.action || "sync");
+    if (action === "backfill") {
+      const startedAt = new Date().toISOString();
+      const limit = Math.min(Math.max(Number(body.limit) || 30, 1), 100);
+      try {
+        const backfill = await runBackfill(sb, limit);
+        try {
+          await sb.rpc("record_automation_run", {
+            p_run_type: "backfill",
+            p_status: backfill.errors.length ? "warning" : "ok",
+            p_summary: backfill,
+            p_error: backfill.errors[0] || null,
+            p_started_at: startedAt,
+          });
+        } catch { /* run log is best effort */ }
+        return json({ ok: true, backfill });
+      } catch (e) {
+        return json({ ok: false, error: String((e as any)?.message || e).slice(0, 300) }, 500);
+      }
+    }
+
     // ---- Telegram config ----
     const tgToken = Deno.env.get("TELEGRAM_BOT_TOKEN") || "";
     // Channel id: saved settings first, then env. Always normalized (100... -> -100...).
@@ -265,6 +383,14 @@ Deno.serve(async (req) => {
       const { data: state } = await sb.from("app_config").select("value").eq("key", "telegram_channel_state").maybeSingle();
       paused = Boolean(state?.value?.paused);
     } catch { paused = false; }
+    // إيقاف النشر التلقائي من المصادر (تنظيف عاجل / بوابة الجودة):
+    // العناصر الجديدة تدخل المراجعة فقط ولا تُنشر مباشرة.
+    // افتراضياً النشر التلقائي متوقف: لا ينشر إلا إذا ضبطت الإدارة auto_publish_paused=false صراحةً.
+    let autoPublishPaused = true;
+    try {
+      const { data: ac } = await sb.from("app_config").select("value").eq("key", "automation_control").maybeSingle();
+      autoPublishPaused = ac?.value?.auto_publish_paused !== false;
+    } catch { autoPublishPaused = true; }
     let telegramPosted = 0;
     let telegramErrors = 0;
     const TELEGRAM_MAX_PER_RUN = 40;
@@ -339,27 +465,79 @@ Deno.serve(async (req) => {
           const link = isAllowedUrl(String(item.link || "").trim());
           if (!link) continue;
           const sourceUrl = link.toString();
-          const rawTitle = cleanTitle(item.title || titleFromUrl(sourceUrl));
+          const rawTitle0 = xCleanTitle(item.title || titleFromUrl(sourceUrl));
+          if (!rawTitle0 || rawTitle0.length < 3) continue;
+          if (/^(jobs?|jobtypes|careers?|وظائف|عقارات|عروض|إعلانات|الرئيسية)$/i.test(rawTitle0)) continue;
+
+          // 1) جمع النص والصور من عنصر الخلاصة، ثم من صفحة الإعلان عند النقص
+          const feedDesc = xStripHtml(item.description || "");
+          const feedImages = Array.isArray(item.images) ? item.images : [];
+          const feedText = `${rawTitle0} ${feedDesc}`;
+          const feedPrice = xDetectPrice(feedText).price;
+          let page: ReturnType<typeof extractFromHtml> | null = null;
+          if (!feedDesc || feedImages.length === 0 || !feedPrice || !xDetectCity(feedText)) {
+            const html = await fetchPageHtml(sourceUrl);
+            if (html) page = extractFromHtml(html, sourceUrl);
+          }
+          // عنوان عربي وصفي مفضّل من صفحة المصدر إن كان عنوان الخلاصة إنجليزياً/رابطاً
+          const baseTitle = /[\u0600-\u06FF]/.test(rawTitle0) ? rawTitle0 : (page?.title && /[\u0600-\u06FF]/.test(page.title) ? page.title : rawTitle0);
+          const rawTitle = xCleanTitle(baseTitle);
           if (!rawTitle || rawTitle.length < 3) continue;
-          if (/^(jobs?|jobtypes|careers?|وظائف|عقارات|عروض|إعلانات|الرئيسية)$/i.test(rawTitle)) continue;
+          const descSource = page?.description || feedDesc;
+          const desc = stripTitleFromDescription(descSource, rawTitle).slice(0, 1200);
+          const fullText = `${rawTitle} ${desc} ${page?.rawText || ""} ${feedText}`;
+          const blockedWord = isBlocked(fullText, blocklist);
 
-          const desc = summarize(item.description, rawTitle);
-          const textForWords = `${rawTitle} ${desc}`;
-          const blockedWord = isBlocked(textForWords, blocklist);
+          // 2) استخراج الحقول: الصور، السعر، المدينة/الحي، النوع، المساحة، الغرض، الهاتف
+          const listingId = crypto.randomUUID();
+          const candidateImages = [...feedImages, ...(page?.images || [])];
+          const rehosted = candidateImages.length ? await rehostImages(sb, listingId, candidateImages, 8) : { stored: [], failed: [] };
+          const priceInfo = xDetectPrice(fullText).price ? xDetectPrice(fullText) : (page?.price ? { price: page.price, currency: page.currency || "YER" } : { price: null, currency: "YER" });
+          const city = xDetectCity(fullText) || page?.city || "";
+          const district = detectDistrict(fullText) || page?.district || "";
+          const propertyType = detectPropertyType(`${rawTitle} ${fullText}`) || page?.propertyType || "";
+          const area = detectArea(fullText) || page?.area || "";
+          const purpose = detectPurpose(fullText) || page?.purpose || "";
+          const phones = extractPhones(`${feedText} ${page?.rawText || ""}`);
+          const contactPhone = phones[0] ? `+${phones[0]}` : null;
+          const fields: Record<string, any> = {};
+          if (rehosted.stored.length) { fields.imageUrl = rehosted.stored[0]; fields.images = rehosted.stored; }
+          if (propertyType) fields.propertyType = propertyType;
+          if (area) fields.area = area;
+          if (district) fields.district = district;
+          if (purpose) fields.purpose = purpose;
+          if (rawTitle0 && /[\u0600-\u06FF]/.test(rawTitle0) && rawTitle0 !== rawTitle) fields.sourceTitle = rawTitle0.slice(0, 200);
 
-          // Category + status
+          // 3) التصنيف
           let category = source.category;
           let certain = true;
           if (source.mixed) {
-            const cls = classifyMixed(textForWords, sourceUrl);
+            const cls = classifyMixed(fullText, sourceUrl);
             category = cls.category;
             certain = cls.certain;
           }
-          let status = blockedWord ? "blocked" : certain ? "active" : "pending_review";
+
+          const draftRow = {
+            title: rawTitle.slice(0, 120),
+            description: desc,
+            category,
+            price: priceInfo.price,
+            currency: priceInfo.currency || "YER",
+            city,
+            image_url: rehosted.stored[0] || null,
+            contact_phone: contactPhone,
+            fields,
+            quality_override: false,
+          };
+          const missing = listingQualityMissing(draftRow);
+          const status = blockedWord ? "blocked" : (autoPublishPaused || !certain || missing.length > 0) ? "pending_review" : "active";
+          const note = missing.length > 0
+            ? `بوابة الجودة — ناقص: ${missing.join("، ")}`
+            : (autoPublishPaused && !blockedWord ? "بانتظار المراجعة — النشر التلقائي متوقف افتراضياً" : null);
           const dedupe = await sha256Hex(`${sourceUrl.toLowerCase()}|${rawTitle.toLowerCase()}`);
           const days = CATEGORY_DAYS[category] || 21;
           const row = {
-            id: crypto.randomUUID(),
+            id: listingId,
             source_id: source.id,
             source_url: sourceUrl,
             source_name: source.name,
@@ -367,15 +545,17 @@ Deno.serve(async (req) => {
             origin: "auto_ingest",
             status,
             category,
-            title: rawTitle.slice(0, 120),
+            title: draftRow.title,
             description: desc,
-            price: detectPrice(textForWords),
-            currency: "YER",
-            city: detectCity(textForWords),
-            image_url: null,
+            price: priceInfo.price,
+            currency: priceInfo.currency || "YER",
+            city: city || null,
+            image_url: rehosted.stored[0] || null,
+            fields,
+            admin_note: note,
             contact_name: null,
-            contact_phone: null,
-            contact_whatsapp: null,
+            contact_phone: contactPhone,
+            contact_whatsapp: contactPhone,
             phone_verified: false,
             expires_at: new Date(Date.now() + days * 86400000).toISOString(),
             platform_visible_days: days,
@@ -397,7 +577,7 @@ Deno.serve(async (req) => {
 
           // active + new => publish to Telegram exactly once.
           stats.inserted++;
-          if (tgToken && tgChannel && !paused && telegramPosted < TELEGRAM_MAX_PER_RUN) {
+          if (tgToken && tgChannel && !paused && !autoPublishPaused && telegramPosted < TELEGRAM_MAX_PER_RUN) {
             try {
               const payload: Record<string, unknown> = {
                 chat_id: tgChannel,

@@ -8,6 +8,7 @@ import { formatPrice, whatsappLink } from "@/lib/utils";
 import { liveStateClass, liveStateLabel } from "@/lib/liveLabels";
 import { useLang } from "@/lib/i18n";
 import { TranslateBlock } from "./TranslateBlock";
+import { stripDuplicateTitle } from "@/lib/listingQuality";
 
 export interface PublicSubmission {
   _id: string;
@@ -167,8 +168,8 @@ export function SubmissionCard({ item }: { item: PublicSubmission }) {
         )}
       </div>
 
-      {item.description && (
-        <p className="mt-3 line-clamp-3 text-[13px] leading-relaxed text-ink-300">{item.description}</p>
+      {stripDuplicateTitle(item.description, item.title) && (
+        <p className="mt-3 line-clamp-3 text-[13px] leading-relaxed text-ink-300">{stripDuplicateTitle(item.description, item.title)}</p>
       )}
 
       {typeConfig.fields.length > 0 && (
@@ -205,6 +206,13 @@ export function SubmissionCard({ item }: { item: PublicSubmission }) {
             sizes="96px"
             className="h-24 w-24 rounded-lg border border-white/10 object-cover"
           />
+        </div>
+      )}
+
+      {item.attachments.length === 0 && !item.fields?.imageUrl && !(Array.isArray((item.fields as any)?.images) && (item.fields as any).images.length > 0) && (
+        <div className="mt-3 flex items-center justify-between rounded-xl border border-gold-500/25 bg-gradient-to-l from-ink-900 via-ink-800 to-ink-900 px-3 py-2">
+          <span className="text-xs font-black text-gold-300">ViP Yemen</span>
+          <span className="text-[10.5px] font-bold text-ink-300">{category.shortLabel}</span>
         </div>
       )}
 

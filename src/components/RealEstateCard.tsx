@@ -75,7 +75,7 @@ export function RealEstateCard({ item, rating }: { item: PublicSubmission; ratin
 
   return (
     <Card className={cn("card-surface-hover group flex h-full flex-col overflow-hidden", sold && "opacity-90")}>
-      <div className="relative aspect-[16/9] w-full overflow-hidden bg-ink-900">
+      <div className={cn("relative w-full overflow-hidden bg-ink-900", image && !imgFailed ? "aspect-[16/9]" : "h-16")}>
         <Link to={`/property/${item._id}`} aria-label={item.title} className="absolute inset-0">
           {image && !imgFailed ? (
             <img
@@ -87,9 +87,11 @@ export function RealEstateCard({ item, rating }: { item: PublicSubmission; ratin
               className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
             />
           ) : (
-            <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-ink-800 via-ink-900 to-ink-950 text-ink-400">
-              <ImageOff className="h-7 w-7" />
-              <span className="text-[11px] font-bold">{ar ? "لا توجد صورة" : "No photo"}</span>
+            <div className="flex h-full w-full items-center justify-between bg-gradient-to-l from-ink-900 via-ink-800 to-ink-900 px-4">
+              <span className="text-sm font-black text-gold-300">ViP Yemen</span>
+              <span className="flex items-center gap-1.5 text-[11px] font-bold text-ink-300">
+                <ImageOff className="h-3.5 w-3.5" /> {ar ? "عقارات" : "Real estate"}
+              </span>
             </div>
           )}
           <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink-950/55 via-transparent to-transparent" />

@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabase, getSupabase } from './supabaseClient';
 import { NOT_HANDLED, EXTERNAL_STUBS, stubError, telegram, groupAQuery, groupAMutation } from './adminModules';
+import { listingQualityMissing } from './listingQuality';
 
 type Any = any;
 const ADMIN_EMAILS = new Set(['vipyemen1@outlook.com', 'vipyemen.bot@gmail.com']);
@@ -190,7 +191,21 @@ async function queryByRef(name: string, args: Any): Promise<any> {
     q = q.order('created_at', { ascending: false }).limit(args?.limit || 200);
     const { data, error } = await q;
     if (error) throw new Error(error.message || 'تعذّر تحميل الإعلانات');
-    return (data || []).map(mapListingRow);
+    let hideSource = false;
+    try {
+      const { data: anon } = await c.from('app_config').select('value').eq('key', 'anonymity').maybeSingle();
+      hideSource = anon?.value?.enabled === true && anon?.value?.hide_source_url !== false;
+    } catch { /* keep source visible only if config is readable and disabled */ }
+    return (data || []).map((row: Any) => {
+      const mapped: Any = mapListingRow(row);
+      if (hideSource) {
+        mapped.sourceUrl = null;
+        mapped.source_url = null;
+        mapped.sourceName = null;
+        mapped.source_name = null;
+      }
+      return mapped;
+    });
   }
 
   if (has(name, 'submissions', 'getPublicStats')) {
@@ -625,11 +640,21 @@ async function mutationByRef(name: string, args: Any): Promise<any> {
   }
   case has(name, 'submissions', 'setStatus'): {
     const target = String(args?.status || '');
-    const status = target === 'pending' ? 'pending_review' : target;
+    const status = target === 'pending' ? 'pending_review' : target === 'published' ? 'active' : target;
     if (!['active','pending_review','expired','sold','hired','vacant','archived','blocked','rejected'].includes(status)) throw new Error('حالة الإعلان غير مدعومة');
     const patch: Any = { status, admin_note: args?.note || null, updated_at: new Date().toISOString() };
     if (status === 'active') {
-      const { data: current } = await c.from('listings').select('category').eq('id', args?.id).maybeSingle();
+      const { data: current } = await c.from('listings').select('*').eq('id', args?.id).maybeSingle();
+      if (!current) throw new Error('الإعلان غير موجود');
+      const override = args?.override === true;
+      if (!override && !current.quality_override) {
+        const missing = listingQualityMissing({ ...current, category: current.category, fields: current.fields || {} });
+        if (missing.length) throw new Error(`QUALITY_GATE: لا يمكن النشر — الحقول الناقصة: ${missing.join('، ')}`);
+      }
+      if (override) {
+        patch.quality_override = true;
+        patch.quality_override_reason = String(args?.overrideReason || 'استثناء صريح من الأدمن').slice(0, 300);
+      }
       const days = current?.category === 'jobs' ? 30 : current?.category === 'real_estate' ? 45 : 21;
       patch.published_at = new Date().toISOString();
       patch.expires_at = new Date(Date.now() + days * 86400000).toISOString();
@@ -666,7 +691,18 @@ async function mutationByRef(name: string, args: Any): Promise<any> {
     };
     for (const key of Object.keys(update)) if (update[key] === undefined) delete update[key];
     if (target) {
-      const { data: current } = await c.from('listings').select('category').eq('id', args?.id).maybeSingle();
+      const { data: current } = await c.from('listings').select('*').eq('id', args?.id).maybeSingle();
+      if (!current) throw new Error('الإعلان غير موجود');
+      const override = args?.override === true;
+      if (!override && !current.quality_override) {
+        const merged = { ...current, title: update.title ?? current.title, description: update.description ?? current.description, price: update.price ?? current.price, city: update.city ?? current.city, fields: update.fields ?? current.fields ?? {}, image_url: current.image_url };
+        const missing = listingQualityMissing(merged);
+        if (missing.length) throw new Error(`QUALITY_GATE: لا يمكن النشر — الحقول الناقصة: ${missing.join('، ')}`);
+      }
+      if (override) {
+        update.quality_override = true;
+        update.quality_override_reason = String(args?.overrideReason || 'استثناء صريح من الأدمن').slice(0, 300);
+      }
       const days = current?.category === 'jobs' ? 30 : current?.category === 'real_estate' ? 45 : 21;
       update.status = target;
       update.published_at = new Date().toISOString();

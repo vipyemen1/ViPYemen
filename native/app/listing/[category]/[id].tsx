@@ -1,6 +1,6 @@
 // @ts-nocheck — V6.28.0 Supabase migration
 import { useEffect, useMemo, useState } from "react";
-import { Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, Share, StatusBar, StyleSheet, Text, View } from "react-native";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMutation } from "@/lib/hooks";
@@ -25,7 +25,6 @@ import { getCategory, getType } from "@/lib/categories";
 import { arabicDate, fieldValue, money, openUrl, statusLabel, whatsappUrl } from "@/lib/utils";
 import { useFavorites } from "@/hooks/useFavorites";
 import { Badge, Card, EmptyState, GhostButton, GoldButton } from "@/components/ui";
-import { Ownership } from "@/components/AppFooter";
 import { categoryTheme, colors, fonts, radius } from "@/theme";
 import { useResponsive } from "@/lib/responsive";
 
@@ -138,14 +137,19 @@ export default function ListingDetail() {
   const fields = type.fields
     .map((field) => ({ label: field.label, value: fieldValue(row, field.name) }))
     .filter((item) => item.value);
+  const tNorm = String(row.title || "").trim();
+  const cleanDescription = row.description
+    ? (tNorm.length >= 4 ? String(row.description).replace(new RegExp(tNorm.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+"), "gi"), " ").replace(/\s+/g, " ").trim() : String(row.description).trim())
+    : "";
   const contactPhone = category.key === "jobs" ? "" : row.phone;
   const contactText = `مرحباً، بخصوص «${row.title}» على ViP Yemen${row._id ? ` — ${row._id}` : ""}`;
   const sold = row.status === "sold";
 
   return (
     <View style={styles.screen}>
+      <StatusBar barStyle="light-content" backgroundColor={colors.bg} />
       <ScrollView contentContainerStyle={{ paddingBottom: 130 }} showsVerticalScrollIndicator={false}>
-        <View style={[styles.topBar, { paddingTop: insets.top + 8 }]}>
+        <View style={[styles.topBar, { paddingTop: insets.top + 10 }]}>
           <Pressable onPress={() => router.back()} style={styles.iconButton} hitSlop={10}>
             <ArrowRight size={21} color={colors.text} />
           </Pressable>
@@ -183,16 +187,18 @@ export default function ListingDetail() {
           </ScrollView>
         ) : (
           <View style={[styles.noImage, { marginHorizontal: pagePadding }]}>
+            <Text style={styles.noImageBrand}>ViP Yemen</Text>
             <Text style={styles.noImageText}>{category.short}</Text>
           </View>
         )}
 
         <View style={[styles.body, { width: "100%", maxWidth: 980, alignSelf: "center" }]}>
-          <View style={styles.badges}>
-            <Badge label={type.label} color={theme.accent} background={theme.soft} />
-            {sold ? <Badge label="تم البيع" color={colors.blue} background={colors.blueSoft} /> : <Badge label="منشور" color={colors.green} background={colors.greenSoft} />}
-            {row.phoneVerified ? <Badge label="هاتف موثّق" color={colors.green} background={colors.greenSoft} icon={<CheckCircle2 size={11} color={colors.green} />} /> : null}
-          </View>
+          {(sold || row.phoneVerified) ? (
+            <View style={styles.badges}>
+              {sold ? <Badge label="تم البيع" color={colors.blue} background={colors.blueSoft} /> : null}
+              {row.phoneVerified ? <Badge label="هاتف موثّق" color={colors.green} background={colors.greenSoft} icon={<CheckCircle2 size={11} color={colors.green} />} /> : null}
+            </View>
+          ) : null}
 
           <Text style={styles.title}>{row.title}</Text>
           {row.price ? <Text style={styles.price}>{money(row.price, row.currency)}</Text> : null}
@@ -211,10 +217,12 @@ export default function ListingDetail() {
             ) : null}
           </View>
 
-          <Card style={{ gap: 9 }}>
-            <Text style={styles.sectionTitle}>التفاصيل</Text>
-            <Text style={styles.description}>{row.description || "لا يوجد وصف إضافي."}</Text>
-          </Card>
+          {cleanDescription ? (
+            <Card style={{ gap: 9 }}>
+              <Text style={styles.sectionTitle}>التفاصيل</Text>
+              <Text style={styles.description}>{cleanDescription}</Text>
+            </Card>
+          ) : null}
 
           {fields.length > 0 ? (
             <Card style={{ gap: 0 }}>
@@ -277,7 +285,6 @@ export default function ListingDetail() {
             {rated ? <Text style={styles.thanks}>تم تسجيل تقييمك، شكراً لك.</Text> : null}
           </Card>
 
-          <Ownership />
         </View>
       </ScrollView>
 
@@ -307,13 +314,14 @@ export default function ListingDetail() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  topBar: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 14, paddingBottom: 10 },
+  topBar: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 14, paddingBottom: 10, backgroundColor: colors.bg, borderBottomWidth: 1, borderBottomColor: colors.line },
   topTitle: { fontFamily: fonts.bold, fontSize: 13, color: colors.muted },
   iconButton: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.line, alignItems: "center", justifyContent: "center" },
   gallery: { flexDirection: "row-reverse", gap: 8, paddingHorizontal: 16 },
   heroImage: { height: 245, borderRadius: radius.lg, backgroundColor: colors.panel },
-  noImage: { height: 190, borderRadius: radius.lg, backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.line, alignItems: "center", justifyContent: "center" },
-  noImageText: { fontFamily: fonts.black, fontSize: 28, color: colors.faint },
+  noImage: { minHeight: 64, borderRadius: radius.lg, backgroundColor: "rgba(212,175,55,0.08)", borderWidth: 1, borderColor: "rgba(212,175,55,0.25)", flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 14, paddingVertical: 14 },
+  noImageBrand: { fontFamily: fonts.black, fontSize: 16, color: colors.goldSoft },
+  noImageText: { fontFamily: fonts.bold, fontSize: 11.5, color: colors.muted },
   body: { paddingHorizontal: 16, paddingTop: 16, gap: 12 },
   badges: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 6 },
   title: { fontFamily: fonts.black, fontSize: 24, color: colors.text, textAlign: "right", lineHeight: 34 },

@@ -61,7 +61,17 @@ async function fetchSubmissions(sb: any, target: Target, now: string) {
   }
   const { data, error } = await query.order("published_at", { ascending: false }).limit(300);
   if (error) throw error;
-  return (data || []).map(mapListing);
+  // إخفاء هوية المصدر: لا نُرسل رابط المصدر إلى البطاقات/الصفحات عندما يكون الإخفاء مفعلاً.
+  let hideSource = false;
+  try {
+    const { data: anon } = await sb.from("app_config").select("value").eq("key", "anonymity").maybeSingle();
+    hideSource = anon?.value?.enabled === true && anon?.value?.hide_source_url !== false;
+  } catch { hideSource = false; }
+  return (data || []).map((row: any) => {
+    const mapped = mapListing(row);
+    if (hideSource) { mapped.sourceUrl = null; mapped.source_url = null; mapped.sourceName = null; mapped.source_name = null; }
+    return mapped;
+  });
 }
 
 async function fetchPromotions(sb: any, kind: "ad" | "offer", now: string) {
@@ -90,8 +100,8 @@ function mapListing(row: any) {
     description: row?.description || row?.details || "",
     address: row?.address || city,
     city,
-    imageUrl: row?.image_url || row?.imageUrl || row?.image || null,
-    image: row?.image_url || row?.imageUrl || row?.image || null,
+    imageUrl: row?.image_url || row?.imageUrl || row?.image || row?.fields?.imageUrl || (Array.isArray(row?.fields?.images) ? row.fields.images[0] : null) || null,
+    image: row?.image_url || row?.imageUrl || row?.image || row?.fields?.imageUrl || (Array.isArray(row?.fields?.images) ? row.fields.images[0] : null) || null,
     createdAt: row?.published_at || row?.created_at || row?.createdAt || null,
     expiresAt: row?.expires_at || row?.expiresAt || null,
     sourceUrl: row?.source_url || row?.sourceUrl || null,

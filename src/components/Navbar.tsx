@@ -51,7 +51,7 @@ export function Navbar() {
   return (
     <header
       className={cn(
-        "sticky top-0 z-50 border-b border-ink-700/50 bg-ink-950/85 backdrop-blur-lg transition-shadow",
+        "safe-top sticky top-0 z-50 border-b border-ink-700/50 bg-ink-950/85 backdrop-blur-lg transition-shadow",
         scrolled && "shadow-[0_10px_40px_-20px_rgba(0,0,0,0.8)]"
       )}
     >

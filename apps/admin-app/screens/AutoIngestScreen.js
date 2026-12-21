@@ -5,6 +5,7 @@ import { fetchRows, insertRow, patchRow, removeRow, requireAdmin, showError, sta
 import { getSupabase } from '../lib/supabaseClient';
 import { ui, C } from '../lib/ui';
 import { useLiveRefresh } from '../lib/useLive';
+import { listingQualityMissing, isQualityOverridden } from '../lib/listingQuality';
 
 /**
  * المصادر وإخفاء الهوية — port of web AdminSources.
@@ -117,7 +118,21 @@ export default function AutoIngestScreen() {
     } catch (e) { Alert.alert('تعذر التشغيل', String(e?.message || e)); } finally { setBusy(false); }
   }
 
-  async function review(row, decision) {
+  async function review(row, decision, override = false) {
+    if (decision === 'approve' && !override && !isQualityOverridden(row)) {
+      const missing = listingQualityMissing(row);
+      if (missing.length > 0) {
+        Alert.alert(
+          'لا يمكن قبول ونشر إعلان ناقص',
+          `الحقول الناقصة:\n• ${missing.join('\n• ')}`,
+          [
+            { text: 'إلغاء', style: 'cancel' },
+            { text: 'استثناء صريح ونشر', style: 'destructive', onPress: () => review(row, 'approve', true) },
+          ]
+        );
+        return;
+      }
+    }
     setBusy(true);
     try {
       await requireAdmin();
@@ -130,9 +145,10 @@ export default function AutoIngestScreen() {
         if (error) throw error;
       } else {
         const days = row.category === 'jobs' ? 30 : row.category === 'real_estate' ? 45 : 21;
+        const qPatch = override ? { quality_override: true, quality_override_reason: 'استثناء صريح من الأدمن عبر تطبيق الإدارة' } : {};
         const { error } = await sb.from('listings').update({
           status: 'active', published_at: nowIso(), updated_at: nowIso(),
-          expires_at: new Date(Date.now() + days * 86400000).toISOString(), platform_visible_days: days,
+          expires_at: new Date(Date.now() + days * 86400000).toISOString(), platform_visible_days: days, ...qPatch,
         }).eq('id', row.id);
         if (error) throw error;
         const { data: tg } = await sb.functions.invoke('telegram-admin', { body: { action: 'publishListing', listingId: row.id } });
@@ -289,6 +305,12 @@ export default function AutoIngestScreen() {
           <Text style={{ color: C.textTitle, fontWeight: '700', textAlign: 'right' }}>{p.title}</Text>
           <Text style={[ui.muted, { marginTop: 2 }]}>{p.category} • {p.city || '-'} • {p.source_name || '-'}</Text>
           <Text style={[ui.muted, { marginTop: 2 }]}>{p.source_url || ''}</Text>
+          {(() => {
+            const missing = listingQualityMissing(p);
+            return missing.length > 0 ? (
+              <Text style={{ color: C.danger, fontSize: 11, fontWeight: '800', marginTop: 4 }}>ناقص للنشر: {missing.join(' · ')}</Text>
+            ) : <Text style={{ color: C.success, fontSize: 11, fontWeight: '700', marginTop: 4 }}>مكتمل الحقول الأساسية</Text>;
+          })()}
           <View style={{ flexDirection: 'row-reverse', gap: 8, marginTop: 8 }}>
             <Pressable onPress={() => review(p, 'approve')} style={ui.successBtn}><Text style={ui.successBtnText}>قبول ونشر</Text></Pressable>
             <Pressable onPress={() => review(p, 'reject')} style={ui.warnBtn}><Text style={ui.warnBtnText}>رفض</Text></Pressable>

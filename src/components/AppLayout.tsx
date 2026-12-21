@@ -8,6 +8,8 @@ import { WhatsAppButton, AssistantEntry } from "./FloatingButtons";
 
 export function AppLayout() {
   const { pathname } = useLocation();
+  // صفحة التفاصيل بلا تذييل حقوق (كما هو مطلوب لصفحات الإعلان).
+  const hideFooter = /^\/(property|job|offer|contract|listing)\/[^/]+/i.test(pathname || '');
   return (
     <div className="flex min-h-screen flex-col">
       <TickerBar />
@@ -18,9 +20,11 @@ export function AppLayout() {
           <Outlet />
         </PageBoundary>
       </main>
-      <PageBoundary resetKey={pathname}>
-        <Footer />
-      </PageBoundary>
+      {!hideFooter && (
+        <PageBoundary resetKey={pathname}>
+          <Footer />
+        </PageBoundary>
+      )}
       <WhatsAppButton />
       <AssistantEntry />
       {/* تحويل تلقائي إلى مرآة مجانية عاملة إذا توقف مزود الاستضافة الحالي */}

@@ -5,6 +5,7 @@
 // Deploy: supabase functions deploy automation-worker --no-verify-jwt
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { normalizeChatId, parseChatIds, chatValidationError, channelHelp } from "../_shared/telegram.ts";
+import { validateForPublish } from "../_shared/quality.ts";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -165,6 +166,12 @@ Deno.serve(async (req) => {
             skipped++; results.push({ id: job.id, type: jobType, outcome: "skipped", reason: "not_active" });
             continue;
           }
+          const gate = validateForPublish(listing);
+          if (!gate.ok) {
+            await sb.rpc("complete_system_job", { p_id: job.id, p_result: { skipped: "quality_gate", missing: gate.missing, listing_id: listingId } });
+            skipped++; results.push({ id: job.id, type: jobType, outcome: "skipped", reason: "quality_gate", missing: gate.missing });
+            continue;
+          }
           if (listing.telegram_message_id) {
             await sb.rpc("complete_system_job", { p_id: job.id, p_result: { skipped: "already_published", message_id: listing.telegram_message_id, listing_id: listingId } });
             skipped++; results.push({ id: job.id, type: jobType, outcome: "already_published" });
@@ -205,6 +212,48 @@ Deno.serve(async (req) => {
             if (failRes?.status === "failed") failed++; else retried++;
             results.push({ id: job.id, type: jobType, outcome: failRes?.status === "failed" ? "failed" : "retry", error: msg, listing_id: listingId });
           }
+          continue;
+        }
+
+        if (jobType === "telegram_delete") {
+          // حذف رسالة الإعلان من القناة (تنظيف عاجل أو سحب من النشر).
+          const listingId = String(job.payload?.listing_id || job.payload?.id || "").trim();
+          let messageId = Number(job.payload?.message_id || 0) || 0;
+          if (listingId && !messageId) {
+            const { data: lrow } = await sb.from("listings").select("id,telegram_message_id").eq("id", listingId).maybeSingle();
+            messageId = Number(lrow?.telegram_message_id || 0) || 0;
+          }
+          if (!messageId) {
+            await sb.rpc("complete_system_job", { p_id: job.id, p_result: { skipped: "no_telegram_message", listing_id: listingId || null } });
+            skipped++; results.push({ id: job.id, type: jobType, outcome: "skipped", reason: "no_telegram_message" });
+            continue;
+          }
+          if (!token) throw new Error("NOT_CONFIGURED: TELEGRAM_BOT_TOKEN not set in Supabase Secrets");
+          if (!channels.ids.length) throw new Error(`لم تُضبط قناة تيليجرام بعد. ${channelHelp()}`);
+          let deleted = 0; let notFound = 0; const errs: string[] = [];
+          for (const id of channels.ids) {
+            try {
+              await tg(token, "deleteMessage", { chat_id: id, message_id: messageId });
+              deleted++;
+            } catch (delErr) {
+              const msg = String((delErr as any)?.message || delErr);
+              if (/message to delete not found|message_id_invalid|message can't be deleted/i.test(msg)) notFound++;
+              else errs.push(msg);
+            }
+          }
+          if (errs.length && deleted === 0 && notFound === 0) throw new Error(errs[0]);
+          if (listingId) {
+            await sb.from("listings").update({
+              telegram_message_id: null,
+              telegram_published_at: null,
+              updated_at: new Date().toISOString(),
+            }).eq("id", listingId);
+          }
+          await sb.rpc("complete_system_job", {
+            p_id: job.id,
+            p_result: { deleted, not_found: notFound, message_id: messageId, listing_id: listingId || null },
+          });
+          done++; results.push({ id: job.id, type: jobType, outcome: "deleted", listing_id: listingId || null, message_id: messageId, deleted, not_found: notFound });
           continue;
         }
 
