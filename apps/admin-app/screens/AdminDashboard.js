@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { View, Text, Pressable, ActivityIndicator, ScrollView } from 'react-native';
 import { checkIsAdmin, adminLogout, getConfigError } from '../lib/adminGuard';
 import { safeSelect } from '../lib/safeApi';
+import { useLiveRefresh } from '../lib/useLive';
 import { ui, C } from '../lib/ui';
 
 /**
@@ -36,6 +37,7 @@ export default function AdminDashboard() {
   const [user, setUser] = useState(null);
 
   useEffect(() => { init(); }, []);
+  useLiveRefresh(loadStats, ['listings', 'ads', 'offers', 'profiles', 'publishing_logs', 'notifications'], { pollMs: 30000 });
 
   async function init() {
     const cfg = getConfigError();

@@ -29,6 +29,7 @@ export const GROUP_A_HANDLED: Record<string, string[]> = {
   ingest: ['status', 'syncNow', 'listPending', 'reviewPending', 'addBlocklist', 'removeBlocklist'],
   submissions: ['logPublication'],
   users: ['listEditorsQuery'],
+  system: ['health', 'listRuns', 'listJobs', 'runJobs', 'runCleanup'],
 };
 
 /** External services that this web app cannot call without a server secret. */
@@ -289,6 +290,23 @@ export async function groupAQuery(c: Any, mod: string, fn: string, args: Any): P
     const { data, error } = await c.from('profiles').select('id,email,name,role,status,created_at').eq('role', 'admin').order('created_at', { ascending: true }).limit(200);
     if (error) throw new Error(error.message); return data || [];
   }
+  if (mod === 'system') {
+    if (fn === 'health') {
+      // system_health shape: ok, generated_at, components, queue, runs, errors,
+      // audit, failed_jobs, stale_pending, telegram, sources, realtime, db.
+      const { data, error } = await c.rpc('system_health');
+      if (error) throw new Error(error.message || 'تعذّر تحميل حالة النظام — طبّق ترحيل v6.31.0');
+      return data || { ok: false, error: 'empty_health' };
+    }
+    if (fn === 'listRuns') {
+      const { data, error } = await c.from('automation_runs').select('*').order('started_at', { ascending: false }).limit(Number(args?.limit) || 40);
+      if (error) throw new Error(error.message); return data || [];
+    }
+    if (fn === 'listJobs') {
+      const { data, error } = await c.from('system_jobs').select('*').order('created_at', { ascending: false }).limit(Number(args?.limit) || 40);
+      if (error) throw new Error(error.message); return data || [];
+    }
+  }
   return NOT_HANDLED;
 }
 
@@ -525,6 +543,20 @@ export async function groupAMutation(c: Any, mod: string, fn: string, args: Any)
     const { data, error } = await c.functions.invoke('auto-ingest', { body: { action: 'sync' } });
     if (error) throw new Error(`INGEST_EDGE_ERROR: ${error.message}`);
     return data ?? { ok: true };
+  }
+  if (mod === 'system') {
+    if (fn === 'runJobs') {
+      const { data, error } = await c.functions.invoke('automation-worker', { body: { action: 'run', limit: args?.limit || 10 } });
+      if (error) throw new Error(`WORKER_EDGE_ERROR: ${error.message || 'invoke failed'} (deploy supabase/functions/automation-worker)`);
+      if (data && data.ok === false) throw new Error(String(data.error || 'WORKER_ERROR'));
+      return data ?? { ok: true };
+    }
+    if (fn === 'runCleanup') {
+      const { data, error } = await c.rpc('run_cleanup_now');
+      if (error) throw new Error(error.message);
+      if (data && data.ok === false) throw new Error(String(data.error || 'cleanup failed'));
+      return data || { ok: true };
+    }
   }
   return NOT_HANDLED;
 }

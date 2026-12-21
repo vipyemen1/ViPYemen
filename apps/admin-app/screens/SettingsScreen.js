@@ -6,6 +6,7 @@ import { PRIVACY_URL } from '../lib/links';
 import TelegramCard from '../lib/TelegramCard';
 import { ui, C } from '../lib/ui';
 import { ErrorState } from '../lib/StatusNotice';
+import { useLiveRefresh } from '../lib/useLive';
 
 /**
  * قسم المطور / الإعدادات — port of web AdminDeveloper + TeamAccessCard +
@@ -45,6 +46,7 @@ export default function SettingsScreen() {
     } catch (e) { setLoadError(String(e?.message || e)); } finally { setLoading(false); }
   }
   useEffect(() => { load(); }, []);
+  useLiveRefresh(load, ['app_config', 'automation_runs'], { pollMs: 45000 });
 
   async function upsert(key, value) {
     const sb = getSupabase();

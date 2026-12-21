@@ -1,6 +1,6 @@
 {
   "name": "vip-yemen-native",
-  "version": "6.30.10",
+  "version": "6.31.0",
   "private": true,
   "main": "expo-router/entry",
   "scripts": {

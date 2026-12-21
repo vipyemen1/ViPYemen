@@ -4,6 +4,7 @@ import { ErrorState } from '../lib/StatusNotice';
 import { fetchRows, insertRow, patchRow, removeRow, requireAdmin, showError, statusColor, nowIso } from '../lib/adminApi';
 import { getSupabase } from '../lib/supabaseClient';
 import { ui, C } from '../lib/ui';
+import { useLiveRefresh } from '../lib/useLive';
 
 /**
  * المصادر وإخفاء الهوية — port of web AdminSources.
@@ -58,6 +59,7 @@ export default function AutoIngestScreen() {
     } catch (e) { setLoadError(String(e?.message || e)); showError(e); } finally { setLoading(false); }
   }
   useEffect(() => { load(); }, []);
+  useLiveRefresh(load, ['listings', 'ingest_sources', 'ingest_logs', 'ingest_blocklist'], { pollMs: 45000 });
 
   function openEdit(row) {
     setEditId(row.id);
@@ -135,7 +137,12 @@ export default function AutoIngestScreen() {
         if (error) throw error;
         const { data: tg } = await sb.functions.invoke('telegram-admin', { body: { action: 'publishListing', listingId: row.id } });
         try {
-          await sb.from('notifications').insert({ title: 'تم نشر إعلانك', message: `تم قبول ونشر «${row.title || 'إعلانك'}» على منصة ViP Yemen.`, category: row.category || 'general', target_type: 'all', status: 'sent', payload: { listing_id: row.id, kind: 'listing_published' } });
+          // The DB trigger writes this notification; insert only if it is absent.
+          const { data: existingNotif } = await sb.from('notifications').select('id')
+            .contains('payload', { listing_id: row.id, kind: 'listing_published' }).limit(1);
+          if (!Array.isArray(existingNotif) || existingNotif.length === 0) {
+            await sb.from('notifications').insert({ title: 'تم نشر إعلانك', message: `تم قبول ونشر «${row.title || 'إعلانك'}» على منصة ViP Yemen.`, category: row.category || 'general', target_type: 'all', status: 'sent', payload: { listing_id: row.id, kind: 'listing_published' } });
+          }
         } catch { /* notification must not break publishing */ }
         Alert.alert('نُشر الإعلان', tg?.ok ? `أُرسل إلى تيليجرام (رسالة ${tg.message_id}).` : `نُشر. تيليجرام: ${tg?.error || 'لم يُرسل'}`);
       }

@@ -124,3 +124,25 @@ select key, value from public.app_config where key in ('anonymity','telegram_cha
 4. Redeploy edge functions: `telegram-admin` and `auto-ingest` (they normalize channel ids on read/save and add `saveTelegram` / `sendTest` checks).
 
 Local PGlite test: `node scripts/test-v6310-db.mjs` (19 checks PASS). Telegram simulation: `node scripts/test-v6310-telegram.mjs` (19 checks PASS).
+
+## v6.31.0 — 20261222000000_v6311_integrated_system.sql (apply manually after v6.31.0 prerequisite: v6.30.9 + v6.30.10)
+
+Additive and idempotent (safe to run twice).
+
+| Section | Contents |
+| --- | --- |
+| 1 | `system_jobs` (job queue: dedupe_key unique, attempts/max_attempts, run_at, locked_*, last_error, result) + `automation_runs` (run log). RPCs: `enqueue_system_job`, `claim_system_jobs` (atomic `FOR UPDATE SKIP LOCKED` + stale reclaim), `complete_system_job`, `fail_system_job` (backoff, dead-letter), `record_automation_run`, `run_cleanup_now` |
+| 2 | Lifecycle trigger `trg_listing_lifecycle` on `listings`: pending_review insert -> admin notification; active -> «تم نشر إعلانك» notification (once) + one `telegram_publish` job (dedupe `telegram:listing:<id>`); rejected/blocked -> user notification with the reason |
+| 3 | Audit trigger `trg_audit_*` on listings, offers, ads, contracts, requests, operations, app_config, ingest_sources, notifications, email_campaigns, profiles -> `admin_audit_logs` |
+| 4 | Notifications RLS: read for `target_type='all'` or `target_user_id = auth.uid()` or admin; insert/update/delete admin only |
+| 5 | Realtime publication + `replica identity full` for 17 key tables (per-table exception handling if the publication is absent) |
+| 6 | `system_health()` returns components array (database, realtime, telegram, sources, automation) with green/amber/red, queue counts, failed jobs, per-run latest rows, errors feed, audit list |
+| 7 | Grants: queue RPCs to service_role only; `system_health()` / `run_cleanup_now()` to authenticated + service_role; pg_cron cleanup every 10 minutes when pg_cron exists |
+
+Apply steps:
+1. SQL Editor: paste `supabase/migrations/20261222000000_v6311_integrated_system.sql` and run.
+2. Run `notify pgrst, 'reload schema';`.
+3. Deploy `automation-worker` and redeploy `auto-ingest` and `telegram-admin` (`--no-verify-jwt`).
+4. Verify `select public.system_health();` and run `.github/workflows/automation-worker.yml` once manually.
+
+Local tests: `node scripts/test-v6311-db.mjs` (35 PASS), `node scripts/test-v6311-integration.mjs` (18 PASS).

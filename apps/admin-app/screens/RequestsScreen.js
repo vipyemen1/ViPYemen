@@ -5,6 +5,7 @@ import { getSupabase } from '../lib/supabaseClient';
 import { Icon } from '../lib/icons';
 import { ui, C } from '../lib/ui';
 import { ErrorState } from '../lib/StatusNotice';
+import { useLiveRefresh } from '../lib/useLive';
 
 /**
  * طلبات العملاء — port of web AdminRequests.
@@ -47,6 +48,7 @@ export default function RequestsScreen() {
     } catch (e) { setLoadError(String(e?.message || e)); } finally { setLoading(false); }
   }
   useEffect(() => { load(); }, []);
+  useLiveRefresh(load, ['requests', 'contact_messages']);
 
   async function setRowStatus(row, next) {
     setBusy(true);

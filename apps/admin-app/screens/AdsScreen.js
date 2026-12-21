@@ -5,6 +5,7 @@ import { getSupabase } from '../lib/supabaseClient';
 import { Icon } from '../lib/icons';
 import { ui, C } from '../lib/ui';
 import { ErrorState } from '../lib/StatusNotice';
+import { useLiveRefresh } from '../lib/useLive';
 
 /**
  * الإعلانات الترويجية — port of web AdminAds.
@@ -31,6 +32,7 @@ export default function AdsScreen() {
     catch (e) { setLoadError(String(e?.message || e)); } finally { setLoading(false); }
   }
   useEffect(() => { load(); }, []);
+  useLiveRefresh(load, ['ads']);
 
   function openEdit(row) {
     setEditId(row.id);

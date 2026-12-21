@@ -5,6 +5,7 @@ import { getSupabase } from '../lib/supabaseClient';
 import { Icon } from '../lib/icons';
 import { ui, C } from '../lib/ui';
 import { ErrorState } from '../lib/StatusNotice';
+import { useLiveRefresh } from '../lib/useLive';
 
 /**
  * لوحة الكنترول — port of web AdminControl.
@@ -102,6 +103,7 @@ export default function ControlScreen() {
   }
 
   useEffect(() => { load(); }, []);
+  useLiveRefresh(load, ['listings', 'ads', 'offers', 'notifications', 'app_config', 'followups']);
 
   async function publishNotice() {
     if (!notice.message.trim()) { Alert.alert('تنبيه', 'اكتب نص الإشعار'); return; }

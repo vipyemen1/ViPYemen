@@ -43,6 +43,7 @@ import { startRemoteConfigSync } from "@/lib/remoteConfig";
 import { useResponsive } from "@/lib/responsive";
 
 const LINKS = [
+  { icon: Radio, label: "الإشعارات", path: "/notifications", color: colors.gold },
   { icon: Radio, label: "قنوات المنصة", path: "/channels", color: colors.blue },
   { icon: Search, label: "البحث الشامل", path: "/search", color: colors.gold },
   { icon: Briefcase, label: "تصفح الوظائف", path: "/(tabs)/jobs", color: colors.blue },

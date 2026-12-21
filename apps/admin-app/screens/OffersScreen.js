@@ -5,6 +5,7 @@ import { getSupabase } from '../lib/supabaseClient';
 import { Icon } from '../lib/icons';
 import { ui, C } from '../lib/ui';
 import { ErrorState } from '../lib/StatusNotice';
+import { useLiveRefresh } from '../lib/useLive';
 
 /**
  * العروض — port of web AdminOffers.
@@ -30,6 +31,7 @@ export default function OffersScreen() {
     catch (e) { setLoadError(String(e?.message || e)); } finally { setLoading(false); }
   }
   useEffect(() => { load(); }, []);
+  useLiveRefresh(load, ['offers']);
 
   function openEdit(row) {
     setEditId(row.id);

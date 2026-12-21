@@ -846,6 +846,67 @@
       "reads": [
         "configured"
       ]
+    },
+    "api.system.health": {
+      "type": "object",
+      "returns": [
+        "components",
+        "queue",
+        "runs",
+        "errors",
+        "audit",
+        "failed_jobs",
+        "stale_pending"
+      ],
+      "reads": [
+        "generated_at",
+        "components",
+        "queue",
+        "runs",
+        "errors",
+        "audit"
+      ]
+    },
+    "api.system.listRuns": {
+      "type": "array",
+      "returns": [],
+      "reads": [
+        "run_type",
+        "started_at",
+        "status"
+      ]
+    },
+    "api.system.listJobs": {
+      "type": "array",
+      "returns": [],
+      "reads": [
+        "job_type",
+        "attempts",
+        "status"
+      ]
+    },
+    "api.system.runJobs": {
+      "type": "object",
+      "returns": [
+        "ok",
+        "done",
+        "retried",
+        "failed",
+        "claimed"
+      ],
+      "reads": [
+        "ok"
+      ]
+    },
+    "api.system.runCleanup": {
+      "type": "object",
+      "returns": [
+        "ok",
+        "result"
+      ],
+      "reads": [
+        "ok"
+      ]
     }
   }
 }

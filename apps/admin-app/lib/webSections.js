@@ -22,7 +22,8 @@ export const WEB_ADMIN_SECTIONS = [
   { key: 'contracts', label: 'التوثيق الإلكتروني والعقود', icon: 'FileSignature', screen: 'Contracts', desc: 'إنشاء العقود وتوقيعها ودفعها وأرشفتها' },
   { key: 'channel_publish', label: 'النشر اليدوي في القنوات', icon: 'Send', screen: 'Publishing', desc: 'قناة تلغرام، إرسال تجريبي، نشر الإعلانات والعروض' },
   { key: 'sources', label: 'المصادر وإخفاء الهوية', icon: 'FolderTree', screen: 'AutoIngest', desc: 'المصادر والمراجعة والمحظورات وإخفاء الهوية' },
+  { key: 'health', label: 'المراقبة والصحة', icon: 'Activity', screen: 'Health', desc: 'حالة قاعدة البيانات والبوت والقنوات والمصادر والأتمتة والطابور والأخطاء' },
   { key: 'developer', label: 'قسم المطور', icon: 'Terminal', screen: 'Settings', desc: 'إعدادات app_config والصيانة والتكاملات' },
 ];
 
-export const WEB_SECTION_COUNT = WEB_ADMIN_SECTIONS.length; // 20
+export const WEB_SECTION_COUNT = WEB_ADMIN_SECTIONS.length; // 21 (20 original + health monitoring)

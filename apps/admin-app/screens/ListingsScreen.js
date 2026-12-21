@@ -5,6 +5,7 @@ import { checkIsAdmin } from '../lib/adminGuard';
 import { Icon } from '../lib/icons';
 import { ui, C } from '../lib/ui';
 import { ErrorState } from '../lib/StatusNotice';
+import { useLiveRefresh } from '../lib/useLive';
 
 /**
  * Listings — port of web AdminSubmissions (src/components/admin/AdminSubmissions.tsx).
@@ -69,6 +70,9 @@ export default function ListingsScreen({ route }) {
   const [edit, setEdit] = useState(null);
   const [busyId, setBusyId] = useState(null);
   const [loadError, setLoadError] = useState('');
+  const [limit, setLimit] = useState(100);
+  const [total, setTotal] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
 
   async function guard() {
     const r = await checkIsAdmin();
@@ -80,22 +84,25 @@ export default function ListingsScreen({ route }) {
     setLoading(true);
     try {
       const sb = getSupabase();
-      let query = sb.from('listings').select('*').eq('origin', 'user').order('created_at', { ascending: false }).limit(500);
+      let query = sb.from('listings').select('*', { count: 'exact' }).eq('origin', 'user').order('created_at', { ascending: false }).range(0, limit - 1);
       if (category !== 'all') {
         const values = CATEGORY_VALUES[category] || [category];
         query = values.length > 1 ? query.in('category', values) : query.eq('category', values[0]);
       }
       if (archived) query = query.eq('status', 'archived');
-      const { data, error } = await query;
+      const { data, error, count } = await query;
       if (error) throw error;
       setItems(data || []);
+      setTotal(count ?? (data || []).length);
+      setHasMore((data || []).length >= limit && (count ?? 0) > (data || []).length);
       setLoadError('');
     } catch (e) {
       setLoadError(String(e?.message || e));
     } finally { setLoading(false); }
   }
 
-  useEffect(() => { load(); }, [category, archived]);
+  useEffect(() => { load(); }, [category, archived, limit]);
+  useLiveRefresh(load, ['listings', 'notifications'], { pollMs: 30000 });
 
   async function setStatus(item, status) {
     setBusyId(item.id);
@@ -115,12 +122,17 @@ export default function ListingsScreen({ route }) {
       if (error) throw error;
       if (status === 'active') {
         try {
-          await sb.from('notifications').insert({
-            title: 'تم نشر إعلانك',
-            message: `تم قبول ونشر «${item.title || 'إعلانك'}» على منصة ViP Yemen.`,
-            category: item.category || 'general', target_type: 'all', status: 'sent',
-            payload: { listing_id: item.id, kind: 'listing_published' },
-          });
+          // The DB trigger writes this notification; insert only if it is absent.
+          const { data: existing } = await sb.from('notifications').select('id')
+            .contains('payload', { listing_id: item.id, kind: 'listing_published' }).limit(1);
+          if (!Array.isArray(existing) || existing.length === 0) {
+            await sb.from('notifications').insert({
+              title: 'تم نشر إعلانك',
+              message: `تم قبول ونشر «${item.title || 'إعلانك'}» على منصة ViP Yemen.`,
+              category: item.category || 'general', target_type: 'all', status: 'sent',
+              payload: { listing_id: item.id, kind: 'listing_published' },
+            });
+          }
         } catch { /* notification must not break publishing */ }
         try {
           const { data: tg, error: tgErr } = await sb.functions.invoke('telegram-admin', { body: { action: 'publishListing', listingId: item.id } });
@@ -220,7 +232,7 @@ export default function ListingsScreen({ route }) {
       <View style={ui.rowBetween}>
         <View>
           <Text style={ui.title}>{title}</Text>
-          <Text style={[ui.muted, { marginTop: 4 }]}>الطلبات ({filtered.length}) — listings · origin=user</Text>
+          <Text style={[ui.muted, { marginTop: 4 }]}>الطلبات ({filtered.length}{total > items.length ? ` من ${total}` : ''}) — listings · origin=user</Text>
         </View>
         <Pressable onPress={load} style={ui.smallBtn} accessibilityRole="button">
           <View style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 6 }}>
@@ -329,6 +341,12 @@ export default function ListingsScreen({ route }) {
           </View>
         );
       })}
+
+      {hasMore ? (
+        <Pressable onPress={() => setLimit((v) => v + 100)} disabled={loading} style={[ui.smallBtn, { justifyContent: 'center', marginTop: 8 }]} accessibilityRole="button">
+          <Text style={ui.smallBtnText}>{loading ? '...' : `تحميل المزيد (${Math.max(0, total - items.length)} متبقي)`}</Text>
+        </Pressable>
+      ) : null}
     </ScrollView>
   );
 }

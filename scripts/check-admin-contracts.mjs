@@ -25,12 +25,13 @@ const modules = readFileSync(join(root, 'src/lib/adminModules.ts'), 'utf8');
 // skipped silently.
 const tgPath = join(root, 'supabase/functions/telegram-admin/index.ts');
 const aiPath = join(root, 'supabase/functions/auto-ingest/index.ts');
+const workerPath = join(root, 'supabase/functions/automation-worker/index.ts');
 const sharedPath = join(root, 'supabase/functions/_shared/telegram.ts');
 const snapshotPath = join(root, 'config/edge-source.snapshot.txt');
 let edge = '';
 let edgeSource = 'none';
 if (existsSync(tgPath) && existsSync(aiPath)) {
-  edge = readFileSync(tgPath, 'utf8') + '\n' + readFileSync(aiPath, 'utf8') + (existsSync(sharedPath) ? '\n' + readFileSync(sharedPath, 'utf8') : '');
+  edge = readFileSync(tgPath, 'utf8') + '\n' + readFileSync(aiPath, 'utf8') + (existsSync(workerPath) ? '\n' + readFileSync(workerPath, 'utf8') : '') + (existsSync(sharedPath) ? '\n' + readFileSync(sharedPath, 'utf8') : '');
   edgeSource = 'supabase';
   // Keep the committed snapshot honest: if it drifts from the source, fail so
   // the developer regenerates it with `npm run contracts:snapshot`.

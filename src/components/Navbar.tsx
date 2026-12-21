@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
-import { Menu, X, LayoutDashboard, LogOut, Power } from "lucide-react";
+import { Menu, X, LayoutDashboard, LogOut, Power, Bell } from "lucide-react";
 import { Logo } from "./Logo";
 import { cn } from "@/lib/utils";
 import { getAdminToken, clearAdminToken } from "@/lib/backend";
@@ -23,7 +23,7 @@ export function Navbar() {
   const [signedIn, setSignedIn] = useState(() => !!getAdminToken());
   const location = useLocation();
   const navigate = useNavigate();
-  const { t } = useLang();
+  const { t, lang } = useLang();
 
   // Reflect login/logout state: re-check the session token whenever the
   // route changes (e.g. after signing in at /auth or logging out).
@@ -81,6 +81,9 @@ export function Navbar() {
 
         <div className="flex items-center gap-2">
           <LanguageToggle />
+          <Link to="/notifications" aria-label={lang === "ar" ? "الإشعارات" : "Notifications"} title={lang === "ar" ? "الإشعارات" : "Notifications"} className="rounded-lg border border-ink-600/60 p-2 text-ink-200 transition-colors hover:border-gold-500/50 hover:text-gold-300">
+            <Bell className="h-4 w-4" />
+          </Link>
           <Link to="/assistant" className="btn-ghost hidden !px-3.5 !py-2 text-xs xl:inline-flex">
             {t("assistant")}
           </Link>

@@ -1,0 +1,208 @@
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { fmtDate, requireAdmin, showError } from '../lib/adminApi';
+import { getSupabase } from '../lib/supabaseClient';
+import { useLiveRefresh } from '../lib/useLive';
+import { ui, C } from '../lib/ui';
+import { ErrorState } from '../lib/StatusNotice';
+
+/**
+ * المراقبة والصحة — v6.31.0 unified monitoring screen.
+ * Source: rpc system_health() + automation_runs + system_jobs.
+ * Green / red / amber per component, auto refresh + realtime.
+ */
+const STATUS = {
+  green: { color: C.success, label: 'سليم' },
+  amber: { color: C.warning, label: 'يحتاج انتباه' },
+  red: { color: C.danger, label: 'خطأ' },
+};
+const RUN_LABELS = {
+  auto_ingest: 'جلب المصادر (auto-ingest)',
+  worker: 'طابور النشر والإشعارات (worker)',
+  cleanup: 'التنظيف الدوري (cleanup)',
+};
+
+function Dot({ status }) {
+  const s = STATUS[status] || STATUS.amber;
+  return <View style={{ width: 11, height: 11, borderRadius: 6, backgroundColor: s.color, marginLeft: 8 }} />;
+}
+
+export default function HealthScreen() {
+  const [health, setHealth] = useState(null);
+  const [runs, setRuns] = useState([]);
+  const [jobs, setJobs] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [busy, setBusy] = useState(null);
+  const [loadError, setLoadError] = useState('');
+
+  async function load() {
+    setLoading(true);
+    try {
+      const sb = getSupabase();
+      const [h, r, j] = await Promise.all([
+        sb.rpc('system_health'),
+        sb.from('automation_runs').select('*').order('started_at', { ascending: false }).limit(12),
+        sb.from('system_jobs').select('*').order('created_at', { ascending: false }).limit(12),
+      ]);
+      if (h.error) throw new Error(h.error.message);
+      if (r.error) throw new Error(r.error.message);
+      if (j.error) throw new Error(j.error.message);
+      setHealth(h.data || null);
+      setRuns(r.data || []);
+      setJobs(j.data || []);
+      setLoadError('');
+    } catch (e) {
+      setLoadError(String(e?.message || e));
+    } finally { setLoading(false); }
+  }
+
+  useEffect(() => { load(); }, []);
+  useLiveRefresh(load, ['system_jobs', 'automation_runs', 'app_config', 'ingest_sources', 'notifications'], { pollMs: 15000 });
+
+  async function runWorker() {
+    setBusy('worker');
+    try {
+      await requireAdmin();
+      const sb = getSupabase();
+      const { data, error } = await sb.functions.invoke('automation-worker', { body: { action: 'run', limit: 20 } });
+      if (error) throw new Error(`${error.message} — انشر الدالة: supabase functions deploy automation-worker`);
+      if (data?.ok === false) throw new Error(String(data.error || 'فشل تشغيل الطابور'));
+      Alert.alert('تم', `أُنجز ${data.done ?? 0} · أُعيد ${data.retried ?? 0} · فشل ${data.failed ?? 0} · تُخطي ${data.skipped ?? 0}`);
+      await load();
+    } catch (e) { showError(e); } finally { setBusy(null); }
+  }
+
+  async function runCleanup() {
+    setBusy('cleanup');
+    try {
+      await requireAdmin();
+      const sb = getSupabase();
+      const { data, error } = await sb.rpc('run_cleanup_now');
+      if (error) throw new Error(error.message);
+      if (data?.ok === false) throw new Error(String(data.error || 'فشل التنظيف'));
+      Alert.alert('تم', `نتيجة التنظيف: ${JSON.stringify(data?.result || {})}`);
+      await load();
+    } catch (e) { showError(e); } finally { setBusy(null); }
+  }
+
+  const components = Array.isArray(health?.components) ? health.components : [];
+  const errors = Array.isArray(health?.errors) ? health.errors : [];
+  const audit = Array.isArray(health?.audit) ? health.audit : [];
+  const runMap = health?.runs || {};
+  const queue = health?.queue || {};
+
+  return (
+    <ScrollView style={ui.scroll} contentContainerStyle={ui.content}>
+      <View style={ui.rowBetween}>
+        <View style={{ flex: 1 }}>
+          <Text style={ui.title}>المراقبة والصحة</Text>
+          <Text style={[ui.muted, { marginTop: 4 }]}>فحص موحد لكل المكونات — يتحدث تلقائياً</Text>
+          {health?.generated_at ? <Text style={[ui.muted, { marginTop: 2 }]}>آخر فحص: {fmtDate(health.generated_at)}</Text> : null}
+        </View>
+        <Pressable onPress={load} style={ui.smallBtn}><Text style={ui.smallBtnText}>{loading ? '...' : 'تحديث'}</Text></Pressable>
+      </View>
+
+      <ErrorState message={loadError} onRetry={load} />
+
+      <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
+        <Pressable onPress={runWorker} disabled={!!busy} style={ui.btnGold}><Text style={ui.btnGoldText}>{busy === 'worker' ? '...' : 'معالجة الطابور الآن'}</Text></Pressable>
+        <Pressable onPress={runCleanup} disabled={!!busy} style={ui.smallBtn}><Text style={ui.smallBtnText}>{busy === 'cleanup' ? '...' : 'تشغيل التنظيف الآن'}</Text></Pressable>
+      </View>
+
+      {loading && !health ? <ActivityIndicator color={C.gold400} /> : null}
+
+      {health ? (
+        <>
+          <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>
+            <View style={ui.statCard}><Text style={ui.statLabel}>مهام معلقة</Text><Text style={[ui.statValue, { color: C.warning }]}>{queue.pending ?? 0}</Text></View>
+            <View style={ui.statCard}><Text style={ui.statLabel}>قيد التنفيذ</Text><Text style={ui.statValue}>{queue.running ?? 0}</Text></View>
+            <View style={ui.statCard}><Text style={ui.statLabel}>فاشلة</Text><Text style={[ui.statValue, { color: C.danger }]}>{queue.failed ?? 0}</Text></View>
+            <View style={ui.statCard}><Text style={ui.statLabel}>تمت بنجاح</Text><Text style={[ui.statValue, { color: C.success }]}>{queue.done ?? 0}</Text></View>
+            <View style={ui.statCard}><Text style={ui.statLabel}>طلبات عالقة +7 أيام</Text><Text style={[ui.statValue, { color: C.warning }]}>{health.stale_pending ?? 0}</Text></View>
+          </View>
+
+          {components.map((c) => {
+            const s = STATUS[c.status] || STATUS.amber;
+            return (
+              <View key={c.key} style={[ui.card, { borderColor: s.color }]}>
+                <View style={{ flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <View style={{ flexDirection: 'row-reverse', alignItems: 'center', flex: 1 }}>
+                    <Dot status={c.status} />
+                    <Text style={{ color: C.textTitle, fontWeight: '800', fontSize: 14 }}>{c.label}</Text>
+                  </View>
+                  <Text style={{ color: s.color, fontSize: 11, fontWeight: '800' }}>{s.label}</Text>
+                </View>
+                <Text style={[ui.body, { marginTop: 6 }]}>{c.detail || '—'}</Text>
+                {c.at ? <Text style={[ui.muted, { marginTop: 2 }]}>آخر تحديث: {fmtDate(c.at)}</Text> : null}
+              </View>
+            );
+          })}
+
+          <View style={ui.card}>
+            <Text style={ui.h2}>آخر تشغيل لكل أتمتة</Text>
+            {Object.keys(RUN_LABELS).map((key) => {
+              const run = runMap[key];
+              const color = run ? (run.status === 'error' ? C.danger : run.status === 'warning' ? C.warning : C.success) : C.textMuted;
+              return (
+                <View key={key} style={[ui.row, { borderBottomWidth: 1, borderBottomColor: C.cardBorder }]}>
+                  <Text style={{ color: C.textTitle, fontWeight: '700', textAlign: 'right' }}>{RUN_LABELS[key]}</Text>
+                  <Text style={[ui.muted, { marginTop: 2 }]}>
+                    {run ? `${fmtDate(run.started_at)} · ${run.status}` : 'لم يُشغَّل بعد'}
+                  </Text>
+                  {run?.error ? <Text style={[ui.error, { marginTop: 2 }]}>{run.error}</Text> : null}
+                  <Text style={{ color, fontSize: 11, fontWeight: '800', marginTop: 2 }}>{run ? (run.status === 'error' ? 'خطأ' : run.status === 'warning' ? 'تحذير' : 'سليم') : 'لم يبدأ'}</Text>
+                </View>
+              );
+            })}
+          </View>
+
+          <View style={ui.card}>
+            <Text style={ui.h2}>آخر الأخطاء</Text>
+            {errors.length === 0 ? <Text style={ui.ok}>لا توجد أخطاء مسجلة — كل المكونات سليمة.</Text> : null}
+            {errors.map((e, i) => (
+              <View key={i} style={[ui.row, { borderBottomWidth: 1, borderBottomColor: C.cardBorder }]}>
+                <Text style={{ color: C.danger, fontWeight: '700', textAlign: 'right' }}>{e.source} — {e.text}</Text>
+                <Text style={[ui.muted, { marginTop: 2 }]}>{e.at ? fmtDate(e.at) : '—'}</Text>
+              </View>
+            ))}
+          </View>
+
+          <View style={ui.card}>
+            <Text style={ui.h2}>طابور المهام (آخر 12)</Text>
+            {jobs.length === 0 ? <Text style={ui.muted}>الطابور فارغ — لا مهام معلقة.</Text> : null}
+            {jobs.map((j) => (
+              <View key={j.id} style={[ui.row, { borderBottomWidth: 1, borderBottomColor: C.cardBorder }]}>
+                <Text style={{ color: C.textTitle, fontWeight: '700', textAlign: 'right' }}>{j.job_type} · {j.status}</Text>
+                <Text style={[ui.muted, { marginTop: 2 }]}>محاولات {j.attempts}/{j.max_attempts} · {fmtDate(j.created_at)}</Text>
+                {j.last_error ? <Text style={[ui.error, { marginTop: 2 }]}>{j.last_error}</Text> : null}
+              </View>
+            ))}
+          </View>
+
+          <View style={ui.card}>
+            <Text style={ui.h2}>سجل التدقيق (آخر الإجراءات الحساسة)</Text>
+            {audit.length === 0 ? <Text style={ui.muted}>لا توجد إجراءات مسجلة بعد.</Text> : null}
+            {audit.map((a) => (
+              <View key={a.id} style={[ui.row, { borderBottomWidth: 1, borderBottomColor: C.cardBorder }]}>
+                <Text style={{ color: C.textTitle, fontWeight: '700', textAlign: 'right' }}>{a.action} · {a.entity_type || ''}</Text>
+                <Text style={[ui.muted, { marginTop: 2 }]}>{a.actor_email || 'نظام/خدمة'} · {fmtDate(a.at)}</Text>
+              </View>
+            ))}
+          </View>
+
+          <View style={ui.card}>
+            <Text style={ui.h2}>سجل التشغيل الأخير</Text>
+            {runs.length === 0 ? <Text style={ui.muted}>لم يُسجَّل أي تشغيل بعد.</Text> : null}
+            {runs.map((r) => (
+              <View key={r.id} style={[ui.row, { borderBottomWidth: 1, borderBottomColor: C.cardBorder }]}>
+                <Text style={{ color: C.textTitle, fontWeight: '700', textAlign: 'right' }}>{RUN_LABELS[r.run_type] || r.run_type} · {r.status}</Text>
+                <Text style={[ui.muted, { marginTop: 2 }]}>{fmtDate(r.started_at)}</Text>
+                {r.error ? <Text style={[ui.error, { marginTop: 2 }]}>{r.error}</Text> : null}
+              </View>
+            ))}
+          </View>
+        </>
+      ) : null}
+    </ScrollView>
+  );
+}

@@ -414,6 +414,14 @@ Deno.serve(async (req) => {
               telegramErrors++; stats.telegram_errors++;
               stats.error = (stats.error ? stats.error + "; " : "") + `telegram_error: ${tgMsg}`.slice(0, 300);
               await saveHealth(sb, { last_error: { at: nowIso, text: tgMsg, listing_id: row.id } });
+              // Never lose the publish: enqueue one retry job (dedupe key = listing id).
+              try {
+                await sb.rpc("enqueue_system_job", {
+                  p_job_type: "telegram_publish",
+                  p_payload: { listing_id: row.id },
+                  p_dedupe_key: `telegram:listing:${row.id}`,
+                });
+              } catch { /* worker will also be triggered by the next scheduled run */ }
               if (/chat not found/i.test(tgMsg)) {
                 // Stop trying this run and record the real cause for the admin panel.
                 const failCount = (source.fail_count || 0);
@@ -449,6 +457,17 @@ Deno.serve(async (req) => {
       pending: a.pending + r.pending, telegram_posted: a.telegram_posted + r.telegram_posted,
       telegram_errors: a.telegram_errors + r.telegram_errors,
     }), { fetched: 0, inserted: 0, skipped_duplicate: 0, blocked: 0, pending: 0, telegram_posted: 0, telegram_errors: 0 });
+
+    // Record this run so the monitoring screen can show the last run and errors.
+    try {
+      await sb.rpc("record_automation_run", {
+        p_run_type: "auto_ingest",
+        p_status: (totals.telegram_errors > 0 || results.some((r) => r.error && r.error !== "no_items")) ? "warning" : "ok",
+        p_summary: { ...totals, sources: results.length, cleanup },
+        p_error: results.find((r) => r.error && r.error !== "no_items")?.error || null,
+        p_started_at: new Date(Date.now() - 1000).toISOString(),
+      });
+    } catch { /* run log is best effort */ }
 
     return json({ ok: true, run_id: crypto.randomUUID(), sources: results.length, totals, cleanup, paused, results });
   } catch (e) {

@@ -5,6 +5,7 @@ import { getSupabase } from '../lib/supabaseClient';
 import { Icon } from '../lib/icons';
 import { ui, C } from '../lib/ui';
 import { ErrorState } from '../lib/StatusNotice';
+import { useLiveRefresh } from '../lib/useLive';
 
 /**
  * إدارة الإعلانات والعروض — port of web AdminPromotions.
@@ -110,6 +111,7 @@ export default function PromotionsScreen() {
     } catch (e) { setLoadError(String(e?.message || e)); } finally { setLoading(false); }
   }
   useEffect(() => { load(); checkTelegramConfig(); }, []);
+  useLiveRefresh(load, ['promotion_publishers', 'promotion_verifications', 'offers', 'ads']);
 
   function openEdit(row) {
     setEditId(row.id);

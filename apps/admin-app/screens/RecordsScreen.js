@@ -5,6 +5,7 @@ import { fetchRows, insertRow, nowIso, patchRow, removeRow, requireAdmin, showEr
 import { Icon } from '../lib/icons';
 import { ui, C } from '../lib/ui';
 import { ErrorState } from '../lib/StatusNotice';
+import { useLiveRefresh } from '../lib/useLive';
 
 /**
  * Generic admin list screen used by the ported web tabs.
@@ -51,6 +52,7 @@ export default function RecordsScreen({ config }) {
   }
 
   useEffect(() => { load(); }, [config.table]);
+  useLiveRefresh(load, [config.table]);
 
   async function run(row, action) {
     const ask = () => {

@@ -54,6 +54,7 @@ export default function RootLayout() {
         <Stack.Screen name="search" />
         <Stack.Screen name="payment" />
         <Stack.Screen name="messages" />
+        <Stack.Screen name="notifications" />
         <Stack.Screen name="data-deletion" />
         <Stack.Screen name="emergency" />
         <Stack.Screen name="about" />

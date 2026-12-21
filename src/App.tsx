@@ -69,6 +69,9 @@ const MessagesPage = lazy(() =>
   import("./pages/MessagesPage").then((m) => ({ default: m.MessagesPage }))
 );
 const AppsPage = lazy(() => import("./pages/AppsPage").then((m) => ({ default: m.AppsPage })));
+const NotificationsPage = lazy(() =>
+  import("./pages/NotificationsPage").then((m) => ({ default: m.NotificationsPage }))
+);
 
 function RouteFallback() {
   return (
@@ -248,6 +251,7 @@ export default function App() {
               <Route path="/profile/:id" element={<JobProfilePage />} />
               <Route path="/emergency" element={<EmergencyPage />} />
               <Route path="/messages" element={<MessagesPage />} />
+              <Route path="/notifications" element={<NotificationsPage />} />
               <Route path="/auth" element={<AuthPage />} />
               <Route path="/admin" element={<AdminPage />} />
               <Route path="*" element={<NotFoundPage />} />

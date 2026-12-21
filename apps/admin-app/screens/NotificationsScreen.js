@@ -4,6 +4,7 @@ import { fetchRows, insertRow, removeRow, showError } from '../lib/adminApi';
 import { Icon } from '../lib/icons';
 import { ui, C } from '../lib/ui';
 import { ErrorState } from '../lib/StatusNotice';
+import { useLiveRefresh } from '../lib/useLive';
 
 /**
  * الإشعارات — port of web AdminNotifications.
@@ -28,6 +29,7 @@ export default function NotificationsScreen() {
     catch (e) { setLoadError(String(e?.message || e)); } finally { setLoading(false); }
   }
   useEffect(() => { load(); }, []);
+  useLiveRefresh(load, ['notifications']);
 
   async function send() {
     if (!draft.title.trim()) { Alert.alert('تنبيه', 'العنوان مطلوب'); return; }

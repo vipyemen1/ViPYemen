@@ -33,6 +33,11 @@ const TELEGRAM_MODULES = new Set(['telegramBot', 'channelKeys', 'channelPush', '
 // In-app notification written when an admin accepts and publishes a listing.
 async function notifyListingPublished(c: Any, listingId: string, title: string, category: string) {
   try {
+    // The DB lifecycle trigger writes this notification. Only insert if it is
+    // not there yet (for example before the v6.31.0 migration is applied).
+    const { data: existing } = await c.from('notifications').select('id')
+      .contains('payload', { listing_id: listingId, kind: 'listing_published' }).limit(1);
+    if (Array.isArray(existing) && existing.length) return;
     await c.from('notifications').insert({
       title: 'تم نشر إعلانك',
       message: `تم قبول ونشر «${String(title || 'إعلانك')}» على منصة ViP Yemen.`,
@@ -925,15 +930,32 @@ function useQueryState(ref?: Any, args?: Any): QueryState {
     void load(initialRequest);
 
     let ch: Any;
+    let debounceTimer: number | undefined;
+    let pollTimer: number | undefined;
     try {
       const c = (supabase as Any).client as Any;
-      if (c && (name.includes('ads') || name.includes('offers') || name.includes('listings') || name.includes('submissions') || name.includes('requests'))) {
-        const table = name.includes('ads') ? 'ads' : name.includes('offers') ? 'offers' : name.includes('requests') ? 'requests' : 'listings';
-        ch = c.channel(`shim-${table}-${Math.random().toString(36).slice(2)}`)
-          .on('postgres_changes', { event: '*', schema: 'public', table }, () => {
-            if (alive) void load(++requestSequence.current);
-          })
-          .subscribe();
+      const tables = realtimeTablesFor(name);
+      if (c && tables.length) {
+        const tag = name.replace(/[^a-zA-Z0-9]/g, '-').slice(0, 40);
+        const chName = `shim-${tag}-${Math.random().toString(36).slice(2)}`;
+        let chRef = c.channel(chName);
+        for (const table of tables) {
+          chRef = chRef.on('postgres_changes', { event: '*', schema: 'public', table }, () => {
+            if (!alive) return;
+            if (debounceTimer) window.clearTimeout(debounceTimer);
+            debounceTimer = window.setTimeout(() => {
+              if (alive) void load(++requestSequence.current);
+            }, 350);
+          });
+        }
+        ch = chRef.subscribe();
+      } else if (c && isAdminQueryName(name)) {
+        // Polling fallback (20s) for admin lists with no realtime mapping.
+        pollTimer = window.setInterval(() => {
+          if (alive && typeof document !== 'undefined' && document.visibilityState === 'visible') {
+            void load(++requestSequence.current);
+          }
+        }, 20000);
       }
     } catch (error) {
       console.warn('[shim] realtime subscription failed', name, errorMessage(error));
@@ -942,12 +964,41 @@ function useQueryState(ref?: Any, args?: Any): QueryState {
     return () => {
       alive = false;
       requestSequence.current += 1;
+      if (debounceTimer) window.clearTimeout(debounceTimer);
+      if (pollTimer) window.clearInterval(pollTimer);
       try { ch?.unsubscribe?.(); } catch { /* best-effort cleanup */ }
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [name, skip, argsKey]);
 
   return state;
+}
+
+// Realtime tables for a query ref (empty = no direct table mapping).
+function realtimeTablesFor(name: string): string[] {
+  const rules: [string, string[]][] = [
+    ['ads', ['ads']],
+    ['offers', ['offers']],
+    ['requests', ['requests', 'contact_messages']],
+    ['jobApplications', ['job_applications']],
+    ['notifications', ['notifications']],
+    ['contracts', ['contracts']],
+    ['operations', ['operations']],
+    ['followups', ['followups']],
+    ['promotions', ['promotion_publishers', 'promotion_verifications', 'offers', 'ads']],
+    ['campaigns', ['email_campaigns', 'email_subscribers']],
+    ['listings', ['listings']],
+    ['submissions', ['listings', 'notifications']],
+    ['controlPanel', ['listings', 'ads', 'offers', 'notifications', 'app_config', 'requests', 'operations']],
+    ['matching', ['match_suggestions', 'listings']],
+    ['system', ['system_jobs', 'automation_runs', 'app_config', 'ingest_sources', 'notifications']],
+  ];
+  for (const [key, tables] of rules) if (name.includes(key)) return tables;
+  return [];
+}
+
+function isAdminQueryName(name: string): boolean {
+  return /(submissions|requests|operations|jobApplications|contracts|followups|promotions|notifications|controlPanel|sources|ingest|settings|system|matching|ads|offers|listings)/.test(name);
 }
 
 export function useQuery(ref?: Any, args?: Any): Any {

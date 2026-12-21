@@ -18,6 +18,7 @@ import EmailCampaignsScreen from './EmailCampaignsScreen';
 import ContractsScreen from './ContractsScreen';
 import PublishingScreen from './PublishingScreen';
 import AutoIngestScreen from './AutoIngestScreen';
+import HealthScreen from './HealthScreen';
 import SettingsScreen from './SettingsScreen';
 
 /**
@@ -41,6 +42,7 @@ const SCREENS = {
   Contracts: ContractsScreen,
   Publishing: PublishingScreen,
   AutoIngest: AutoIngestScreen,
+  Health: HealthScreen,
   Settings: SettingsScreen,
 };
 

@@ -5,6 +5,7 @@ import { checkIsAdmin } from '../lib/adminGuard';
 import { Icon } from '../lib/icons';
 import { ui, C } from '../lib/ui';
 import { ErrorState } from '../lib/StatusNotice';
+import { useLiveRefresh } from '../lib/useLive';
 
 /**
  * Clients — port of web AdminClients (src/components/admin/AdminClients.tsx).
@@ -69,6 +70,7 @@ export default function ClientsScreen() {
   }
 
   useEffect(() => { load(); }, []);
+  useLiveRefresh(load, ['followups']);
 
   function expand(row) {
     if (expandedId === row.id) { setExpandedId(null); return; }

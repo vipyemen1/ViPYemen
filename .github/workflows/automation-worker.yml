@@ -1,0 +1,47 @@
+name: Automation Worker (every 5 minutes)
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Process system_jobs queue (telegram publish + retries)
+        env:
+          SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          INGEST_SECRET: ${{ secrets.INGEST_SECRET }}
+        run: |
+          SUPABASE_URL="${SUPABASE_URL:-https://yubjinfqrrikxpcuwdum.supabase.co}"
+          URL="${SUPABASE_URL%/}/functions/v1/automation-worker"
+          if [ -n "$INGEST_SECRET" ]; then
+            AUTH_HEADER="x-ingest-secret: $INGEST_SECRET"
+          elif [ -n "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            AUTH_HEADER="Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY"
+          else
+            echo "SKIP: no SUPABASE_SERVICE_ROLE_KEY and no INGEST_SECRET secret configured."
+            exit 0
+          fi
+          echo "Invoking automation-worker..."
+          HTTP=$(curl -s -o /tmp/worker.json -w "%{http_code}" -X POST "$URL" \
+            -H "$AUTH_HEADER" \
+            -H "Content-Type: application/json" \
+            -d '{"action":"run","worker":"github-cron","limit":20}')
+          echo "HTTP=$HTTP"
+          cat /tmp/worker.json | head -c 1200 || true
+          echo
+          if [ "$HTTP" != "200" ]; then
+            echo "::error::automation-worker returned HTTP $HTTP"
+            exit 1
+          fi
+          if ! grep -q '"ok":true' /tmp/worker.json; then
+            echo "::error::automation-worker did not return ok:true"
+            exit 1
+          fi

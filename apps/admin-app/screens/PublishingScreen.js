@@ -6,6 +6,7 @@ import { checkIsAdmin } from '../lib/adminGuard';
 import TelegramCard from '../lib/TelegramCard';
 import { ui, C } from '../lib/ui';
 import { ErrorState } from '../lib/StatusNotice';
+import { useLiveRefresh } from '../lib/useLive';
 
 const nowIso = () => new Date().toISOString();
 const plusDaysIso = (d) => new Date(Date.now() + d * 24 * 60 * 60 * 1000).toISOString();
@@ -22,6 +23,7 @@ export default function PublishingScreen() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => { loadAll(); }, []);
+  useLiveRefresh(loadAll, ['listings', 'offers', 'app_config', 'system_jobs'], { pollMs: 45000 });
 
   async function loadAll() {
     setLoading(true);

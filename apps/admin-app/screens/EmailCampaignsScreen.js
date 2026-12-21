@@ -3,6 +3,7 @@ import { ActivityIndicator, Alert, Pressable, ScrollView, Text, TextInput, View 
 import { fetchRows, insertRow, patchRow, removeRow, requireAdmin, showError, statusColor } from '../lib/adminApi';
 import { ui, C } from '../lib/ui';
 import { ErrorState } from '../lib/StatusNotice';
+import { useLiveRefresh } from '../lib/useLive';
 
 /**
  * الحملات البريدية — port of web EmailCampaigns.
@@ -47,6 +48,7 @@ export default function EmailCampaignsScreen() {
     } catch (e) { setLoadError(String(e?.message || e)); } finally { setLoading(false); }
   }
   useEffect(() => { load(); }, []);
+  useLiveRefresh(load, ['email_campaigns', 'email_subscribers'], { pollMs: 45000 });
 
   function openEdit(row) {
     setEditId(row.id);

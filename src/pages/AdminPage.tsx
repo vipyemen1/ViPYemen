@@ -31,6 +31,7 @@ import {
   ClipboardList,
   AlertTriangle,
   Loader2,
+  Activity,
 } from "lucide-react";
 import { api } from '@/lib/api';
 import { getAdminToken, clearAdminToken, backend_URL, backend_DEPLOY_KEY } from "@/lib/backend";
@@ -57,6 +58,7 @@ import { AdminRequests } from "@/components/admin/AdminRequests";
 import { AdminPromotions } from "@/components/admin/AdminPromotions";
 import { AdminJobApplications } from "@/components/admin/AdminJobApplications";
 import { AdminOperations } from "@/components/admin/AdminOperations";
+import { AdminHealth } from "@/components/admin/AdminHealth";
 
 export type AdminTab =
   | "overview"
@@ -78,12 +80,13 @@ export type AdminTab =
   | "contracts"
   | "channel_publish"
   | "sources"
+  | "health"
   | "developer";
 
 function getTabs(lang: "ar" | "en", pendingRequests?: number) {
   const L = {
-    ar: { overview: "نظرة عامة", control: "لوحة الكنترول", jobs: "إعلانات التوظيف", real_estate: "طلبات العقارات", emarket: "طلبات التسويق الإلكتروني", software: "طلبات البرمجيات", archived: "الأرشيف", operations: "العمليات", requests: "طلبات العملاء", promotions: "إدارة الإعلانات والعروض", ads: "الإعلانات الترويجية", offers: "العروض", notifications: "الإشعارات", clients: "بيانات العملاء", email_campaigns: "الحملات البريدية", contracts: "التوثيق الإلكتروني والعقود", channel_publish: "النشر اليدوي في القنوات", sources: "المصادر وإخفاء الهوية", developer: "قسم المطور" },
-    en: { overview: "Overview", control: "Control Panel", jobs: "Job Listings", real_estate: "Real Estate", emarket: "E-Marketing", software: "Software", archived: "Archive", operations: "Operations", requests: "Customer Requests", promotions: "Ads & Offers Control", ads: "Promotional Ads", offers: "Offers", notifications: "Notifications", clients: "Clients", email_campaigns: "Email Campaigns", contracts: "E-Certification & Contracts", channel_publish: "Manual Channel Publish", sources: "Sources & Anonymity", developer: "Developer Hub" },
+    ar: { overview: "نظرة عامة", control: "لوحة الكنترول", jobs: "إعلانات التوظيف", real_estate: "طلبات العقارات", emarket: "طلبات التسويق الإلكتروني", software: "طلبات البرمجيات", archived: "الأرشيف", operations: "العمليات", requests: "طلبات العملاء", promotions: "إدارة الإعلانات والعروض", ads: "الإعلانات الترويجية", offers: "العروض", notifications: "الإشعارات", clients: "بيانات العملاء", email_campaigns: "الحملات البريدية", contracts: "التوثيق الإلكتروني والعقود", channel_publish: "النشر اليدوي في القنوات", sources: "المصادر وإخفاء الهوية", health: "المراقبة والصحة", developer: "قسم المطور" },
+    en: { overview: "Overview", control: "Control Panel", jobs: "Job Listings", real_estate: "Real Estate", emarket: "E-Marketing", software: "Software", archived: "Archive", operations: "Operations", requests: "Customer Requests", promotions: "Ads & Offers Control", ads: "Promotional Ads", offers: "Offers", notifications: "Notifications", clients: "Clients", email_campaigns: "Email Campaigns", contracts: "E-Certification & Contracts", channel_publish: "Manual Channel Publish", sources: "Sources & Anonymity", health: "Monitoring & Health", developer: "Developer Hub" },
   };
   const t = L[lang];
   return [
@@ -106,6 +109,7 @@ function getTabs(lang: "ar" | "en", pendingRequests?: number) {
     { key: "contracts" as AdminTab, label: t.contracts, icon: FileSignature },
     { key: "channel_publish" as AdminTab, label: t.channel_publish, icon: Send },
     { key: "sources" as AdminTab, label: t.sources, icon: FolderTree },
+    { key: "health" as AdminTab, label: t.health, icon: Activity },
     { key: "developer" as AdminTab, label: t.developer, icon: Terminal },
   ];
 }
@@ -557,6 +561,7 @@ export function AdminPage() {
                 <AdminSources token={token} />
               </div>
             )}
+            {tab === "health" && <AdminHealth token={token} />}
             {tab === "developer" && (
               <div className="mx-auto max-w-3xl space-y-4">
                 <AdminDeveloper token={token} />

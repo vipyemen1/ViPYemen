@@ -15,7 +15,7 @@ const entries = [...sectionsSrc.matchAll(/\{\s*key:\s*'([^']+)',\s*label:\s*'([^
 const failures = [];
 const ok = (cond, msg) => { if (!cond) failures.push(msg); };
 
-ok(entries.length === 20, `expected 20 sections, got ${entries.length}`);
+ok(entries.length === 21, `expected 21 sections (20 original + health monitoring), got ${entries.length}`);
 ok(new Set(entries.map((e) => e.key)).size === entries.length, 'duplicate section keys');
 ok(new Set(entries.map((e) => e.label)).size === entries.length, 'duplicate section labels');
 ok(!sectionsSrc.includes('غير منقول بعد'), 'placeholder label text still present');
@@ -59,4 +59,4 @@ if (failures.length) {
   for (const f of failures) console.error(' - ' + f);
   process.exit(1);
 }
-console.log('RESULT: all 20 admin sections are wired to real screens (unique labels, data, loading, error, actions).');
+console.log('RESULT: all 21 admin sections are wired to real screens (unique labels, data, loading, error, actions).');
