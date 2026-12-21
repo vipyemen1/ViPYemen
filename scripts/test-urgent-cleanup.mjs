@@ -143,6 +143,23 @@ await ins('11111111-0000-0000-0000-000000000012', 'yemen real estate', 'pending_
   price: null, city: 'اليمن', image_url: null, source_url: 'https://sakank.com/p/pending',
 });
 
+// Dry-run preview must report the same 7 hidden rows and change nothing.
+const preview = readFileSync('scripts/urgent-cleanup-preview-v6310.sql', 'utf8');
+let pout;
+try { pout = await db.exec(preview); } catch (e) { console.error('PREVIEW ERROR:', e.message, e.detail || '', e.where || ''); process.exit(1); }
+const prows = pout.at(-1)?.rows ?? [];
+const phidden = prows.filter((r) => r['القسم'] === 'مخفي');
+const psum = Object.fromEntries(prows.filter((r) => r['القسم'] === 'ملخص').map((r) => [r['البند / العنوان'], r['التفاصيل / سبب الإخفاء']]));
+ok('preview returns 7 hidden rows', phidden.length === 7, String(phidden.length));
+ok('preview summary says 7 would be hidden', psum['سيُخفى في التنفيذ الفعلي (Dry Run — لم يُخفَ شيء الآن)'] === '7', JSON.stringify(psum));
+ok('preview counts 2 sources to pause', psum['مصادر تلقائية نشطة سيتم إيقافها مؤقتاً'] === '2', JSON.stringify(psum));
+ok('preview counts 2 telegram delete jobs', psum['رسائل قناة مجدولة للحذف (إن وُجد جدول system_jobs)'] === '2', JSON.stringify(psum));
+const pActive = (await q(`select count(*)::int as n from public.listings where status='active' and id::text like '11111111%'`))[0].n;
+ok('preview changes nothing (still 10 active before cleanup)', pActive === 10, String(pActive));
+ok('preview creates no system_jobs', (await q(`select count(*)::int as n from public.system_jobs`))[0].n === 0);
+ok('preview leaves sources active', (await q(`select count(*)::int as n from public.ingest_sources where is_active`))[0].n === 2);
+ok('preview leaves automation_control empty', (await q(`select count(*)::int as n from public.app_config where key='automation_control'`))[0].n === 0);
+
 let out1;
 try { out1 = await db.exec(cleanup); } catch (e) { console.error('CLEANUP RUN 1 ERROR:', e.message, e.detail || '', e.where || ''); process.exit(1); }
 const rows1 = out1.at(-1)?.rows ?? [];
@@ -196,6 +213,19 @@ const jobs2 = await q(`select job_type, payload from public.system_jobs`);
 ok('second run adds no duplicate jobs', jobs2.length === jobs.length, `${jobs2.length} vs ${jobs.length}`);
 const rowCount2 = (await q(`select count(*)::int as n from public.listings`))[0].n;
 ok('second run deletes nothing', rowCount2 === 12, String(rowCount2));
+
+// Re-run after migrations when jobs were not queued the first time:
+// previously hidden rows (pending_review with cleanup note) still get telegram_delete.
+await db.exec(`delete from public.system_jobs`);
+let out3;
+try { out3 = await db.exec(cleanup); } catch (e) { console.error('CLEANUP RUN 3 ERROR:', e.message, e.detail || '', e.where || ''); process.exit(1); }
+const rows3 = out3.at(-1)?.rows ?? [];
+ok('third run still hides 0', rows3.filter((r) => r['القسم'] === 'مخفي').length === 0);
+const jobs3 = await q(`select job_type, payload from public.system_jobs where job_type='telegram_delete'`);
+const ids3 = jobs3.map((j) => JSON.parse(JSON.stringify(j.payload)).listing_id);
+ok('re-run queues telegram_delete for previously hidden target', ids3.includes('11111111-0000-0000-0000-000000000001'), JSON.stringify(ids3));
+ok('re-run queues telegram_delete for previously hidden raw-English row', ids3.includes('11111111-0000-0000-0000-000000000002'), JSON.stringify(ids3));
+ok('re-run queues no delete job for healthy rows', !ids3.some((id) => ['0008','0009','0010','0011'].some((s) => id.endsWith(s))), JSON.stringify(ids3));
 
 console.log(failed ? 'RESULT: FAIL' : 'RESULT: ALL PASS');
 process.exit(failed ? 1 : 0);

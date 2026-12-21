@@ -138,24 +138,19 @@ language plpgsql
 as $$
 declare
   missing text[];
-  content_changed boolean;
+  becoming_active boolean;
 begin
+  -- Gate only blocks the transition INTO 'active' (publish). Any other status
+  -- (archive, reject, pending_review, sold, expired...) is always allowed,
+  -- and edits to rows that stay active are allowed so old rows can be fixed.
   if NEW.status is distinct from 'active' then
     return NEW;
   end if;
   if coalesce(NEW.quality_override, false) then
     return NEW;
   end if;
-  content_changed := TG_OP = 'INSERT'
-    or OLD.status is distinct from 'active'
-    or NEW.title is distinct from OLD.title
-    or NEW.description is distinct from OLD.description
-    or NEW.category is distinct from OLD.category
-    or NEW.price is distinct from OLD.price
-    or NEW.city is distinct from OLD.city
-    or NEW.image_url is distinct from OLD.image_url
-    or NEW.fields is distinct from OLD.fields;
-  if not content_changed then
+  becoming_active := TG_OP = 'INSERT' or OLD.status is distinct from 'active';
+  if not becoming_active then
     return NEW;
   end if;
   missing := public.listing_quality_missing(to_jsonb(NEW));

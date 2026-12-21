@@ -79,6 +79,28 @@ ok('complete job allowed without image (photo not required for jobs)', r.ok, r.e
 r = await tryInsert('active', { category: 'e_marketing', title: 'جوال للبيع', description: 'جوال جديد بالكرتون لم يستخدم', city: 'عدن', price: 300, image_url: null, fields: '{}' });
 ok('e_marketing without image blocked', !r.ok && /صورة واحدة على الأقل/.test(r.error || ''), r.error);
 
+// Legacy incomplete row already active (simulates data from before the gate).
+await db.query(`alter table public.listings disable trigger trg_enforce_listing_quality`);
+await db.query(`insert into public.listings (id, title, description, category, status, price, city, image_url, fields) values ('22222222-0000-0000-0000-000000000001','yemen real estate','yemen real estate','real_estate','active',null,'اليمن',null,'{}')`);
+await db.query(`alter table public.listings enable trigger trg_enforce_listing_quality`);
+let legacy;
+try { await db.query(`update public.listings set status='archived' where id='22222222-0000-0000-0000-000000000001'`); legacy = { ok: true }; }
+catch (e) { legacy = { ok: false, error: e.message }; }
+ok('legacy incomplete row can be archived', legacy.ok, legacy.error || '');
+try { await db.query(`update public.listings set status='pending_review' where id='22222222-0000-0000-0000-000000000001'`); legacy = { ok: true }; }
+catch (e) { legacy = { ok: false, error: e.message }; }
+ok('legacy incomplete row can be hidden to pending_review', legacy.ok, legacy.error || '');
+await db.query(`update public.listings set status='active' where id='22222222-0000-0000-0000-000000000001'`).catch(() => {});
+await db.query(`alter table public.listings disable trigger trg_enforce_listing_quality`);
+await db.query(`update public.listings set status='active' where id='22222222-0000-0000-0000-000000000001'`);
+await db.query(`alter table public.listings enable trigger trg_enforce_listing_quality`);
+try { await db.query(`update public.listings set title='عنوان محدث للاختبار' where id='22222222-0000-0000-0000-000000000001'`); legacy = { ok: true }; }
+catch (e) { legacy = { ok: false, error: e.message }; }
+ok('editing content of an already-active row is allowed (no gate block)', legacy.ok, legacy.error || '');
+try { await db.query(`update public.listings set status='pending_review' where id='22222222-0000-0000-0000-000000000001'`); await db.query(`update public.listings set status='active' where id='22222222-0000-0000-0000-000000000001'`); legacy = { ok: true }; }
+catch (e) { legacy = { ok: false, error: e.message }; }
+ok('transition pending_review -> active still blocked by gate', !legacy.ok && /QUALITY_GATE/.test(legacy.error || ''), legacy.error || 'allowed');
+
 // ── 2) JS/TS quality parity ─────────────────────────────────────────────────
 if (!existsSync('/tmp/quality_v6311.mjs')) execFileSync('./node_modules/.bin/esbuild', ['supabase/functions/_shared/quality.ts', '--bundle', '--format=esm', '--outfile=/tmp/quality_v6311.mjs'], { stdio: 'inherit' });
 const edgeQ = await import(pathToFileURL('/tmp/quality_v6311.mjs').href);

@@ -9,8 +9,12 @@
 --      الإخفاء = إعادة الحالة إلى pending_review (لا حذف نهائي إطلاقاً).
 --   2) يوقف النشر التلقائي من المصادر فوراً (is_active=false لكل المصادر
 --      النشطة) ويحفظ قائمتها في app_config/automation_control لإرجاعها لاحقاً.
---   3) يضيف مهام telegram_delete لكل إخفاء أُرسل للقناة (إن كان جدول
---      system_jobs موجوداً — يُنفَّذ عند نشر automation-worker المحدّث).
+--   3) يضيف مهام telegram_delete لكل إخفاء أُرسل للقناة، ولكل إعلان مخفي
+--      سابقاً ما يزال له telegram_message_id (إن كان جدول system_jobs
+--      موجوداً — يُنفَّذ عند نشر automation-worker المحدّث).
+--
+-- موضعه في Runbook: بعد الهجرات الخمس (لأن جدول system_jobs يُنشأ في
+-- الهجرة الرابعة). إعادة تشغيله بعد الهجرات آمنة وتجدول الحذف للمخفي سابقاً.
 --   4) يعيد جدولاً واحداً: ملخص الأعداد أولاً ثم قائمة المخفي مع سبب كل إعلان.
 --
 -- آمن عند إعادة التشغيل: التشغيل الثاني لا يخفي شيئاً جديداً ولا يحذف شيئاً
@@ -218,6 +222,9 @@ begin
               where cr.section = 'مخفي' and cr.listing_id = l.id
            )
            or lower(coalesce(l.title, '')) like '%yemen real estate%'
+           -- إعادة تشغيل بعد أن صار المخفي pending_review: جدوِل الحذف له أيضاً
+           or (l.status = 'pending_review'
+               and coalesce(l.admin_note, '') like '%إخفاء عاجل%')
          )
     loop
       if to_regprocedure('public.enqueue_system_job(text,jsonb,text,timestamptz)') is not null then
