@@ -29,6 +29,20 @@ function refName(ref?: Any): string {
 function has(name: string, ...parts: string[]) { return parts.every(p => name.includes(p)); }
 
 const TELEGRAM_MODULES = new Set(['telegramBot', 'channelKeys', 'channelPush', 'channels']);
+
+// In-app notification written when an admin accepts and publishes a listing.
+async function notifyListingPublished(c: Any, listingId: string, title: string, category: string) {
+  try {
+    await c.from('notifications').insert({
+      title: 'تم نشر إعلانك',
+      message: `تم قبول ونشر «${String(title || 'إعلانك')}» على منصة ViP Yemen.`,
+      category: ['jobs', 'real_estate', 'e_marketing', 'software'].includes(category) ? category : 'general',
+      target_type: 'all',
+      status: 'sent',
+      payload: { listing_id: listingId, kind: 'listing_published' },
+    });
+  } catch { /* notification must not break publishing */ }
+}
 function moduleFn(name: string): [string, string] {
   // api.* refs arrive as "module:fn" (src/lib/api.ts) or "module.fn" (legacy). Accept both.
   const parts = String(name || '').split(/[.:]/);
@@ -626,6 +640,7 @@ async function mutationByRef(name: string, args: Any): Promise<any> {
       } catch (tgErr: Any) {
         telegram = { ok: false, error: String(tgErr?.message || tgErr) };
       }
+      await notifyListingPublished(c, data.id, data.title, data.category);
     }
     if (status === 'archived' || status === 'rejected') {
       // Reject/archive removes the listing from the user section (status is no longer active).
@@ -659,6 +674,7 @@ async function mutationByRef(name: string, args: Any): Promise<any> {
     if (target === 'active') {
       try { telegram = await telegram(c, 'channelPush.publishListing', { listingId: data.id }); }
       catch (tgErr: Any) { telegram = { ok: false, error: String(tgErr?.message || tgErr) }; }
+      await notifyListingPublished(c, data.id, data.title, data.category);
     }
     return { ok: true, id: data.id, status: data.status, telegram };
   }

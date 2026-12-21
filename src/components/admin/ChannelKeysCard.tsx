@@ -82,6 +82,7 @@ export function ChannelKeysCard({ token }: { token: string }) {
   const guardStatus = useQuery(api.channelKeys.getGuardStatus, { token });
   const saveTelegram = useMutation(api.channelKeys.saveTelegram);
   const test = useAction(api.channelKeys.test);
+  const sendTest = useAction(api.channelKeys.sendTest);
   const loadProfile = useAction(api.channelKeys.getBotProfile);
   const setProfile = useAction(api.channelKeys.setBotProfile);
   const loadWebhook = useAction(api.telegramBot.webhookStatus);
@@ -257,8 +258,8 @@ export function ChannelKeysCard({ token }: { token: string }) {
       });
       setMessage(
         res.ready
-          ? "✅ حُفظت مفاتيح تيليجرام — النشر التلقائي يعمل الآن."
-          : "⚠️ حُفظت значения تيليجرام، وما زالت ناقصة أكملها ثم أعد الحفظ."
+          ? `✅ تم التحقق من القناة ${res.title ? `«${res.title}»` : ""} (${res.channel_id || ""}) وحفظها — النشر التلقائي يعمل الآن.`
+          : `⚠️ لم تُحفظ القناة: ${res?.error || "أكمل بيانات القناة"}`
       );
       setTgToken("");
       setTgChats("");
@@ -277,6 +278,19 @@ export function ChannelKeysCard({ token }: { token: string }) {
       setResult(await test({ token }));
     } catch (err: any) {
       setMessage(`⛔ ${err?.message ?? "تعذر الاختبار"}`);
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function runSendTest() {
+    setBusy("test");
+    setMessage("");
+    try {
+      const r = await sendTest({ token });
+      setMessage(r?.ok ? `✅ أُرسلت رسالة تجريبية إلى القناة ${r.title ? `«${r.title}»` : ""} (رسالة #${r.message_id}).` : `⛔ ${r?.error || "فشل الإرسال التجريبي"}`);
+    } catch (err: any) {
+      setMessage(`⛔ ${err?.message ?? "فشل الإرسال التجريبي"}`);
     } finally {
       setBusy("");
     }
@@ -335,9 +349,12 @@ export function ChannelKeysCard({ token }: { token: string }) {
               onChange={(e) => setTgChats(e.target.value)}
               dir="ltr"
               className="text-left"
-              placeholder={status?.telegram?.chatCount ? `${status.telegram.chatCount} وجهة — اكتبها لتغييرها` : "@vipyemen77 , -1001234567890"}
+              placeholder={status?.telegram?.chatCount ? `${status.telegram.chatCount} وجهة: ${status.telegram.channel_id || ""}` : "@vipyemen77 أو 100441201882"}
               autoComplete="off"
             />
+            <p className="mt-1 text-[10px] text-ink-400">
+              اكتب معرف القناة الرقمي كما هو (مثال 100441201882) — يُحوَّل تلقائياً إلى -100441201882، ويُتحقق منه عبر getChat قبل الحفظ. لا يُحفظ توكن البوت من اللوحة؛ ضعه في أسرار Supabase.
+            </p>
           </div>
         </div>
         <div className="mt-3">
@@ -553,8 +570,11 @@ export function ChannelKeysCard({ token }: { token: string }) {
         <Button variant="ghost" loading={busy === "test"} onClick={runTest} className="!py-2 text-xs">
           <Stethoscope className="h-4 w-4" /> اختبار الاتصال فعلياً
         </Button>
+        <Button loading={busy === "test"} onClick={runSendTest} className="!py-2 text-xs">
+          <Send className="h-4 w-4" /> إرسال تجريبي للقناة
+        </Button>
         <p className="text-[10px] text-ink-400">
-          يتحقق من البوت وصلاحياته في القناة، ومن صلاحية رمز تحديث يوتيوب — بلا رفع أي شيء.
+          يتحقق من البوت وصلاحياته في القناة، ويرسل رسالة تجريبية واحدة بعد التحقق من القناة.
         </p>
       </div>
 

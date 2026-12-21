@@ -4,6 +4,7 @@ import { getSupabase } from '../lib/supabaseClient';
 import { fetchRows, insertRow, nowIso, patchRow, removeRow, requireAdmin, showError, statusColor } from '../lib/adminApi';
 import { Icon } from '../lib/icons';
 import { ui, C } from '../lib/ui';
+import { ErrorState } from '../lib/StatusNotice';
 
 /**
  * Generic admin list screen used by the ported web tabs.
@@ -38,13 +39,15 @@ export default function RecordsScreen({ config }) {
   const [busyId, setBusyId] = useState(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [draft, setDraft] = useState(() => initialDraft(config.createFields));
+  const [loadError, setLoadError] = useState('');
 
   async function load() {
     setLoading(true);
     try {
       const data = await fetchRows(config.table, { select: config.select || '*', order: config.orderCol || 'created_at', limit: 500 });
       setRows(data);
-    } catch (e) { showError(e); } finally { setLoading(false); }
+      setLoadError('');
+    } catch (e) { setLoadError(String(e?.message || e)); } finally { setLoading(false); }
   }
 
   useEffect(() => { load(); }, [config.table]);
@@ -158,6 +161,8 @@ export default function RecordsScreen({ config }) {
           </View>
         </Pressable>
       </View>
+
+      <ErrorState message={loadError} onRetry={load} />
 
       <View style={ui.card}>
         <View style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: C.inputBorder, borderRadius: 12, backgroundColor: C.inputBg, paddingHorizontal: 12, marginBottom: 10 }}>

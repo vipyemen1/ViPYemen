@@ -66,8 +66,37 @@ These require live Supabase SQL/service access, admin login, Telegram token and 
 - Live verification of all section C items is pending.
 - Real estate ads, e-marketing, and Telegram delivery need live confirmation.
 
-## E. Release and deployment facts observed
-- GitHub release `v6.30.9` published 2026-12-20T19:57:42Z from commit `8b9071b4ef6a69573ea56b402e2c0aeceed78e01`, 51 assets.
-- SHA256 verification of downloaded assets: 49/49 present files OK against release `SHA256SUMS.txt`; the manifest line for `README-تشغيل.md` has no matching asset in the release (not uploaded) — all binaries, APKs, AABs, web zip, source zip passed.
-- `auto-ingest` and `telegram-admin` deploy workflows: success. Edge endpoints answer HTTP 401 to anon requests (deployed and protected).
-- Vercel production `https://vi-p-yemen.vercel.app`: still `6.30.8` at time of test — needs manual redeploy/project check.
+## F. Live state verified with the public anon key (2026-12-20, this turn)
+These facts were checked directly against `https://yubjinfqrrikxpcuwdum.supabase.co` and `https://vi-p-yemen.vercel.app` using only the public anon key. No admin login, service role key, or Telegram token was used.
+
+| # | Check | Result | Evidence |
+|---|-------|--------|----------|
+| F1 | Live web build | FAIL — still v6.30.8 | `curl https://vi-p-yemen.vercel.app/` returns `assets/index-eLSOHUPj.js`; `age: 70646` s; `last-modified: Sun, 20 Dec 2026 00:47:23 GMT`. Expected after redeploy: `assets/index-DKpN7TsU.js` (local build of v6.30.9). |
+| F2 | `orders` table | FAIL — missing | `GET /rest/v1/orders?select=*&limit=1` returns HTTP 404 `PGRST205` ("Could not find the table 'public.orders'"). Migration NOT applied. |
+| F3 | `ingest_sources` table | EXISTS but EMPTY | `GET /rest/v1/ingest_sources?select=*` returns HTTP 200 `[]`. The v6.30.9 seed (12 rows) is NOT present. |
+| F4 | `ingest_logs` table | EXISTS but EMPTY | `GET /rest/v1/ingest_logs?select=*` returns HTTP 200 `[]`. |
+| F5 | `ingest_blocklist` table | EXISTS but EMPTY | `GET /rest/v1/ingest_blocklist?select=*` returns HTTP 200 `[]`. |
+| F6 | `listings` columns | OK | Row has `dedupe_key`, `published_at`, `city`, `description`, `source_url`, `source_name`, `origin`, `expires_at` (v6.30.9 columns present). |
+| F7 | `telegram-admin` endpoint | DEPLOYED, PROTECTED | `POST /functions/v1/telegram-admin` with anon token returns HTTP 401 `{"ok":false,"error":"UNAUTHORIZED: bad token"}`. |
+| F8 | `auto-ingest` endpoint | DEPLOYED, PROTECTED | `POST /functions/v1/auto-ingest` with anon token returns HTTP 401 `{"ok":false,"error":"UNAUTHORIZED: admin JWT, service role key or x-ingest-secret required"}`. |
+| F9 | `is_admin()` RPC | NOT PRESENT | `POST /rest/v1/rpc/is_admin` returns HTTP 404. Migration NOT applied. |
+
+Conclusion: the migration is NOT applied on live (missing `orders`, empty `ingest_sources`, missing `is_admin()` RPC). The functions are deployed but cannot be exercised without an admin/service token. Vercel is still serving v6.30.8.
+
+## G. Exact manual steps still required (one step each)
+1. **Apply migration.** Supabase Dashboard → SQL Editor → New query → paste the full contents of `supabase/migrations/20261221000000_v6309_ingest_pipeline.sql` from commit `9912ed4` on `main` → Run. Expected: no errors, `NOTIFY pgrst` reloads schema. Verify with: `GET /rest/v1/orders` returns 200 (not 404) and `ingest_sources` has 12 rows.
+2. **Redeploy Vercel.** Vercel Dashboard → project `vi-p-yemen` → Deployments → latest deployment from `main` (commit `9912ed4`) → Redeploy (or push any trivial commit to `main`). Verify with: `curl -s https://vi-p-yemen.vercel.app/ | grep -o 'assets/index-[A-Za-z0-9_-]*.js'` returns `assets/index-DKpN7TsU.js` (or newer) and page text contains `6.30.9`.
+3. **Set GitHub secret (if missing).** Repository Settings → Secrets → Actions → `SUPABASE_SERVICE_ROLE_KEY` must be set, otherwise the 6-hour cron in `.github/workflows/auto-ingest-cron.yml` skips/fails. Value comes from Supabase Dashboard → Project Settings → API → service_role (secret).
+4. **Set Supabase function secrets (if missing).** Supabase Dashboard → Edge Functions → Secrets: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHANNEL_ID` (and `SUPABASE_SERVICE_ROLE_KEY` for auto-ingest). The user confirmed the bot `vipyemen.bot` is an admin with message-publish permission; if `getChannelHealth` still reports `chat not found`, the cause is the `TELEGRAM_CHANNEL_ID` value or the token, not bot permissions.
+5. **Run one ingest cycle.** After steps 1-4: GitHub Actions → `auto-ingest-cron` → Run workflow (or wait for the 6-hour schedule). Then check `ingest_logs` for `fetched/inserted/duplicate/blocked` counts and confirm one new active listing per section plus one Telegram message per new listing. Re-run and confirm zero duplicates.
+6. **Admin login + full task table.** Log in to the web admin and the admin APK with an admin account; walk the 137 actions in `PHASE1_INVENTORY.md` and record each result in `TEST_RESULTS_V6.30.9.md` section C.
+7. **User flow proof.** Submit a listing from a normal user account; confirm it shows as `pending_review` in both web and admin app; accept it; confirm it appears in its section and a Telegram message with `telegram_message_id` and `listing id`; then reject one and delete another and confirm both disappear.
+8. **Telegram health proof.** Admin → Telegram health card: record channel name, bot-admin yes/no, last success timestamp, last error. With the user's permission fix applied, expect `ok` and a real channel name.
+9. **Device install.** Install `vip-yemen-admin-v6.30.9.apk` and `vip-yemen-native.apk` on a real Android device; open both and confirm version `6.30.9` and no crash.
+
+If you want me to execute steps 5-9 myself instead of manually, save these as project secrets (Settings → Project settings → Secrets) so they reach my commands in the next message: `SUPABASE_SERVICE_ROLE_KEY`, `VIP_ADMIN_EMAIL`, `VIP_ADMIN_PASSWORD`. Do not paste them in chat.
+
+## H. Package checksum note
+`release-package/v6.30.9/PACKAGE-SHA256SUMS.txt` was generated before this doc edit and is stale by one file (this `TEST_RESULTS_V6.30.9.md` copy). Regenerate it after any further doc edit with:
+`cd release-package/v6.30.9 && sha256sum $(ls | grep -v PACKAGE-SHA256SUMS.txt) > PACKAGE-SHA256SUMS.txt`.
+

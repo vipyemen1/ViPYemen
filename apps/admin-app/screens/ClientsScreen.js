@@ -4,6 +4,7 @@ import { getSupabase } from '../lib/supabaseClient';
 import { checkIsAdmin } from '../lib/adminGuard';
 import { Icon } from '../lib/icons';
 import { ui, C } from '../lib/ui';
+import { ErrorState } from '../lib/StatusNotice';
 
 /**
  * Clients — port of web AdminClients (src/components/admin/AdminClients.tsx).
@@ -46,6 +47,7 @@ export default function ClientsScreen() {
   const [busyId, setBusyId] = useState(null);
   const [showAdd, setShowAdd] = useState(false);
   const [manual, setManual] = useState({ full_name: '', phone: '', category: 'jobs', note: '' });
+  const [loadError, setLoadError] = useState('');
 
   async function guard() {
     const r = await checkIsAdmin();
@@ -60,8 +62,9 @@ export default function ClientsScreen() {
       const { data, error } = await sb.from('followups').select('*').order('updated_at', { ascending: false }).limit(500);
       if (error) throw error;
       setRows(data || []);
+      setLoadError('');
     } catch (e) {
-      Alert.alert('خطأ', String(e?.message || e));
+      setLoadError(String(e?.message || e));
     } finally { setLoading(false); }
   }
 
@@ -175,6 +178,8 @@ export default function ClientsScreen() {
           </View>
         </Pressable>
       </View>
+
+      <ErrorState message={loadError} onRetry={load} />
 
       <View style={ui.statGrid}>
         {STATUS_FILTERS.map((s) => (

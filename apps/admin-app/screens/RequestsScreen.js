@@ -4,6 +4,7 @@ import { fetchRows, patchRow, removeRow, requireAdmin, showError, statusColor } 
 import { getSupabase } from '../lib/supabaseClient';
 import { Icon } from '../lib/icons';
 import { ui, C } from '../lib/ui';
+import { ErrorState } from '../lib/StatusNotice';
 
 /**
  * طلبات العملاء — port of web AdminRequests.
@@ -33,6 +34,7 @@ export default function RequestsScreen() {
   const [expandedId, setExpandedId] = useState(null);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState('');
 
   async function load() {
     setLoading(true);
@@ -41,8 +43,8 @@ export default function RequestsScreen() {
         fetchRows('requests', { limit: 500 }),
         fetchRows('contact_messages', { limit: 500 }),
       ]);
-      setRows(a); setMessages(b);
-    } catch (e) { showError(e); } finally { setLoading(false); }
+      setRows(a); setMessages(b); setLoadError('');
+    } catch (e) { setLoadError(String(e?.message || e)); } finally { setLoading(false); }
   }
   useEffect(() => { load(); }, []);
 
@@ -110,6 +112,8 @@ export default function RequestsScreen() {
           <Text style={tab === 'messages' ? ui.btnGoldText : ui.btnGhostText}>رسائل التواصل ({messages.length})</Text>
         </Pressable>
       </View>
+
+      <ErrorState message={loadError} onRetry={load} />
 
       {loading && rows.length === 0 ? <ActivityIndicator color={C.gold400} /> : null}
 

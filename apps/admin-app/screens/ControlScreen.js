@@ -4,6 +4,7 @@ import { fmtDate, nowIso, requireAdmin, showError } from '../lib/adminApi';
 import { getSupabase } from '../lib/supabaseClient';
 import { Icon } from '../lib/icons';
 import { ui, C } from '../lib/ui';
+import { ErrorState } from '../lib/StatusNotice';
 
 /**
  * لوحة الكنترول — port of web AdminControl.
@@ -32,6 +33,7 @@ export default function ControlScreen() {
   const [notice, setNotice] = useState({ message: '', level: 'info' });
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState('');
 
   async function load() {
     setLoading(true);
@@ -81,7 +83,8 @@ export default function ControlScreen() {
       setNotices(Array.isArray(noticeRow.data?.value) ? noticeRow.data.value : []);
       setArchive(archiveRows.data || []);
       setReturning(returnRows.data || []);
-    } catch (e) { showError(e); } finally { setLoading(false); }
+      setLoadError('');
+    } catch (e) { setLoadError(String(e?.message || e)); } finally { setLoading(false); }
   }
 
   async function channelHealth() {
@@ -166,6 +169,8 @@ export default function ControlScreen() {
         </View>
         <Pressable onPress={load} style={ui.smallBtn}><Text style={ui.smallBtnText}>{loading ? '...' : 'تحديث'}</Text></Pressable>
       </View>
+
+      <ErrorState message={loadError} onRetry={load} />
 
       {loading && !stats ? <ActivityIndicator color={C.gold400} /> : null}
 

@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery_experimental } from "@/lib/backendShim";
 import { api } from "@/lib/api";
-import { Button, Card, Input, Spinner } from "@/components/ui";
+import { Button, Card, Input, Label, Spinner } from "@/components/ui";
 import { useLang } from "@/lib/i18n";
 
 type SourceRow = {
@@ -28,6 +28,9 @@ export function AdminSources({ token }: { token: string }) {
   const healthQ = useQuery_experimental({ query: api.channelPush.getChannelHealth, args: { token } });
   const pendingQ = useQuery_experimental({ query: api.ingest.listPending, args: { token } });
 
+  const anonymityQ = useQuery_experimental({ query: api.sources.getAnonymityStatus, args: { token } });
+  const updateAnonymity = useMutation(api.sources.updateAnonymity);
+  const [anonDraft, setAnonDraft] = useState({ enabled: true, hide_source_name: true, hide_source_url: true, display_label: "مصدر موثوق" });
   const syncNow = useMutation(api.ingest.syncNow);
   const reviewPending = useMutation(api.ingest.reviewPending);
   const addBlocklist = useMutation(api.ingest.addBlocklist);
@@ -52,6 +55,26 @@ export function AdminSources({ token }: { token: string }) {
   useEffect(() => {
     if (statusQ.status === "error") setMsg({ ok: false, text: statusQ.error?.message || "تعذّر تحميل المصادر" });
   }, [statusQ.status]);
+
+  useEffect(() => {
+    if (anonymityQ.status !== "success" || !anonymityQ.data) return;
+    const d: any = anonymityQ.data;
+    setAnonDraft({
+      enabled: d.enabled !== false,
+      hide_source_name: d.hide_source_name !== false,
+      hide_source_url: d.hide_source_url !== false,
+      display_label: d.display_label || "مصدر موثوق",
+    });
+  }, [anonymityQ.status]);
+
+  async function saveAnonymity() {
+    setBusy("anon");
+    setMsg(null);
+    try {
+      await updateAnonymity({ token, ...anonDraft });
+      setMsg({ ok: true, text: L("حُفظ إعداد إخفاء الهوية.", "Anonymity settings saved.") });
+    } catch (e) { reportError(e); } finally { setBusy(""); }
+  }
 
   function reportError(e: any) {
     setMsg({ ok: false, text: e?.message || String(e) });
@@ -285,6 +308,23 @@ export function AdminSources({ token }: { token: string }) {
           ))}
           {blocklist.length === 0 && <p className="text-xs text-ink-400">{L("لا توجد كلمات حظر.", "No block keywords.")}</p>}
         </div>
+      </Card>
+
+      <Card className="p-4">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-black text-cream">{L("إخفاء الهوية", "Anonymity")}</h3>
+          <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${anonymityQ.status === "success" && (anonymityQ.data as any)?.configured ? "border-emerald-500/40 text-emerald-300" : "border-amber-500/40 text-amber-300"}`}>
+            {anonymityQ.status === "success" && (anonymityQ.data as any)?.configured ? L("مضبوط في app_config/anonymity", "Configured in app_config/anonymity") : L("غير مضبوط", "Not configured")}
+          </span>
+        </div>
+        <div className="mb-2 flex flex-wrap gap-2">
+          <Button variant={anonDraft.enabled ? undefined : "ghost"} className="!py-1.5 text-[11px]" onClick={() => setAnonDraft({ ...anonDraft, enabled: !anonDraft.enabled })}>{anonDraft.enabled ? L("مفعّل", "Enabled") : L("معطّل", "Disabled")}</Button>
+          <Button variant={anonDraft.hide_source_name ? undefined : "ghost"} className="!py-1.5 text-[11px]" onClick={() => setAnonDraft({ ...anonDraft, hide_source_name: !anonDraft.hide_source_name })}>{L("إخفاء اسم المصدر", "Hide source name")}</Button>
+          <Button variant={anonDraft.hide_source_url ? undefined : "ghost"} className="!py-1.5 text-[11px]" onClick={() => setAnonDraft({ ...anonDraft, hide_source_url: !anonDraft.hide_source_url })}>{L("إخفاء رابط المصدر", "Hide source URL")}</Button>
+        </div>
+        <Label>{L("الاسم البديل الظاهر للمستخدم", "Public display label")}</Label>
+        <Input value={anonDraft.display_label} onChange={(e) => setAnonDraft({ ...anonDraft, display_label: e.target.value })} />
+        <Button className="mt-2 !py-1.5 text-xs" loading={busy === "anon"} onClick={saveAnonymity}>{L("حفظ إعداد إخفاء الهوية", "Save anonymity settings")}</Button>
       </Card>
 
       <Card className="p-4">

@@ -2,7 +2,7 @@
 import Constants from "expo-constants";
 
 const EXPECTED_PACKAGE = "com.vip.yemen";
-const EXPECTED_VERSION = "6.30.9";
+const EXPECTED_VERSION = "6.30.10";
 
 export function runAntiTamperCheck(): { ok: boolean; reason?: string } {
   try {

@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { View, Text, Pressable, ScrollView, TextInput, Alert, Switch } from 'react-native';
+import { ActivityIndicator, View, Text, Pressable, ScrollView, TextInput, Alert, Switch } from 'react-native';
 import { getSupabase } from '../lib/supabaseClient';
 import { checkIsAdmin } from '../lib/adminGuard';
 import TelegramCard from '../lib/TelegramCard';
 import { ui, C } from '../lib/ui';
+import { ErrorState } from '../lib/StatusNotice';
 
 const nowIso = () => new Date().toISOString();
 const plusDaysIso = (d) => new Date(Date.now() + d * 24 * 60 * 60 * 1000).toISOString();
@@ -17,10 +18,13 @@ export default function PublishingScreen() {
   const [ads, setAds] = useState([]);
   const [offers, setOffers] = useState([]);
   const [form, setForm] = useState({ title: '', message: '', image_url: '', link: '', is_featured: false, original_price: '', offer_price: '', advertiser_name: '', advertiser_phone: '', advertiser_whatsapp: '', advertiser_email: '', advertiser_address: '', advertiser_url: '' });
+  const [loadError, setLoadError] = useState('');
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => { loadAll(); }, []);
 
   async function loadAll() {
+    setLoading(true);
     try {
       const sb = getSupabase();
       const [a, o, l] = await Promise.all([
@@ -29,7 +33,9 @@ export default function PublishingScreen() {
         sb.from('publishing_logs').select('*').order('created_at', { ascending: false }).limit(30),
       ]);
       setAds(a.data || []); setOffers(o.data || []); setLogs(l.data || []);
-    } catch (e) { /* shown on action */ }
+      setLoadError('');
+    } catch (e) { setLoadError(String(e?.message || e)); }
+    finally { setLoading(false); }
   }
 
   async function guard() {
@@ -152,6 +158,8 @@ export default function PublishingScreen() {
   const list = tab === 'ads' ? ads : offers;
   return (
     <ScrollView style={ui.scroll} contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
+      <ErrorState message={loadError} onRetry={loadAll} />
+      {loading ? <ActivityIndicator color={C.gold400} style={{ marginVertical: 8 }} /> : null}
       <TelegramCard initialText={form.title ? `${form.title}\n${form.message || ''}` : ''} />
       <Pressable onPress={() => navigation.navigate('AutoIngest')} style={[ui.btnGhost, { marginBottom: 12 }]}>
         <Text style={ui.btnGhostText}>مصادر السحب الآلي / المراجعة / المحظورات</Text>

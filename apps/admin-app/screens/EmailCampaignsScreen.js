@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { fetchRows, insertRow, patchRow, removeRow, requireAdmin, showError, statusColor } from '../lib/adminApi';
 import { ui, C } from '../lib/ui';
+import { ErrorState } from '../lib/StatusNotice';
 
 /**
  * الحملات البريدية — port of web EmailCampaigns.
@@ -33,6 +34,7 @@ export default function EmailCampaignsScreen() {
   const [editId, setEditId] = useState(null);
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState('');
 
   async function load() {
     setLoading(true);
@@ -41,8 +43,8 @@ export default function EmailCampaignsScreen() {
         fetchRows('email_campaigns', { limit: 300 }),
         fetchRows('email_subscribers', { limit: 500 }),
       ]);
-      setCampaigns(a); setSubs(b);
-    } catch (e) { showError(e); } finally { setLoading(false); }
+      setCampaigns(a); setSubs(b); setLoadError('');
+    } catch (e) { setLoadError(String(e?.message || e)); } finally { setLoading(false); }
   }
   useEffect(() => { load(); }, []);
 
@@ -116,6 +118,8 @@ export default function EmailCampaignsScreen() {
         </View>
         <Pressable onPress={load} style={ui.smallBtn}><Text style={ui.smallBtnText}>{loading ? '...' : 'تحديث'}</Text></Pressable>
       </View>
+
+      <ErrorState message={loadError} onRetry={load} />
 
       <View style={{ flexDirection: 'row-reverse', gap: 8, marginBottom: 12 }}>
         <Pressable onPress={() => setTab('campaigns')} style={[tab === 'campaigns' ? ui.btnGold : ui.btnGhost, { flex: 1 }]}>

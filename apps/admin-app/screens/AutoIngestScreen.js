@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
+import { ErrorState } from '../lib/StatusNotice';
 import { fetchRows, insertRow, patchRow, removeRow, requireAdmin, showError, statusColor, nowIso } from '../lib/adminApi';
 import { getSupabase } from '../lib/supabaseClient';
 import { ui, C } from '../lib/ui';
@@ -16,6 +17,8 @@ export default function AutoIngestScreen() {
   const [pending, setPending] = useState([]);
   const [blocklist, setBlocklist] = useState([]);
   const [anonymity, setAnonymity] = useState(null);
+  const [anonDraft, setAnonDraft] = useState({ enabled: true, hide_source_name: true, hide_source_url: true, display_label: 'مصدر موثوق' });
+  const [loadError, setLoadError] = useState('');
   const [loading, setLoading] = useState(false);
   const [kw, setKw] = useState('');
   const [draft, setDraft] = useState(EMPTY);
@@ -42,9 +45,17 @@ export default function AutoIngestScreen() {
       setLogs(l.data || []);
       setPending(p);
       setBlocklist(b);
-      setAnonymity(cfg.data?.value || null);
+      const anon = cfg.data?.value || null;
+      setAnonymity(anon);
+      if (anon) setAnonDraft({
+        enabled: anon.enabled !== false,
+        hide_source_name: anon.hide_source_name !== false,
+        hide_source_url: anon.hide_source_url !== false,
+        display_label: anon.display_label || 'مصدر موثوق',
+      });
       setTelegram(tg?.data || null);
-    } catch (e) { showError(e); } finally { setLoading(false); }
+      setLoadError('');
+    } catch (e) { setLoadError(String(e?.message || e)); showError(e); } finally { setLoading(false); }
   }
   useEffect(() => { load(); }, []);
 
@@ -75,6 +86,19 @@ export default function AutoIngestScreen() {
       { text: 'إلغاء', style: 'cancel' },
       { text: 'حذف', style: 'destructive', onPress: async () => { try { await removeRow('ingest_sources', row.id); await load(); } catch (e) { showError(e); } } },
     ]);
+  }
+
+  async function saveAnonymity() {
+    setBusy(true);
+    try {
+      await requireAdmin();
+      const sb = getSupabase();
+      const value = { ...anonDraft, display_label: String(anonDraft.display_label || '').trim() || 'مصدر موثوق', updated_at: nowIso() };
+      const { error } = await sb.from('app_config').upsert({ key: 'anonymity', value, updated_at: nowIso() }, { onConflict: 'key' });
+      if (error) throw error;
+      setAnonymity(value);
+      Alert.alert('تم', 'حُفظ إعداد إخفاء الهوية في app_config/anonymity.');
+    } catch (e) { showError(e); } finally { setBusy(false); }
   }
 
   async function syncNow() {
@@ -110,6 +134,9 @@ export default function AutoIngestScreen() {
         }).eq('id', row.id);
         if (error) throw error;
         const { data: tg } = await sb.functions.invoke('telegram-admin', { body: { action: 'publishListing', listingId: row.id } });
+        try {
+          await sb.from('notifications').insert({ title: 'تم نشر إعلانك', message: `تم قبول ونشر «${row.title || 'إعلانك'}» على منصة ViP Yemen.`, category: row.category || 'general', target_type: 'all', status: 'sent', payload: { listing_id: row.id, kind: 'listing_published' } });
+        } catch { /* notification must not break publishing */ }
         Alert.alert('نُشر الإعلان', tg?.ok ? `أُرسل إلى تيليجرام (رسالة ${tg.message_id}).` : `نُشر. تيليجرام: ${tg?.error || 'لم يُرسل'}`);
       }
       await load();
@@ -157,11 +184,29 @@ export default function AutoIngestScreen() {
         <Pressable onPress={load} style={ui.smallBtn}><Text style={ui.smallBtnText}>{loading ? '...' : 'تحديث'}</Text></Pressable>
       </View>
 
+      <ErrorState message={loadError} onRetry={load} />
+
       <View style={ui.card}>
         <Text style={ui.h2}>إخفاء الهوية</Text>
-        <Text style={[ui.body, { marginTop: 4 }]}>الحالة: {anonymity ? 'مهيأ' : 'غير مضبوط في app_config/anonymity'}</Text>
-        {anonymity ? <Text style={[ui.muted, { marginTop: 4 }]}>{JSON.stringify(anonymity).slice(0, 300)}</Text> : null}
-        <Pressable onPress={syncNow} disabled={busy} style={[ui.btnGold, { marginTop: 10 }]}><Text style={ui.btnGoldText}>تشغيل السحب يدوياً</Text></Pressable>
+        <Text style={[ui.body, { marginTop: 4 }]}>الحالة: {anonymity ? 'مضبوط في app_config/anonymity' : 'غير مضبوط في app_config/anonymity'}</Text>
+        <View style={{ flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 }}>
+          <Text style={[ui.body, { flex: 1 }]}>تفعيل إخفاء الهوية</Text>
+          <Switch value={!!anonDraft.enabled} onValueChange={(v) => setAnonDraft((d) => ({ ...d, enabled: v }))} />
+        </View>
+        <View style={{ flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', marginTop: 6 }}>
+          <Text style={[ui.body, { flex: 1 }]}>إخفاء اسم المصدر عن المستخدم</Text>
+          <Switch value={!!anonDraft.hide_source_name} onValueChange={(v) => setAnonDraft((d) => ({ ...d, hide_source_name: v }))} />
+        </View>
+        <View style={{ flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', marginTop: 6 }}>
+          <Text style={[ui.body, { flex: 1 }]}>إخفاء رابط المصدر عن المستخدم</Text>
+          <Switch value={!!anonDraft.hide_source_url} onValueChange={(v) => setAnonDraft((d) => ({ ...d, hide_source_url: v }))} />
+        </View>
+        <Text style={[ui.label, { marginTop: 10 }]}>الاسم البديل الظاهر للمستخدم</Text>
+        <TextInput style={ui.input} value={anonDraft.display_label} onChangeText={(v) => setAnonDraft((d) => ({ ...d, display_label: v }))} placeholder="مصدر موثوق" placeholderTextColor={C.textMuted} />
+        <View style={{ flexDirection: 'row-reverse', gap: 8 }}>
+          <Pressable onPress={saveAnonymity} disabled={busy} style={[ui.btnGold, { flex: 1 }]}><Text style={ui.btnGoldText}>حفظ إعداد إخفاء الهوية</Text></Pressable>
+          <Pressable onPress={syncNow} disabled={busy} style={[ui.btnGhost, { flex: 1 }]}><Text style={ui.btnGhostText}>تشغيل السحب يدوياً</Text></Pressable>
+        </View>
       </View>
 
       <View style={ui.card}>

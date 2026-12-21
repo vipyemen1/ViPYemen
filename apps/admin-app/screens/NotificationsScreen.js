@@ -3,6 +3,7 @@ import { ActivityIndicator, Alert, Pressable, ScrollView, Text, TextInput, View 
 import { fetchRows, insertRow, removeRow, showError } from '../lib/adminApi';
 import { Icon } from '../lib/icons';
 import { ui, C } from '../lib/ui';
+import { ErrorState } from '../lib/StatusNotice';
 
 /**
  * الإشعارات — port of web AdminNotifications.
@@ -19,11 +20,12 @@ export default function NotificationsScreen() {
   const [openId, setOpenId] = useState(null);
   const [draft, setDraft] = useState({ title: '', message: '', category: 'general', target_type: 'all' });
   const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState('');
 
   async function load() {
     setLoading(true);
-    try { setItems(await fetchRows('notifications', { limit: 300 })); }
-    catch (e) { showError(e); } finally { setLoading(false); }
+    try { setItems(await fetchRows('notifications', { limit: 300 })); setLoadError(''); }
+    catch (e) { setLoadError(String(e?.message || e)); } finally { setLoading(false); }
   }
   useEffect(() => { load(); }, []);
 
@@ -60,6 +62,8 @@ export default function NotificationsScreen() {
         </View>
         <Pressable onPress={load} style={ui.smallBtn}><Text style={ui.smallBtnText}>{loading ? '...' : 'تحديث'}</Text></Pressable>
       </View>
+
+      <ErrorState message={loadError} onRetry={load} />
 
       <View style={ui.card}>
         <Text style={ui.h2}>إرسال إشعار</Text>

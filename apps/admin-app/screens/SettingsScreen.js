@@ -5,13 +5,13 @@ import { getSupabase } from '../lib/supabaseClient';
 import { PRIVACY_URL } from '../lib/links';
 import TelegramCard from '../lib/TelegramCard';
 import { ui, C } from '../lib/ui';
+import { ErrorState } from '../lib/StatusNotice';
 
 /**
  * قسم المطور / الإعدادات — port of web AdminDeveloper + TeamAccessCard +
  * AdminSettings. Reads and writes app_config. Channel settings use the
  * telegram-admin edge function. Service-role actions are honest stubs.
  */
-const NOT_CONFIGURED = (key) => `NOT_CONFIGURED: ${key} not set. See docs/integrations-setup.md`;
 
 export default function SettingsScreen() {
   const [rows, setRows] = useState([]);
@@ -21,6 +21,7 @@ export default function SettingsScreen() {
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [newAdmin, setNewAdmin] = useState({ email: '', role: 'admin' });
+  const [loadError, setLoadError] = useState('');
 
   async function load() {
     setLoading(true);
@@ -40,7 +41,8 @@ export default function SettingsScreen() {
         if (row.key === 'update_message') next.update_message = value?.text || '';
       }
       setCfg(next);
-    } catch (e) { showError(e); } finally { setLoading(false); }
+      setLoadError('');
+    } catch (e) { setLoadError(String(e?.message || e)); } finally { setLoading(false); }
   }
   useEffect(() => { load(); }, []);
 
@@ -82,11 +84,6 @@ export default function SettingsScreen() {
     } catch (e) { showError(e); } finally { setBusy(false); }
   }
 
-  // Service-role actions need a server secret. Honest error, never fake success.
-  function serviceRoleAction(label, key = 'SUPABASE_SERVICE_ROLE_KEY') {
-    Alert.alert(`${label} — غير مهيأ`, NOT_CONFIGURED(key));
-  }
-
   const rendered = rows.map((r) => ({ ...r, editText: typeof r.value === 'string' ? r.value : JSON.stringify(r.value ?? null) }));
   const [editValues, setEditValues] = useState({});
   const values = { ...Object.fromEntries(rendered.map((r) => [r.key, r.editText])), ...editValues };
@@ -100,6 +97,8 @@ export default function SettingsScreen() {
         </View>
         <Pressable onPress={load} style={ui.smallBtn}><Text style={ui.smallBtnText}>{loading ? '...' : 'تحديث'}</Text></Pressable>
       </View>
+
+      <ErrorState message={loadError} onRetry={load} />
 
       <View style={ui.card}>
         <View style={{ flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
@@ -136,27 +135,18 @@ export default function SettingsScreen() {
               <Text style={{ color: C.textTitle, fontWeight: '700', textAlign: 'right' }}>{label}</Text>
               <View style={ui.chip}><Text style={ui.chipText}>{key}</Text></View>
             </View>
-            <View style={{ flexDirection: 'row-reverse', gap: 8, marginTop: 6 }}>
-              <Pressable onPress={() => serviceRoleAction(label, key)} style={ui.smallBtn}><Text style={ui.smallBtnText}>اختبار الاتصال</Text></Pressable>
-            </View>
+            <Text style={[ui.muted, { marginTop: 4 }]}>يتطلب مفتاحاً على الخادم ({key}). يُضبط من Supabase Secrets ولا يُحفظ في التطبيق.</Text>
           </View>
         ))}
       </View>
 
       <View style={ui.card}>
-        <Text style={ui.h2}>فريق الإدارة</Text>
-        <Text style={[ui.label, { marginTop: 4 }]}>البريد</Text>
-        <TextInput style={ui.input} autoCapitalize="none" keyboardType="email-address" value={newAdmin.email} onChangeText={(v) => setNewAdmin((a) => ({ ...a, email: v }))} />
-        <Pressable onPress={() => serviceRoleAction('إضافة مشرف')} style={ui.btnGold}><Text style={ui.btnGoldText}>إضافة مشرف</Text></Pressable>
+        <Text style={ui.h2}>فريق الإدارة ({admins.length})</Text>
+        <Text style={[ui.muted, { marginTop: 2, marginBottom: 8 }]}>للقراءة فقط. إضافة المشرفين وتغيير الأدوار وكلمات المرور تُدار من Supabase Dashboard ← Authentication و جدول profiles (تتطلب صلاحية service role).</Text>
         {admins.map((a) => (
           <View key={a.id} style={ui.row}>
             <Text style={{ color: C.textTitle, fontWeight: '700', textAlign: 'right' }}>{a.name || a.email || a.id}</Text>
             <Text style={[ui.muted, { marginTop: 2 }]}>{a.email || '-'} • {a.role} • {a.status || '-'}</Text>
-            <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, marginTop: 6 }}>
-              <Pressable onPress={() => serviceRoleAction('تغيير الدور')} style={ui.smallBtn}><Text style={ui.smallBtnText}>تغيير الدور</Text></Pressable>
-              <Pressable onPress={() => serviceRoleAction('إعادة تعيين كلمة المرور')} style={ui.smallBtn}><Text style={ui.smallBtnText}>إعادة تعيين كلمة المرور</Text></Pressable>
-              <Pressable onPress={() => serviceRoleAction('إزالة مشرف')} style={ui.dangerBtn}><Text style={ui.dangerBtnText}>إزالة</Text></Pressable>
-            </View>
           </View>
         ))}
         {admins.length === 0 ? <Text style={[ui.muted, { marginTop: 8 }]}>لا يوجد مشرفون.</Text> : null}

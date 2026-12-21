@@ -4,6 +4,7 @@ import { getSupabase } from '../lib/supabaseClient';
 import { checkIsAdmin } from '../lib/adminGuard';
 import { Icon } from '../lib/icons';
 import { ui, C } from '../lib/ui';
+import { ErrorState } from '../lib/StatusNotice';
 
 /**
  * Listings — port of web AdminSubmissions (src/components/admin/AdminSubmissions.tsx).
@@ -67,6 +68,7 @@ export default function ListingsScreen({ route }) {
   const [expandedId, setExpandedId] = useState(null);
   const [edit, setEdit] = useState(null);
   const [busyId, setBusyId] = useState(null);
+  const [loadError, setLoadError] = useState('');
 
   async function guard() {
     const r = await checkIsAdmin();
@@ -87,8 +89,9 @@ export default function ListingsScreen({ route }) {
       const { data, error } = await query;
       if (error) throw error;
       setItems(data || []);
+      setLoadError('');
     } catch (e) {
-      Alert.alert('خطأ', String(e?.message || e));
+      setLoadError(String(e?.message || e));
     } finally { setLoading(false); }
   }
 
@@ -112,11 +115,19 @@ export default function ListingsScreen({ route }) {
       if (error) throw error;
       if (status === 'active') {
         try {
+          await sb.from('notifications').insert({
+            title: 'تم نشر إعلانك',
+            message: `تم قبول ونشر «${item.title || 'إعلانك'}» على منصة ViP Yemen.`,
+            category: item.category || 'general', target_type: 'all', status: 'sent',
+            payload: { listing_id: item.id, kind: 'listing_published' },
+          });
+        } catch { /* notification must not break publishing */ }
+        try {
           const { data: tg, error: tgErr } = await sb.functions.invoke('telegram-admin', { body: { action: 'publishListing', listingId: item.id } });
           if (tg?.ok === false || tgErr) {
-            Alert.alert('نُشر الإعلان', `نُشر في المنصة. تعذّر إرسال تيليجرام: ${tg?.error || tgErr?.message || 'خطأ غير معروف'}`);
+            Alert.alert('نُشر الإعلان', `نُشر في المنصة وظهر للمستخدمين. تعذّر إرسال تيليجرام: ${tg?.error || tgErr?.message || 'خطأ غير معروف'}`);
           } else {
-            Alert.alert('نُشر الإعلان', `نُشر وأُرسل إلى تيليجرام (رسالة ${tg?.message_id ?? '—'}).`);
+            Alert.alert('نُشر الإعلان', `نُشر وظهر للمستخدمين وأُرسل إلى تيليجرام (رسالة ${tg?.message_id ?? '—'}).`);
           }
         } catch (tgErr) {
           Alert.alert('نُشر الإعلان', `نُشر في المنصة. تعذّر إرسال تيليجرام: ${String(tgErr?.message || tgErr)}`);
@@ -218,6 +229,8 @@ export default function ListingsScreen({ route }) {
           </View>
         </Pressable>
       </View>
+
+      <ErrorState message={loadError} onRetry={load} />
 
       <View style={ui.card}>
         <View style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: C.inputBorder, borderRadius: 12, backgroundColor: C.inputBg, paddingHorizontal: 12, marginBottom: 10 }}>

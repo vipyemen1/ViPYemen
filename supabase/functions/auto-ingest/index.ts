@@ -2,6 +2,7 @@
 // Official RSS / Sitemap / API sources only. No HTML scraping.
 // Auth: admin JWT, OR Bearer service_role key, OR x-ingest-secret == INGEST_SECRET.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { normalizeChatId, parseChatIds } from "../_shared/telegram.ts";
 
 const UA = "ViPYemenBot/1.0 (+https://vipyemen.app)";
 const MAX_PER_SOURCE = 20;
@@ -252,7 +253,13 @@ Deno.serve(async (req) => {
 
     // ---- Telegram config ----
     const tgToken = Deno.env.get("TELEGRAM_BOT_TOKEN") || "";
-    const tgChannel = Deno.env.get("TELEGRAM_CHANNEL_ID") || Deno.env.get("TELEGRAM_CHAT_ID") || "";
+    // Channel id: saved settings first, then env. Always normalized (100... -> -100...).
+    let tgChannel = normalizeChatId(Deno.env.get("TELEGRAM_CHANNEL_ID") || Deno.env.get("TELEGRAM_CHAT_ID") || "");
+    try {
+      const { data: ch } = await sb.from("app_config").select("value").eq("key", "telegram_channel").maybeSingle();
+      const saved = parseChatIds(ch?.value?.chat_ids?.length ? ch.value.chat_ids : (ch?.value?.chat_id || ch?.value?.channel_id || ""));
+      if (saved.length) tgChannel = saved[0];
+    } catch { /* env value is enough */ }
     let paused = false;
     try {
       const { data: state } = await sb.from("app_config").select("value").eq("key", "telegram_channel_state").maybeSingle();

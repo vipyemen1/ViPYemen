@@ -13,7 +13,7 @@ export const NOT_HANDLED = { notHandled: true } as const;
 
 /** Group A functions implemented below (used by scripts/check-admin-api-coverage.mjs). */
 export const GROUP_A_HANDLED: Record<string, string[]> = {
-  sources: ['list', 'getAnonymityStatus', 'create', 'update', 'remove', 'setAutomation', 'findSubmissions', 'attachToSubmission'],
+  sources: ['list', 'getAnonymityStatus', 'updateAnonymity', 'create', 'update', 'remove', 'setAutomation', 'findSubmissions', 'attachToSubmission'],
   contracts: ['getVoiceUrl'],
   promotions: ['board', 'replyToCustomer', 'runVerificationSweep'],
   controlPanel: ['listArchive', 'listLiveNotices', 'listReturningClients', 'searchIndex', 'publishLiveNotice', 'runArchiveNow', 'buildIndexNow'],
@@ -318,6 +318,15 @@ export async function groupAMutation(c: Any, mod: string, fn: string, args: Any)
       const { error } = await c.from('ingest_sources').update({ is_active: Boolean(args?.enabled) }).eq('id', args?.id);
       if (error) throw new Error(error.message); return { ok: true };
     }
+    if (fn === 'updateAnonymity') {
+      const patch: Any = {};
+      for (const k of ['enabled', 'hide_source_name', 'hide_source_url', 'display_label']) if (args?.[k] !== undefined) patch[k] = args[k];
+      const { data: cur } = await c.from('app_config').select('value').eq('key', 'anonymity').maybeSingle();
+      const value = { ...(cur?.value && typeof cur.value === 'object' ? cur.value : {}), ...patch, updated_at: now };
+      const { error } = await c.from('app_config').upsert({ key: 'anonymity', value, updated_at: now }, { onConflict: 'key' });
+      if (error) throw new Error(error.message);
+      return { ok: true, ...value, configured: true };
+    }
     if (fn === 'findSubmissions') {
       const q = String(args?.query || '').trim(); if (!q) return [];
       const { data, error } = await c.from('listings').select('id,title,category,status,phone').or(`title.ilike.%${q}%,phone.ilike.%${q}%`).limit(50);
@@ -474,7 +483,7 @@ export async function groupAMutation(c: Any, mod: string, fn: string, args: Any)
       if (error) throw new Error(error.message);
       return { ok: true, id, deleted: true };
     }
-    const { data: row, error: e1 } = await c.from('listings').select('category,status').eq('id', id).maybeSingle();
+    const { data: row, error: e1 } = await c.from('listings').select('category,status,title').eq('id', id).maybeSingle();
     if (e1) throw new Error(e1.message);
     if (!row) throw new Error('الإعلان غير موجود');
     if (decision === 'reject') {
@@ -492,6 +501,14 @@ export async function groupAMutation(c: Any, mod: string, fn: string, args: Any)
     let telegram: Any = null;
     try { telegram = await telegram(c, 'channelPush.publishListing', { listingId: id }); }
     catch (tgErr: Any) { telegram = { ok: false, error: String(tgErr?.message || tgErr) }; }
+    try {
+      await c.from('notifications').insert({
+        title: 'تم نشر إعلانك',
+        message: `تم قبول ونشر «${String(row.title || 'إعلانك')}» على منصة ViP Yemen.`,
+        category: ['jobs', 'real_estate', 'e_marketing', 'software'].includes(String(row.category)) ? row.category : 'general',
+        target_type: 'all', status: 'sent', payload: { listing_id: id, kind: 'listing_published' },
+      });
+    } catch { /* notification must not break publishing */ }
     return { ok: true, id, status: data?.status || 'active', telegram };
   }
   if (mod === 'ingest' && fn === 'addBlocklist') {

@@ -17,6 +17,8 @@ export default function TelegramCard({ initialText = '' }) {
   const [busy, setBusy] = useState(false);
   const [text, setText] = useState(initialText);
   const [profile, setProfile] = useState({ name: '', description: '' });
+  const [channelInput, setChannelInput] = useState('');
+  const [channelMsg, setChannelMsg] = useState('');
 
   async function call(action, extra = {}) {
     const sb = getSupabase();
@@ -36,6 +38,7 @@ export default function TelegramCard({ initialText = '' }) {
         call('getChannelSwitches').catch((e) => ({ error: String(e.message || e) })),
       ]);
       setStatus(s); setHealth(h); setSwitches(sw?.switches ?? null);
+      if (s && !s.error && s.channel_id) setChannelInput((prev) => prev || s.channel_id);
     } finally { setBusy(false); }
   }
 
@@ -52,6 +55,37 @@ export default function TelegramCard({ initialText = '' }) {
       const message = String(e?.message || e);
       setError(message);
       Alert.alert('تلغرام', `${message}\n\nانشر الدالة: supabase functions deploy telegram-admin`);
+    } finally { setBusy(false); }
+  }
+
+  async function saveChannel() {
+    if (!channelInput.trim()) { setError('اكتب معرف القناة أولاً (مثال 100441201882 أو -100441201882).'); return; }
+    setBusy(true); setError(''); setChannelMsg('');
+    try {
+      const data = await call('saveTelegram', { chatIds: channelInput.trim() });
+      const msg = `✅ تم التحقق من القناة ${data.title ? `«${data.title}»` : ''} وحفظها بمعرف ${data.channel_id}${data.chats?.[0]?.normalized && data.chats[0].normalized !== data.channel_id ? ` (طُبِّع من ${data.chats[0].normalized})` : ''}.`;
+      setChannelMsg(msg);
+      setChannelInput(data.channel_id || '');
+      await refresh();
+    } catch (e) {
+      const message = String(e?.message || e);
+      setError(message);
+      Alert.alert('تعذّر حفظ معرف القناة', message);
+    } finally { setBusy(false); }
+  }
+
+  async function sendTestMessage() {
+    setBusy(true); setError(''); setChannelMsg('');
+    try {
+      const data = await call('sendTest', { text: text || undefined });
+      const msg = `✅ أُرسلت رسالة تجريبية إلى القناة ${data.title ? `«${data.title}»` : ''} (رسالة #${data.message_id}).`;
+      setChannelMsg(msg);
+      Alert.alert('إرسال تجريبي', msg);
+      await refresh();
+    } catch (e) {
+      const message = String(e?.message || e);
+      setError(message);
+      Alert.alert('فشل الإرسال التجريبي', message);
     } finally { setBusy(false); }
   }
 
@@ -73,6 +107,14 @@ export default function TelegramCard({ initialText = '' }) {
       {switches ? <Text style={[ui.muted, { marginBottom: 6 }]}>النشر متوقف: {switches.paused ? 'نعم' : 'لا'} {switches.at ? `• ${fmtDate(switches.at)}` : ''}</Text> : null}
       {error ? <Text style={[ui.error, { marginBottom: 6 }]}>{error}</Text> : null}
 
+      <Text style={ui.label}>معرف القناة (رقمي مثل 100441201882 أو @username)</Text>
+      <TextInput style={ui.input} autoCapitalize="none" value={channelInput} onChangeText={setChannelInput} placeholder="100441201882" placeholderTextColor={C.textMuted} />
+      <Text style={[ui.muted, { marginBottom: 8 }]}>يُطبَّع تلقائياً إلى -100441201882، ويُتحقق منه عبر getChat قبل الحفظ. لا يُحفظ توكن البوت هنا.</Text>
+      <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
+        <Pressable onPress={saveChannel} disabled={busy} accessibilityRole="button" style={ui.btnGold}><Text style={ui.btnGoldText}>حفظ وتحقق من القناة</Text></Pressable>
+        <Pressable onPress={sendTestMessage} disabled={busy} accessibilityRole="button" style={ui.successBtn}><Text style={ui.successBtnText}>إرسال تجريبي</Text></Pressable>
+      </View>
+      {channelMsg ? <Text style={[ui.ok, { marginBottom: 8 }]}>{channelMsg}</Text> : null}
       <Text style={ui.label}>نص النشر اليدوي</Text>
       <TextInput style={[ui.input, ui.inputMultiline]} multiline value={text} onChangeText={setText} placeholder="VIP Yemen - رسالة تجريبية" placeholderTextColor={C.textMuted} />
       <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>

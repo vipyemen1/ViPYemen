@@ -101,3 +101,26 @@ Consolidated periodic cleanup for free-plan protection. Idempotent.
 - Existing `auto-cleanup-lifecycle.yml` (every 30 min) still calls `cleanup_ads_offers_lifecycle()`.
 - Existing `auto-ingest-cron.yml` (every 6 hours) runs `cleanup_listings_lifecycle()` inside auto-ingest.
 - Retention is bounded to protect the free plan: ingest_logs 30 days, ads/offers archived 7 days, event_warehouse 180 days, public_cache newest generation only.
+
+## v6.30.10 — 20261221020000_v6310_channel_anonymity.sql (apply manually after v6.30.9 migrations)
+
+Additive and idempotent (safe to run twice).
+
+| Section | Contents |
+| --- | --- |
+| 1 | `normalize_telegram_chat_id(text)`: trims, lowercases `@username`, parses `t.me` links, turns a positive id that starts with `100` into a negative id (`100441201882` → `-100441201882`) |
+| 2 | Fixes existing stored rows in `app_config` for keys matching `telegram`/`channel` (`telegram_channel`, `telegram_keys`, ...): normalizes `chat_id`, `chatId`, `channel_id`, `channelId`, `chat_ids`, `chatIds` |
+| 3 | Seeds `app_config` key `anonymity` with `enabled=true, hide_source_name=true, hide_source_url=true, display_label='مصدر موثوق'` (keeps existing custom values) |
+| 4 | Adds `notifications.status` (default `sent`) and `notifications.updated_at` if missing |
+
+Apply steps:
+1. SQL Editor: paste `supabase/migrations/20261221020000_v6310_channel_anonymity.sql` and run.
+2. Run `notify pgrst, 'reload schema';`.
+3. Verify:
+```sql
+select public.normalize_telegram_chat_id('100441201882'); -- expected -100441201882
+select key, value from public.app_config where key in ('anonymity','telegram_channel');
+```
+4. Redeploy edge functions: `telegram-admin` and `auto-ingest` (they normalize channel ids on read/save and add `saveTelegram` / `sendTest` checks).
+
+Local PGlite test: `node scripts/test-v6310-db.mjs` (19 checks PASS). Telegram simulation: `node scripts/test-v6310-telegram.mjs` (19 checks PASS).

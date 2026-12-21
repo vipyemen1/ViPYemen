@@ -4,6 +4,7 @@ import { fetchRows, insertRow, patchRow, removeRow, requireAdmin, showError, sta
 import { getSupabase } from '../lib/supabaseClient';
 import { Icon } from '../lib/icons';
 import { ui, C } from '../lib/ui';
+import { ErrorState } from '../lib/StatusNotice';
 
 /**
  * إدارة الإعلانات والعروض — port of web AdminPromotions.
@@ -41,6 +42,7 @@ export default function PromotionsScreen() {
   const [lastMessageId, setLastMessageId] = useState(null);
   const [tgConfigError, setTgConfigError] = useState('');
   const [tgConfigOk, setTgConfigOk] = useState(false);
+  const [loadError, setLoadError] = useState('');
 
   async function checkTelegramConfig() {
     try {
@@ -104,8 +106,8 @@ export default function PromotionsScreen() {
         fetchRows('ads', { limit: 300 }),
         fetchRows('promotion_replies', { limit: 300 }),
       ]);
-      setPublishers(p); setVerifications(v); setOffers(o); setAds(a); setReplies(r);
-    } catch (e) { showError(e); } finally { setLoading(false); }
+      setPublishers(p); setVerifications(v); setOffers(o); setAds(a); setReplies(r); setLoadError('');
+    } catch (e) { setLoadError(String(e?.message || e)); } finally { setLoading(false); }
   }
   useEffect(() => { load(); checkTelegramConfig(); }, []);
 
@@ -199,6 +201,8 @@ export default function PromotionsScreen() {
         </View>
         <Pressable onPress={load} style={ui.smallBtn}><Text style={ui.smallBtnText}>{loading ? '...' : 'تحديث'}</Text></Pressable>
       </View>
+
+      <ErrorState message={loadError} onRetry={load} />
 
       <View style={ui.card}>
         <Text style={ui.h2}>سحب الإعلانات من المواقع المدمجة + نشر تلغرام</Text>

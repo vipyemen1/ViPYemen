@@ -82,15 +82,15 @@ export type AdminTab =
 
 function getTabs(lang: "ar" | "en", pendingRequests?: number) {
   const L = {
-    ar: { overview: "نظرة عامة", control: "لوحة الكنترول", jobs: "طلبات التوظيف", real_estate: "طلبات العقارات", emarket: "طلبات التسويق الإلكتروني", software: "طلبات البرمجيات", archived: "الأرشيف", operations: "العمليات", requests: "طلبات العملاء", promotions: "إدارة الإعلانات والعروض", ads: "الإعلانات الترويجية", offers: "العروض", notifications: "الإشعارات", clients: "بيانات العملاء", email_campaigns: "الحملات البريدية", contracts: "التوثيق الإلكتروني والعقود", channel_publish: "النشر اليدوي في القنوات", sources: "المصادر وإخفاء الهوية", developer: "قسم المطور" },
-    en: { overview: "Overview", control: "Control Panel", jobs: "Job Requests", real_estate: "Real Estate", emarket: "E-Marketing", software: "Software", archived: "Archive", operations: "Operations", requests: "Customer Requests", promotions: "Ads & Offers Control", ads: "Promotional Ads", offers: "Offers", notifications: "Notifications", clients: "Clients", email_campaigns: "Email Campaigns", contracts: "E-Certification & Contracts", channel_publish: "Manual Channel Publish", sources: "Sources & Anonymity", developer: "Developer Hub" },
+    ar: { overview: "نظرة عامة", control: "لوحة الكنترول", jobs: "إعلانات التوظيف", real_estate: "طلبات العقارات", emarket: "طلبات التسويق الإلكتروني", software: "طلبات البرمجيات", archived: "الأرشيف", operations: "العمليات", requests: "طلبات العملاء", promotions: "إدارة الإعلانات والعروض", ads: "الإعلانات الترويجية", offers: "العروض", notifications: "الإشعارات", clients: "بيانات العملاء", email_campaigns: "الحملات البريدية", contracts: "التوثيق الإلكتروني والعقود", channel_publish: "النشر اليدوي في القنوات", sources: "المصادر وإخفاء الهوية", developer: "قسم المطور" },
+    en: { overview: "Overview", control: "Control Panel", jobs: "Job Listings", real_estate: "Real Estate", emarket: "E-Marketing", software: "Software", archived: "Archive", operations: "Operations", requests: "Customer Requests", promotions: "Ads & Offers Control", ads: "Promotional Ads", offers: "Offers", notifications: "Notifications", clients: "Clients", email_campaigns: "Email Campaigns", contracts: "E-Certification & Contracts", channel_publish: "Manual Channel Publish", sources: "Sources & Anonymity", developer: "Developer Hub" },
   };
   const t = L[lang];
   return [
     { key: "overview" as AdminTab, label: t.overview, icon: LayoutDashboard },
     { key: "control" as AdminTab, label: t.control, icon: Gauge },
     { key: "jobs" as AdminTab, label: t.jobs, icon: Briefcase, category: "jobs" },
-    { key: "applications" as AdminTab, label: "طلبات التوظيف", icon: Inbox },
+    { key: "applications" as AdminTab, label: "طلبات التوظيف (المتقدمون)", icon: Inbox },
     { key: "real_estate" as AdminTab, label: t.real_estate, icon: Home, category: "real_estate" },
     { key: "emarket" as AdminTab, label: t.emarket, icon: ShoppingBag, category: "emarket" },
     { key: "software" as AdminTab, label: t.software, icon: Code2, category: "software" },

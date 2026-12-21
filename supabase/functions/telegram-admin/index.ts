@@ -5,6 +5,7 @@
 // Deploy: supabase functions deploy telegram-admin --no-verify-jwt
 // Auth: the caller's Supabase JWT must belong to an active admin profile.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { normalizeChatId, parseChatIds, chatValidationError, channelHelp } from "../_shared/telegram.ts";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -146,6 +147,46 @@ async function recordChannelHealth(entry: Record<string, unknown>) {
   } catch { /* health must never break a request */ }
 }
 
+// ── Channel id storage (app_config key: telegram_channel) ──────────────────
+// Env secrets are still supported, but normalized on read. A value saved from
+// the admin UI overrides env and is verified with getChat before saving.
+async function readStoredChannel(): Promise<{ ids: string[]; row: any }> {
+  try {
+    const url = ENV("SUPABASE_URL"); const service = ENV("SUPABASE_SERVICE_ROLE_KEY");
+    if (!url || !service) return { ids: [], row: null };
+    const admin = createClient(url, service, { auth: { persistSession: false } });
+    const { data } = await admin.from("app_config").select("value").eq("key", "telegram_channel").maybeSingle();
+    const row = data?.value && typeof data.value === "object" ? data.value : {};
+    const ids = parseChatIds(Array.isArray(row.chat_ids) && row.chat_ids.length ? row.chat_ids : (row.chat_id || row.channel_id || ""));
+    return { ids, row };
+  } catch { return { ids: [], row: null }; }
+}
+
+async function resolveChannels(): Promise<{ ids: string[]; source: string; stored: any }> {
+  const { ids, row } = await readStoredChannel();
+  if (ids.length) return { ids, source: "settings", stored: row };
+  const envIds = parseChatIds(`${ENV("TELEGRAM_CHANNEL_ID")},${ENV("TELEGRAM_CHAT_ID")}`);
+  if (envIds.length) return { ids: envIds, source: "env", stored: row };
+  return { ids: [], source: "none", stored: row };
+}
+
+async function sendChannelMessage(token: string, ids: string[], makePayload: (id: string) => Record<string, unknown>) {
+  const results: any[] = [];
+  let firstOk: any = null; let lastErr = "";
+  for (const id of ids) {
+    try {
+      const sent = await tg(token, "sendMessage", makePayload(id));
+      const r = { ok: true, chat_id: String(sent.chat?.id ?? id), message_id: sent.message_id };
+      results.push(r); if (!firstOk) firstOk = r;
+    } catch (e) {
+      lastErr = String((e as Error)?.message || e);
+      results.push({ ok: false, chat_id: id, error: lastErr });
+    }
+  }
+  if (!firstOk) throw new Error(lastErr || "TELEGRAM_API: send failed");
+  return { first: firstOk, results };
+}
+
 function listingText(row: Record<string, any>) {
   const cat = row.category === "jobs" ? "وظيفة" : row.category === "real_estate" ? "عقار" : "إعلان";
   const lines = [
@@ -164,7 +205,6 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ ok: false, error: "METHOD_NOT_ALLOWED" }, 405);
 
   const token = Deno.env.get("TELEGRAM_BOT_TOKEN") || "";
-  const channelId = Deno.env.get("TELEGRAM_CHANNEL_ID") || Deno.env.get("TELEGRAM_CHAT_ID") || "";
 
   // Run the bot profile guard on every request, throttled to once per hour.
   if (token) {
@@ -182,16 +222,53 @@ Deno.serve(async (req) => {
   if (needsToken && !token) return notConfigured("TELEGRAM_BOT_TOKEN");
 
   try {
+    const resolved = await resolveChannels();
+    const channelIds = resolved.ids;
+    const channelId = channelIds[0] || "";
     switch (action) {
       case "getBotProfile": {
         const me = await tg(token, "getMe");
         return json({ ok: true, id: me.id, username: me.username, name: me.first_name, is_bot: me.is_bot });
       }
-      case "getStatus":
-      case "test": {
+      case "getStatus": {
         const me = await tg(token, "getMe");
         const info = await tg(token, "getWebhookInfo");
-        return json({ ok: true, username: me.username, name: me.first_name, webhook: info.url || null, pending: info.pending_update_count ?? 0 });
+        return json({
+          ok: true, username: me.username, name: me.first_name, webhook: info.url || null, pending: info.pending_update_count ?? 0,
+          telegram: {
+            ready: Boolean(token && channelIds.length), hasToken: Boolean(token), tokenSource: token ? "env" : "none",
+            chatCount: channelIds.length, chatSource: resolved.source, channel_id: channelId || null, chat_ids: channelIds,
+          },
+        });
+      }
+      case "test": {
+        try {
+          const me = await tg(token, "getMe");
+          let detail = `البوت @${me.username} — لم تُضبط قناة بعد`;
+          if (channelId) {
+            const chat = await tg(token, "getChat", { chat_id: channelId });
+            detail = `البوت @${me.username} — القناة ${chat.title || chat.username || channelId} (${String(chat.id)})`;
+          }
+          return json({ ok: true, detail, username: me.username, telegram: { ok: true, detail }, channel: { channel_id: channelId || null, source: resolved.source } });
+        } catch (e) {
+          const msg = chatValidationError(e);
+          return json({ ok: false, detail: msg, error: msg, telegram: { ok: false, detail: msg } });
+        }
+      }
+      case "sendTest":
+      case "testChannel": {
+        if (!channelId) return json({ ok: false, error: `لم تُضبط قناة تيليجرام بعد. ${channelHelp()}` });
+        try {
+          const chat = await tg(token, "getChat", { chat_id: channelId });
+          const text = String(body.text || "✅ ViP Yemen — رسالة تجريبية من لوحة الإدارة — القناة تعمل.");
+          const sent = await sendChannelMessage(token, channelIds, (id) => ({ chat_id: id, text, disable_web_page_preview: true }));
+          await recordChannelHealth({ channel_id: String(chat.id), title: chat.title ?? null, last_success: { at: new Date().toISOString(), message_id: sent.first.message_id, title: "test", chat_id: sent.first.chat_id, listing_id: null } });
+          return json({ ok: true, message_id: sent.first.message_id, chat_id: sent.first.chat_id, title: chat.title ?? null, results: sent.results });
+        } catch (e) {
+          const msg = chatValidationError(e);
+          await recordChannelHealth({ last_error: { at: new Date().toISOString(), text: msg, listing_id: null } });
+          return json({ ok: false, error: msg });
+        }
       }
       case "getGuardStatus": {
         const secret = ENV("TELEGRAM_WEBHOOK_SECRET");
@@ -203,7 +280,7 @@ Deno.serve(async (req) => {
         return json({ ok: true, configured, has_secret: Boolean(secret), webhook });
       }
       case "getChannelHealth": {
-        if (!channelId) return notConfigured("TELEGRAM_CHANNEL_ID");
+        if (!channelId) return json({ ok: false, error: `لم تُضبط قناة تيليجرام بعد. ${channelHelp()}` });
         const chat = await tg(token, "getChat", { chat_id: channelId });
         let botIsAdmin = false;
         let botStatus = "unknown";
@@ -219,9 +296,9 @@ Deno.serve(async (req) => {
           const { data } = await admin.from("app_config").select("value").eq("key", "telegram_health").maybeSingle();
           health = data?.value && typeof data.value === "object" ? data.value : {};
         } catch { health = {}; }
-        await recordChannelHealth({ channel_id: String(chat.id), title: chat.title ?? null, bot_is_admin: botIsAdmin, bot_status: botStatus, checked_at: new Date().toISOString() });
+        await recordChannelHealth({ channel_id: String(chat.id), title: chat.title ?? null, bot_is_admin: botIsAdmin, bot_status: botStatus, channel_source: resolved.source, checked_at: new Date().toISOString() });
         return json({
-          ok: true, channel_id: String(chat.id), title: chat.title ?? null, username: chat.username ?? null,
+          ok: true, channel_id: String(chat.id), chat_ids: channelIds, channel_source: resolved.source, title: chat.title ?? null, username: chat.username ?? null,
           type: chat.type, bot_status: botStatus, is_admin: botIsAdmin,
           last_success: health.last_success ?? null, last_error: health.last_error ?? null,
         });
@@ -241,54 +318,81 @@ Deno.serve(async (req) => {
           return json({ ok: true, already_published: true, message_id: row.telegram_message_id });
         }
         if (!channelId) {
-          await recordChannelHealth({ last_error: { at: new Date().toISOString(), text: "TELEGRAM_CHANNEL_ID not set in Supabase Secrets", listing_id: listingId } });
-          return notConfigured("TELEGRAM_CHANNEL_ID");
+          const msg = `لم تُضبط قناة تيليجرام بعد. ${channelHelp()}`;
+          await recordChannelHealth({ last_error: { at: new Date().toISOString(), text: msg, listing_id: listingId } });
+          return json({ ok: false, error: msg });
         }
         try {
-          const payload: Record<string, unknown> = {
-            chat_id: channelId,
-            text: listingText(row),
-            disable_web_page_preview: true,
-          };
-          if (row.source_url) {
-            payload.reply_markup = {
-              inline_keyboard: [[{ text: "عرض المصدر الأصلي", url: String(row.source_url) }]],
-            };
-          }
-          const sent = await tg(token, "sendMessage", payload);
+          const text = listingText(row);
+          const sent = await sendChannelMessage(token, channelIds, (id) => {
+            const payload: Record<string, unknown> = { chat_id: id, text, disable_web_page_preview: true };
+            if (row.source_url) {
+              payload.reply_markup = { inline_keyboard: [[{ text: "عرض المصدر الأصلي", url: String(row.source_url) }]] };
+            }
+            return payload;
+          });
           await admin.from("listings").update({
-            telegram_message_id: sent.message_id,
+            telegram_message_id: sent.first.message_id,
             telegram_published_at: new Date().toISOString(),
             updated_at: new Date().toISOString(),
           }).eq("id", listingId);
           await recordChannelHealth({
-            last_success: { at: new Date().toISOString(), message_id: sent.message_id, title: row.title ?? null, listing_id: listingId, chat_id: String(sent.chat?.id ?? channelId) },
+            last_success: { at: new Date().toISOString(), message_id: sent.first.message_id, title: row.title ?? null, listing_id: listingId, chat_id: sent.first.chat_id },
           });
-          return json({ ok: true, message_id: sent.message_id, chat_id: String(sent.chat?.id ?? channelId) });
+          return json({ ok: true, message_id: sent.first.message_id, chat_id: sent.first.chat_id, results: sent.results });
         } catch (e) {
-          const msg = String((e as Error)?.message || e);
+          const msg = chatValidationError(e);
           await recordChannelHealth({ last_error: { at: new Date().toISOString(), text: msg, listing_id: listingId } });
           return json({ ok: false, error: msg }, 200);
         }
       }
       case "publishManual": {
-        if (!channelId) return notConfigured("TELEGRAM_CHANNEL_ID");
+        if (!channelId) return json({ ok: false, error: `لم تُضبط قناة تيليجرام بعد. ${channelHelp()}` });
         const text = String(body.text || "VIP Yemen - Telegram test - OK");
         try {
-          const sent = await tg(token, "sendMessage", { chat_id: channelId, text, disable_web_page_preview: true });
-          await recordChannelHealth({ last_success: { at: new Date().toISOString(), message_id: sent.message_id, title: "manual", chat_id: String(sent.chat?.id ?? channelId) } });
-          return json({ ok: true, message_id: sent.message_id, chat_id: String(sent.chat?.id ?? channelId), text });
+          const sent = await sendChannelMessage(token, channelIds, (id) => ({ chat_id: id, text, disable_web_page_preview: true }));
+          await recordChannelHealth({ last_success: { at: new Date().toISOString(), message_id: sent.first.message_id, title: "manual", chat_id: sent.first.chat_id } });
+          return json({ ok: true, message_id: sent.first.message_id, chat_id: sent.first.chat_id, text, results: sent.results });
         } catch (e) {
-          const msg = String((e as Error)?.message || e);
+          const msg = chatValidationError(e);
           await recordChannelHealth({ last_error: { at: new Date().toISOString(), text: msg, listing_id: null } });
           return json({ ok: false, error: msg }, 200);
         }
       }
       case "getChannelSetup": {
         const me = await tg(token, "getMe");
-        return json({ ok: true, bot_username: me.username, channel_configured: Boolean(channelId), channel_id: channelId || null });
+        return json({ ok: true, bot_username: me.username, channel_configured: Boolean(channelId), channel_id: channelId || null, chat_ids: channelIds, channel_source: resolved.source, saved_title: resolved.stored?.title ?? null });
       }
-      case "saveTelegram":
+      case "saveTelegram": {
+        const raw = body.chatIds ?? body.chatId ?? body.channel_id ?? body.channelId ?? body.chat_ids ?? resolved.stored?.chat_ids ?? resolved.stored?.chat_id ?? "";
+        const ids = parseChatIds(raw);
+        if (!ids.length) return json({ ok: false, error: `أدخل معرف القناة أولاً. ${channelHelp()}` });
+        let botUsername = "";
+        try { botUsername = (await tg(token, "getMe"))?.username || ""; } catch { /* optional */ }
+        const chats: any[] = [];
+        for (const id of ids) {
+          try {
+            const chat = await tg(token, "getChat", { chat_id: id });
+            chats.push({ chat_id: String(chat.id ?? id), normalized: id, title: chat.title ?? null, username: chat.username ?? null, type: chat.type ?? null });
+          } catch (e) {
+            return json({ ok: false, error: chatValidationError(e, botUsername), chat_id: id, normalized: id });
+          }
+        }
+        const value = {
+          chat_id: chats[0].chat_id, chat_ids: chats.map((c) => c.chat_id), normalized: ids,
+          title: chats[0].title, username: chats[0].username, chats,
+          verified_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+        };
+        try {
+          const admin = createClient(ENV("SUPABASE_URL"), ENV("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
+          const { error } = await admin.from("app_config").upsert({ key: "telegram_channel", value, updated_at: new Date().toISOString() });
+          if (error) return json({ ok: false, error: `تعذّر حفظ معرف القناة: ${error.message}` });
+        } catch (e) {
+          return json({ ok: false, error: `تعذّر حفظ معرف القناة: ${String((e as Error)?.message || e)}` });
+        }
+        await recordChannelHealth({ channel_id: chats[0].chat_id, title: chats[0].title, channel_source: "settings", checked_at: new Date().toISOString() });
+        return json({ ok: true, ready: true, channel_id: chats[0].chat_id, chat_ids: chats.map((c) => c.chat_id), title: chats[0].title, chats, token_stored: false });
+      }
       case "setBotProfile": {
         // Profile changes are locked: only ADMIN_IDS from env may change them.
         const actor = String(body.telegram_user_id || body.telegram_id || "").trim();
@@ -372,13 +476,13 @@ Deno.serve(async (req) => {
       }
       case "requestChannelCheck": {
         const chat = channelId ? await tg(token, "getChat", { chat_id: channelId }) : null;
-        return json({ ok: true, checked: true, channel: chat ? { id: String(chat.id), title: chat.title ?? null } : null });
+        return json({ ok: true, checked: true, channel: chat ? { id: String(chat.id), title: chat.title ?? null } : null, channel_id: channelId || null, channel_source: resolved.source });
       }
       case "repush": {
         const text = String(body.text || "VIP Yemen - Telegram repush test - OK");
-        if (!channelId) return notConfigured("TELEGRAM_CHANNEL_ID");
-        const sent = await tg(token, "sendMessage", { chat_id: channelId, text });
-        return json({ ok: true, message_id: sent.message_id });
+        if (!channelId) return json({ ok: false, error: `لم تُضبط قناة تيليجرام بعد. ${channelHelp()}` });
+        const sent = await sendChannelMessage(token, channelIds, (id) => ({ chat_id: id, text, disable_web_page_preview: true }));
+        return json({ ok: true, message_id: sent.first.message_id, chat_id: sent.first.chat_id, results: sent.results });
       }
       case "saveYouTube":
         return json({ ok: false, error: "NOT_CONFIGURED: YouTube token not set. Set YOUTUBE_API_KEY / YOUTUBE_REFRESH_TOKEN in Supabase Secrets." });

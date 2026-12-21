@@ -4,6 +4,7 @@ import { fetchRows, insertRow, patchRow, removeRow, showError, statusColor } fro
 import { getSupabase } from '../lib/supabaseClient';
 import { Icon } from '../lib/icons';
 import { ui, C } from '../lib/ui';
+import { ErrorState } from '../lib/StatusNotice';
 
 /**
  * الإعلانات الترويجية — port of web AdminAds.
@@ -22,11 +23,12 @@ export default function AdsScreen() {
   const [editId, setEditId] = useState(null);
   const [openId, setOpenId] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState('');
 
   async function load() {
     setLoading(true);
-    try { setItems(await fetchRows('ads', { limit: 300 })); }
-    catch (e) { showError(e); } finally { setLoading(false); }
+    try { setItems(await fetchRows('ads', { limit: 300 })); setLoadError(''); }
+    catch (e) { setLoadError(String(e?.message || e)); } finally { setLoading(false); }
   }
   useEffect(() => { load(); }, []);
 
@@ -97,6 +99,8 @@ export default function AdsScreen() {
         </View>
         <Pressable onPress={load} style={ui.smallBtn}><Text style={ui.smallBtnText}>{loading ? '...' : 'تحديث'}</Text></Pressable>
       </View>
+
+      <ErrorState message={loadError} onRetry={load} />
 
       <View style={ui.card}>
         <View style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: C.inputBorder, borderRadius: 12, backgroundColor: C.inputBg, paddingHorizontal: 12 }}>
