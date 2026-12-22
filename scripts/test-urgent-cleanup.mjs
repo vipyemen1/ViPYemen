@@ -1,7 +1,8 @@
-// Local PGlite test for scripts/urgent-cleanup-v6310.sql (simulation, not production).
-// Verifies: hides demo/incomplete/incomplete-English listings, keeps healthy ones,
+// Local PGlite test for scripts/urgent-cleanup-v6310.sql + preview (simulation, not production).
+// Verifies: non-listing URL paths -> rejected; real incomplete listings -> pending_review;
+// category rules mirror the quality gate (jobs need no image/price); healthy kept;
 // pauses sources + sets automation_control, queues telegram_delete, returns report,
-// and is idempotent (second run hides 0, no errors, no duplicate jobs).
+// and is idempotent (second run changes 0, no errors, no duplicate jobs).
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
 
@@ -92,7 +93,8 @@ const ins = async (id, title, status, extra = {}) => {
     id, title, status, category: 'real_estate', origin: 'auto_ingest',
     description: 'وصف عربي تفصيلي للعقار', price: 50000, city: 'صنعاء',
     image_url: 'https://cdn.example.com/a.jpg', source_url: 'https://sakank.com/p/' + id,
-    source_name: 'sakank', fields: '{}', published_at: new Date().toISOString(),
+    source_name: 'sakank', fields: JSON.stringify({ propertyType: 'شقة', area: '120' }),
+    published_at: new Date().toISOString(),
     expires_at: new Date(Date.now() + 10 * 86400000).toISOString(),
   };
   const row = { ...base, ...extra };
@@ -101,61 +103,103 @@ const ins = async (id, title, status, extra = {}) => {
   await db.query(`insert into public.listings (${cols.join(',')}) values (${vals.join(',')})`, cols.map((c) => row[c]));
 };
 
-// 1) The target listing (demo) with telegram message
+// ── العينة القديمة: 7 إعلانات عقارية حقيقية ناقصة ──
 await ins('11111111-0000-0000-0000-000000000001', 'yemen real estate', 'active', {
   description: 'yemen real estate yemen real estate', price: null, city: 'اليمن', image_url: null,
   telegram_message_id: 901, source_url: 'https://sakank.com/p/target',
 });
-// 2) Raw English title + no image
 await ins('11111111-0000-0000-0000-000000000002', 'Apartment for sale in Sanaa', 'active', {
   description: 'Apartment for sale in Sanaa', image_url: null,
   price: null, city: 'صنعاء', telegram_message_id: 902, source_url: 'https://sakank.com/p/en',
 });
-// 3) No image, has price + city + Arabic
 await ins('11111111-0000-0000-0000-000000000003', 'شقة سكنية للبيع في حدة', 'active', { image_url: null, source_url: 'https://sakank.com/p/noimg' });
-// 4) No price and no contact phrase
 await ins('11111111-0000-0000-0000-000000000004', 'أرض للبيع في مأرب', 'active', { price: null, source_url: 'https://sakank.com/p/noprice' });
-// 5) Generic location only
-await ins('11111111-0000-0000-0000-000000000005', 'فيلا للبيع', 'active', { city: 'اليمن', source_url: 'https://sakank.com/p/geo' });
-// 6) Duplicate title in description
+await ins('11111111-0000-0000-0000-000000000005', 'فيلا للبيع', 'active', { city: 'اليمن', fields: '{}', source_url: 'https://sakank.com/p/geo' });
 await ins('11111111-0000-0000-0000-000000000006', 'شقة للإيجار في عدن', 'active', {
   description: 'شقة للإيجار في عدن — شقة للإيجار في عدن', source_url: 'https://sakank.com/p/dup',
 });
-// 7) Demo word in description
 await ins('11111111-0000-0000-0000-000000000007', 'منزل تجريبي للاختبار', 'active', { source_url: 'https://sakank.com/p/demo' });
-// 8) Healthy real estate listing
+// ── سليم ──
 await ins('11111111-0000-0000-0000-000000000008', 'شقة مفروشة للبيع في شارع الستين', 'active', {
   description: 'شقة ثلاث غرف وصالة مع مصعد في شارع الستين', source_url: 'https://sakank.com/p/ok1',
+  fields: JSON.stringify({ propertyType: 'شقة', area: '120' }),
 });
-// 9) Healthy listing with explicit "عند التواصل" instead of price
 await ins('11111111-0000-0000-0000-000000000009', 'بيت شعبي للبيع في صنعاء القديمة', 'active', {
   description: 'بيت شعبي قديم، السعر عند التواصل مع المالك', price: null, source_url: 'https://sakank.com/p/ok2',
+  fields: JSON.stringify({ area: '200' }),
 });
-// 10) Healthy sold listing stays as is
-await ins('11111111-0000-0000-0000-000000000010', 'أرض مميزة للبيع في حضرموت', 'sold', { source_url: 'https://sakank.com/p/ok3' });
-// 11) Healthy listing whose image is only in fields.images
+await ins('11111111-0000-0000-0000-000000000010', 'أرض مميزة للبيع في حضرموت', 'sold', {
+  source_url: 'https://sakank.com/p/ok3', fields: JSON.stringify({ area: '300' }),
+});
 await ins('11111111-0000-0000-0000-000000000011', 'عمارة سكنية للبيع في تعز', 'active', {
-  image_url: null, fields: JSON.stringify({ images: ['https://cdn.example.com/x.jpg'] }),
+  image_url: null, fields: JSON.stringify({ images: ['https://cdn.example.com/x.jpg'], area: '400' }),
   source_url: 'https://sakank.com/p/ok4',
 });
-// 12) Pending listing untouched
 await ins('11111111-0000-0000-0000-000000000012', 'yemen real estate', 'pending_review', {
   price: null, city: 'اليمن', image_url: null, source_url: 'https://sakank.com/p/pending',
 });
+// ── صفحات موقع غير إعلانية (مسار الرابط) → rejected ──
+await ins('11111111-0000-0000-0000-000000000013', 'شقق للبيع في صنعاء', 'active', {
+  source_url: 'https://sakank.com/tags/apartments', telegram_message_id: 904,
+});
+await ins('11111111-0000-0000-0000-000000000014', 'شركة عقارية', 'active', { source_url: 'https://yemenhr.com/companies/acme' });
+await ins('11111111-0000-0000-0000-000000000015', 'من نحن', 'active', { source_url: 'https://sakank.com/about-us' });
+await ins('11111111-0000-0000-0000-000000000016', 'بحث العقارات', 'active', { source_url: 'https://sakank.com/find-properties' });
+await ins('11111111-0000-0000-0000-000000000017', 'مقال عن الشراء', 'active', { source_url: 'https://sakank.com/blog/how-to-buy' });
+await ins('11111111-0000-0000-0000-000000000018', 'وظائف', 'active', { source_url: 'https://yemenhr.com/jobs', category: 'jobs' });
+await ins('11111111-0000-0000-0000-000000000019', 'منح دراسية', 'active', { source_url: 'https://yemenhr.com/grants', category: 'jobs' });
+await ins('11111111-0000-0000-0000-000000000026', 'وسوم عربية', 'active', { source_url: 'https://sakank.com/ar/tags/عقارات' });
+// ── إعلانات حقيقية حسب القسم ──
+// 20) وظيفة مكتملة بلا صورة وبلا سعر → تبقى active
+await ins('11111111-0000-0000-0000-000000000020', 'مطلوب مهندس مدني', 'active', {
+  category: 'jobs', description: 'خبرة ثلاث سنوات للعمل في مشروع صنعاء لدى شركة مقاولات', city: 'صنعاء',
+  price: null, image_url: null, fields: JSON.stringify({ profession: 'مهندس مدني' }),
+  source_url: 'https://yemenhr.com/jobs/123-civil-engineer', telegram_message_id: 905,
+});
+// 21) وظيفة بلا مدينة → pending_review
+await ins('11111111-0000-0000-0000-000000000021', 'مطلوب محاسب', 'active', {
+  category: 'jobs', description: 'خبرة سنتين للعمل بدوام كامل في شركة محاسبة', city: 'اليمن',
+  price: null, image_url: null, fields: JSON.stringify({ profession: 'محاسب' }),
+  source_url: 'https://yemenhr.com/jobs/456-accountant', telegram_message_id: 903,
+});
+// 22) إعلان تسويقي مكتمل → يبقى active
+await ins('11111111-0000-0000-0000-000000000022', 'جوال جديد للبيع في عدن', 'active', {
+  category: 'e_marketing', description: 'جوال جديد بالكرتون لم يستخدم نهائياً', city: 'عدن', price: 300,
+  fields: '{}', source_url: 'https://hrajye.com/ads/99-phone',
+});
+// 23) إعلان تسويقي بلا صورة → pending_review
+await ins('11111111-0000-0000-0000-000000000023', 'جوال مستعمل للبيع في عدن', 'active', {
+  category: 'e_marketing', description: 'جوال مستعمل بحالة ممتازة مع الشاحن', city: 'عدن', price: 250,
+  image_url: null, fields: '{}', source_url: 'https://hrajye.com/ads/100-phone',
+});
+// 24) عقار ناقص المساحة فقط → pending_review
+await ins('11111111-0000-0000-0000-000000000024', 'شقة للبيع في حدة', 'active', {
+  fields: JSON.stringify({ propertyType: 'شقة' }), source_url: 'https://sakank.com/p/noarea',
+});
 
-// Dry-run preview must report the same 7 hidden rows and change nothing.
+// Dry-run preview must report the same classification and change nothing.
 const preview = readFileSync('scripts/urgent-cleanup-preview-v6310.sql', 'utf8');
 let pout;
 try { pout = await db.exec(preview); } catch (e) { console.error('PREVIEW ERROR:', e.message, e.detail || '', e.where || ''); process.exit(1); }
 const prows = pout.at(-1)?.rows ?? [];
 const phidden = prows.filter((r) => r['القسم'] === 'مخفي');
-const psum = Object.fromEntries(prows.filter((r) => r['القسم'] === 'ملخص').map((r) => [r['البند / العنوان'], r['التفاصيل / سبب الإخفاء']]));
-ok('preview returns 7 hidden rows', phidden.length === 7, String(phidden.length));
-ok('preview summary says 7 would be hidden', psum['سيُخفى في التنفيذ الفعلي (Dry Run — لم يُخفَ شيء الآن)'] === '7', JSON.stringify(psum));
+const psum = Object.fromEntries(prows.filter((r) => r['القسم'] === 'ملخص').map((r) => [r['البند / العنوان'], r['التفاصيل / السبب']]));
+const pbytype = Object.fromEntries(prows.filter((r) => r['القسم'] === 'حسب نوع الرابط').map((r) => [r['البند / العنوان'], Number(r['التفاصيل / السبب'])]));
+ok('preview returns 18 flagged rows', phidden.length === 18, String(phidden.length));
+ok('preview: 10 real incomplete -> pending_review', psum['سيُحوَّل إلى pending_review (إعلانات حقيقية ناقصة فقط)'] === '10', JSON.stringify(psum));
+ok('preview: 8 non-listing -> rejected', psum['سيُحوَّل إلى rejected (صفحات ليست إعلاناً)'] === '8', JSON.stringify(psum));
+ok('preview: backfill-eligible count = 10', psum['إعلانات حقيقية ناقصة لها source_url صالح للـbackfill'] === '10', JSON.stringify(psum));
 ok('preview counts 2 sources to pause', psum['مصادر تلقائية نشطة سيتم إيقافها مؤقتاً'] === '2', JSON.stringify(psum));
-ok('preview counts 2 telegram delete jobs', psum['رسائل قناة مجدولة للحذف (إن وُجد جدول system_jobs)'] === '2', JSON.stringify(psum));
+ok('preview counts 4 telegram delete jobs', psum['رسائل قناة مجدولة للحذف (إن وُجد جدول system_jobs)'] === '4', JSON.stringify(psum));
+ok('preview keeps 5 healthy active', psum['سيبقى سليماً منشوراً (active وغير منتهي)'] === '5', JSON.stringify(psum));
+ok('preview breakdown by link type has tag pages', pbytype['غير إعلان — صفحة وسوم'] === 2, JSON.stringify(pbytype));
+ok('preview breakdown shows real ads', pbytype['إعلان (رابط إعلان)'] === 10, JSON.stringify(pbytype));
+const pCats = prows.filter((r) => r['القسم'] === 'حسب التصنيف');
+const pDomains = prows.filter((r) => r['القسم'] === 'حسب المصدر/النطاق');
+ok('preview has category breakdown rows', pCats.length >= 3, JSON.stringify(pCats.map((r) => r['البند / العنوان'])));
+ok('preview has domain breakdown rows', pDomains.length >= 3, JSON.stringify(pDomains.map((r) => r['البند / العنوان'])));
 const pActive = (await q(`select count(*)::int as n from public.listings where status='active' and id::text like '11111111%'`))[0].n;
-ok('preview changes nothing (still 10 active before cleanup)', pActive === 10, String(pActive));
+ok('preview changes nothing (still 23 active before cleanup)', pActive === 23, String(pActive));
 ok('preview creates no system_jobs', (await q(`select count(*)::int as n from public.system_jobs`))[0].n === 0);
 ok('preview leaves sources active', (await q(`select count(*)::int as n from public.ingest_sources where is_active`))[0].n === 2);
 ok('preview leaves automation_control empty', (await q(`select count(*)::int as n from public.app_config where key='automation_control'`))[0].n === 0);
@@ -163,69 +207,91 @@ ok('preview leaves automation_control empty', (await q(`select count(*)::int as 
 let out1;
 try { out1 = await db.exec(cleanup); } catch (e) { console.error('CLEANUP RUN 1 ERROR:', e.message, e.detail || '', e.where || ''); process.exit(1); }
 const rows1 = out1.at(-1)?.rows ?? [];
-const hidden1 = rows1.filter((r) => r['القسم'] === 'مخفي');
-const summary1 = Object.fromEntries(rows1.filter((r) => r['القسم'] === 'ملخص').map((r) => [r['البند / العنوان'], r['التفاصيل / سبب الإخفاء']]));
+const changed1 = rows1.filter((r) => r['القسم'] === 'مخفي');
+const summary1 = Object.fromEntries(rows1.filter((r) => r['القسم'] === 'ملخص').map((r) => [r['البند / العنوان'], r['التفاصيل / السبب']]));
 console.log('--- report rows:', rows1.length);
-console.table(rows1.map((r) => ({ section: r['القسم'], item: r['البند / العنوان'], detail: String(r['التفاصيل / سبب الإخفاء']).slice(0, 60) })));
+console.table(rows1.map((r) => ({ section: r['القسم'], item: r['البند / العنوان'], detail: String(r['التفاصيل / السبب']).slice(0, 60) })));
 
-const hiddenIds = hidden1.map((r) => r['معرّف الإعلان']).sort();
-ok('target demo listing hidden', hiddenIds.includes('11111111-0000-0000-0000-000000000001'));
-ok('English raw listing hidden', hiddenIds.includes('11111111-0000-0000-0000-000000000002'));
-ok('no-image listing hidden', hiddenIds.includes('11111111-0000-0000-0000-000000000003'));
-ok('no-price listing hidden', hiddenIds.includes('11111111-0000-0000-0000-000000000004'));
-ok('generic-location listing hidden', hiddenIds.includes('11111111-0000-0000-0000-000000000005'));
-ok('duplicate-title listing hidden', hiddenIds.includes('11111111-0000-0000-0000-000000000006'));
-ok('demo-word listing hidden', hiddenIds.includes('11111111-0000-0000-0000-000000000007'));
-ok('healthy listings kept (8,9,10,11)', !hiddenIds.some((id) => ['0008','0009','0010','0011'].some((s) => id.endsWith(s))), hiddenIds.join(','));
-ok('pending listing untouched', !hiddenIds.includes('11111111-0000-0000-0000-000000000012'));
-ok('hidden count = 7 in report', summary1['عدد ما أُخفي في هذا التشغيل'] === '7', summary1['عدد ما أُخفي في هذا التشغيل']);
-ok('healthy remaining active = 3', summary1['عدد السليم الباقي منشوراً (active)'] === '3', summary1['عدد السليم الباقي منشوراً (active)']);
+const changedIds = changed1.map((r) => r['معرّف الإعلان']).sort();
+const rejectedIds = changed1.filter((r) => r['الإجراء الجديد'] === 'rejected').map((r) => r['معرّف الإعلان']);
+const pendingIds = changed1.filter((r) => r['الإجراء الجديد'] === 'pending_review').map((r) => r['معرّف الإعلان']);
+ok('target demo listing -> pending_review', pendingIds.includes('11111111-0000-0000-0000-000000000001'));
+ok('English raw listing -> pending_review', pendingIds.includes('11111111-0000-0000-0000-000000000002'));
+ok('no-image property -> pending_review', pendingIds.includes('11111111-0000-0000-0000-000000000003'));
+ok('no-price property -> pending_review', pendingIds.includes('11111111-0000-0000-0000-000000000004'));
+ok('generic-location property -> pending_review', pendingIds.includes('11111111-0000-0000-0000-000000000005'));
+ok('duplicate-title property -> pending_review', pendingIds.includes('11111111-0000-0000-0000-000000000006'));
+ok('demo-word property -> pending_review', pendingIds.includes('11111111-0000-0000-0000-000000000007'));
+ok('missing-area property -> pending_review', pendingIds.includes('11111111-0000-0000-0000-000000000024'));
+ok('incomplete job (no city) -> pending_review', pendingIds.includes('11111111-0000-0000-0000-000000000021'));
+ok('e_marketing without image -> pending_review', pendingIds.includes('11111111-0000-0000-0000-000000000023'));
+ok('tag page -> rejected', rejectedIds.includes('11111111-0000-0000-0000-000000000013'));
+ok('company page -> rejected', rejectedIds.includes('11111111-0000-0000-0000-000000000014'));
+ok('about page -> rejected', rejectedIds.includes('11111111-0000-0000-0000-000000000015'));
+ok('find-properties page -> rejected', rejectedIds.includes('11111111-0000-0000-0000-000000000016'));
+ok('blog page -> rejected', rejectedIds.includes('11111111-0000-0000-0000-000000000017'));
+ok('jobs index page -> rejected', rejectedIds.includes('11111111-0000-0000-0000-000000000018'));
+ok('grants page -> rejected', rejectedIds.includes('11111111-0000-0000-0000-000000000019'));
+ok('locale-prefixed tag page -> rejected', rejectedIds.includes('11111111-0000-0000-0000-000000000026'));
+ok('complete job without image/price stays active (not flagged)', !changedIds.includes('11111111-0000-0000-0000-000000000020'));
+ok('complete e_marketing stays active (not flagged)', !changedIds.includes('11111111-0000-0000-0000-000000000022'));
+ok('healthy real-estate kept (8,9,10,11)', !changedIds.some((id) => ['0008','0009','0010','0011'].some((s) => id.endsWith(s))), changedIds.join(','));
+ok('pending listing untouched', !changedIds.includes('11111111-0000-0000-0000-000000000012'));
+ok('pending_review count = 10 in report', summary1['عدد الإعلانات الحقيقية الناقصة المحوّلة إلى pending_review'] === '10', summary1['عدد الإعلانات الحقيقية الناقصة المحوّلة إلى pending_review']);
+ok('rejected count = 8 in report', summary1['عدد الصفحات غير الإعلانية المحوّلة إلى rejected'] === '8', summary1['عدد الصفحات غير الإعلانية المحوّلة إلى rejected']);
+ok('total modified = 18 in report', summary1['إجمالي الصفوف المعدّلة في هذا التشغيل'] === '18', summary1['إجمالي الصفوف المعدّلة في هذا التشغيل']);
+ok('healthy remaining active = 5', summary1['عدد السليم الباقي منشوراً (active)'] === '5', summary1['عدد السليم الباقي منشوراً (active)']);
 ok('healthy sold kept as sold = 1', summary1['عدد السليم من غير active (sold/hired/vacant) الذي بقي كما هو'] === '1', JSON.stringify(summary1));
 
 const statuses = await q(`select id, status, admin_note, updated_at from public.listings where id::text like '11111111%' order by id`);
-const target = statuses.find((r) => r.id.endsWith('0001'));
-ok('hidden listing status = pending_review (not deleted)', target.status === 'pending_review');
-ok('reason stored in admin_note', /yemen real estate/.test(target.admin_note || ''), target.admin_note);
-const rowCount = (await q(`select count(*)::int as n from public.listings`))[0].n;
-ok('no listing was deleted (12 rows remain)', rowCount === 12, String(rowCount));
+const byId = (suffix) => statuses.find((r) => r.id.endsWith(suffix));
+ok('hidden listing status = pending_review (not deleted)', byId('0001').status === 'pending_review');
+ok('pending_review note says ناقص', /ناقص/.test(byId('0001').admin_note || ''), byId('0001').admin_note);
+ok('non-listing page status = rejected (not deleted)', byId('0013').status === 'rejected');
+ok('rejected note says ليست إعلاناً', /ليست إعلاناً/.test(byId('0013').admin_note || ''), byId('0013').admin_note);
+ok('rejected note has reason (tag page)', /صفحة وسوم/.test(byId('0013').admin_note || ''), byId('0013').admin_note);
+ok('complete job stayed active', byId('0020').status === 'active');
+ok('row count unchanged (25 rows remain)', (await q(`select count(*)::int as n from public.listings`))[0].n === 25);
 
 const ctrl = (await q(`select value from public.app_config where key='automation_control'`))[0].value;
 ok('automation_control.auto_publish_paused = true', ctrl.auto_publish_paused === true, JSON.stringify(ctrl));
 ok('paused_source_ids recorded (2 sources)', Array.isArray(ctrl.paused_source_ids) && ctrl.paused_source_ids.length === 2, JSON.stringify(ctrl.paused_source_ids));
-const activeSrc = (await q(`select count(*)::int as n from public.ingest_sources where is_active`))[0].n;
-ok('all ingest sources paused (0 active)', activeSrc === 0, String(activeSrc));
+ok('all ingest sources paused (0 active)', (await q(`select count(*)::int as n from public.ingest_sources where is_active`))[0].n === 0);
 
 const jobs = await q(`select job_type, payload, dedupe_key, status from public.system_jobs`);
 const delJobs = jobs.filter((j) => j.job_type === 'telegram_delete').map((j) => JSON.parse(JSON.stringify(j.payload)));
 ok('telegram_delete queued for target', delJobs.some((p) => p.listing_id === '11111111-0000-0000-0000-000000000001' && p.message_id === 901), JSON.stringify(delJobs));
-ok('telegram_delete queued for raw-English listing with msg', delJobs.some((p) => p.listing_id === '11111111-0000-0000-0000-000000000002' && p.message_id === 902));
-ok('telegram_delete NOT queued for healthy listings', !delJobs.some((p) => p.listing_id === '11111111-0000-0000-0000-000000000008'));
+ok('telegram_delete queued for raw-English listing', delJobs.some((p) => p.listing_id === '11111111-0000-0000-0000-000000000002' && p.message_id === 902));
+ok('telegram_delete queued for incomplete job', delJobs.some((p) => p.listing_id === '11111111-0000-0000-0000-000000000021' && p.message_id === 903));
+ok('telegram_delete queued for rejected tag page', delJobs.some((p) => p.listing_id === '11111111-0000-0000-0000-000000000013' && p.message_id === 904));
+ok('telegram_delete NOT queued for healthy job', !delJobs.some((p) => p.listing_id === '11111111-0000-0000-0000-000000000020'));
 
 // Idempotency: second run
 let out2;
 try { out2 = await db.exec(cleanup); } catch (e) { console.error('CLEANUP RUN 2 ERROR:', e.message, e.detail || '', e.where || ''); process.exit(1); }
 const rows2 = out2.at(-1)?.rows ?? [];
-const hidden2 = rows2.filter((r) => r['القسم'] === 'مخفي');
-const summary2 = Object.fromEntries(rows2.filter((r) => r['القسم'] === 'ملخص').map((r) => [r['البند / العنوان'], r['التفاصيل / سبب الإخفاء']]));
-ok('second run hides 0', hidden2.length === 0, String(hidden2.length));
-ok('second run healthy remaining still 3', summary2['عدد السليم الباقي منشوراً (active)'] === '3', summary2['عدد السليم الباقي منشوراً (active)']);
+const changed2 = rows2.filter((r) => r['القسم'] === 'مخفي');
+const summary2 = Object.fromEntries(rows2.filter((r) => r['القسم'] === 'ملخص').map((r) => [r['البند / العنوان'], r['التفاصيل / سبب الإخفاء'] ?? r['التفاصيل / السبب']]));
+ok('second run modifies 0 rows', changed2.length === 0, String(changed2.length));
+ok('second run healthy remaining still 5', summary2['عدد السليم الباقي منشوراً (active)'] === '5', JSON.stringify(summary2));
 const jobs2 = await q(`select job_type, payload from public.system_jobs`);
 ok('second run adds no duplicate jobs', jobs2.length === jobs.length, `${jobs2.length} vs ${jobs.length}`);
-const rowCount2 = (await q(`select count(*)::int as n from public.listings`))[0].n;
-ok('second run deletes nothing', rowCount2 === 12, String(rowCount2));
+ok('second run deletes nothing', (await q(`select count(*)::int as n from public.listings`))[0].n === 25);
 
 // Re-run after migrations when jobs were not queued the first time:
-// previously hidden rows (pending_review with cleanup note) still get telegram_delete.
+// previously hidden/rejected rows still get telegram_delete.
 await db.exec(`delete from public.system_jobs`);
 let out3;
 try { out3 = await db.exec(cleanup); } catch (e) { console.error('CLEANUP RUN 3 ERROR:', e.message, e.detail || '', e.where || ''); process.exit(1); }
 const rows3 = out3.at(-1)?.rows ?? [];
-ok('third run still hides 0', rows3.filter((r) => r['القسم'] === 'مخفي').length === 0);
+ok('third run still modifies 0', rows3.filter((r) => r['القسم'] === 'مخفي').length === 0);
 const jobs3 = await q(`select job_type, payload from public.system_jobs where job_type='telegram_delete'`);
 const ids3 = jobs3.map((j) => JSON.parse(JSON.stringify(j.payload)).listing_id);
 ok('re-run queues telegram_delete for previously hidden target', ids3.includes('11111111-0000-0000-0000-000000000001'), JSON.stringify(ids3));
 ok('re-run queues telegram_delete for previously hidden raw-English row', ids3.includes('11111111-0000-0000-0000-000000000002'), JSON.stringify(ids3));
-ok('re-run queues no delete job for healthy rows', !ids3.some((id) => ['0008','0009','0010','0011'].some((s) => id.endsWith(s))), JSON.stringify(ids3));
+ok('re-run queues telegram_delete for previously rejected tag page', ids3.includes('11111111-0000-0000-0000-000000000013'));
+ok('re-run queues telegram_delete for previously hidden job', ids3.includes('11111111-0000-0000-0000-000000000021'));
+ok('re-run queues no delete job for healthy rows', !ids3.some((id) => ['0008','0009','0010','0011','0020','0022'].some((s) => id.endsWith(s))), JSON.stringify(ids3));
 
 console.log(failed ? 'RESULT: FAIL' : 'RESULT: ALL PASS');
 process.exit(failed ? 1 : 0);

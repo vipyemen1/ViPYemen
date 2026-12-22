@@ -8,6 +8,10 @@ create extension if not exists pgcrypto;
 alter table public.listings add column if not exists quality_override boolean not null default false;
 alter table public.listings add column if not exists quality_override_reason text;
 
+-- 1b) Per-source rejected URL paths (non-listing pages: tags, companies, about,
+--     search/category indexes, articles, grants...). NULL = built-in defaults only.
+alter table public.ingest_sources add column if not exists rejected_paths text[];
+
 -- 2) Default: automatic channel publishing is OFF unless explicitly enabled.
 insert into public.app_config (key, value, updated_at)
 values (

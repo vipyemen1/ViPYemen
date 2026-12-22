@@ -19,6 +19,7 @@ create role anon nologin; create role authenticated nologin; create role service
 create schema if not exists storage;
 create table storage.buckets (id text primary key, name text, public boolean default false);
 create table public.app_config (key text primary key, value jsonb not null default '{}'::jsonb, updated_by uuid, updated_at timestamptz not null default now());
+create table public.ingest_sources (id uuid primary key default gen_random_uuid(), url text, rejected_paths text[]);
 create table public.listings (
   id uuid primary key default gen_random_uuid(), title text, description text, category text,
   status text not null default 'pending_review', price numeric, currency text default 'YER', city text,
@@ -154,6 +155,21 @@ ok('RSS media:content largest extracted', rssImgs.some((u) => u.includes('m.jpg'
 ok('RSS media:thumbnail extracted', rssImgs.some((u) => u.includes('t.jpg')), JSON.stringify(rssImgs));
 ok('largest variant helper', X.largerImageVariant('https://x.test/a-300x200.jpg?ver=2') === 'https://x.test/a.jpg?ver=2');
 ok('srcset largest helper', X.largestFromSrcset('a.jpg 300w, b.jpg 1200w, c.jpg 800w') === 'b.jpg');
+
+// ── 4) Non-listing URL path rejection (v6.31.1) ──
+const U = X.isNonListingUrl;
+ok('URL tags rejected', U('https://sakank.com/tags/apartments') === 'صفحة وسوم', String(U('https://sakank.com/tags/apartments')));
+ok('URL companies rejected', U('https://yemenhr.com/companies/acme') === 'صفحة شركة/متجر', String(U('https://yemenhr.com/companies/acme')));
+ok('URL about rejected', U('https://sakank.com/about-us') === 'صفحة تعريفية', String(U('https://sakank.com/about-us')));
+ok('URL find-properties rejected', U('https://sakank.com/find-properties') === 'صفحة بحث/تصنيفات', String(U('https://sakank.com/find-properties')));
+ok('URL blog rejected', U('https://sakank.com/blog/how-to-buy') === 'مقال/خبر', String(U('https://sakank.com/blog/how-to-buy')));
+ok('URL jobs index rejected', U('https://yemenhr.com/jobs') === 'صفحة فهرس', String(U('https://yemenhr.com/jobs')));
+ok('URL grants rejected', U('https://yemenhr.com/grants') === 'صفحة منح/مناقصات', String(U('https://yemenhr.com/grants')));
+ok('URL listing job allowed', U('https://yemenhr.com/jobs/123-civil-engineer') === null, String(U('https://yemenhr.com/jobs/123-civil-engineer')));
+ok('URL listing property allowed', U('https://sakank.com/property/123') === null, String(U('https://sakank.com/property/123')));
+ok('URL with locale prefix tags rejected', U('https://sakank.com/ar/tags/x') === 'صفحة وسوم', String(U('https://sakank.com/ar/tags/x')));
+ok('URL custom per-source rejected path', U('https://sakank.com/special-offers/x', ['/special-offers']) === 'مسار مرفوض للمصدر');
+ok('URL custom path does not block listings', U('https://sakank.com/property/5', ['/special-offers']) === null);
 
 console.log(failed ? 'RESULT: FAIL' : 'RESULT: ALL PASS');
 process.exit(failed ? 1 : 0);

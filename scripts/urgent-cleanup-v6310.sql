@@ -1,25 +1,30 @@
 -- ============================================================================
--- ViP Yemen — تنظيف عاجل للإعلانات المنشورة الناقصة/التجريبية (v6.31.0)
+-- ViP Yemen — تنظيف عاجل للإعلانات المنشورة الناقصة/التجريبية (v6.31.0/v6.31.1)
 -- الصق هذا الملف كاملاً في Supabase SQL Editor ثم اضغط Run مرة واحدة.
 --
 -- ماذا يفعل:
---   1) يخفي الإعلان "yemen real estate" وكل إعلان منشور ينطبق عليه أي معيار:
---      عنوان/وصف تجريبي أو إنجليزي خام، بلا صورة، بلا سعر، موقع عام فقط،
---      أو عنوان مكرر داخل الوصف.
---      الإخفاء = إعادة الحالة إلى pending_review (لا حذف نهائي إطلاقاً).
+--   1) تصنيف كل إعلان منشور (active/sold/hired/vacant) بمسار رابط المصدر:
+--      أ) صفحات الموقع غير الإعلانية (وسوم، شركات، عن الموقع، بحث/تصنيفات،
+--         مقالات، فهارس، منح/مناقصات) → status = 'rejected' بسبب «ليست إعلاناً».
+--      ب) الإعلانات الحقيقية الناقصة حسب معايير القسم (كما في بوابة الجودة:
+--         الوظائف لا تشترط صورة ولا سعراً) → status = 'pending_review'
+--         لتُستكمل بالـbackfill.
+--      ج) الإعلانات السليمة تبقى كما هي.
+--      لا حذف نهائي إطلاقاً.
 --   2) يوقف النشر التلقائي من المصادر فوراً (is_active=false لكل المصادر
 --      النشطة) ويحفظ قائمتها في app_config/automation_control لإرجاعها لاحقاً.
---   3) يضيف مهام telegram_delete لكل إخفاء أُرسل للقناة، ولكل إعلان مخفي
---      سابقاً ما يزال له telegram_message_id (إن كان جدول system_jobs
+--   3) يضيف مهام telegram_delete لكل ما عُدّل وأُرسل للقناة، ولكل إعلان مخفي/
+--      مرفوض سابقاً ما يزال له telegram_message_id (إن كان جدول system_jobs
 --      موجوداً — يُنفَّذ عند نشر automation-worker المحدّث).
 --
--- موضعه في Runbook: بعد الهجرات الخمس (لأن جدول system_jobs يُنشأ في
--- الهجرة الرابعة). إعادة تشغيله بعد الهجرات آمنة وتجدول الحذف للمخفي سابقاً.
---   4) يعيد جدولاً واحداً: ملخص الأعداد أولاً ثم قائمة المخفي مع سبب كل إعلان.
+-- موضعه في Runbook: بعد الهجرات الخمس (لأن جدول system_jobs يُنشأ في الهجرة
+-- الرابعة). إعادة تشغيله بعد الهجرات آمنة وتجدول الحذف للمخفي/المرفوض سابقاً.
+--   4) يعيد جدولاً واحداً: ملخص الأعداد + تفاصيل حسب التصنيف/النطاق/نوع الرابط
+--      ثم قائمة الصفوف المعدّلة مع سبب كل صف وإجرائه الجديد.
 --
--- آمن عند إعادة التشغيل: التشغيل الثاني لا يخفي شيئاً جديداً ولا يحذف شيئاً
+-- آمن عند إعادة التشغيل: التشغيل الثاني لا يعدّل شيئاً جديداً ولا يحذف شيئاً
 -- ولا يعيد جدولة مهام القناة (dedupe).
--- إخفاء pending_review يُخرجه فوراً من RLS العامة ومن الويب وتطبيق المستخدم
+-- كل من pending_review وrejected خارج RLS العامة ومن الويب وتطبيق المستخدم
 -- لأنهما يعرضان status='active' فقط.
 -- ============================================================================
 
@@ -60,7 +65,8 @@ create temp table _cleanup_report (
   status_before text,
   reasons text,
   source_url text,
-  telegram_message_id bigint
+  telegram_message_id bigint,
+  action text
 );
 
 -- 1) خط الأساس: كم إعلاناً منشوراً/public قبل التنظيف
@@ -79,7 +85,9 @@ select 'ملخص', 'منها ظاهرة للجمهور فعلياً (active وغ
 from public.listings
 where status = 'active' and (expires_at is null or expires_at > now());
 
--- 2) تصنيف المنشور حالياً + الإخفاء إلى pending_review
+-- 2) تصنيف كل صف: مسار الرابط أولاً (غير إعلان) ثم معايير القسم (ناقص)
+drop table if exists pg_temp._cleanup_classified;
+create temp table _cleanup_classified as
 with candidates as (
   select
     l.id,
@@ -88,85 +96,175 @@ with candidates as (
     l.status,
     l.source_url,
     l.telegram_message_id,
-    coalesce(l.title, '') as t,
-    coalesce(l.description, '') as d,
+    l.price,
+    l.image_url,
+    btrim(coalesce(l.title, '')) as t,
+    btrim(coalesce(l.description, '')) as d,
     lower(btrim(coalesce(l.title, ''))) as t_norm,
     lower(btrim(coalesce(l.description, ''))) as d_norm,
     btrim(coalesce(l.city, '')) as city_norm,
-    coalesce(l.fields, '{}'::jsonb) as f
+    coalesce(l.fields, '{}'::jsonb) as f,
+    lower(rtrim(regexp_replace(
+      regexp_replace(
+        regexp_replace(coalesce(l.source_url, ''), '^https?://[^/]+', '', 'i'),
+        '[?#].*$', ''),
+      '^/(ar|en|fr|de|es|tr|ur|id)(-[a-z]{2})?(?=/|$)', '', 'i'), '/')) as p,
+    lower(split_part(split_part(regexp_replace(coalesce(l.source_url, ''), '^https?://', '', 'i'), '/', 1), '?', 1)) as host
   from public.listings l
   where l.status in ('active','sold','hired','vacant')
      or (l.status = 'active' and (l.expires_at is null or l.expires_at > now()))
 ),
+paths as (
+  select
+    c.*,
+    case
+      when c.p in ('', '/') then 'الصفحة الرئيسية'
+      when c.p ~ '(^|/)(feed|rss|sitemap[^/]*|wp-json|wp-admin|wp-login|wp-content)(/|$)' or c.p ~ '\.(xml|json|pdf|jpe?g|png|gif|webp)$' then 'تغذية/ملف نظام'
+      when c.p ~ '(^|/)tags?(/|$)' then 'صفحة وسوم'
+      when c.p ~ '(^|/)(companies|company|business|businesses|brands|shops?|stores?|sellers?)(/|$)' then 'صفحة شركة/متجر'
+      when c.p ~ '(^|/)(about|about-us|contact|contact-us|privacy|privacy-policy|terms|terms-of-use|terms-and-conditions|faq|help|disclaimer|who-we-are|pages?)(/|$)' then 'صفحة تعريفية'
+      when c.p ~ '(^|/)search(/|$)' or c.p ~ '^/(categories?|category|classifi[^/]*|find-properties|find-jobs|directory|advanced-search)/?$' then 'صفحة بحث/تصنيفات'
+      when c.p ~ '(^|/)(blog|news|articles?|magazine|press)(/|$)' then 'مقال/خبر'
+      when c.p ~ '(^|/)page/[0-9]+(/|$)' or c.p ~ '^/(jobs?|properties|property|real-?estate|عقارات|وظائف|cars?|items?|ads?|offers?)/?$' then 'صفحة فهرس'
+      when c.p ~ '(^|/)(grants?|scholarships?|منح|منحة|منح-عامة|tenders?|مناقصات)(/|$)' then 'صفحة منح/مناقصات'
+    end as nl,
+    (
+      coalesce(c.image_url, '') ~* '^https?://'
+      or coalesce(c.f->>'imageUrl', '') ~* '^https?://'
+      or exists (
+        select 1 from jsonb_array_elements_text(
+          case when jsonb_typeof(c.f->'images') = 'array' then c.f->'images' else '[]'::jsonb end
+        ) e where e ~* '^https?://'
+      )
+      or exists (
+        select 1 from jsonb_array_elements(
+          case when jsonb_typeof(c.f->'attachments') = 'array' then c.f->'attachments' else '[]'::jsonb end
+        ) a
+        where coalesce(a->>'url', '') ~* '^https?://'
+          and coalesce(a->>'kind', 'image') = 'image'
+      )
+    ) as has_img,
+    (
+      (c.price is not null and c.price > 0)
+      or (c.d || ' ' || c.f::text) ~* '(عند\s*التواصل|بالتواصل|على\s*التواصل|السعر\s*عند|حسب\s*التواصل|التفاوض|contact\s*for\s*price|price\s*on\s*request)'
+    ) as has_price_or_contact,
+    (
+      (lower(c.city_norm) not in ('', 'اليمن', 'yemen', 'الجمهورية اليمنية'))
+      or btrim(coalesce(c.f->>'district', '')) <> ''
+      or btrim(coalesce(c.f->>'neighborhood', '')) <> ''
+    ) as has_city,
+    btrim(coalesce(c.f->>'propertyType', '')) as ptype,
+    btrim(coalesce(c.f->>'area', '')) as area_txt
+  from candidates c
+),
 classified as (
   select
     c.*,
-    array_remove(array[
-      case when lower(c.t) like '%yemen real estate%' or lower(c.d) like '%yemen real estate%'
-           then 'الإعلان المستهدف "yemen real estate"' end,
-      case when (c.t || ' ' || c.d) ~* '(demo|dummy|sample|lorem|placeholder|تجريبي|تجريبية|تجريب|اختبار|تجربة|وهمي)'
-             or (c.t || ' ' || c.d) ~* '(^|[^a-z])(test|tests|testing)([^a-z]|$)'
-           then 'محتوى تجريبي/اختباري' end,
-      case when c.t !~ '[ء-ي]' and c.t ~ '[A-Za-z]{3,}'
-           then 'عنوان إنجليزي خام بلا نص عربي' end,
-      case when length(btrim(c.d)) > 0 and c.d !~ '[ء-ي]' and c.d ~ '[A-Za-z]{4,}'
-           then 'وصف إنجليزي خام بلا نص عربي' end,
-      case when c.t_norm in ('yemen real estate','real estate','properties','property','jobs','job',
+    case when c.nl is not null then array[]::text[] else array_remove(array[
+      case when c.t !~ '[ء-ي]' then 'عنوان عربي وصفي'
+           when length(c.t) < 5
+             or c.t_norm in ('yemen real estate','real estate','properties','property','jobs','job',
                               'عقارات','عقار','وظائف','وظيفة','إعلان','اعلان','عروض','عرض',
                               'منتجات','منتج','سيارات','سيارة','حراج','للبيع')
-             or length(c.t_norm) < 3
-           then 'عنوان عام غير وصفي' end,
-      case when not (
-             coalesce(l.image_url, '') ~* '^https?://'
-             or coalesce(c.f->>'imageUrl', '') ~* '^https?://'
-             or exists (
-               select 1 from jsonb_array_elements_text(
-                 case when jsonb_typeof(c.f->'images') = 'array' then c.f->'images' else '[]'::jsonb end
-               ) e where e ~* '^https?://'
-             )
-             or exists (
-               select 1 from jsonb_array_elements(
-                 case when jsonb_typeof(c.f->'attachments') = 'array' then c.f->'attachments' else '[]'::jsonb end
-               ) a
-               where coalesce(a->>'url', '') ~* '^https?://'
-                 and coalesce(a->>'kind', 'image') = 'image'
-             )
-           )
-           then 'بلا صورة' end,
-      case when (l.price is null or l.price <= 0)
-             and not ((c.d || ' ' || c.f::text) ~ '(عند\s*التواصل|بالتواصل|على\s*التواصل|السعر\s*عند|حسب\s*التواصل|التفاوض|contact\s*for\s*price)')
-           then 'بلا سعر ولا عبارة "عند التواصل"' end,
-      case when (c.city_norm = '' or lower(c.city_norm) in ('اليمن','yemen','الجمهورية اليمنية'))
-             and btrim(coalesce(c.f->>'district', '')) = ''
-             and btrim(coalesce(c.f->>'neighborhood', '')) = ''
-             and btrim(coalesce(c.f->>'location', '')) = ''
-           then 'موقع عام فقط (اليمن) بلا مدينة محددة' end,
-      case when length(c.t_norm) >= 4 and position(c.t_norm in c.d_norm) > 0
-           then 'العنوان مكرر داخل الوصف' end
-    ], null) as reasons
-  from candidates c
-  join public.listings l on l.id = c.id
-),
-to_hide as (
-  select * from classified where cardinality(reasons) > 0
-),
-updated as (
+             or (c.t || ' ' || c.d) ~* '(demo|dummy|sample|lorem|placeholder|تجريبي|تجريبية|تجريب|اختبار|تجربة|وهمي)'
+             or (c.t || ' ' || c.d) ~* '(^|[^a-z])(test|tests|testing)([^a-z]|$)'
+           then 'عنوان عربي وصفي غير تجريبي' end,
+      case
+        when c.d = '' then 'وصف الإعلان'
+        when c.d ~* '(demo|dummy|sample|lorem|placeholder|تجريبي|تجريبية|تجريب|اختبار|تجربة|وهمي)'
+          or c.d ~* '(^|[^a-z])(test|tests|testing)([^a-z]|$)' then 'وصف غير تجريبي'
+        when length(c.t_norm) >= 4 and position(c.t_norm in c.d_norm) > 0 then 'وصف غير مكرر لعنوان الإعلان'
+        when length(c.d) < 10 then 'وصف كافٍ (10 أحرف على الأقل)'
+        when c.d !~ '[ء-ي]' and c.d ~ '[A-Za-z]{4,}' then 'وصف بالعربية'
+      end,
+      case when c.category in ('real_estate','realestate') and not c.has_img then 'صورة واحدة على الأقل' end,
+      case when c.category in ('real_estate','realestate') and not c.has_price_or_contact then 'السعر أو عبارة «عند التواصل» صراحة' end,
+      case when c.category in ('real_estate','realestate') and not c.has_city then 'المدينة (وليس اليمن فقط)' end,
+      case when c.category in ('real_estate','realestate') and c.ptype = ''
+             and c.t !~ '(أرض|ارض|شقة|فيلا|منزل|بيت|عمارة|محل|مزرعة|مكتب|عقار|سكن|شقق|أراضي|اراضي)'
+           then 'نوع العقار' end,
+      case when c.category in ('real_estate','realestate') and c.area_txt !~ '[0-9]' then 'المساحة' end,
+      case when c.category = 'jobs' and not c.has_city then 'المدينة' end,
+      case when c.category = 'jobs' and length(c.d) < 20 then 'وصف وظيفي كافٍ (20 حرفاً على الأقل)' end,
+      case when c.category = 'jobs'
+             and btrim(coalesce(c.f->>'profession', '') || coalesce(c.f->>'company', '') || coalesce(c.f->>'jobTitle', '')) = ''
+             and c.t !~ '[ء-ي]'
+           then 'المسمى الوظيفي' end,
+      case when c.category in ('e_marketing','emarket') and not c.has_img then 'صورة واحدة على الأقل' end,
+      case when c.category in ('e_marketing','emarket') and not c.has_price_or_contact then 'السعر أو عبارة «عند التواصل» صراحة' end,
+      case when c.category in ('e_marketing','emarket') and not c.has_city then 'المدينة' end,
+      case when c.category = 'software' and not c.has_img then 'صورة واحدة على الأقل' end
+    ], null) end as reasons
+  from paths c
+)
+select
+  c.*,
+  case when c.nl is not null then 'rejected'
+       when cardinality(c.reasons) > 0 then 'pending_review'
+       else 'keep' end as action
+from classified c;
+
+-- 2أ) تفاصيل المعاينة/التقرير: حسب التصنيف، النطاق، نوع الرابط، وقابلية الـbackfill
+insert into pg_temp._cleanup_report(section, item, detail)
+select 'حسب التصنيف', coalesce(category, '(بلا تصنيف)'),
+       'الإجمالي: ' || count(*)::text
+         || ' — إعلانات حقيقية ناقصة: ' || count(*) filter (where action = 'pending_review')::text
+         || ' — ليست إعلاناً: ' || count(*) filter (where action = 'rejected')::text
+         || ' — سليم: ' || count(*) filter (where action = 'keep')::text
+from pg_temp._cleanup_classified group by category;
+
+insert into pg_temp._cleanup_report(section, item, detail)
+select 'حسب المصدر/النطاق', coalesce(nullif(host, ''), '(بلا رابط مصدر)'),
+       'الإجمالي: ' || count(*)::text
+         || ' — إعلانات حقيقية ناقصة: ' || count(*) filter (where action = 'pending_review')::text
+         || ' — ليست إعلاناً: ' || count(*) filter (where action = 'rejected')::text
+         || ' — سليم: ' || count(*) filter (where action = 'keep')::text
+from pg_temp._cleanup_classified group by host;
+
+insert into pg_temp._cleanup_report(section, item, detail)
+select 'حسب نوع الرابط', case when nl is null then 'إعلان (رابط إعلان)' else 'غير إعلان — ' || nl end,
+       count(*)::text
+from pg_temp._cleanup_classified where action <> 'keep'
+group by case when nl is null then 'إعلان (رابط إعلان)' else 'غير إعلان — ' || nl end;
+
+insert into pg_temp._cleanup_report(section, item, detail)
+select 'ملخص', 'إعلانات حقيقية ناقصة لها source_url صالح للـbackfill',
+       count(*)::text
+from pg_temp._cleanup_classified
+where action = 'pending_review'
+  and coalesce(source_url, '') ~* '^https?://'
+  and host in (
+    'yemenhr.com','www.yemenhr.com','yemenhrportal.com','www.yemenhrportal.com',
+    'cpfyemen.com','www.cpfyemen.com','al-yemen.com','www.al-yemen.com',
+    'hrajye.com','www.hrajye.com','alharajyemen.com','www.alharajyemen.com',
+    'ye.opensooq.com','sakank.com','www.sakank.com','ye.alaqarya.com',
+    'aqaralyemen.com','www.aqaralyemen.com','sanaaonline.net','www.sanaaonline.net',
+    'mazyemen.com','www.mazyemen.com'
+  );
+
+-- 2ب) التنفيذ: غير إعلان → rejected، إعلان حقيقي ناقص → pending_review
+with updated as (
   update public.listings l
-     set status = 'pending_review',
+     set status = c.action,
          admin_note = left(
            concat_ws(' | ',
              nullif(btrim(coalesce(l.admin_note, '')), ''),
-             'إخفاء عاجل v6.31.0: ' || array_to_string(th.reasons, '، ')
+             case when c.nl is not null
+                  then 'إخفاء عاجل v6.31.1 — ليست إعلاناً: ' || c.nl
+                  else 'إخفاء عاجل v6.31.1 — ناقص: ' || array_to_string(c.reasons, '، ') end
            ), 1000),
          updated_at = now()
-    from to_hide th
-   where l.id = th.id
-  returning l.id, th.title, th.category, th.status as status_before, th.reasons,
-            th.source_url, th.telegram_message_id
+    from pg_temp._cleanup_classified c
+   where l.id = c.id
+     and c.action <> 'keep'
+  returning l.id, c.title, c.category, c.status as status_before, c.nl, c.reasons,
+            c.source_url, c.telegram_message_id, c.action
 )
-insert into pg_temp._cleanup_report(section, item, detail, listing_id, category, status_before, reasons, source_url, telegram_message_id)
-select 'مخفي', title, array_to_string(reasons, '، '), id, category, status_before,
-       array_to_string(reasons, '، '), source_url, telegram_message_id
+insert into pg_temp._cleanup_report(section, item, detail, listing_id, category, status_before, reasons, source_url, telegram_message_id, action)
+select 'مخفي', title,
+       case when nl is not null then 'ليست إعلاناً: ' || nl
+            else 'ناقص: ' || array_to_string(reasons, '، ') end,
+       id, category, status_before, array_to_string(reasons, '، '), source_url, telegram_message_id, action
 from updated;
 
 -- 3) إيقاف النشر التلقائي: علم عام + إيقاف المصادر النشطة مع حفظ قائمتها
@@ -205,7 +303,7 @@ update public.app_config
  where key = 'automation_control'
    and not (value ? 'paused_source_ids');
 
--- 4) جدولة حذف رسالة القناة لكل إخفاء سبق إرساله إلى تيليجرام
+-- 4) جدولة حذف رسالة القناة لكل صف عُدّل وسبق إرساله إلى تيليجرام
 do $$
 declare
   r record;
@@ -222,8 +320,8 @@ begin
               where cr.section = 'مخفي' and cr.listing_id = l.id
            )
            or lower(coalesce(l.title, '')) like '%yemen real estate%'
-           -- إعادة تشغيل بعد أن صار المخفي pending_review: جدوِل الحذف له أيضاً
-           or (l.status = 'pending_review'
+           -- إعادة تشغيل بعد أن صار المخفي pending_review/rejected: جدوِل الحذف له أيضاً
+           or (l.status in ('pending_review', 'rejected')
                and coalesce(l.admin_note, '') like '%إخفاء عاجل%')
          )
     loop
@@ -255,7 +353,19 @@ end $$;
 
 -- 5) أعداد ما بعد التنظيف
 insert into pg_temp._cleanup_report(section, item, detail)
-select 'ملخص', 'عدد ما أُخفي في هذا التشغيل',
+select 'ملخص', 'عدد الإعلانات الحقيقية الناقصة المحوّلة إلى pending_review',
+       count(*)::text
+from pg_temp._cleanup_report
+where section = 'مخفي' and action = 'pending_review';
+
+insert into pg_temp._cleanup_report(section, item, detail)
+select 'ملخص', 'عدد الصفحات غير الإعلانية المحوّلة إلى rejected',
+       count(*)::text
+from pg_temp._cleanup_report
+where section = 'مخفي' and action = 'rejected';
+
+insert into pg_temp._cleanup_report(section, item, detail)
+select 'ملخص', 'إجمالي الصفوف المعدّلة في هذا التشغيل',
        count(*)::text
 from pg_temp._cleanup_report
 where section = 'مخفي';
@@ -278,14 +388,15 @@ select 'ملخص', 'حالة الإيقاف التلقائي',
 
 commit;
 
--- 6) النتيجة: الملخص أولاً ثم قائمة المخفي مع سبب كل إعلان
+-- 6) النتيجة: الملخص والتفاصيل أولاً ثم قائمة المعدّلين مع سبب كل صف
 select section as "القسم",
        item as "البند / العنوان",
-       detail as "التفاصيل / سبب الإخفاء",
+       detail as "التفاصيل / السبب",
        listing_id as "معرّف الإعلان",
        category as "التصنيف",
-       status_before as "الحالة قبل الإخفاء",
+       status_before as "الحالة قبل الإجراء",
        source_url as "رابط المصدر",
-       telegram_message_id as "رسالة تيليجرام"
+       telegram_message_id as "رسالة تيليجرام",
+       action as "الإجراء الجديد"
 from pg_temp._cleanup_report
 order by ordinal;
