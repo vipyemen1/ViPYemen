@@ -69,26 +69,61 @@ end;
 $$;
 
 -- Seed the default anonymity config; keep any existing custom keys.
--- Live app_config.key has no unique constraint, so ON CONFLICT (key) fails
--- with 42P10. Update existing rows, then insert only when the key is missing.
-update public.app_config
-   set value = jsonb_build_object(
-         'enabled', true,
-         'hide_source_name', true,
-         'hide_source_url', true,
-         'display_label', 'مصدر موثوق'
-       ) || case when jsonb_typeof(value) = 'object' then value else '{}'::jsonb end,
-       updated_at = now()
- where key = 'anonymity';
+-- Live app_config has its own primary key on id (not on key) and key has no
+-- unique constraint. So: update existing rows, then insert only when the key
+-- is missing, choosing a safe id when the table has an id column.
+do $$
+declare
+  v_value jsonb := jsonb_build_object(
+    'enabled', true,
+    'hide_source_name', true,
+    'hide_source_url', true,
+    'display_label', 'مصدر موثوق',
+    'updated_at', now()
+  );
+  v_has_id boolean;
+  v_id_type text;
+  v_id bigint;
+begin
+  update public.app_config
+     set value = jsonb_build_object(
+           'enabled', true,
+           'hide_source_name', true,
+           'hide_source_url', true,
+           'display_label', 'مصدر موثوق'
+         ) || case when jsonb_typeof(value) = 'object' then value else '{}'::jsonb end,
+         updated_at = now()
+   where key = 'anonymity';
 
-insert into public.app_config (key, value, updated_at)
-select 'anonymity',
-       jsonb_build_object(
-         'enabled', true,
-         'hide_source_name', true,
-         'hide_source_url', true,
-         'display_label', 'مصدر موثوق',
-         'updated_at', now()
-       ),
-       now()
-where not exists (select 1 from public.app_config where key = 'anonymity');
+  if exists (select 1 from public.app_config where key = 'anonymity') then
+    return;
+  end if;
+
+  select exists(
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'app_config' and column_name = 'id'
+  ) into v_has_id;
+
+  if not v_has_id then
+    insert into public.app_config (key, value, updated_at)
+    values ('anonymity', v_value, now());
+    return;
+  end if;
+
+  select data_type into v_id_type
+  from information_schema.columns
+  where table_schema = 'public' and table_name = 'app_config' and column_name = 'id';
+
+  if v_id_type = 'uuid' then
+    insert into public.app_config (id, key, value, updated_at)
+    values (gen_random_uuid(), 'anonymity', v_value, now());
+  elsif v_id_type in ('text', 'character varying') then
+    insert into public.app_config (id, key, value, updated_at)
+    values (gen_random_uuid()::text, 'anonymity', v_value, now());
+  else
+    execute 'select coalesce(max(id), 0) + 1 from public.app_config' into v_id;
+    execute 'insert into public.app_config (id, key, value, updated_at) values ($1, $2, $3, $4)'
+      using v_id, 'anonymity', v_value, now();
+  end if;
+end;
+$$;

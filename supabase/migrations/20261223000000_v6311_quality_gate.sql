@@ -13,17 +13,52 @@ alter table public.listings add column if not exists quality_override_reason tex
 alter table public.ingest_sources add column if not exists rejected_paths text[];
 
 -- 2) Default: automatic channel publishing is OFF unless explicitly enabled.
--- Live app_config.key has no unique constraint, so ON CONFLICT (key) fails
--- with 42P10. Insert only when the key is missing.
-insert into public.app_config (key, value, updated_at)
-select 'automation_control',
-       jsonb_build_object(
-         'auto_publish_paused', true,
-         'paused_by', 'v6311_quality_gate_default',
-         'reason', 'النشر التلقائي للقناة متوقف افتراضياً حتى تتفعيله الإدارة'
-       ),
-       now()
-where not exists (select 1 from public.app_config where key = 'automation_control');
+-- Live app_config has its own primary key on id (not on key) and key has no
+-- unique constraint. Insert only when the key is missing, choosing a safe id
+-- when the table has an id column.
+do $$
+declare
+  v_value jsonb := jsonb_build_object(
+    'auto_publish_paused', true,
+    'paused_by', 'v6311_quality_gate_default',
+    'reason', 'النشر التلقائي للقناة متوقف افتراضياً حتى تتفعيله الإدارة'
+  );
+  v_has_id boolean;
+  v_id_type text;
+  v_id bigint;
+begin
+  if exists (select 1 from public.app_config where key = 'automation_control') then
+    return;
+  end if;
+
+  select exists(
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'app_config' and column_name = 'id'
+  ) into v_has_id;
+
+  if not v_has_id then
+    insert into public.app_config (key, value, updated_at)
+    values ('automation_control', v_value, now());
+    return;
+  end if;
+
+  select data_type into v_id_type
+  from information_schema.columns
+  where table_schema = 'public' and table_name = 'app_config' and column_name = 'id';
+
+  if v_id_type = 'uuid' then
+    insert into public.app_config (id, key, value, updated_at)
+    values (gen_random_uuid(), 'automation_control', v_value, now());
+  elsif v_id_type in ('text', 'character varying') then
+    insert into public.app_config (id, key, value, updated_at)
+    values (gen_random_uuid()::text, 'automation_control', v_value, now());
+  else
+    execute 'select coalesce(max(id), 0) + 1 from public.app_config' into v_id;
+    execute 'insert into public.app_config (id, key, value, updated_at) values ($1, $2, $3, $4)'
+      using v_id, 'automation_control', v_value, now();
+  end if;
+end;
+$$;
 
 -- 3) Strip phone numbers from existing titles and move the first one to contact_phone.
 update public.listings l

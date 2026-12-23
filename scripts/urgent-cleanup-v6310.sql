@@ -294,7 +294,8 @@ select 'مخفي', title,
 from updated;
 
 -- 3) إيقاف النشر التلقائي: علم عام + إيقاف المصادر النشطة مع حفظ قائمتها
--- app_config.key has no unique constraint on live, so avoid ON CONFLICT (key).
+-- app_config has its own primary key on id and key has no unique constraint on
+-- live, so avoid ON CONFLICT (key) and choose a safe id when inserting.
 update public.app_config
    set value = (case when jsonb_typeof(value) = 'object' then value else '{}'::jsonb end)
                || jsonb_build_object(
@@ -306,16 +307,50 @@ update public.app_config
        updated_at = now()
  where key = 'automation_control';
 
-insert into public.app_config(key, value, updated_at)
-select 'automation_control',
-       jsonb_build_object(
-         'auto_publish_paused', true,
-         'paused_at', now(),
-         'paused_by', 'urgent_cleanup_v6310',
-         'reason', 'إيقاف النشر التلقائي من المصادر مؤقتاً حتى تفعيل بوابة الجودة'
-       ),
-       now()
-where not exists (select 1 from public.app_config where key = 'automation_control');
+do $$
+declare
+  v_value jsonb := jsonb_build_object(
+    'auto_publish_paused', true,
+    'paused_at', now(),
+    'paused_by', 'urgent_cleanup_v6310',
+    'reason', 'إيقاف النشر التلقائي من المصادر مؤقتاً حتى تفعيل بوابة الجودة'
+  );
+  v_has_id boolean;
+  v_id_type text;
+  v_id bigint;
+begin
+  if exists (select 1 from public.app_config where key = 'automation_control') then
+    return;
+  end if;
+
+  select exists(
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'app_config' and column_name = 'id'
+  ) into v_has_id;
+
+  if not v_has_id then
+    insert into public.app_config (key, value, updated_at)
+    values ('automation_control', v_value, now());
+    return;
+  end if;
+
+  select data_type into v_id_type
+  from information_schema.columns
+  where table_schema = 'public' and table_name = 'app_config' and column_name = 'id';
+
+  if v_id_type = 'uuid' then
+    insert into public.app_config (id, key, value, updated_at)
+    values (gen_random_uuid(), 'automation_control', v_value, now());
+  elsif v_id_type in ('text', 'character varying') then
+    insert into public.app_config (id, key, value, updated_at)
+    values (gen_random_uuid()::text, 'automation_control', v_value, now());
+  else
+    execute 'select coalesce(max(id), 0) + 1 from public.app_config' into v_id;
+    execute 'insert into public.app_config (id, key, value, updated_at) values ($1, $2, $3, $4)'
+      using v_id, 'automation_control', v_value, now();
+  end if;
+end;
+$$;
 
 with paused as (
   update public.ingest_sources
