@@ -42,8 +42,8 @@ if (missingSigningInputs.length) {
   process.exit(1);
 }
 
-const versionName = process.env.VIP_VERSION_NAME?.replace(/^v/, "") || "6.31.3";
-const versionCode = process.env.VIP_VERSION_CODE || "6310300";
+const versionName = process.env.VIP_VERSION_NAME?.replace(/^v/, "") || "6.31.4";
+const versionCode = process.env.VIP_VERSION_CODE || "6310400";
 
 let gradle = readFileSync(appGradle, "utf8");
 

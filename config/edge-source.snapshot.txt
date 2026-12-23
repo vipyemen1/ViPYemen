@@ -512,12 +512,15 @@ import {
   extractPhones, detectDistrict, detectPropertyType, detectArea, detectPurpose, stripTitleFromDescription,
   extractFromHtml, fetchPageHtml, extractItemBlockImages, rehostImages, isNonListingUrl, extractListingCode,
 } from "../_shared/extract.ts";
-import { listingQualityMissing } from "../_shared/quality.ts";
+import { listingQualityMissing, ingestRejectionReasons } from "../_shared/quality.ts";
 import { setAppConfig } from "../_shared/appConfig.ts";
 import { isServiceRoleKey } from "../_shared/auth.ts";
 
 const UA = "ViPYemenBot/1.0 (+https://vipyemen.app)";
 const MAX_PER_SOURCE = 10;
+// v6.31.4: direct auto-publish from ingest is OFF until proven with real items.
+// Every new item goes to pending_review (quarantine) or rejected; never active.
+const DIRECT_PUBLISH_ENABLED = false;
 const FETCH_TIMEOUT_MS = 10000;
 // Supabase Edge Function idle timeout is 150s. Keep every run well below it
 // and continue the remaining work on the next scheduled run.
@@ -576,12 +579,8 @@ function stripPhones(s: string) {
 function cleanTitle(s: string) {
   return stripPhones(stripHtml(s)).replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, "").trim().slice(0, 120);
 }
-function summarize(s: string, fallback: string) {
-  const t = stripPhones(stripHtml(s || fallback));
-  if (!t) return "";
-  if (t.length <= 280) return t;
-  return t.slice(0, 277).trimEnd() + "...";
-}
+// v6.31.4: removed the old summarize fallback helper. A missing description
+// must stay empty and cause rejection; it must never be invented from the title or URL.
 function detectCity(text: string) {
   const t = text || "";
   for (const c of CITIES) if (t.includes(c)) return c;
@@ -647,6 +646,16 @@ function listingText(row: Record<string, any>) {
     row.description ? `📝 ${String(row.description).slice(0, 280)}` : "",
   ].filter(Boolean);
   return lines.join("\n").slice(0, 3500);
+}
+
+async function insertIngestLog(sb: any, payload: Record<string, any>) {
+  const full = { pending: 0, rejected: 0, published: 0, ...payload };
+  const { error } = await sb.from("ingest_logs").insert(full);
+  if (error && /(pending|rejected|published)/i.test(String(error.message || ""))) {
+    const legacy = { ...payload };
+    delete legacy.pending; delete legacy.rejected; delete legacy.published;
+    await sb.from("ingest_logs").insert(legacy);
+  }
 }
 
 async function saveHealth(sb: any, entry: Record<string, unknown>) {
@@ -733,13 +742,9 @@ function looksLikeListing(url: string, rejectedPaths?: string[] | null): boolean
   const seg = p.split("/").filter(Boolean).pop() || "";
   return seg.length >= 3 && /[a-z\u0600-\u06FF]/i.test(seg);
 }
-function titleFromUrl(url: string) {
-  try {
-    let seg = new URL(url).pathname.split("/").filter(Boolean).pop() || "";
-    seg = decodeURIComponent(seg).replace(/\.(html?|php|aspx?)$/i, "").replace(/[-_]+/g, " ").replace(/\b\d{5,}\b/g, " ").trim();
-    return cleanTitle(seg);
-  } catch { return ""; }
-}
+// v6.31.4: titleFromUrl was removed on purpose. The old fallback turned
+// /property/SA-BFA56A into the title "SA BFA56A". Titles must come from the
+// feed or the source page, or the item is rejected.
 
 function extractJsonItems(json: unknown): Item[] {
   const arr = Array.isArray(json) ? json : Array.isArray((json as any)?.items) ? (json as any).items : Array.isArray((json as any)?.data) ? (json as any).data : [];
@@ -946,14 +951,14 @@ Deno.serve(async (req) => {
       if (results.length >= MAX_SOURCES_PER_RUN || (results.length > 0 && !timeLeft())) break;
       const nowIso = new Date().toISOString();
       const runId = crypto.randomUUID();
-      const stats = { source: source.name, source_id: source.id, feed_url: source.url, fetched: 0, inserted: 0, skipped_duplicate: 0, skipped_non_listing: 0, blocked: 0, pending: 0, telegram_posted: 0, telegram_errors: 0, error: null as string | null };
+      const stats = { source: source.name, source_id: source.id, feed_url: source.url, fetched: 0, inserted: 0, published: 0, pending: 0, rejected: 0, skipped_duplicate: 0, skipped_non_listing: 0, blocked: 0, telegram_posted: 0, telegram_errors: 0, error: null as string | null };
 
       try {
         const feedUrl = isAllowedUrl(source.url);
         if (!feedUrl) {
           stats.error = `source_not_allowed: ${source.url}`;
           await sb.from("ingest_sources").update({ last_run_at: nowIso, last_status: "invalid_url", last_checked_at: nowIso }).eq("id", source.id);
-          await sb.from("ingest_logs").insert({ source_id: source.id, run_id: runId, run_at: nowIso, fetched: 0, inserted: 0, skipped_duplicate: 0, blocked: 0, error: stats.error });
+          await insertIngestLog(sb, { source_id: source.id, run_id: runId, run_at: nowIso, fetched: 0, inserted: 0, skipped_duplicate: 0, blocked: 0, error: stats.error });
           results.push(stats);
           continue;
         }
@@ -964,7 +969,7 @@ Deno.serve(async (req) => {
           stats.error = `feed_http_${fetched.status || "error"}`;
           const failCount = (source.fail_count || 0) + 1;
           await sb.from("ingest_sources").update({ last_run_at: nowIso, last_checked_at: nowIso, last_status: stats.error, fail_count: failCount, is_active: failCount >= 5 ? false : source.is_active }).eq("id", source.id);
-          await sb.from("ingest_logs").insert({ source_id: source.id, run_id: runId, run_at: nowIso, fetched: 0, inserted: 0, skipped_duplicate: 0, blocked: 0, error: stats.error });
+          await insertIngestLog(sb, { source_id: source.id, run_id: runId, run_at: nowIso, fetched: 0, inserted: 0, skipped_duplicate: 0, blocked: 0, error: stats.error });
           results.push(stats);
           continue;
         }
@@ -979,14 +984,16 @@ Deno.serve(async (req) => {
           items = entries
             .filter((e) => looksLikeListing(e.url, source.rejected_paths))
             .sort((a, b) => (b.lastmod || "").localeCompare(a.lastmod || ""))
-            .map((e) => ({ title: titleFromUrl(e.url), link: e.url, description: "", pubDate: e.lastmod }));
+            // v6.31.4: never invent a title from the URL slug (SA-BFA56A).
+            // Leave it empty so the page title is fetched or the item is rejected.
+            .map((e) => ({ title: "", link: e.url, description: "", pubDate: e.lastmod }));
         }
         if (source.type !== "sitemap") stats.fetched = items.length;
 
         if (!items.length) {
           stats.error = "no_items";
           await sb.from("ingest_sources").update({ last_run_at: nowIso, last_checked_at: nowIso, last_status: "no_items_http_200", feed_items: 0 }).eq("id", source.id);
-          await sb.from("ingest_logs").insert({ source_id: source.id, run_id: runId, run_at: nowIso, fetched: stats.fetched, inserted: 0, skipped_duplicate: 0, blocked: 0, error: stats.error });
+          await insertIngestLog(sb, { source_id: source.id, run_id: runId, run_at: nowIso, fetched: stats.fetched, inserted: 0, skipped_duplicate: 0, blocked: 0, error: stats.error });
           results.push(stats);
           continue;
         }
@@ -994,14 +1001,33 @@ Deno.serve(async (req) => {
         let newRows = 0;
         for (const item of items) {
           if (newRows >= MAX_PER_SOURCE || !timeLeft()) break;
-          const link = isAllowedUrl(String(item.link || "").trim());
-          if (!link) continue;
+          const rawLink = String(item.link || "").trim();
+          if (!rawLink) {
+            // v6.31.4: missing source link is rejected and recorded, never silent.
+            const rejectId = crypto.randomUUID();
+            const rejectTitle = xCleanTitle(item.title || "") || "(بلا عنوان)";
+            const rejectDedupe = await sha256Hex(`${source.id}|nolink|${rejectTitle}|${rejectId}`);
+            const nowR = new Date().toISOString();
+            const { error: rejErr } = await sb.from("listings").insert({
+              id: rejectId, source_id: source.id, source_url: null, source_name: source.name,
+              dedupe_key: rejectDedupe, origin: "auto_ingest", status: "rejected", category: source.category,
+              title: rejectTitle.slice(0, 120), description: xStripHtml(item.description || "").slice(0, 1200) || null,
+              currency: "YER", fields: { rejectionReasons: ["رابط المصدر مفقود"] },
+              admin_note: "بوابة الجودة — مرفوض: رابط المصدر مفقود",
+              created_at: nowR, updated_at: nowR,
+            });
+            if (!rejErr) { newRows++; stats.inserted++; stats.rejected++; }
+            else { stats.error = `reject_insert_error: ${String(rejErr.message || "")}`.slice(0, 300); }
+            continue;
+          }
+          const link = isAllowedUrl(rawLink);
+          if (!link) { stats.skipped_non_listing++; continue; }
           const sourceUrl = link.toString();
           // Reject non-listing site pages before any fetch/insert.
           const nonListingReason = isNonListingUrl(sourceUrl, source.rejected_paths);
           if (nonListingReason) { stats.skipped_non_listing++; continue; }
-          const rawTitle0 = xCleanTitle(item.title || titleFromUrl(sourceUrl));
-          if (!rawTitle0 || rawTitle0.length < 3) continue;
+          // v6.31.4: no title fallback from URL/slug. Empty stays empty and is rejected later.
+          const rawTitle0 = xCleanTitle(item.title || "");
           if (/^(jobs?|jobtypes|careers?|وظائف|عقارات|عروض|إعلانات|الرئيسية)$/i.test(rawTitle0)) continue;
 
           // 1) جمع النص والصور من عنصر الخلاصة، ثم من صفحة الإعلان عند النقص
@@ -1010,14 +1036,13 @@ Deno.serve(async (req) => {
           const feedText = `${rawTitle0} ${feedDesc}`;
           const feedPrice = xDetectPrice(feedText).price;
           let page: ReturnType<typeof extractFromHtml> | null = null;
-          if (!feedDesc || feedImages.length === 0 || !feedPrice || !xDetectCity(feedText)) {
+          if (!rawTitle0 || !/[\u0600-\u06FF]/.test(rawTitle0) || !feedDesc || feedImages.length === 0 || !feedPrice || !xDetectCity(feedText)) {
             const html = await fetchPageHtml(sourceUrl);
             if (html) page = extractFromHtml(html, sourceUrl);
           }
-          // عنوان عربي وصفي مفضّل من صفحة المصدر إن كان عنوان الخلاصة إنجليزياً/رابطاً
-          const baseTitle = /[\u0600-\u06FF]/.test(rawTitle0) ? rawTitle0 : (page?.title && /[\u0600-\u06FF]/.test(page.title) ? page.title : rawTitle0);
+          // عنوان عربي وصفي من الخلاصة أو صفحة المصدر فقط — لا يُخترع من الرابط أبداً
+          const baseTitle = /[\u0600-\u06FF]/.test(rawTitle0) ? rawTitle0 : (page?.title && /[\u0600-\u06FF]/.test(page.title) ? page.title : (page?.title || rawTitle0));
           const rawTitle = xCleanTitle(baseTitle);
-          if (!rawTitle || rawTitle.length < 3) continue;
 
           // 1ب) منع تكرار اللغة لنفس كود العقار (sakank SA-xxxx):
           // النسخة الإنجليزية لا تُدرج إذا وُجدت العربية، وإن وصلت العربية بعد
@@ -1077,8 +1102,9 @@ Deno.serve(async (req) => {
             certain = cls.certain;
           }
 
+          const displayTitle = (rawTitle || "(بلا عنوان)").slice(0, 120);
           const draftRow = {
-            title: rawTitle.slice(0, 120),
+            title: rawTitle,
             description: desc,
             category,
             price: priceInfo.price,
@@ -1088,14 +1114,28 @@ Deno.serve(async (req) => {
             contact_phone: contactPhone,
             fields,
             quality_override: false,
+            source_url: sourceUrl,
           };
+          const rejectReasons = ingestRejectionReasons(draftRow);
           const missing = listingQualityMissing(draftRow);
-          const status = blockedWord ? "blocked" : (autoPublishPaused || !certain || missing.length > 0) ? "pending_review" : "active";
-          const note = missing.length > 0
-            ? `بوابة الجودة — ناقص: ${missing.join("، ")}`
-            : (autoPublishPaused && !blockedWord ? "بانتظار المراجعة — النشر التلقائي متوقف افتراضياً" : null);
+          if (rejectReasons.length) {
+            fields.rejectionReasons = rejectReasons;
+            fields.rejectedAt = nowIso;
+          }
+          // v6.31.4: hard quarantine. DIRECT_PUBLISH_ENABLED is false, so the
+          // only outcomes for new auto-ingested rows are pending_review or rejected.
+          const canDirectPublish = DIRECT_PUBLISH_ENABLED && !autoPublishPaused && certain && rejectReasons.length === 0 && missing.length === 0;
+          const status = blockedWord ? "blocked" : rejectReasons.length > 0 ? "rejected" : canDirectPublish ? "active" : "pending_review";
+          const note = blockedWord
+            ? `محظور — كلمة محظورة: ${blockedWord}`
+            : rejectReasons.length > 0
+              ? `بوابة الجودة — مرفوض: ${rejectReasons.join("، ")}`
+              : missing.length > 0
+                ? `بوابة الجودة — ناقص: ${missing.join("، ")}`
+                : "بانتظار المراجعة — النشر التلقائي المباشر معطّل مؤقتاً (وضع الحجر)";
           const dedupe = await sha256Hex(`${sourceUrl.toLowerCase()}|${rawTitle.toLowerCase()}`);
           const days = CATEGORY_DAYS[category] || 21;
+          const activeLike = status === "active";
           const row = {
             id: listingId,
             source_id: source.id,
@@ -1105,8 +1145,8 @@ Deno.serve(async (req) => {
             origin: "auto_ingest",
             status,
             category,
-            title: draftRow.title,
-            description: desc,
+            title: displayTitle,
+            description: desc || null,
             price: priceInfo.price,
             currency: priceInfo.currency || "YER",
             city: city || null,
@@ -1117,9 +1157,9 @@ Deno.serve(async (req) => {
             contact_phone: contactPhone,
             contact_whatsapp: contactPhone,
             phone_verified: false,
-            expires_at: new Date(Date.now() + days * 86400000).toISOString(),
+            expires_at: activeLike ? new Date(Date.now() + days * 86400000).toISOString() : null,
             platform_visible_days: days,
-            published_at: nowIso,
+            published_at: activeLike ? nowIso : null,
             created_at: nowIso,
             updated_at: nowIso,
           };
@@ -1132,12 +1172,14 @@ Deno.serve(async (req) => {
             continue;
           }
           newRows++;
+          stats.inserted++;
           if (status === "blocked") { stats.blocked++; continue; }
+          if (status === "rejected") { stats.rejected++; continue; }
           if (status === "pending_review") { stats.pending++; continue; }
 
-          // active + new => publish to Telegram exactly once.
-          stats.inserted++;
-          if (tgToken && tgChannel && !paused && !autoPublishPaused && telegramPosted < TELEGRAM_MAX_PER_RUN) {
+          // active + new => publish to Telegram exactly once (disabled in v6.31.4).
+          stats.published++;
+          if (DIRECT_PUBLISH_ENABLED && status === "active" && tgToken && tgChannel && !paused && !autoPublishPaused && telegramPosted < TELEGRAM_MAX_PER_RUN) {
             try {
               const payload: Record<string, unknown> = {
                 chat_id: tgChannel,
@@ -1176,16 +1218,16 @@ Deno.serve(async (req) => {
           last_status: stats.error ? "ok_with_errors" : "ok",
           fail_count: 0, http_status: 200, feed_items: stats.fetched,
         }).eq("id", source.id);
-        await sb.from("ingest_logs").insert({
+        await insertIngestLog(sb, {
           source_id: source.id, run_id: runId, run_at: nowIso,
           fetched: stats.fetched, inserted: stats.inserted, skipped_duplicate: stats.skipped_duplicate,
-          blocked: stats.blocked, error: stats.error,
-          telegram_posted: stats.telegram_posted, telegram_errors: stats.telegram_errors,
+          blocked: stats.blocked, pending: stats.pending, rejected: stats.rejected, published: stats.published,
+          error: stats.error, telegram_posted: stats.telegram_posted, telegram_errors: stats.telegram_errors,
         });
       } catch (e) {
         const msg = String((e as any)?.message || e).slice(0, 300);
         await sb.from("ingest_sources").update({ last_run_at: nowIso, last_checked_at: nowIso, last_status: "error" }).eq("id", source.id);
-        await sb.from("ingest_logs").insert({ source_id: source.id, run_id: runId, run_at: nowIso, fetched: stats.fetched, inserted: stats.inserted, skipped_duplicate: stats.skipped_duplicate, blocked: stats.blocked, error: `run_error: ${msg}` });
+        await insertIngestLog(sb, { source_id: source.id, run_id: runId, run_at: nowIso, fetched: stats.fetched, inserted: stats.inserted, skipped_duplicate: stats.skipped_duplicate, blocked: stats.blocked, pending: stats.pending, rejected: stats.rejected, published: stats.published, error: `run_error: ${msg}` });
         stats.error = `run_error: ${msg}`;
       }
       results.push(stats);
@@ -1195,9 +1237,10 @@ Deno.serve(async (req) => {
       fetched: a.fetched + r.fetched, inserted: a.inserted + r.inserted,
       skipped_duplicate: a.skipped_duplicate + r.skipped_duplicate,
       skipped_non_listing: a.skipped_non_listing + r.skipped_non_listing,
-      blocked: a.blocked + r.blocked, pending: a.pending + r.pending, telegram_posted: a.telegram_posted + r.telegram_posted,
+      blocked: a.blocked + r.blocked, pending: a.pending + r.pending, rejected: a.rejected + r.rejected,
+      published: a.published + r.published, telegram_posted: a.telegram_posted + r.telegram_posted,
       telegram_errors: a.telegram_errors + r.telegram_errors,
-    }), { fetched: 0, inserted: 0, skipped_duplicate: 0, skipped_non_listing: 0, blocked: 0, pending: 0, telegram_posted: 0, telegram_errors: 0 });
+    }), { fetched: 0, inserted: 0, skipped_duplicate: 0, skipped_non_listing: 0, blocked: 0, pending: 0, rejected: 0, published: 0, telegram_posted: 0, telegram_errors: 0 });
 
     // Record this run so the monitoring screen can show the last run and errors.
     try {

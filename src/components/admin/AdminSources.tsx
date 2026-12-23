@@ -17,6 +17,7 @@ type PendingRow = {
 };
 type LogRow = {
   id: string; source_id?: string; run_at?: string; fetched?: number; inserted?: number;
+  published?: number; pending?: number; rejected?: number;
   skipped_duplicate?: number; blocked?: number; telegram_posted?: number; telegram_errors?: number; error?: string | null;
 };
 
@@ -90,8 +91,8 @@ export function AdminSources({ token }: { token: string }) {
       setMsg({
         ok: true,
         text: L(
-          `شُغّل ${res?.sources ?? 0} مصدراً — جديد ${t.inserted ?? 0} · مكرر ${t.skipped_duplicate ?? 0} · محظور ${t.blocked ?? 0} · مراجعة ${t.pending ?? 0} · تيليجرام ${t.telegram_posted ?? 0} (أخطاء ${t.telegram_errors ?? 0})`,
-          `Ran ${res?.sources ?? 0} sources — new ${t.inserted ?? 0} · duplicate ${t.skipped_duplicate ?? 0} · blocked ${t.blocked ?? 0} · review ${t.pending ?? 0} · telegram ${t.telegram_posted ?? 0} (errors ${t.telegram_errors ?? 0})`,
+          `شُغّل ${res?.sources ?? 0} مصدراً — جديد ${t.inserted ?? 0} · منشور ${t.published ?? 0} · مراجعة ${t.pending ?? 0} · مرفوض ${t.rejected ?? 0} · مكرر ${t.skipped_duplicate ?? 0} · محظور ${t.blocked ?? 0} · تيليجرام ${t.telegram_posted ?? 0} (أخطاء ${t.telegram_errors ?? 0})`,
+          `Ran ${res?.sources ?? 0} sources — new ${t.inserted ?? 0} · published ${t.published ?? 0} · review ${t.pending ?? 0} · rejected ${t.rejected ?? 0} · duplicate ${t.skipped_duplicate ?? 0} · blocked ${t.blocked ?? 0} · telegram ${t.telegram_posted ?? 0} (errors ${t.telegram_errors ?? 0})`,
         ),
       });
       statusQ.status; // refresh is triggered by realtime/query retry; reload below
@@ -336,7 +337,7 @@ export function AdminSources({ token }: { token: string }) {
             <table className="w-full text-[11px] text-ink-200">
               <thead className="text-ink-400">
                 <tr>
-                  <th className="p-1 text-right">run_at</th><th className="p-1">fetched</th><th className="p-1">inserted</th>
+                  <th className="p-1 text-right">run_at</th><th className="p-1">fetched</th><th className="p-1">new</th><th className="p-1">published</th><th className="p-1">pending</th><th className="p-1">rejected</th>
                   <th className="p-1">dup</th><th className="p-1">blocked</th><th className="p-1">tg</th><th className="p-1 text-right">error</th>
                 </tr>
               </thead>
@@ -346,6 +347,9 @@ export function AdminSources({ token }: { token: string }) {
                     <td className="p-1" dir="ltr">{l.run_at ? new Date(l.run_at).toLocaleString() : "—"}</td>
                     <td className="p-1 text-center">{l.fetched ?? 0}</td>
                     <td className="p-1 text-center">{l.inserted ?? 0}</td>
+                    <td className="p-1 text-center">{l.published ?? 0}</td>
+                    <td className="p-1 text-center">{l.pending ?? 0}</td>
+                    <td className="p-1 text-center">{l.rejected ?? 0}</td>
                     <td className="p-1 text-center">{l.skipped_duplicate ?? 0}</td>
                     <td className="p-1 text-center">{l.blocked ?? 0}</td>
                     <td className="p-1 text-center">{l.telegram_posted ?? 0}/{l.telegram_errors ?? 0}</td>

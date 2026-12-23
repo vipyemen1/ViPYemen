@@ -144,6 +144,45 @@ export function listingQualityMissing(l: QualityListing): string[] {
   return missing;
 }
 
+/** True when a title looks like an ID/code (e.g. "SA BFA56A") and not a real title. */
+export function looksLikeCodeTitle(titleRaw: any): boolean {
+  const t = str(titleRaw).trim();
+  if (!t) return false;
+  if (AR.test(t)) return false;
+  const compact = t.replace(/[\s\-_./#]+/g, "");
+  if (!compact) return false;
+  if (/^[A-Z0-9]{3,16}$/i.test(compact)) return true;
+  return /^[A-Z0-9\s\-_./#]{3,24}$/i.test(t) && !/[aeiou]{2,}/i.test(t);
+}
+
+/** Strict pre-publish gate for auto-ingested items (v6.31.4).
+ * Returns clear Arabic rejection reasons. Empty array = passes this gate.
+ * Any rejected item is stored with status='rejected' and these reasons; never published. */
+export function ingestRejectionReasons(l: QualityListing & { source_url?: string | null }): string[] {
+  const reasons: string[] = [];
+  const title = str(l.title).trim();
+  const desc = str(l.description).trim();
+  const cat = str(l.category);
+  const isJob = cat === "jobs";
+  if (!title) reasons.push("العنوان فارغ");
+  else {
+    if (looksLikeCodeTitle(title)) reasons.push("العنوان كود/معرّف وليس عنواناً");
+    else if (title.length < 5) reasons.push("العنوان أقصر من الحد الأدنى");
+    if (!AR.test(title)) reasons.push("العنوان ليس عربياً وصفياً");
+  }
+  if (!desc) reasons.push("الوصف فارغ");
+  else {
+    if (title && desc.toLowerCase() === title.toLowerCase()) reasons.push("الوصف مطابق للعنوان");
+    else if (title.length >= 4 && desc.toLowerCase().includes(title.toLowerCase())) reasons.push("الوصف مكرر للعنوان");
+    if (desc.length < 10) reasons.push("الوصف أقصر من الحد الأدنى");
+  }
+  if (l.source_url !== undefined && !/^https?:\/\//i.test(str(l.source_url))) reasons.push("رابط المصدر مفقود");
+  if (!isJob && !hasImage(l)) reasons.push("لا توجد صورة صالحة");
+  if (!isJob && !hasPrice(l) && !hasExplicitContactPrice(l)) reasons.push("لا يوجد سعر ولا وصف حقيقي");
+  if ((cat === "real_estate" || cat === "realestate") && !hasCity(l)) reasons.push("الموقع عام (الدولة دون مدينة)");
+  return reasons;
+}
+
 export function isQualityComplete(l: QualityListing): boolean {
   if (l.quality_override === true) return true;
   return listingQualityMissing(l).length === 0;

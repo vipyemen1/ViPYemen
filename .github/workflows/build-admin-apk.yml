@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Admin app version (e.g. 6.31.3)"
+        description: "Admin app version (e.g. 6.31.4)"
         required: true
         type: string
   # On-demand rebuild from a commit: touch apps/admin-app/.build-admin to start it.

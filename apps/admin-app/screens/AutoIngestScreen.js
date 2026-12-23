@@ -18,6 +18,7 @@ export default function AutoIngestScreen() {
   const [sources, setSources] = useState([]);
   const [logs, setLogs] = useState([]);
   const [pending, setPending] = useState([]);
+  const [rejected, setRejected] = useState([]);
   const [blocklist, setBlocklist] = useState([]);
   const [anonymity, setAnonymity] = useState(null);
   const [anonDraft, setAnonDraft] = useState({ enabled: true, hide_source_name: true, hide_source_url: true, display_label: 'مصدر موثوق' });
@@ -36,10 +37,11 @@ export default function AutoIngestScreen() {
     setLoading(true);
     try {
       const sb = getSupabase();
-      const [s, l, p, b, cfg, tg] = await Promise.all([
+      const [s, l, p, r, b, cfg, tg] = await Promise.all([
         fetchRows('ingest_sources', { limit: 200 }),
         sb.from('ingest_logs').select('*,ingest_sources(name)').order('run_at', { ascending: false }).limit(30),
         fetchRows('listings', { limit: 100, filters: [{ col: 'status', val: 'pending_review' }] }),
+        fetchRows('listings', { limit: 100, order: 'updated_at', filters: [{ col: 'status', val: 'rejected' }] }),
         fetchRows('ingest_blocklist', { order: 'keyword', limit: 200 }),
         sb.from('app_config').select('value').eq('key', 'anonymity').maybeSingle(),
         sb.functions.invoke('telegram-admin', { body: { action: 'getChannelHealth' } }).catch(() => ({ data: null })),
@@ -47,6 +49,7 @@ export default function AutoIngestScreen() {
       setSources(s);
       setLogs(l.data || []);
       setPending(p);
+      setRejected(r);
       setBlocklist(b);
       const anon = cfg.data?.value || null;
       setAnonymity(anon);
@@ -114,7 +117,7 @@ export default function AutoIngestScreen() {
       if (error) throw error;
       if (data?.ok === false) throw new Error(data.error || 'فشل التشغيل');
       const t = data?.totals || {};
-      Alert.alert('تم التشغيل', `مصادر: ${data?.sources ?? 0}\nجديد: ${t.inserted ?? 0} · مكرر: ${t.skipped_duplicate ?? 0} · محظور: ${t.blocked ?? 0} · مراجعة: ${t.pending ?? 0}\nتيليجرام: ${t.telegram_posted ?? 0} (أخطاء ${t.telegram_errors ?? 0})`);
+      Alert.alert('تم التشغيل', `مصادر: ${data?.sources ?? 0}\nجديد (إجمالي): ${t.inserted ?? 0} — منشور: ${t.published ?? 0} · مراجعة: ${t.pending ?? 0} · مرفوض: ${t.rejected ?? 0} · مكرر: ${t.skipped_duplicate ?? 0} · محظور: ${t.blocked ?? 0}\nتيليجرام: ${t.telegram_posted ?? 0} (أخطاء ${t.telegram_errors ?? 0})`);
       await load();
     } catch (e) { Alert.alert('تعذر التشغيل', String(e?.message || e)); } finally { setBusy(false); }
   }
@@ -320,6 +323,16 @@ export default function AutoIngestScreen() {
         </View>
       ))}
 
+      <Text style={[ui.h2, { marginTop: 8 }]}>قائمة المرفوضات ({rejected.length})</Text>
+      {rejected.length === 0 ? <Text style={ui.muted}>لا يوجد.</Text> : rejected.map((p) => (
+        <View key={p.id} style={ui.card}>
+          <Text style={{ color: C.textTitle, fontWeight: '700', textAlign: 'right' }}>{p.title || '(بلا عنوان)'}</Text>
+          <Text style={[ui.muted, { marginTop: 2 }]}>{p.category} • {p.source_name || '-'} • {p.created_at ? new Date(p.created_at).toLocaleString() : ''}</Text>
+          <Text style={{ color: C.danger, fontSize: 11, fontWeight: '800', marginTop: 4 }}>سبب الرفض: {p.admin_note || 'غير مسجل'}</Text>
+          {p.source_url ? <Text style={[ui.muted, { marginTop: 2 }]}>{p.source_url}</Text> : null}
+        </View>
+      ))}
+
       <Text style={[ui.h2, { marginTop: 8 }]}>المحظورات</Text>
       <View style={{ flexDirection: 'row-reverse', gap: 8, marginBottom: 10 }}>
         <TextInput style={[ui.input, { flex: 1 }]} value={kw} onChangeText={setKw} placeholder="كلمة محظورة" placeholderTextColor={C.textMuted} />
@@ -337,7 +350,7 @@ export default function AutoIngestScreen() {
       {logs.map((l) => (
         <View key={l.id} style={ui.card}>
           <Text style={{ color: C.textTitle, fontWeight: '700', textAlign: 'right' }}>{l.ingest_sources?.name || l.source_id}</Text>
-          <Text style={[ui.muted, { marginTop: 2 }]}>fetched={l.fetched} inserted={l.inserted} skipped={l.skipped_duplicate} blocked={l.blocked}</Text>
+          <Text style={[ui.muted, { marginTop: 2 }]}>fetched={l.fetched} · جديد={l.inserted} · منشور={l.published ?? 0} · مراجعة={l.pending ?? 0} · مرفوض={l.rejected ?? 0} · مكرر={l.skipped_duplicate} · محظور={l.blocked}</Text>
           <Text style={[ui.muted, { marginTop: 2 }]}>{l.error || 'ok'} • {l.run_at ? new Date(l.run_at).toLocaleString() : ''}</Text>
         </View>
       ))}
