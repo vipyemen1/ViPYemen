@@ -13,8 +13,14 @@ import { setAppConfig } from "../_shared/appConfig.ts";
 import { isServiceRoleKey } from "../_shared/auth.ts";
 
 const UA = "ViPYemenBot/1.0 (+https://vipyemen.app)";
-const MAX_PER_SOURCE = 20;
-const FETCH_TIMEOUT_MS = 15000;
+const MAX_PER_SOURCE = 10;
+const FETCH_TIMEOUT_MS = 10000;
+// Supabase Edge Function idle timeout is 150s. Keep every run well below it
+// and continue the remaining work on the next scheduled run.
+const TIME_BUDGET_MS = 95000;
+const MAX_SOURCES_PER_RUN = 8;
+let RUN_STARTED_AT = Date.now();
+const timeLeft = () => Date.now() - RUN_STARTED_AT < TIME_BUDGET_MS;
 
 // Approved hosts only (the allowlist required by the release spec).
 const ALLOWED_HOSTS = new Set([
@@ -251,6 +257,7 @@ function extractJsonItems(json: unknown): Item[] {
 // تعبئة رجعية: تُستعاد الصور والأسعار والموقع والمواصفات من صفحة المصدر
 // وتُعاد الصور إلى Supabase Storage. أي إعلان منشور يبقى ناقصاً يُعاد للمراجعة.
 async function runBackfill(sb: any, limit = 30) {
+  const started = Date.now();
   const stats = { checked: 0, enriched_images: 0, enriched_price: 0, enriched_fields: 0, hidden_incomplete: 0, recovered_active: 0, still_missing: 0, updated: 0, errors: [] as string[] };
   const { data: rows, error } = await sb.from("listings").select("*")
     .in("status", ["active", "pending_review", "sold", "hired", "vacant"])
@@ -264,6 +271,7 @@ async function runBackfill(sb: any, limit = 30) {
     return missing.length > 0 || phoneInTitle;
   }).slice(0, limit);
   for (const r of targets) {
+    if (Date.now() - started > TIME_BUDGET_MS) break;
     stats.checked++;
     try {
       const url = isAllowedUrl(String(r.source_url || ""));
@@ -331,6 +339,7 @@ async function runBackfill(sb: any, limit = 30) {
 }
 
 Deno.serve(async (req) => {
+  RUN_STARTED_AT = Date.now();
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
@@ -411,6 +420,7 @@ Deno.serve(async (req) => {
       .select("id,name,url,category,type,is_active,mixed,fail_count,rejected_paths")
       .eq("is_active", true)
       .lt("fail_count", 3)
+      .order("last_run_at", { ascending: true, nullsFirst: true })
       .order("name", { ascending: true })
       .limit(50);
     // Migration v6.31.1 adds rejected_paths; keep working before it is applied.
@@ -419,6 +429,7 @@ Deno.serve(async (req) => {
         .select("id,name,url,category,type,is_active,mixed,fail_count")
         .eq("is_active", true)
         .lt("fail_count", 3)
+        .order("last_run_at", { ascending: true, nullsFirst: true })
         .order("name", { ascending: true })
         .limit(50);
     }
@@ -428,6 +439,7 @@ Deno.serve(async (req) => {
 
     const results: any[] = [];
     for (const source of sources || []) {
+      if (results.length >= MAX_SOURCES_PER_RUN || (results.length > 0 && !timeLeft())) break;
       const nowIso = new Date().toISOString();
       const runId = crypto.randomUUID();
       const stats = { source: source.name, source_id: source.id, feed_url: source.url, fetched: 0, inserted: 0, skipped_duplicate: 0, skipped_non_listing: 0, blocked: 0, pending: 0, telegram_posted: 0, telegram_errors: 0, error: null as string | null };
@@ -477,7 +489,7 @@ Deno.serve(async (req) => {
 
         let newRows = 0;
         for (const item of items) {
-          if (newRows >= MAX_PER_SOURCE) break;
+          if (newRows >= MAX_PER_SOURCE || !timeLeft()) break;
           const link = isAllowedUrl(String(item.link || "").trim());
           if (!link) continue;
           const sourceUrl = link.toString();
