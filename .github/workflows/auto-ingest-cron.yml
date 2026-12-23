@@ -74,7 +74,8 @@ jobs:
           fi
 
           if [ "$HTTP" != "200" ]; then
-            echo "::error::auto-ingest returned HTTP $HTTP (tried: $TRIED; service key kind=$KEY_KIND role=$KEY_ROLE; ingest secret set=$([ -n "$INGEST" ] && echo yes || echo no))"
+            RESP="$(head -c 300 /tmp/ingest.json 2>/dev/null | tr '\n' ' ')"
+            echo "::error::auto-ingest returned HTTP $HTTP (tried: $TRIED; service key kind=$KEY_KIND role=$KEY_ROLE; ingest secret set=$([ -n "$INGEST" ] && echo yes || echo no)) response=$RESP"
             exit 1
           fi
           if ! grep -q '"ok":true' /tmp/ingest.json; then
@@ -122,7 +123,8 @@ jobs:
           head -c 1200 /tmp/backfill.json || true
           echo
           if [ "$HTTP" != "200" ]; then
-            echo "::error::auto-ingest backfill returned HTTP $HTTP (tried: $TRIED)"
+            RESP="$(head -c 300 /tmp/backfill.json 2>/dev/null | tr '\n' ' ')"
+            echo "::error::auto-ingest backfill returned HTTP $HTTP (tried: $TRIED) response=$RESP"
             exit 1
           fi
           if ! grep -q '"ok":true' /tmp/backfill.json; then
