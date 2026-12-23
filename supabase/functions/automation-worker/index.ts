@@ -6,6 +6,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { normalizeChatId, parseChatIds, chatValidationError, channelHelp } from "../_shared/telegram.ts";
 import { validateForPublish } from "../_shared/quality.ts";
+import { setAppConfig } from "../_shared/appConfig.ts";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -44,11 +45,7 @@ async function recordHealth(sb: any, entry: Record<string, unknown>) {
   try {
     const { data } = await sb.from("app_config").select("value").eq("key", "telegram_health").maybeSingle();
     const prev = data?.value && typeof data.value === "object" ? data.value : {};
-    await sb.from("app_config").upsert({
-      key: "telegram_health",
-      value: { ...prev, ...entry, updated_at: new Date().toISOString() },
-      updated_at: new Date().toISOString(),
-    });
+    await setAppConfig(sb, "telegram_health", { ...prev, ...entry, updated_at: new Date().toISOString() });
   } catch { /* health must never break a job */ }
 }
 

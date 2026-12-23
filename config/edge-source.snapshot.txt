@@ -7,6 +7,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { normalizeChatId, parseChatIds, chatValidationError, channelHelp } from "../_shared/telegram.ts";
 import { validateForPublish } from "../_shared/quality.ts";
+import { setAppConfig } from "../_shared/appConfig.ts";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -75,7 +76,7 @@ async function enforceBotProfile(
     const last = state?.value?.at ? Date.parse(String(state.value.at)) : 0;
     if (Date.now() - last < 60 * 60 * 1000) return { ok: true, skipped: "throttled" };
   }
-  await admin.from("app_config").upsert({ key: PROFILE_GUARD_KEY, value: { at: new Date().toISOString() } });
+  await setAppConfig(admin, PROFILE_GUARD_KEY, { at: new Date().toISOString() });
 
   if (!approved) {
     await auditBotProfile({
@@ -144,7 +145,7 @@ async function recordChannelHealth(entry: Record<string, unknown>) {
     const { data } = await admin.from("app_config").select("value").eq("key", "telegram_health").maybeSingle();
     const prev = (data?.value && typeof data.value === "object") ? data.value : {};
     const next = { ...prev, ...entry, updated_at: new Date().toISOString() };
-    await admin.from("app_config").upsert({ key: "telegram_health", value: next, updated_at: new Date().toISOString() });
+    await setAppConfig(admin, "telegram_health", next);
   } catch { /* health must never break a request */ }
 }
 
@@ -390,7 +391,7 @@ Deno.serve(async (req) => {
         };
         try {
           const admin = createClient(ENV("SUPABASE_URL"), ENV("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
-          const { error } = await admin.from("app_config").upsert({ key: "telegram_channel", value, updated_at: new Date().toISOString() });
+          const { error } = await setAppConfig(admin, "telegram_channel", value);
           if (error) return json({ ok: false, error: `تعذّر حفظ معرف القناة: ${error.message}` });
         } catch (e) {
           return json({ ok: false, error: `تعذّر حفظ معرف القناة: ${String((e as Error)?.message || e)}` });
@@ -475,7 +476,7 @@ Deno.serve(async (req) => {
         const url = ENV("SUPABASE_URL"); const service = ENV("SUPABASE_SERVICE_ROLE_KEY");
         const admin = createClient(url, service, { auth: { persistSession: false } });
         const value = { paused: Boolean(body.paused), at: new Date().toISOString() };
-        const { error } = await admin.from("app_config").upsert({ key: "telegram_channel_state", value });
+        const { error } = await setAppConfig(admin, "telegram_channel_state", value);
         if (error) return json({ ok: false, error: error.message }, 200);
         return json({ ok: true, ...value });
       }
@@ -512,6 +513,7 @@ import {
   extractFromHtml, fetchPageHtml, extractItemBlockImages, rehostImages, isNonListingUrl, extractListingCode,
 } from "../_shared/extract.ts";
 import { listingQualityMissing } from "../_shared/quality.ts";
+import { setAppConfig } from "../_shared/appConfig.ts";
 
 const UA = "ViPYemenBot/1.0 (+https://vipyemen.app)";
 const MAX_PER_SOURCE = 20;
@@ -644,7 +646,7 @@ async function saveHealth(sb: any, entry: Record<string, unknown>) {
   try {
     const { data } = await sb.from("app_config").select("value").eq("key", "telegram_health").maybeSingle();
     const prev = data?.value && typeof data.value === "object" ? data.value : {};
-    await sb.from("app_config").upsert({ key: "telegram_health", value: { ...prev, ...entry, updated_at: new Date().toISOString() }, updated_at: new Date().toISOString() });
+    await setAppConfig(sb, "telegram_health", { ...prev, ...entry, updated_at: new Date().toISOString() });
   } catch { /* health is best effort */ }
 }
 
@@ -1199,6 +1201,7 @@ Deno.serve(async (req) => {
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { normalizeChatId, parseChatIds, chatValidationError, channelHelp } from "../_shared/telegram.ts";
 import { validateForPublish } from "../_shared/quality.ts";
+import { setAppConfig } from "../_shared/appConfig.ts";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -1237,11 +1240,7 @@ async function recordHealth(sb: any, entry: Record<string, unknown>) {
   try {
     const { data } = await sb.from("app_config").select("value").eq("key", "telegram_health").maybeSingle();
     const prev = data?.value && typeof data.value === "object" ? data.value : {};
-    await sb.from("app_config").upsert({
-      key: "telegram_health",
-      value: { ...prev, ...entry, updated_at: new Date().toISOString() },
-      updated_at: new Date().toISOString(),
-    });
+    await setAppConfig(sb, "telegram_health", { ...prev, ...entry, updated_at: new Date().toISOString() });
   } catch { /* health must never break a job */ }
 }
 

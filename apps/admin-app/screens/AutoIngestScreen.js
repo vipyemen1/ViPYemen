@@ -6,6 +6,7 @@ import { getSupabase } from '../lib/supabaseClient';
 import { ui, C } from '../lib/ui';
 import { useLiveRefresh } from '../lib/useLive';
 import { listingQualityMissing, isQualityOverridden } from '../lib/listingQuality';
+import { setAppConfig } from '../lib/appConfig';
 
 /**
  * المصادر وإخفاء الهوية — port of web AdminSources.
@@ -97,7 +98,7 @@ export default function AutoIngestScreen() {
       await requireAdmin();
       const sb = getSupabase();
       const value = { ...anonDraft, display_label: String(anonDraft.display_label || '').trim() || 'مصدر موثوق', updated_at: nowIso() };
-      const { error } = await sb.from('app_config').upsert({ key: 'anonymity', value, updated_at: nowIso() }, { onConflict: 'key' });
+      const { error } = await setAppConfig(sb, 'anonymity', value);
       if (error) throw error;
       setAnonymity(value);
       Alert.alert('تم', 'حُفظ إعداد إخفاء الهوية في app_config/anonymity.');

@@ -8,6 +8,7 @@
  *          "NOT_CONFIGURED: ..." error. They never report success.
  */
 import { listingQualityMissing } from './listingQuality';
+import { setAppConfig } from './appConfig';
 
 type Any = any;
 
@@ -343,7 +344,7 @@ export async function groupAMutation(c: Any, mod: string, fn: string, args: Any)
       for (const k of ['enabled', 'hide_source_name', 'hide_source_url', 'display_label']) if (args?.[k] !== undefined) patch[k] = args[k];
       const { data: cur } = await c.from('app_config').select('value').eq('key', 'anonymity').maybeSingle();
       const value = { ...(cur?.value && typeof cur.value === 'object' ? cur.value : {}), ...patch, updated_at: now };
-      const { error } = await c.from('app_config').upsert({ key: 'anonymity', value, updated_at: now }, { onConflict: 'key' });
+      const { error } = await setAppConfig(c, 'anonymity', value);
       if (error) throw new Error(error.message);
       return { ok: true, ...value, configured: true };
     }
@@ -373,7 +374,7 @@ export async function groupAMutation(c: Any, mod: string, fn: string, args: Any)
       const { data: row } = await c.from('app_config').select('value').eq('key', 'live_notices').maybeSingle();
       const list = Array.isArray(row?.value) ? row.value : [];
       list.unshift({ message: args?.message || '', level: args?.level || 'info', at: now });
-      const { error } = await c.from('app_config').upsert({ key: 'live_notices', value: list.slice(0, 20), updated_at: now });
+      const { error } = await setAppConfig(c, 'live_notices', list.slice(0, 20));
       if (error) throw new Error(error.message); return { ok: true, notices: list.slice(0, 20) };
     }
     if (fn === 'runArchiveNow') {
@@ -384,7 +385,7 @@ export async function groupAMutation(c: Any, mod: string, fn: string, args: Any)
     if (fn === 'buildIndexNow') {
       const { data } = await c.from('listings').select('id', { count: 'exact', head: true }).eq('status', 'published');
       const value = { built_at: now, public_listings: (data as Any)?.length ?? 0 };
-      const { error } = await c.from('app_config').upsert({ key: 'search_index', value, updated_at: now });
+      const { error } = await setAppConfig(c, 'search_index', value);
       if (error) throw new Error(error.message); return { ok: true, ...value };
     }
   }
@@ -398,7 +399,7 @@ export async function groupAMutation(c: Any, mod: string, fn: string, args: Any)
       if (error) throw new Error(error.message);
       const by: Any = {}; for (const r of data || []) { by[r.employer_key] = by[r.employer_key] || { count: 0, sum: 0 }; by[r.employer_key].count++; by[r.employer_key].sum += Number(r.rating) || 0; }
       const out: Any = {}; for (const k of Object.keys(by)) out[k] = { count: by[k].count, avg: by[k].sum / by[k].count };
-      const { error: e2 } = await c.from('app_config').upsert({ key: 'employer_ratings', value: out, updated_at: now });
+      const { error: e2 } = await setAppConfig(c, 'employer_ratings', out);
       if (e2) throw new Error(e2.message); return { ok: true, employers: out };
     }
   }

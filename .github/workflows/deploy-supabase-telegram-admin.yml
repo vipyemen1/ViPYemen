@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - 'supabase/functions/telegram-admin/**'
+      - 'supabase/functions/_shared/**'
       - '.github/workflows/deploy-supabase-telegram-admin.yml'
 
 permissions:
@@ -54,4 +55,4 @@ jobs:
           supabase link --project-ref "$SUPABASE_PROJECT_REF"
 
           echo "Deploying telegram-admin function..."
-          supabase functions deploy telegram-admin --project-ref "$SUPABASE_PROJECT_REF" --yes
+          supabase functions deploy telegram-admin --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt --yes

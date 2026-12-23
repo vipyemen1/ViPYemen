@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { supabase, getSupabase } from './supabaseClient';
 import { NOT_HANDLED, EXTERNAL_STUBS, stubError, telegram, groupAQuery, groupAMutation } from './adminModules';
 import { listingQualityMissing } from './listingQuality';
+import { setAppConfig } from './appConfig';
 
 type Any = any;
 const ADMIN_EMAILS = new Set(['vipyemen1@outlook.com', 'vipyemen.bot@gmail.com']);
@@ -598,7 +599,7 @@ async function mutationByRef(name: string, args: Any): Promise<any> {
   }
   case has(name, 'settings', 'updateSetting'): {
     const { key, value } = args || {};
-    const { error } = await c.from('app_config').upsert({ key, value, updated_at: new Date().toISOString() });
+    const { error } = await setAppConfig(c, key, value);
     if (error) throw new Error(error.message);
     return { ok: true };
   }

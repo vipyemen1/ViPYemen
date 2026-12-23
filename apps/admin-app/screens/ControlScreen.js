@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { fmtDate, nowIso, requireAdmin, showError } from '../lib/adminApi';
+import { setAppConfig } from '../lib/appConfig';
 import { getSupabase } from '../lib/supabaseClient';
 import { Icon } from '../lib/icons';
 import { ui, C } from '../lib/ui';
@@ -112,7 +113,7 @@ export default function ControlScreen() {
       await requireAdmin();
       const sb = getSupabase();
       const next = [{ message: notice.message.trim(), level: notice.level || 'info', at: nowIso() }, ...notices].slice(0, 20);
-      const { error } = await sb.from('app_config').upsert({ key: 'live_notices', value: next, updated_at: nowIso() }, { onConflict: 'key' });
+      const { error } = await setAppConfig(sb, 'live_notices', next);
       if (error) throw error;
       setNotice({ message: '', level: 'info' });
       await load();
@@ -139,7 +140,7 @@ export default function ControlScreen() {
       const sb = getSupabase();
       const { count } = await sb.from('listings').select('id', { count: 'exact', head: true }).eq('status', 'active');
       const value = { built_at: nowIso(), public_listings: count || 0 };
-      const { error } = await sb.from('app_config').upsert({ key: 'search_index', value, updated_at: nowIso() }, { onConflict: 'key' });
+      const { error } = await setAppConfig(sb, 'search_index', value);
       if (error) throw error;
       Alert.alert('تم', `تم بناء الفهرس: ${value.public_listings} إعلان منشور.`);
     } catch (e) { showError(e); } finally { setBusy(false); }

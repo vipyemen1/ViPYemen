@@ -9,6 +9,7 @@ import {
   extractFromHtml, fetchPageHtml, extractItemBlockImages, rehostImages, isNonListingUrl, extractListingCode,
 } from "../_shared/extract.ts";
 import { listingQualityMissing } from "../_shared/quality.ts";
+import { setAppConfig } from "../_shared/appConfig.ts";
 
 const UA = "ViPYemenBot/1.0 (+https://vipyemen.app)";
 const MAX_PER_SOURCE = 20;
@@ -141,7 +142,7 @@ async function saveHealth(sb: any, entry: Record<string, unknown>) {
   try {
     const { data } = await sb.from("app_config").select("value").eq("key", "telegram_health").maybeSingle();
     const prev = data?.value && typeof data.value === "object" ? data.value : {};
-    await sb.from("app_config").upsert({ key: "telegram_health", value: { ...prev, ...entry, updated_at: new Date().toISOString() }, updated_at: new Date().toISOString() });
+    await setAppConfig(sb, "telegram_health", { ...prev, ...entry, updated_at: new Date().toISOString() });
   } catch { /* health is best effort */ }
 }
 

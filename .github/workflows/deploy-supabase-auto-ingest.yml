@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - 'supabase/functions/auto-ingest/**'
+      - 'supabase/functions/_shared/**'
       - '.github/workflows/deploy-supabase-auto-ingest.yml'
 
 permissions:
@@ -39,11 +40,7 @@ jobs:
             exit 0
           fi
 
-          if [ -z "$SUPABASE_PROJECT_REF" ]; then
-            echo "SKIP: SUPABASE_PROJECT_REF secret is not configured"
-            echo "Set it to the 20-character project reference from Supabase Dashboard → Project Settings"
-            exit 0
-          fi
+          SUPABASE_PROJECT_REF="${SUPABASE_PROJECT_REF:-yubjinfqrrikxpcuwdum}"
 
           if [[ ! "$SUPABASE_PROJECT_REF" =~ ^[a-z0-9]{20}$ ]]; then
             echo "::error::SUPABASE_PROJECT_REF is invalid; it must be exactly 20 lowercase letters (for example: abcdefghijklmnopqrst)."
@@ -55,4 +52,4 @@ jobs:
           supabase link --project-ref "$SUPABASE_PROJECT_REF"
 
           echo "Deploying auto-ingest function..."
-          supabase functions deploy auto-ingest --project-ref "$SUPABASE_PROJECT_REF" --yes
+          supabase functions deploy auto-ingest --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt --yes

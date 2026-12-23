@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
 import { fetchRows, showError } from '../lib/adminApi';
+import { setAppConfig } from '../lib/appConfig';
 import { getSupabase } from '../lib/supabaseClient';
 import { PRIVACY_URL } from '../lib/links';
 import TelegramCard from '../lib/TelegramCard';
@@ -50,7 +51,7 @@ export default function SettingsScreen() {
 
   async function upsert(key, value) {
     const sb = getSupabase();
-    const { error } = await sb.from('app_config').upsert({ key, value, updated_at: new Date().toISOString() }, { onConflict: 'key' });
+    const { error } = await setAppConfig(sb, key, value);
     if (error) throw error;
   }
 

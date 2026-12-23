@@ -3,22 +3,30 @@ name: Auto Ingest Cron (every 30 minutes)
 on:
   schedule:
     - cron: '*/30 * * * *'
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: auto-ingest-cron
+  cancel-in-progress: false
+
 jobs:
   ingest:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - name: Invoke auto-ingest Edge Function
         env:
           SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
+          set -euo pipefail
           SUPABASE_URL="${SUPABASE_URL:-https://yubjinfqrrikxpcuwdum.supabase.co}"
           URL="${SUPABASE_URL%/}/functions/v1/auto-ingest"
           KEY="${SUPABASE_SERVICE_ROLE_KEY}"
@@ -29,10 +37,11 @@ jobs:
           echo "Invoking auto-ingest..."
           HTTP=$(curl -s -o /tmp/ingest.json -w "%{http_code}" -X POST "$URL" \
             -H "Authorization: Bearer $KEY" \
+            -H "apikey: $KEY" \
             -H "Content-Type: application/json" \
             -d '{"action":"sync","source":"github-cron"}')
           echo "HTTP=$HTTP"
-          cat /tmp/ingest.json | head -c 1000 || true
+          head -c 1000 /tmp/ingest.json || true
           echo
           if [ "$HTTP" != "200" ]; then
             echo "::error::auto-ingest returned HTTP $HTTP"
@@ -48,6 +57,7 @@ jobs:
           SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
+          set -euo pipefail
           SUPABASE_URL="${SUPABASE_URL:-https://yubjinfqrrikxpcuwdum.supabase.co}"
           URL="${SUPABASE_URL%/}/functions/v1/auto-ingest"
           KEY="${SUPABASE_SERVICE_ROLE_KEY}"
@@ -58,12 +68,17 @@ jobs:
           echo "Invoking auto-ingest backfill..."
           HTTP=$(curl -s -o /tmp/backfill.json -w "%{http_code}" -X POST "$URL" \
             -H "Authorization: Bearer $KEY" \
+            -H "apikey: $KEY" \
             -H "Content-Type: application/json" \
             -d '{"action":"backfill","limit":40}')
           echo "HTTP=$HTTP"
-          cat /tmp/backfill.json | head -c 1200 || true
+          head -c 1200 /tmp/backfill.json || true
           echo
           if [ "$HTTP" != "200" ]; then
             echo "::error::auto-ingest backfill returned HTTP $HTTP"
+            exit 1
+          fi
+          if ! grep -q '"ok":true' /tmp/backfill.json; then
+            echo "::error::auto-ingest backfill did not return ok:true"
             exit 1
           fi

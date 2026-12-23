@@ -3,28 +3,40 @@ name: Automation Worker (every 5 minutes)
 on:
   schedule:
     - cron: '*/5 * * * *'
+  workflow_run:
+    workflows: ["Deploy Supabase Automation Worker"]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: automation-worker
+  cancel-in-progress: false
+
 jobs:
   worker:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Process system_jobs queue (telegram publish + retries)
         env:
           SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           INGEST_SECRET: ${{ secrets.INGEST_SECRET }}
         run: |
+          set -euo pipefail
           SUPABASE_URL="${SUPABASE_URL:-https://yubjinfqrrikxpcuwdum.supabase.co}"
           URL="${SUPABASE_URL%/}/functions/v1/automation-worker"
-          if [ -n "$INGEST_SECRET" ]; then
-            AUTH_HEADER="x-ingest-secret: $INGEST_SECRET"
-          elif [ -n "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+          if [ -n "$SUPABASE_SERVICE_ROLE_KEY" ]; then
             AUTH_HEADER="Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY"
+            APIKEY="$SUPABASE_SERVICE_ROLE_KEY"
+          elif [ -n "$INGEST_SECRET" ]; then
+            AUTH_HEADER="x-ingest-secret: $INGEST_SECRET"
+            APIKEY="$SUPABASE_ANON_KEY"
           else
             echo "SKIP: no SUPABASE_SERVICE_ROLE_KEY and no INGEST_SECRET secret configured."
             exit 0
@@ -32,10 +44,11 @@ jobs:
           echo "Invoking automation-worker..."
           HTTP=$(curl -s -o /tmp/worker.json -w "%{http_code}" -X POST "$URL" \
             -H "$AUTH_HEADER" \
+            ${APIKEY:+-H "apikey: $APIKEY"} \
             -H "Content-Type: application/json" \
             -d '{"action":"run","worker":"github-cron","limit":20}')
           echo "HTTP=$HTTP"
-          cat /tmp/worker.json | head -c 1200 || true
+          head -c 1200 /tmp/worker.json || true
           echo
           if [ "$HTTP" != "200" ]; then
             echo "::error::automation-worker returned HTTP $HTTP"
