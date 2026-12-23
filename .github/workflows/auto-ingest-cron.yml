@@ -24,61 +24,108 @@ jobs:
       - name: Invoke auto-ingest Edge Function
         env:
           SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          INGEST_SECRET: ${{ secrets.INGEST_SECRET }}
         run: |
           set -euo pipefail
+          trim() { printf '%s' "${1:-}" | tr -d '\r\n' | sed -E "s/^[[:space:]\"']+//; s/[[:space:]\"']+$//"; }
           SUPABASE_URL="${SUPABASE_URL:-https://yubjinfqrrikxpcuwdum.supabase.co}"
           URL="${SUPABASE_URL%/}/functions/v1/auto-ingest"
-          KEY="${SUPABASE_SERVICE_ROLE_KEY}"
-          if [ -z "$KEY" ]; then
-            echo "SKIP: SUPABASE_SERVICE_ROLE_KEY secret is not configured; auto-ingest needs service_role (or INGEST_SECRET)."
+          SERVICE_KEY="$(trim "${SUPABASE_SERVICE_ROLE_KEY:-}")"
+          INGEST="$(trim "${INGEST_SECRET:-}")"
+          ANON="$(trim "${SUPABASE_ANON_KEY:-}")"
+          if [ -z "$SERVICE_KEY" ] && [ -z "$INGEST" ]; then
+            echo "SKIP: SUPABASE_SERVICE_ROLE_KEY and INGEST_SECRET secrets are not configured."
             exit 0
           fi
-          echo "Invoking auto-ingest..."
-          HTTP=$(curl -s -o /tmp/ingest.json -w "%{http_code}" -X POST "$URL" \
-            -H "Authorization: Bearer $KEY" \
-            -H "apikey: $KEY" \
-            -H "Content-Type: application/json" \
-            -d '{"action":"sync","source":"github-cron"}')
+
+          BODY='{"action":"sync","source":"github-cron"}'
+          TRIED=""
+          HTTP=000
+          if [ -n "$SERVICE_KEY" ]; then
+            TRIED="service_role"
+            HTTP=$(curl -s -o /tmp/ingest.json -w "%{http_code}" -X POST "$URL" \
+              -H "Authorization: Bearer $SERVICE_KEY" -H "apikey: $SERVICE_KEY" \
+              -H "Content-Type: application/json" -d "$BODY") || true
+            echo "auto-ingest via service_role: HTTP=$HTTP"
+          fi
+          if { [ "$HTTP" != "200" ] || ! grep -q '"ok":true' /tmp/ingest.json 2>/dev/null; } && [ -n "$INGEST" ]; then
+            TRIED="${TRIED:+$TRIED,}ingest_secret"
+            HTTP=$(curl -s -o /tmp/ingest.json -w "%{http_code}" -X POST "$URL" \
+              -H "x-ingest-secret: $INGEST" ${ANON:+-H "apikey: $ANON"} \
+              -H "Content-Type: application/json" -d "$BODY") || true
+            echo "auto-ingest via ingest_secret: HTTP=$HTTP"
+          fi
           echo "HTTP=$HTTP"
           head -c 1000 /tmp/ingest.json || true
           echo
+
+          # Non-secret diagnostics: JWT role claim and key kind only.
+          KEY_ROLE="none"
+          KEY_KIND="none"
+          if [ -n "$SERVICE_KEY" ]; then
+            if [[ "$SERVICE_KEY" == eyJ*.*.* ]]; then
+              KEY_KIND="jwt"
+              KEY_ROLE="$(SERVICE_KEY="$SERVICE_KEY" python3 -c 'import os,base64,json; p=os.environ["SERVICE_KEY"].split(".")[1]; p+="="*((4-len(p)%4)%4); print(json.loads(base64.urlsafe_b64decode(p)).get("role","unknown"))' 2>/dev/null || echo unknown)"
+            else
+              KEY_KIND="non-jwt"
+            fi
+          fi
+
           if [ "$HTTP" != "200" ]; then
-            echo "::error::auto-ingest returned HTTP $HTTP"
+            echo "::error::auto-ingest returned HTTP $HTTP (tried: $TRIED; service key kind=$KEY_KIND role=$KEY_ROLE; ingest secret set=$([ -n "$INGEST" ] && echo yes || echo no))"
             exit 1
           fi
           if ! grep -q '"ok":true' /tmp/ingest.json; then
-            echo "::error::auto-ingest did not return ok:true"
+            echo "::error::auto-ingest did not return ok:true (tried: $TRIED)"
             exit 1
           fi
 
       - name: Backfill missing images/price/fields from source pages
         env:
           SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          INGEST_SECRET: ${{ secrets.INGEST_SECRET }}
         run: |
           set -euo pipefail
+          trim() { printf '%s' "${1:-}" | tr -d '\r\n' | sed -E "s/^[[:space:]\"']+//; s/[[:space:]\"']+$//"; }
           SUPABASE_URL="${SUPABASE_URL:-https://yubjinfqrrikxpcuwdum.supabase.co}"
           URL="${SUPABASE_URL%/}/functions/v1/auto-ingest"
-          KEY="${SUPABASE_SERVICE_ROLE_KEY}"
-          if [ -z "$KEY" ]; then
-            echo "SKIP: SUPABASE_SERVICE_ROLE_KEY secret is not configured."
+          SERVICE_KEY="$(trim "${SUPABASE_SERVICE_ROLE_KEY:-}")"
+          INGEST="$(trim "${INGEST_SECRET:-}")"
+          ANON="$(trim "${SUPABASE_ANON_KEY:-}")"
+          if [ -z "$SERVICE_KEY" ] && [ -z "$INGEST" ]; then
+            echo "SKIP: no automation secrets configured."
             exit 0
           fi
-          echo "Invoking auto-ingest backfill..."
-          HTTP=$(curl -s -o /tmp/backfill.json -w "%{http_code}" -X POST "$URL" \
-            -H "Authorization: Bearer $KEY" \
-            -H "apikey: $KEY" \
-            -H "Content-Type: application/json" \
-            -d '{"action":"backfill","limit":40}')
+
+          BODY='{"action":"backfill","limit":40}'
+          TRIED=""
+          HTTP=000
+          if [ -n "$SERVICE_KEY" ]; then
+            TRIED="service_role"
+            HTTP=$(curl -s -o /tmp/backfill.json -w "%{http_code}" -X POST "$URL" \
+              -H "Authorization: Bearer $SERVICE_KEY" -H "apikey: $SERVICE_KEY" \
+              -H "Content-Type: application/json" -d "$BODY") || true
+            echo "backfill via service_role: HTTP=$HTTP"
+          fi
+          if { [ "$HTTP" != "200" ] || ! grep -q '"ok":true' /tmp/backfill.json 2>/dev/null; } && [ -n "$INGEST" ]; then
+            TRIED="${TRIED:+$TRIED,}ingest_secret"
+            HTTP=$(curl -s -o /tmp/backfill.json -w "%{http_code}" -X POST "$URL" \
+              -H "x-ingest-secret: $INGEST" ${ANON:+-H "apikey: $ANON"} \
+              -H "Content-Type: application/json" -d "$BODY") || true
+            echo "backfill via ingest_secret: HTTP=$HTTP"
+          fi
           echo "HTTP=$HTTP"
           head -c 1200 /tmp/backfill.json || true
           echo
           if [ "$HTTP" != "200" ]; then
-            echo "::error::auto-ingest backfill returned HTTP $HTTP"
+            echo "::error::auto-ingest backfill returned HTTP $HTTP (tried: $TRIED)"
             exit 1
           fi
           if ! grep -q '"ok":true' /tmp/backfill.json; then
-            echo "::error::auto-ingest backfill did not return ok:true"
+            echo "::error::auto-ingest backfill did not return ok:true (tried: $TRIED)"
             exit 1
           fi

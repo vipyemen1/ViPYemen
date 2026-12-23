@@ -29,32 +29,54 @@ jobs:
           INGEST_SECRET: ${{ secrets.INGEST_SECRET }}
         run: |
           set -euo pipefail
+          trim() { printf '%s' "${1:-}" | tr -d '\r\n' | sed -E "s/^[[:space:]\"']+//; s/[[:space:]\"']+$//"; }
           SUPABASE_URL="${SUPABASE_URL:-https://yubjinfqrrikxpcuwdum.supabase.co}"
           URL="${SUPABASE_URL%/}/functions/v1/automation-worker"
-          if [ -n "$SUPABASE_SERVICE_ROLE_KEY" ]; then
-            AUTH_HEADER="Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY"
-            APIKEY="$SUPABASE_SERVICE_ROLE_KEY"
-          elif [ -n "$INGEST_SECRET" ]; then
-            AUTH_HEADER="x-ingest-secret: $INGEST_SECRET"
-            APIKEY="$SUPABASE_ANON_KEY"
-          else
-            echo "SKIP: no SUPABASE_SERVICE_ROLE_KEY and no INGEST_SECRET secret configured."
+          SERVICE_KEY="$(trim "${SUPABASE_SERVICE_ROLE_KEY:-}")"
+          INGEST="$(trim "${INGEST_SECRET:-}")"
+          ANON="$(trim "${SUPABASE_ANON_KEY:-}")"
+          if [ -z "$SERVICE_KEY" ] && [ -z "$INGEST" ]; then
+            echo "SKIP: SUPABASE_SERVICE_ROLE_KEY and INGEST_SECRET secrets are not configured."
             exit 0
           fi
-          echo "Invoking automation-worker..."
-          HTTP=$(curl -s -o /tmp/worker.json -w "%{http_code}" -X POST "$URL" \
-            -H "$AUTH_HEADER" \
-            ${APIKEY:+-H "apikey: $APIKEY"} \
-            -H "Content-Type: application/json" \
-            -d '{"action":"run","worker":"github-cron","limit":20}')
+
+          BODY='{"action":"run","worker":"github-cron","limit":20}'
+          TRIED=""
+          HTTP=000
+          if [ -n "$SERVICE_KEY" ]; then
+            TRIED="service_role"
+            HTTP=$(curl -s -o /tmp/worker.json -w "%{http_code}" -X POST "$URL" \
+              -H "Authorization: Bearer $SERVICE_KEY" -H "apikey: $SERVICE_KEY" \
+              -H "Content-Type: application/json" -d "$BODY") || true
+            echo "automation-worker via service_role: HTTP=$HTTP"
+          fi
+          if { [ "$HTTP" != "200" ] || ! grep -q '"ok":true' /tmp/worker.json 2>/dev/null; } && [ -n "$INGEST" ]; then
+            TRIED="${TRIED:+$TRIED,}ingest_secret"
+            HTTP=$(curl -s -o /tmp/worker.json -w "%{http_code}" -X POST "$URL" \
+              -H "x-ingest-secret: $INGEST" ${ANON:+-H "apikey: $ANON"} \
+              -H "Content-Type: application/json" -d "$BODY") || true
+            echo "automation-worker via ingest_secret: HTTP=$HTTP"
+          fi
           echo "HTTP=$HTTP"
           head -c 1200 /tmp/worker.json || true
           echo
+
+          KEY_ROLE="none"
+          KEY_KIND="none"
+          if [ -n "$SERVICE_KEY" ]; then
+            if [[ "$SERVICE_KEY" == eyJ*.*.* ]]; then
+              KEY_KIND="jwt"
+              KEY_ROLE="$(SERVICE_KEY="$SERVICE_KEY" python3 -c 'import os,base64,json; p=os.environ["SERVICE_KEY"].split(".")[1]; p+="="*((4-len(p)%4)%4); print(json.loads(base64.urlsafe_b64decode(p)).get("role","unknown"))' 2>/dev/null || echo unknown)"
+            else
+              KEY_KIND="non-jwt"
+            fi
+          fi
+
           if [ "$HTTP" != "200" ]; then
-            echo "::error::automation-worker returned HTTP $HTTP"
+            echo "::error::automation-worker returned HTTP $HTTP (tried: $TRIED; service key kind=$KEY_KIND role=$KEY_ROLE; ingest secret set=$([ -n "$INGEST" ] && echo yes || echo no))"
             exit 1
           fi
           if ! grep -q '"ok":true' /tmp/worker.json; then
-            echo "::error::automation-worker did not return ok:true"
+            echo "::error::automation-worker did not return ok:true (tried: $TRIED)"
             exit 1
           fi
