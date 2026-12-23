@@ -423,20 +423,35 @@ jobs:
           تم فحص ملفات lock واستخدام npm ci لتثبيت الإصدارات المقفلة.
           EOF
           fi
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "::error::Release $TAG already exists; refusing to delete, overwrite, or replace it."
+          STATE="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft' 2>/dev/null || echo absent)"
+          if [ "$STATE" = "absent" ]; then
+            if ! CREATE_OUT="$(gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" --title "ViP Yemen $TAG — Native" --notes-file /tmp/release-notes.md 2>&1)"; then
+              echo "$CREATE_OUT"
+              echo "::error::gh release create failed for $TAG: $(printf '%s' "$CREATE_OUT" | head -c 400 | tr '\n' ' ')"
+              exit 1
+            fi
+            echo "$CREATE_OUT"
+          elif [ "$STATE" = "true" ]; then
+            echo "Draft release $TAG already exists; updating notes and re-uploading assets."
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "ViP Yemen $TAG — Native" --notes-file /tmp/release-notes.md
+          else
+            echo "::error::Release $TAG is already published; refusing to delete, overwrite, or replace it."
             exit 1
           fi
-          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" --title "ViP Yemen $TAG — Native" --notes-file /tmp/release-notes.md
           shopt -s nullglob
           files=(release-assets/*)
           test ${#files[@]} -gt 0 || { echo "::error::No release files to upload"; exit 1; }
           for attempt in 1 2 3 4; do
-            if gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber "${files[@]}"; then
+            if UPLOAD_OUT="$(gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber "${files[@]}" 2>&1)"; then
+              echo "$UPLOAD_OUT"
               echo "✔ uploaded ${#files[@]} assets (attempt $attempt)"
               break
             fi
-            [ "$attempt" = "4" ] && { echo "::error::asset upload failed 4 times"; exit 1; }
+            if [ "$attempt" = "4" ]; then
+              echo "$UPLOAD_OUT"
+              echo "::error::asset upload failed 4 times: $(printf '%s' "$UPLOAD_OUT" | head -c 400 | tr '\n' ' ')"
+              exit 1
+            fi
             sleep $((attempt * 5))
           done
 
