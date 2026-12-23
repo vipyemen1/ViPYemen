@@ -10,6 +10,7 @@ import {
 } from "../_shared/extract.ts";
 import { listingQualityMissing } from "../_shared/quality.ts";
 import { setAppConfig } from "../_shared/appConfig.ts";
+import { isServiceRoleKey } from "../_shared/auth.ts";
 
 const UA = "ViPYemenBot/1.0 (+https://vipyemen.app)";
 const MAX_PER_SOURCE = 20;
@@ -340,7 +341,7 @@ Deno.serve(async (req) => {
     const auth = req.headers.get("Authorization") || "";
     const bearer = auth.replace(/^Bearer\s+/i, "").trim();
     const ingestSecret = Deno.env.get("INGEST_SECRET") || "";
-    let authorized = Boolean(bearer && bearer === serviceKey) || Boolean(ingestSecret && req.headers.get("x-ingest-secret") === ingestSecret);
+    let authorized = (await isServiceRoleKey(supabaseUrl, bearer, serviceKey)) || Boolean(ingestSecret && req.headers.get("x-ingest-secret") === ingestSecret);
     if (!authorized && bearer) {
       const { data: u } = await sb.auth.getUser(bearer);
       if (u?.user?.id) {

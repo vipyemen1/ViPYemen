@@ -7,6 +7,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { normalizeChatId, parseChatIds, chatValidationError, channelHelp } from "../_shared/telegram.ts";
 import { validateForPublish } from "../_shared/quality.ts";
 import { setAppConfig } from "../_shared/appConfig.ts";
+import { isServiceRoleKey } from "../_shared/auth.ts";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -103,7 +104,7 @@ Deno.serve(async (req) => {
     const auth = req.headers.get("Authorization") || "";
     const bearer = auth.replace(/^Bearer\s+/i, "").trim();
     const ingestSecret = ENV("INGEST_SECRET") || "";
-    let authorized = Boolean(bearer && bearer === serviceKey) || Boolean(ingestSecret && req.headers.get("x-ingest-secret") === ingestSecret);
+    let authorized = (await isServiceRoleKey(supabaseUrl, bearer, serviceKey)) || Boolean(ingestSecret && req.headers.get("x-ingest-secret") === ingestSecret);
     if (!authorized && bearer) {
       const { data: u } = await sb.auth.getUser(bearer);
       if (u?.user?.id) {
