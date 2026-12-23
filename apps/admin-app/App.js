@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, View, Text, ScrollView, Pressable } from 'react-native';
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { checkIsAdmin } from './lib/adminGuard';
 import AppLockGate from './components/AppLockGate';
@@ -96,8 +96,9 @@ const ContractsScreen = protectedScreen(() => require('./screens/ContractsScreen
 
 // Navigation theme — same palette as the Web Admin Dashboard (src/index.css).
 const navTheme = {
+  ...DefaultTheme,
   dark: true,
-  colors: { primary: C.gold500, background: C.bg, card: C.ink950, text: C.text, border: C.inputBorder, notification: C.gold500 },
+  colors: { ...DefaultTheme.colors, primary: C.gold500, background: C.bg, card: C.ink950, text: C.text, border: C.inputBorder, notification: C.gold500 },
 };
 
 export default function App() {

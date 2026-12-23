@@ -18,6 +18,7 @@ build/
 # Render publish-dir mirror created by scripts/postinstall-build.mjs
 e.g.build/
 .expo/
+apps/admin-app/android/
 
 # Secrets and signing material
 .env
