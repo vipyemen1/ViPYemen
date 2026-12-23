@@ -13,17 +13,17 @@ alter table public.listings add column if not exists quality_override_reason tex
 alter table public.ingest_sources add column if not exists rejected_paths text[];
 
 -- 2) Default: automatic channel publishing is OFF unless explicitly enabled.
+-- Live app_config.key has no unique constraint, so ON CONFLICT (key) fails
+-- with 42P10. Insert only when the key is missing.
 insert into public.app_config (key, value, updated_at)
-values (
-  'automation_control',
-  jsonb_build_object(
-    'auto_publish_paused', true,
-    'paused_by', 'v6311_quality_gate_default',
-    'reason', 'النشر التلقائي للقناة متوقف افتراضياً حتى تتفعيله الإدارة'
-  ),
-  now()
-)
-on conflict (key) do nothing;
+select 'automation_control',
+       jsonb_build_object(
+         'auto_publish_paused', true,
+         'paused_by', 'v6311_quality_gate_default',
+         'reason', 'النشر التلقائي للقناة متوقف افتراضياً حتى تتفعيله الإدارة'
+       ),
+       now()
+where not exists (select 1 from public.app_config where key = 'automation_control');
 
 -- 3) Strip phone numbers from existing titles and move the first one to contact_phone.
 update public.listings l

@@ -294,21 +294,28 @@ select 'مخفي', title,
 from updated;
 
 -- 3) إيقاف النشر التلقائي: علم عام + إيقاف المصادر النشطة مع حفظ قائمتها
+-- app_config.key has no unique constraint on live, so avoid ON CONFLICT (key).
+update public.app_config
+   set value = (case when jsonb_typeof(value) = 'object' then value else '{}'::jsonb end)
+               || jsonb_build_object(
+                    'auto_publish_paused', true,
+                    'paused_at', now(),
+                    'paused_by', 'urgent_cleanup_v6310',
+                    'reason', 'إيقاف النشر التلقائي من المصادر مؤقتاً حتى تفعيل بوابة الجودة'
+                  ),
+       updated_at = now()
+ where key = 'automation_control';
+
 insert into public.app_config(key, value, updated_at)
-values (
-  'automation_control',
-  jsonb_build_object(
-    'auto_publish_paused', true,
-    'paused_at', now(),
-    'paused_by', 'urgent_cleanup_v6310',
-    'reason', 'إيقاف النشر التلقائي من المصادر مؤقتاً حتى تفعيل بوابة الجودة'
-  ),
-  now()
-)
-on conflict (key) do update
-set value = (case when jsonb_typeof(public.app_config.value) = 'object' then public.app_config.value else '{}'::jsonb end)
-            || excluded.value,
-    updated_at = now();
+select 'automation_control',
+       jsonb_build_object(
+         'auto_publish_paused', true,
+         'paused_at', now(),
+         'paused_by', 'urgent_cleanup_v6310',
+         'reason', 'إيقاف النشر التلقائي من المصادر مؤقتاً حتى تفعيل بوابة الجودة'
+       ),
+       now()
+where not exists (select 1 from public.app_config where key = 'automation_control');
 
 with paused as (
   update public.ingest_sources

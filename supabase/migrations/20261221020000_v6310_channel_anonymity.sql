@@ -69,23 +69,26 @@ end;
 $$;
 
 -- Seed the default anonymity config; keep any existing custom keys.
+-- Live app_config.key has no unique constraint, so ON CONFLICT (key) fails
+-- with 42P10. Update existing rows, then insert only when the key is missing.
+update public.app_config
+   set value = jsonb_build_object(
+         'enabled', true,
+         'hide_source_name', true,
+         'hide_source_url', true,
+         'display_label', 'مصدر موثوق'
+       ) || case when jsonb_typeof(value) = 'object' then value else '{}'::jsonb end,
+       updated_at = now()
+ where key = 'anonymity';
+
 insert into public.app_config (key, value, updated_at)
-values (
-  'anonymity',
-  jsonb_build_object(
-    'enabled', true,
-    'hide_source_name', true,
-    'hide_source_url', true,
-    'display_label', 'مصدر موثوق',
-    'updated_at', now()
-  ),
-  now()
-)
-on conflict (key) do update set
-  value = jsonb_build_object(
-    'enabled', true,
-    'hide_source_name', true,
-    'hide_source_url', true,
-    'display_label', 'مصدر موثوق'
-  ) || case when jsonb_typeof(public.app_config.value) = 'object' then public.app_config.value else '{}'::jsonb end,
-  updated_at = now();
+select 'anonymity',
+       jsonb_build_object(
+         'enabled', true,
+         'hide_source_name', true,
+         'hide_source_url', true,
+         'display_label', 'مصدر موثوق',
+         'updated_at', now()
+       ),
+       now()
+where not exists (select 1 from public.app_config where key = 'anonymity');
