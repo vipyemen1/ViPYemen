@@ -509,7 +509,7 @@ import { normalizeChatId, parseChatIds } from "../_shared/telegram.ts";
 import {
   stripHtml as xStripHtml, cleanTitle as xCleanTitle, detectCity as xDetectCity, detectPrice as xDetectPrice,
   extractPhones, detectDistrict, detectPropertyType, detectArea, detectPurpose, stripTitleFromDescription,
-  extractFromHtml, fetchPageHtml, extractItemBlockImages, rehostImages,
+  extractFromHtml, fetchPageHtml, extractItemBlockImages, rehostImages, isNonListingUrl, extractListingCode,
 } from "../_shared/extract.ts";
 import { listingQualityMissing } from "../_shared/quality.ts";
 
@@ -715,7 +715,8 @@ async function fetchSitemapFeed(url: string): Promise<SmEntry[]> {
   return parseSitemapUrls(r.text);
 }
 
-function looksLikeListing(url: string): boolean {
+function looksLikeListing(url: string, rejectedPaths?: string[] | null): boolean {
+  if (isNonListingUrl(url, rejectedPaths)) return false;
   let p = "";
   try { p = new URL(url).pathname; } catch { return false; }
   if (p === "/" || /\/$/.test(p)) return false;
@@ -768,6 +769,8 @@ async function runBackfill(sb: any, limit = 30) {
     try {
       const url = isAllowedUrl(String(r.source_url || ""));
       if (!url) continue;
+      // Do not backfill non-listing site pages (tags, companies, about, blogs...).
+      if (isNonListingUrl(url.toString())) { stats.still_missing++; continue; }
       const html = await fetchPageHtml(url.toString());
       if (!html) { stats.still_missing++; continue; }
       const page = extractFromHtml(html, url.toString());
@@ -906,7 +909,7 @@ Deno.serve(async (req) => {
     const blocklist = (blockRows || []).map((r: any) => String(r.keyword));
 
     const { data: sources, error: srcErr } = await sb.from("ingest_sources")
-      .select("id,name,url,category,type,is_active,mixed,fail_count")
+      .select("id,name,url,category,type,is_active,mixed,fail_count,rejected_paths")
       .eq("is_active", true)
       .lt("fail_count", 3)
       .order("name", { ascending: true })
@@ -917,7 +920,7 @@ Deno.serve(async (req) => {
     for (const source of sources || []) {
       const nowIso = new Date().toISOString();
       const runId = crypto.randomUUID();
-      const stats = { source: source.name, source_id: source.id, feed_url: source.url, fetched: 0, inserted: 0, skipped_duplicate: 0, blocked: 0, pending: 0, telegram_posted: 0, telegram_errors: 0, error: null as string | null };
+      const stats = { source: source.name, source_id: source.id, feed_url: source.url, fetched: 0, inserted: 0, skipped_duplicate: 0, skipped_non_listing: 0, blocked: 0, pending: 0, telegram_posted: 0, telegram_errors: 0, error: null as string | null };
 
       try {
         const feedUrl = isAllowedUrl(source.url);
@@ -948,7 +951,7 @@ Deno.serve(async (req) => {
           const entries = await fetchSitemapFeed(feedUrl.toString());
           stats.fetched = entries.length;
           items = entries
-            .filter((e) => looksLikeListing(e.url))
+            .filter((e) => looksLikeListing(e.url, source.rejected_paths))
             .sort((a, b) => (b.lastmod || "").localeCompare(a.lastmod || ""))
             .map((e) => ({ title: titleFromUrl(e.url), link: e.url, description: "", pubDate: e.lastmod }));
         }
@@ -968,6 +971,9 @@ Deno.serve(async (req) => {
           const link = isAllowedUrl(String(item.link || "").trim());
           if (!link) continue;
           const sourceUrl = link.toString();
+          // Reject non-listing site pages before any fetch/insert.
+          const nonListingReason = isNonListingUrl(sourceUrl, source.rejected_paths);
+          if (nonListingReason) { stats.skipped_non_listing++; continue; }
           const rawTitle0 = xCleanTitle(item.title || titleFromUrl(sourceUrl));
           if (!rawTitle0 || rawTitle0.length < 3) continue;
           if (/^(jobs?|jobtypes|careers?|وظائف|عقارات|عروض|إعلانات|الرئيسية)$/i.test(rawTitle0)) continue;
@@ -986,6 +992,31 @@ Deno.serve(async (req) => {
           const baseTitle = /[\u0600-\u06FF]/.test(rawTitle0) ? rawTitle0 : (page?.title && /[\u0600-\u06FF]/.test(page.title) ? page.title : rawTitle0);
           const rawTitle = xCleanTitle(baseTitle);
           if (!rawTitle || rawTitle.length < 3) continue;
+
+          // 1ب) منع تكرار اللغة لنفس كود العقار (sakank SA-xxxx):
+          // النسخة الإنجليزية لا تُدرج إذا وُجدت العربية، وإن وصلت العربية بعد
+          // إدراج الإنجليزية تُخفى الإنجليزية (rejected) ثم تُدرج العربية.
+          const listingCode = extractListingCode(sourceUrl);
+          const titleIsArabic = /[\u0600-\u06FF]/.test(rawTitle);
+          if (listingCode) {
+            const { data: sameCodeRows } = await sb.from("listings")
+              .select("id,title,status")
+              .ilike("source_url", `%/property/${listingCode}%`)
+              .limit(20);
+            const liveRows = (sameCodeRows || []).filter((x: any) => String(x.status || "") !== "rejected");
+            const hasArabic = liveRows.some((x: any) => /[\u0600-\u06FF]/.test(String(x.title || "")));
+            const nonArabicRows = liveRows.filter((x: any) => !/[\u0600-\u06FF]/.test(String(x.title || "")));
+            if (!titleIsArabic && hasArabic) { stats.skipped_duplicate++; continue; }
+            if (titleIsArabic && nonArabicRows.length) {
+              for (const x of nonArabicRows) {
+                await sb.from("listings").update({
+                  status: "rejected",
+                  admin_note: `مكرر لغة v6.31.1 — نسخة إنجليزية مكررة لكود ${listingCode}`,
+                  updated_at: new Date().toISOString(),
+                }).eq("id", x.id);
+              }
+            }
+          }
           const descSource = page?.description || feedDesc;
           const desc = stripTitleFromDescription(descSource, rawTitle).slice(0, 1200);
           const fullText = `${rawTitle} ${desc} ${page?.rawText || ""} ${feedText}`;
@@ -1136,10 +1167,11 @@ Deno.serve(async (req) => {
 
     const totals = results.reduce((a, r) => ({
       fetched: a.fetched + r.fetched, inserted: a.inserted + r.inserted,
-      skipped_duplicate: a.skipped_duplicate + r.skipped_duplicate, blocked: a.blocked + r.blocked,
-      pending: a.pending + r.pending, telegram_posted: a.telegram_posted + r.telegram_posted,
+      skipped_duplicate: a.skipped_duplicate + r.skipped_duplicate,
+      skipped_non_listing: a.skipped_non_listing + r.skipped_non_listing,
+      blocked: a.blocked + r.blocked, pending: a.pending + r.pending, telegram_posted: a.telegram_posted + r.telegram_posted,
       telegram_errors: a.telegram_errors + r.telegram_errors,
-    }), { fetched: 0, inserted: 0, skipped_duplicate: 0, blocked: 0, pending: 0, telegram_posted: 0, telegram_errors: 0 });
+    }), { fetched: 0, inserted: 0, skipped_duplicate: 0, skipped_non_listing: 0, blocked: 0, pending: 0, telegram_posted: 0, telegram_errors: 0 });
 
     // Record this run so the monitoring screen can show the last run and errors.
     try {
