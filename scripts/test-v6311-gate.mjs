@@ -170,6 +170,22 @@ ok('URL listing property allowed', U('https://sakank.com/property/123') === null
 ok('URL with locale prefix tags rejected', U('https://sakank.com/ar/tags/x') === 'صفحة وسوم', String(U('https://sakank.com/ar/tags/x')));
 ok('URL custom per-source rejected path', U('https://sakank.com/special-offers/x', ['/special-offers']) === 'مسار مرفوض للمصدر');
 ok('URL custom path does not block listings', U('https://sakank.com/property/5', ['/special-offers']) === null);
+// v6.31.1 fixes: nested find-properties, sakank SA- codes, hrajye city + section pages
+ok('URL find-properties one level deep rejected', U('https://sakank.com/find-properties/apartments') === 'صفحة بحث/تصنيفات', String(U('https://sakank.com/find-properties/apartments')));
+ok('URL find-properties deeper with query rejected', U('https://sakank.com/find-properties/1/2?city=sanaa') === 'صفحة بحث/تصنيفات', String(U('https://sakank.com/find-properties/1/2?city=sanaa')));
+ok('URL find-properties locale prefix rejected', U('https://sakank.com/ar/find-properties/apartments') === 'صفحة بحث/تصنيفات');
+ok('URL sakank real ad /property/SA-xxxx allowed', U('https://sakank.com/property/SA-12345') === null, String(U('https://sakank.com/property/SA-12345')));
+ok('URL sakank Arabic real ad /ar/property/SA-xxxx allowed', U('https://sakank.com/ar/property/SA-12345') === null, String(U('https://sakank.com/ar/property/SA-12345')));
+ok('URL hrajye /city/ rejected', U('https://hrajye.com/city/sanaa') === 'صفحة بحث/تصنيفات', String(U('https://hrajye.com/city/sanaa')));
+for (const id of ['92', '88', '76', '91', '101', '102']) {
+  const u = id === '92' ? 'https://hrajye.com/92/عقارات-اليمن' : id === '88' ? 'https://hrajye.com/88/أكبر-حراج-يمني' : `https://hrajye.com/${id}/`;
+  ok(`URL hrajye section /${id}/ rejected`, U(u) === 'صفحة قسم', `${u} -> ${U(u)}`);
+}
+ok('URL hrajye real ad /115/ allowed', U('https://hrajye.com/115/12345') === null, String(U('https://hrajye.com/115/12345')));
+ok('URL hrajye real ad /141/ allowed', U('https://hrajye.com/141/67890') === null, String(U('https://hrajye.com/141/67890')));
+ok('listing code extracted from sakank SA URL', X.extractListingCode('https://sakank.com/property/SA-12345') === 'sa-12345', String(X.extractListingCode('https://sakank.com/property/SA-12345')));
+ok('listing code extracted from Arabic locale SA URL', X.extractListingCode('https://sakank.com/ar/property/SA-12345') === 'sa-12345', String(X.extractListingCode('https://sakank.com/ar/property/SA-12345')));
+ok('listing code null for non-sakank URL', X.extractListingCode('https://hrajye.com/115/12345') === null);
 
 console.log(failed ? 'RESULT: FAIL' : 'RESULT: ALL PASS');
 process.exit(failed ? 1 : 0);

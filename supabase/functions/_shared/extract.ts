@@ -367,9 +367,12 @@ export async function rehostImages(
 export const DEFAULT_REJECTED_PATHS: string[] = [
   "/tags", "/tag", "/companies", "/company", "/about", "/about-us", "/contact",
   "/privacy", "/terms", "/faq", "/blog", "/news", "/articles", "/category",
-  "/categories", "/search", "/find-properties", "/find-jobs", "/grants",
+  "/categories", "/search", "/city", "/find-properties", "/find-jobs", "/grants",
   "/scholarships", "/tenders",
 ];
+// hrajye.com section/index page IDs (their titles describe the site, not an ad).
+// Real ads (e.g. /115/... and /141/...) are NOT in this list.
+export const HRAJYE_SECTION_IDS = new Set(["92", "88", "76", "91", "101", "102"]);
 const LOCALE_PREFIX = /^\/(ar|en|fr|de|es|tr|ur|id)(-[a-z]{2})?(?=\/|$)/i;
 
 export function normalizeSourcePath(rawUrl: string): string {
@@ -388,7 +391,7 @@ export function isNonListingPath(normalizedPath: string): string | null {
   if (/(^|\/)tags?(\/|$)/.test(p)) return "صفحة وسوم";
   if (/(^|\/)(companies|company|business|businesses|brands|shops?|stores?|sellers?)(\/|$)/.test(p)) return "صفحة شركة/متجر";
   if (/(^|\/)(about|about-us|contact|contact-us|privacy|privacy-policy|terms|terms-of-use|terms-and-conditions|faq|help|disclaimer|who-we-are|pages?)(\/|$)/.test(p)) return "صفحة تعريفية";
-  if (/(^|\/)search(\/|$)/.test(p) || /^\/(categories?|category|classifi[^/]*|find-properties|find-jobs|directory|advanced-search)\/?$/.test(p)) return "صفحة بحث/تصنيفات";
+  if (/(^|\/)search(\/|$)/.test(p) || /(^|\/)city(\/|$)/.test(p) || /^\/(categories?|category|classifi[^/]*|find-properties|find-jobs|directory|advanced-search)(\/|$)/.test(p)) return "صفحة بحث/تصنيفات";
   if (/(^|\/)(blog|news|articles?|magazine|press)(\/|$)/.test(p)) return "مقال/خبر";
   if (/(^|\/)page\/[0-9]+(\/|$)/.test(p) || /^\/(jobs?|properties|property|real-?estate|عقارات|وظائف|cars?|items?|ads?|offers?)\/?$/.test(p)) return "صفحة فهرس";
   if (/(^|\/)(grants?|scholarships?|منح|منحة|منح-عامة|tenders?|مناقصات)(\/|$)/.test(p)) return "صفحة منح/مناقصات";
@@ -398,6 +401,12 @@ export function isNonListingPath(normalizedPath: string): string | null {
 /** Returns an Arabic reason when the URL is not a listing, plus per-source rejected prefixes. */
 export function isNonListingUrl(rawUrl: string, extraRejected?: string[] | null): string | null {
   const path = normalizeSourcePath(rawUrl);
+  let host = "";
+  try { host = new URL(String(rawUrl || "")).hostname.toLowerCase(); } catch { host = ""; }
+  if (host === "hrajye.com" || host === "www.hrajye.com") {
+    const sectionId = path.split("/").filter(Boolean)[0] || "";
+    if (HRAJYE_SECTION_IDS.has(sectionId)) return "صفحة قسم";
+  }
   const built = isNonListingPath(path);
   if (built) return built;
   for (const raw of extraRejected || []) {
@@ -408,4 +417,16 @@ export function isNonListingUrl(rawUrl: string, extraRejected?: string[] | null)
     if (path === p || path.startsWith(p + "/")) return "مسار مرفوض للمصدر";
   }
   return null;
+}
+
+/**
+ * Sakank property code from /property/SA-xxxx. Language variants share the same
+ * code (Arabic /ar/property/SA-123 and English /property/SA-123).
+ */
+export function extractListingCode(rawUrl: string): string | null {
+  let host = "";
+  try { host = new URL(String(rawUrl || "")).hostname.toLowerCase(); } catch { return null; }
+  if (host !== "sakank.com" && host !== "www.sakank.com") return null;
+  const m = normalizeSourcePath(rawUrl).match(/^\/property\/(sa-[a-z0-9]+)(?:\/|$)/);
+  return m ? m[1].toLowerCase() : null;
 }

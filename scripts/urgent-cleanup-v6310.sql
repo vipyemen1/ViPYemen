@@ -123,10 +123,12 @@ paths as (
       when c.p ~ '(^|/)tags?(/|$)' then 'صفحة وسوم'
       when c.p ~ '(^|/)(companies|company|business|businesses|brands|shops?|stores?|sellers?)(/|$)' then 'صفحة شركة/متجر'
       when c.p ~ '(^|/)(about|about-us|contact|contact-us|privacy|privacy-policy|terms|terms-of-use|terms-and-conditions|faq|help|disclaimer|who-we-are|pages?)(/|$)' then 'صفحة تعريفية'
-      when c.p ~ '(^|/)search(/|$)' or c.p ~ '^/(categories?|category|classifi[^/]*|find-properties|find-jobs|directory|advanced-search)/?$' then 'صفحة بحث/تصنيفات'
+      when c.p ~ '(^|/)search(/|$)' or c.p ~ '(^|/)city(/|$)' or c.p ~ '^/(categories?|category|classifi[^/]*|find-properties|find-jobs|directory|advanced-search)(/|$)' then 'صفحة بحث/تصنيفات'
       when c.p ~ '(^|/)(blog|news|articles?|magazine|press)(/|$)' then 'مقال/خبر'
       when c.p ~ '(^|/)page/[0-9]+(/|$)' or c.p ~ '^/(jobs?|properties|property|real-?estate|عقارات|وظائف|cars?|items?|ads?|offers?)/?$' then 'صفحة فهرس'
       when c.p ~ '(^|/)(grants?|scholarships?|منح|منحة|منح-عامة|tenders?|مناقصات)(/|$)' then 'صفحة منح/مناقصات'
+      when c.host in ('hrajye.com','www.hrajye.com')
+           and split_part(c.p, '/', 2) in ('92','88','76','91','101','102') then 'صفحة قسم'
     end as nl,
     (
       coalesce(c.image_url, '') ~* '^https?://'
@@ -154,7 +156,9 @@ paths as (
       or btrim(coalesce(c.f->>'neighborhood', '')) <> ''
     ) as has_city,
     btrim(coalesce(c.f->>'propertyType', '')) as ptype,
-    btrim(coalesce(c.f->>'area', '')) as area_txt
+    btrim(coalesce(c.f->>'area', '')) as area_txt,
+    case when c.host in ('sakank.com','www.sakank.com')
+         then substring(c.p from '^/property/(sa-[a-z0-9]+)') end as code
   from candidates c
 ),
 classified as (
@@ -196,13 +200,25 @@ classified as (
       case when c.category = 'software' and not c.has_img then 'صورة واحدة على الأقل' end
     ], null) end as reasons
   from paths c
+),
+deduped as (
+  select
+    c.*,
+    (c.code is not null
+     and c.t !~ '[ء-ي]'
+     and exists (
+       select 1 from classified o
+        where o.code = c.code and o.id <> c.id and o.t ~ '[ء-ي]'
+     )) as lang_dup
+  from classified c
 )
 select
   c.*,
   case when c.nl is not null then 'rejected'
+       when c.lang_dup then 'rejected'
        when cardinality(c.reasons) > 0 then 'pending_review'
        else 'keep' end as action
-from classified c;
+from deduped c;
 
 -- 2أ) تفاصيل المعاينة/التقرير: حسب التصنيف، النطاق، نوع الرابط، وقابلية الـbackfill
 insert into pg_temp._cleanup_report(section, item, detail)
@@ -222,10 +238,15 @@ select 'حسب المصدر/النطاق', coalesce(nullif(host, ''), '(بلا �
 from pg_temp._cleanup_classified group by host;
 
 insert into pg_temp._cleanup_report(section, item, detail)
-select 'حسب نوع الرابط', case when nl is null then 'إعلان (رابط إعلان)' else 'غير إعلان — ' || nl end,
+select 'حسب نوع الرابط',
+       case when nl is not null then 'غير إعلان — ' || nl
+            when lang_dup then 'مكرر لغة (نسخة إنجليزية)'
+            else 'إعلان (رابط إعلان)' end,
        count(*)::text
 from pg_temp._cleanup_classified where action <> 'keep'
-group by case when nl is null then 'إعلان (رابط إعلان)' else 'غير إعلان — ' || nl end;
+group by case when nl is not null then 'غير إعلان — ' || nl
+              when lang_dup then 'مكرر لغة (نسخة إنجليزية)'
+              else 'إعلان (رابط إعلان)' end;
 
 insert into pg_temp._cleanup_report(section, item, detail)
 select 'ملخص', 'إعلانات حقيقية ناقصة لها source_url صالح للـbackfill',
@@ -251,20 +272,25 @@ with updated as (
              nullif(btrim(coalesce(l.admin_note, '')), ''),
              case when c.nl is not null
                   then 'إخفاء عاجل v6.31.1 — ليست إعلاناً: ' || c.nl
+                  when c.lang_dup
+                  then 'إخفاء عاجل v6.31.1 — مكرر لغة: نسخة إنجليزية مكررة لكود ' || c.code
                   else 'إخفاء عاجل v6.31.1 — ناقص: ' || array_to_string(c.reasons, '، ') end
            ), 1000),
          updated_at = now()
     from pg_temp._cleanup_classified c
    where l.id = c.id
      and c.action <> 'keep'
-  returning l.id, c.title, c.category, c.status as status_before, c.nl, c.reasons,
+  returning l.id, c.title, c.category, c.status as status_before, c.nl, c.reasons, c.lang_dup, c.code,
             c.source_url, c.telegram_message_id, c.action
 )
 insert into pg_temp._cleanup_report(section, item, detail, listing_id, category, status_before, reasons, source_url, telegram_message_id, action)
 select 'مخفي', title,
        case when nl is not null then 'ليست إعلاناً: ' || nl
+            when lang_dup then 'مكرر لغة: نسخة إنجليزية مكررة لكود ' || code
             else 'ناقص: ' || array_to_string(reasons, '، ') end,
-       id, category, status_before, array_to_string(reasons, '، '), source_url, telegram_message_id, action
+       id, category, status_before,
+       case when lang_dup then 'مكرر لغة' else array_to_string(reasons, '، ') end,
+       source_url, telegram_message_id, action
 from updated;
 
 -- 3) إيقاف النشر التلقائي: علم عام + إيقاف المصادر النشطة مع حفظ قائمتها
@@ -359,10 +385,16 @@ from pg_temp._cleanup_report
 where section = 'مخفي' and action = 'pending_review';
 
 insert into pg_temp._cleanup_report(section, item, detail)
-select 'ملخص', 'عدد الصفحات غير الإعلانية المحوّلة إلى rejected',
+select 'ملخص', 'عدد الصفوف المحوّلة إلى rejected (ليست إعلاناً أو مكرر لغة)',
        count(*)::text
 from pg_temp._cleanup_report
 where section = 'مخفي' and action = 'rejected';
+
+insert into pg_temp._cleanup_report(section, item, detail)
+select 'ملخص', 'منها نسخ إنجليزية مكررة (مكرر لغة)',
+       count(*)::text
+from pg_temp._cleanup_report
+where section = 'مخفي' and detail like 'مكرر لغة%';
 
 insert into pg_temp._cleanup_report(section, item, detail)
 select 'ملخص', 'إجمالي الصفوف المعدّلة في هذا التشغيل',

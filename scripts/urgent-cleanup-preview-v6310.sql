@@ -50,10 +50,12 @@ paths as (
       when c.p ~ '(^|/)tags?(/|$)' then 'صفحة وسوم'
       when c.p ~ '(^|/)(companies|company|business|businesses|brands|shops?|stores?|sellers?)(/|$)' then 'صفحة شركة/متجر'
       when c.p ~ '(^|/)(about|about-us|contact|contact-us|privacy|privacy-policy|terms|terms-of-use|terms-and-conditions|faq|help|disclaimer|who-we-are|pages?)(/|$)' then 'صفحة تعريفية'
-      when c.p ~ '(^|/)search(/|$)' or c.p ~ '^/(categories?|category|classifi[^/]*|find-properties|find-jobs|directory|advanced-search)/?$' then 'صفحة بحث/تصنيفات'
+      when c.p ~ '(^|/)search(/|$)' or c.p ~ '(^|/)city(/|$)' or c.p ~ '^/(categories?|category|classifi[^/]*|find-properties|find-jobs|directory|advanced-search)(/|$)' then 'صفحة بحث/تصنيفات'
       when c.p ~ '(^|/)(blog|news|articles?|magazine|press)(/|$)' then 'مقال/خبر'
       when c.p ~ '(^|/)page/[0-9]+(/|$)' or c.p ~ '^/(jobs?|properties|property|real-?estate|عقارات|وظائف|cars?|items?|ads?|offers?)/?$' then 'صفحة فهرس'
       when c.p ~ '(^|/)(grants?|scholarships?|منح|منحة|منح-عامة|tenders?|مناقصات)(/|$)' then 'صفحة منح/مناقصات'
+      when c.host in ('hrajye.com','www.hrajye.com')
+           and split_part(c.p, '/', 2) in ('92','88','76','91','101','102') then 'صفحة قسم'
     end as nl,
     (
       coalesce(c.image_url, '') ~* '^https?://'
@@ -81,7 +83,9 @@ paths as (
       or btrim(coalesce(c.f->>'neighborhood', '')) <> ''
     ) as has_city,
     btrim(coalesce(c.f->>'propertyType', '')) as ptype,
-    btrim(coalesce(c.f->>'area', '')) as area_txt
+    btrim(coalesce(c.f->>'area', '')) as area_txt,
+    case when c.host in ('sakank.com','www.sakank.com')
+         then substring(c.p from '^/property/(sa-[a-z0-9]+)') end as code
   from candidates c
 ),
 classified as (
@@ -124,13 +128,25 @@ classified as (
     ], null) end as reasons
   from paths c
 ),
+deduped as (
+  select
+    c.*,
+    (c.code is not null
+     and c.t !~ '[ء-ي]'
+     and exists (
+       select 1 from classified o
+        where o.code = c.code and o.id <> c.id and o.t ~ '[ء-ي]'
+     )) as lang_dup
+  from classified c
+),
 actioned as (
   select
     c.*,
     case when c.nl is not null then 'rejected'
+         when c.lang_dup then 'rejected'
          when cardinality(c.reasons) > 0 then 'pending_review'
          else 'keep' end as action
-  from classified c
+  from deduped c
 ),
 flagged as (
   select * from actioned where action <> 'keep'
@@ -167,9 +183,13 @@ select 'ملخص', 'سيُحوَّل إلى pending_review (إعلانات حق�
        (count(*))::text, null, null, null, null, null, null, 1
 from flagged where action = 'pending_review'
 union all
-select 'ملخص', 'سيُحوَّل إلى rejected (صفحات ليست إعلاناً)',
+select 'ملخص', 'سيُحوَّل إلى rejected (ليست إعلاناً أو مكرر لغة)',
        (count(*))::text, null, null, null, null, null, null, 2
 from flagged where action = 'rejected'
+union all
+select 'ملخص', 'منها نسخ إنجليزية مكررة (مكرر لغة)',
+       (count(*))::text, null, null, null, null, null, null, 8
+from flagged where action = 'rejected' and lang_dup
 union all
 select 'ملخص', 'إعلانات حقيقية ناقصة لها source_url صالح للـbackfill',
        (count(*))::text, null, null, null, null, null, null, 3
@@ -208,15 +228,21 @@ select 'حسب المصدر/النطاق', coalesce(nullif(host, ''), '(بلا �
        null, null, null, null, null, null, 40
 from actioned group by host
 union all
-select 'حسب نوع الرابط', case when nl is null then 'إعلان (رابط إعلان)' else 'غير إعلان — ' || nl end,
+select 'حسب نوع الرابط',
+       case when nl is not null then 'غير إعلان — ' || nl
+            when lang_dup then 'مكرر لغة (نسخة إنجليزية)'
+            else 'إعلان (رابط إعلان)' end,
        count(*)::text,
        null, null, null, null, null, null, 60
 from actioned where action <> 'keep'
-group by case when nl is null then 'إعلان (رابط إعلان)' else 'غير إعلان — ' || nl end
+group by case when nl is not null then 'غير إعلان — ' || nl
+              when lang_dup then 'مكرر لغة (نسخة إنجليزية)'
+              else 'إعلان (رابط إعلان)' end
 union all
 select 'مخفي',
        title,
        case when nl is not null then 'ليست إعلاناً: ' || nl
+            when lang_dup then 'مكرر لغة: نسخة إنجليزية مكررة لكود ' || code
             else 'ناقص: ' || array_to_string(reasons, '، ') end,
        id, category, status, source_url, telegram_message_id, action,
        100 + row_number() over (order by action, id)

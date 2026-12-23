@@ -6,7 +6,7 @@ import { normalizeChatId, parseChatIds } from "../_shared/telegram.ts";
 import {
   stripHtml as xStripHtml, cleanTitle as xCleanTitle, detectCity as xDetectCity, detectPrice as xDetectPrice,
   extractPhones, detectDistrict, detectPropertyType, detectArea, detectPurpose, stripTitleFromDescription,
-  extractFromHtml, fetchPageHtml, extractItemBlockImages, rehostImages, isNonListingUrl,
+  extractFromHtml, fetchPageHtml, extractItemBlockImages, rehostImages, isNonListingUrl, extractListingCode,
 } from "../_shared/extract.ts";
 import { listingQualityMissing } from "../_shared/quality.ts";
 
@@ -489,6 +489,31 @@ Deno.serve(async (req) => {
           const baseTitle = /[\u0600-\u06FF]/.test(rawTitle0) ? rawTitle0 : (page?.title && /[\u0600-\u06FF]/.test(page.title) ? page.title : rawTitle0);
           const rawTitle = xCleanTitle(baseTitle);
           if (!rawTitle || rawTitle.length < 3) continue;
+
+          // 1ب) منع تكرار اللغة لنفس كود العقار (sakank SA-xxxx):
+          // النسخة الإنجليزية لا تُدرج إذا وُجدت العربية، وإن وصلت العربية بعد
+          // إدراج الإنجليزية تُخفى الإنجليزية (rejected) ثم تُدرج العربية.
+          const listingCode = extractListingCode(sourceUrl);
+          const titleIsArabic = /[\u0600-\u06FF]/.test(rawTitle);
+          if (listingCode) {
+            const { data: sameCodeRows } = await sb.from("listings")
+              .select("id,title,status")
+              .ilike("source_url", `%/property/${listingCode}%`)
+              .limit(20);
+            const liveRows = (sameCodeRows || []).filter((x: any) => String(x.status || "") !== "rejected");
+            const hasArabic = liveRows.some((x: any) => /[\u0600-\u06FF]/.test(String(x.title || "")));
+            const nonArabicRows = liveRows.filter((x: any) => !/[\u0600-\u06FF]/.test(String(x.title || "")));
+            if (!titleIsArabic && hasArabic) { stats.skipped_duplicate++; continue; }
+            if (titleIsArabic && nonArabicRows.length) {
+              for (const x of nonArabicRows) {
+                await sb.from("listings").update({
+                  status: "rejected",
+                  admin_note: `مكرر لغة v6.31.1 — نسخة إنجليزية مكررة لكود ${listingCode}`,
+                  updated_at: new Date().toISOString(),
+                }).eq("id", x.id);
+              }
+            }
+          }
           const descSource = page?.description || feedDesc;
           const desc = stripTitleFromDescription(descSource, rawTitle).slice(0, 1200);
           const fullText = `${rawTitle} ${desc} ${page?.rawText || ""} ${feedText}`;
