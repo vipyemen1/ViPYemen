@@ -911,12 +911,23 @@ Deno.serve(async (req) => {
     const { data: blockRows } = await sb.from("ingest_blocklist").select("keyword");
     const blocklist = (blockRows || []).map((r: any) => String(r.keyword));
 
-    const { data: sources, error: srcErr } = await sb.from("ingest_sources")
+    let sourcesRes = await sb.from("ingest_sources")
       .select("id,name,url,category,type,is_active,mixed,fail_count,rejected_paths")
       .eq("is_active", true)
       .lt("fail_count", 3)
       .order("name", { ascending: true })
       .limit(50);
+    // Migration v6.31.1 adds rejected_paths; keep working before it is applied.
+    if (sourcesRes.error && /rejected_paths/i.test(String(sourcesRes.error.message || ""))) {
+      sourcesRes = await sb.from("ingest_sources")
+        .select("id,name,url,category,type,is_active,mixed,fail_count")
+        .eq("is_active", true)
+        .lt("fail_count", 3)
+        .order("name", { ascending: true })
+        .limit(50);
+    }
+    const sources = sourcesRes.data;
+    const srcErr = sourcesRes.error;
     if (srcErr) return json({ ok: false, error: srcErr.message }, 500);
 
     const results: any[] = [];
