@@ -49,7 +49,28 @@ for (const r of pending) {
   console.log("REJECTED", r.id, r.title, "|", reasons.join("; "));
 }
 
-const stillPending = await rest("listings?select=id,title,description,status,category,price,currency,city,contact_phone,source_url,source_name,fields&status=eq.pending_review&order=created_at.asc&limit=300");
+let stillPending = await rest("listings?select=id,title,description,status,category,price,currency,city,contact_phone,source_url,source_name,fields&status=eq.pending_review&order=created_at.asc&limit=300");
+// Remove source-template phone numbers (e.g. sakank footer +967785666601) from pending rows.
+const SITE_PHONES = new Set(["967785666601", "785666601", "967778566660", "778566660"]);
+let phonesCleaned = 0;
+for (const r of stillPending) {
+  const f = { ...(r.fields && typeof r.fields === "object" ? r.fields : {}) };
+  const digits = String(f.phone || r.contact_phone || "").replace(/\D/g, "");
+  if (!digits || !SITE_PHONES.has(digits)) continue;
+  delete f.phone; delete f.phoneSource;
+  await rest(`listings?id=eq.${encodeURIComponent(r.id)}`, {
+    method: "PATCH",
+    body: JSON.stringify({
+      contact_phone: null, contact_whatsapp: null, fields: f,
+      updated_at: new Date().toISOString(),
+    }),
+  });
+  phonesCleaned++;
+  console.log("CLEANED SITE PHONE", r.id, r.title, digits);
+}
+if (phonesCleaned) {
+  stillPending = await rest("listings?select=id,title,description,status,category,price,currency,city,contact_phone,source_url,source_name,fields&status=eq.pending_review&order=created_at.asc&limit=300");
+}
 const allRejected = await rest("listings?select=id,title,source_url,source_name,fields,admin_note,status&status=eq.rejected&limit=1000");
 const v6316Rejected = allRejected.filter((x) => String(x.fields?.rejectedBy || "").startsWith("v6316") || String(x.fields?.rejectedBy || "").startsWith("v6.31.6"));
 
