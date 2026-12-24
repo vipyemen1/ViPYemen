@@ -135,8 +135,7 @@ export function RealEstateCard({ item, rating }: { item: PublicSubmission; ratin
         </div>
         {perM2 && (
           <p className="mt-1 text-[11px] font-semibold text-ink-400">
-            {ar ? "سعر المتر" : "Price per m²"}: {perM2.toLocaleString("en-US")}{" "}
-            {item.currency === "usd" ? "$" : ar ? "ريال" : "YER"}
+            {ar ? "سعر المتر" : "Price per m²"}: {amountText(perM2, item.currency, lang)}
           </p>
         )}
 

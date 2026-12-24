@@ -9,6 +9,7 @@ import {
   FileText,
   MapPin,
   MessageCircle,
+  Phone,
   Send,
   Share2,
   Wallet,
@@ -174,7 +175,8 @@ export function JobPage() {
       ? `التقديم على وظيفة: «${item.title}» — ${company}. سأرفق سيرتي الذاتية (PDF).`
       : `Applying for "${item.title}" — ${company}. I will attach my CV (PDF).`
   )}`;
-  const advertiserWa = !employer && item.phone ? whatsappLink(item.phone, waText) : null;
+  const contactPhone = String(item.fields?.phone || item.phone || "").trim();
+  const advertiserWa = !employer && contactPhone ? whatsappLink(contactPhone, waText) : null;
   const platformWa = `${PLATFORM_WHATSAPP_LINK}?text=${encodeURIComponent(waText)}`;
   const isNew = Date.now() - (item.publishedAt ?? item.createdAt) < 7 * 86400000;
 
@@ -433,6 +435,15 @@ export function JobPage() {
             <Send className="h-4 w-4" />
             {employer ? (ar ? "قدّم الآن — بدون سيرة" : "Apply now — no CV") : ar ? "اطلب توظيفه الآن" : "Request to hire"}
           </button>
+          {!employer && contactPhone && (
+            <a
+              href={`tel:${contactPhone}`}
+              aria-label={ar ? "اتصال" : "Call"}
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-gold-500/40 bg-gold-500/10 text-gold-300"
+            >
+              <Phone className="h-5 w-5" />
+            </a>
+          )}
           <a
             href={employer ? cvWa : advertiserWa ?? platformWa}
             target="_blank"

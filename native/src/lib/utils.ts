@@ -3,7 +3,8 @@ import { PLATFORM_WHATSAPP, SITE_URL } from "@/theme";
 
 export function money(value?: number, currency = "YER"): string {
   if (!value || value <= 0) return "السعر عند التواصل";
-  const label = currency === "USD" ? "$" : currency === "SAR" ? "ر.س" : "ريال";
+  const code = String(currency || "YER").trim().toUpperCase();
+  const label = code === "USD" || code === "$" ? "دولار أمريكي" : code === "SAR" ? "ر.س" : "ريال يمني";
   return `${value.toLocaleString("en-US")} ${label}`;
 }
 

@@ -107,7 +107,7 @@ function mapListingRow(r: any) {
     contactName: r?.contact_name || r?.contactName || null,
     contactPhone: r?.contact_phone || r?.contactPhone || null,
     contactWhatsapp: r?.contact_whatsapp || r?.contactWhatsapp || null,
-    phone: r?.contact_phone || r?.phone || '',
+    phone: r?.contact_phone || rawFields.phone || r?.phone || '',
     phoneVerified: Boolean(r?.phone_verified || r?.phoneVerified),
     emailVerified: Boolean(r?.email_verified || r?.emailVerified),
     attachments,

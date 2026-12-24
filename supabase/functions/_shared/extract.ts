@@ -30,16 +30,50 @@ export function stripHtml(s: string): string {
     .replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n").trim();
 }
 
+// Numbers that belong to the source website template, not the advertiser.
+export const SITE_PHONE_BLOCKLIST = new Set([
+  "967785666601", "967778566660", "967770066355", "967711780999", "967773597404",
+  "785666601", "778566660", "770066355", "711780999", "773597404",
+]);
+
+/** Extract Yemeni mobile numbers (7xxxxxxxx) with optional +967/00967/0 prefix. */
 export function extractPhones(text: string): string[] {
   const t = arToLatinDigits(text || "");
-  const raw = t.match(/(?:\+?967|00967)?[\s\-]?7\d{2}[\s\-]?\d{3}[\s\-]?\d{3}|\+?\d{9,15}/g) || [];
   const out: string[] = [];
+  const add = (digitsRaw: string) => {
+    let digits = digitsRaw.replace(/\D/g, "");
+    if (digits.startsWith("00967")) digits = digits.slice(5);
+    else if (digits.startsWith("967")) digits = digits.slice(3);
+    else if (digits.startsWith("0")) digits = digits.slice(1);
+    if (!/^7\d{8}$/.test(digits)) return;
+    if (SITE_PHONE_BLOCKLIST.has(digits) || SITE_PHONE_BLOCKLIST.has(`967${digits}`)) return;
+    if (!out.includes(digits)) out.push(digits);
+  };
+  // Yemeni mobile: 7xxxxxxxx, optional country code, not inside a longer number.
+  for (const m of t.matchAll(/(?<!\d)(?:\+?967|00967|0)?[\s\-]?(7\d{2})[\s\-]?(\d{3})[\s\-]?(\d{3})(?!\d)/g)) {
+    add(`${m[1]}${m[2]}${m[3]}`);
+  }
+  if (out.length) return out;
+  // Fallback: other international numbers (9-15 digits), excluding site template numbers.
+  const raw = t.match(/\+?\d{9,15}/g) || [];
   for (const m of raw) {
     const digits = m.replace(/\D/g, "");
     if (digits.length < 9 || digits.length > 15) continue;
+    if (SITE_PHONE_BLOCKLIST.has(digits)) continue;
     if (!out.includes(digits)) out.push(digits);
   }
   return out;
+}
+
+export function phoneToE164(national: string): string {
+  const p = String(national || "").replace(/\D/g, "");
+  if (!p) return "";
+  return /^7\d{8}$/.test(p) ? `+967${p}` : `+${p}`;
+}
+
+/** First clean Yemeni mobile from text as +9677xxxxxxxx, or "". */
+export function extractYemeniPhone(text: string): string {
+  return phoneToE164(extractPhones(text)[0] || "");
 }
 
 export function stripPhones(s: string): string {
@@ -62,14 +96,53 @@ export function stripTitleFromDescription(description: string, title: string): s
   return d;
 }
 
+const AR_LETTER = "\\u0621-\\u064A";
+const CITY_ALIASES: Array<[RegExp, string]> = [
+  [/أمانة\s*العاصمة|امانة\s*العاصمة|صنعاء\s*\(?الأمانة\)?|محافظة\s*صنعاء/, "صنعاء"],
+];
+
+/** City name attached to a known district (fixes "بيت بوس/الأصبحي" being mapped to لحج). */
+export const DISTRICT_CITY_MAP: Array<[RegExp, string]> = [
+  [/الأصبحي|الاصبحي/, "صنعاء"],
+  [/بيت\s*بوس/, "صنعاء"],
+  [/(?:^|[^\u0621-\u064A])حدة(?:\s*المدينة)?(?=$|[^\u0621-\u064A])/, "صنعاء"],
+  [/الخمسين|حي\s*المهندسين|المثلث\s*الذهبي|شملان|الجامعة\s*اللبنانية|حي\s*الوزير/, "صنعاء"],
+  [/(?:^|[^\u0621-\u064A])(?:معين|هايل|الرباط|سعوان|شعوب|التحرير|الصافية|السبعين|الحصبة|الجراف|مذبح)(?=$|[^\u0621-\u064A])/, "صنعاء"],
+];
+
+export function cityAlias(raw: string): string {
+  const c = String(raw || "").trim();
+  if (!c) return "";
+  for (const [re, city] of CITY_ALIASES) if (re.test(c)) return city;
+  return c;
+}
+
 export function detectCity(text: string): string {
   const t = arToLatinDigits(text || "");
-  for (const c of CITIES) if (t.includes(c)) return c;
+  for (const [re, city] of CITY_ALIASES) if (re.test(t)) return city;
+  for (const c of CITIES) {
+    // Require non-Arabic-letter boundaries so "لحج" does not match "للحجز".
+    const re = new RegExp(`(^|[^${AR_LETTER}])${c}(?=$|[^${AR_LETTER}])`);
+    if (re.test(t)) return c;
+  }
   return "";
+}
+
+export function cityFromDistrict(text: string): string {
+  const t = arToLatinDigits(text || "");
+  for (const [re, city] of DISTRICT_CITY_MAP) if (re.test(t)) return city;
+  return "";
+}
+
+/** Resolve city from ad text first (district map beats noisy page chrome). */
+export function resolveCity(adText: string, explicitCity?: string): string {
+  return cityFromDistrict(adText) || detectCity(adText) || (explicitCity ? cityAlias(explicitCity) : "");
 }
 
 export function detectDistrict(text: string): string {
   const t = text || "";
+  const known = t.match(/الأصبحي|الاصبحي|بيت\s*بوس|حدة(?:\s*المدينة)?|الخمسين|حي\s*المهندسين|المثلث\s*الذهبي|شملان|الجامعة\s*اللبنانية|حي\s*الوزير|معين|هايل|الرباط|سعوان|شعوب/);
+  if (known) return known[0].replace(/\s+/g, " ").trim();
   const m = t.match(/(مديرية|حي|شارع|منطقة)\s+[\u0600-\u06FFA-Za-z0-9]{2,30}/);
   return m ? m[0].trim() : "";
 }
@@ -89,33 +162,87 @@ export function detectPurpose(text: string): string {
   return "";
 }
 
-export function detectPrice(text: string): { price: number | null; currency: string } {
-  const t = arToLatinDigits(text || "").replace(/,/g, "");
-  // صيغ المضاعف: 50 ألف ريال / 2 مليون ريال / 30 thousand YER
-  const mult = t.match(/(\d{2,9})\s*(ألف|الف|thousand|مليون|million)\s*(?:ريال|YER|ر\.ي|دولار|USD|\$|SAR|سعودي)?/i);
+/** Documented per-source currency rules, used only when the ad text has no currency word. */
+export const SOURCE_CURRENCY_DEFAULTS: Record<string, { currency: string; label: string }> = {
+  "sanaaonline.net": { currency: "USD", label: "قاعدة موثقة: أسعار sanaaonline.net بالدولار الأمريكي" },
+  "sakank.com": { currency: "YER", label: "قاعدة موثقة: أسعار sakank.com بالريال اليمني" },
+};
+
+export function sourceHost(rawUrl: string): string {
+  try { return new URL(String(rawUrl || "")).hostname.toLowerCase().replace(/^www\./, ""); } catch { return ""; }
+}
+
+export function sourceCurrencyDefault(rawUrl: string): { currency: string; label: string } | null {
+  const host = sourceHost(rawUrl);
+  for (const [h, rule] of Object.entries(SOURCE_CURRENCY_DEFAULTS)) {
+    if (host === h || host.endsWith(`.${h}`)) return rule;
+  }
+  return null;
+}
+
+export function normalizeCurrency(raw: unknown): string {
+  const s = String(raw || "").trim().toUpperCase();
+  if (!s) return "";
+  if (/USD|\$|دولار/.test(s)) return "USD";
+  if (/SAR|سعودي|ر\.?\s*س/.test(s)) return "SAR";
+  if (/YER|ريال|ر\.?\s*ي/.test(s)) return "YER";
+  return "";
+}
+
+export type PriceInfo = { price: number | null; currency: string; currencySource: string; explicit: boolean };
+
+/** Detect price and its currency. Never guesses silently: currencySource says why. */
+export function detectPriceInfo(text: string, sourceUrl?: string, ld?: { price?: number | null; currency?: string }): PriceInfo {
+  const t = arToLatinDigits(text || "").replace(/,/g, " ");
+  const fromLd = ld && Number(ld.price) > 0 ? { price: Number(ld.price), currency: normalizeCurrency(ld.currency) || "" } : null;
+  let price: number | null = null;
+  let explicitCur = "";
+  // Multiplier forms: 400 ألف دولار / 48 مليون / 30 thousand YER
+  const mult = t.match(/(\d{1,9})\s*(ألف|الف|thousand|مليون|million)\s*(ريال\s*سعودي|ريال\s*يمني|ريال|YER|ر\.?\s*ي|دولار|USD|\$|SAR|سعودي)?/i);
   if (mult) {
     const factor = /مليون|million/i.test(mult[2]) ? 1_000_000 : 1000;
     const n = Number(mult[1]) * factor;
-    const cur = /دولار|USD|\$/i.test(mult[0]) ? "USD" : "YER";
-    if (Number.isFinite(n) && n > 0) return { price: n, currency: cur };
-  }
-  const patterns: Array<{ re: RegExp; cur: string }> = [
-    { re: /(?:\$|USD|دولار)\s*(\d{2,9})/i, cur: "USD" },
-    { re: /(\d{2,9})\s*(?:\$|USD|دولار)/i, cur: "USD" },
-    { re: /(\d{2,9})\s*(?:ريال\s*سعودي|ر\.?\s*س|SAR)/i, cur: "SAR" },
-    { re: /(\d{2,9})\s*(?:ريال|YER|ر\.ي|سعودي)/i, cur: "YER" },
-  ];
-  for (const p of patterns) {
-    const m = t.match(p.re);
-    if (m) {
-      let n = Number(m[1]);
-      const before = t.slice(Math.max(0, (m.index || 0) - 12), m.index || 0);
-      if (/ألف|الف|thousand/i.test(before)) n *= 1000;
-      if (/مليون|million/i.test(before)) n *= 1_000_000;
-      if (Number.isFinite(n) && n > 0) return { price: n, currency: p.cur };
+    if (Number.isFinite(n) && n > 0) {
+      price = n;
+      explicitCur = normalizeCurrency(mult[3] || "");
     }
   }
-  return { price: null, currency: "YER" };
+  if (price === null) {
+    const patterns: Array<{ re: RegExp; cur: string }> = [
+      { re: /(?:\$|USD|دولار)\s*(\d{2,9})/i, cur: "USD" },
+      { re: /(\d{2,9})\s*(?:\$|USD|دولار)/i, cur: "USD" },
+      { re: /(\d{2,9})\s*(?:ريال\s*سعودي|ر\.?\s*س|SAR)/i, cur: "SAR" },
+      { re: /(\d{2,9})\s*(?:ريال\s*يمني|ريال|YER|ر\.?\s*ي)/i, cur: "YER" },
+    ];
+    for (const p of patterns) {
+      const m = t.match(p.re);
+      if (m) {
+        let n = Number(m[1]);
+        const before = t.slice(Math.max(0, (m.index || 0) - 12), m.index || 0);
+        if (/ألف|الف|thousand/i.test(before)) n *= 1000;
+        if (/مليون|million/i.test(before)) n *= 1_000_000;
+        if (Number.isFinite(n) && n > 0) { price = n; explicitCur = p.cur; break; }
+      }
+    }
+  }
+  let fromLdUsed = false;
+  if (price === null && fromLd) {
+    price = fromLd.price;
+    explicitCur = fromLd.currency || "";
+    fromLdUsed = true;
+  }
+  const fallback = sourceCurrencyDefault(sourceUrl || "");
+  if (price === null) {
+    return { price: null, currency: fallback?.currency || "", currencySource: fallback ? fallback.label : "غير محدد", explicit: false };
+  }
+  if (explicitCur) return { price, currency: explicitCur, currencySource: fromLdUsed ? "بيانات المصدر المنظمة (JSON-LD)" : "نص الإعلان", explicit: true };
+  if (fallback) return { price, currency: fallback.currency, currencySource: fallback.label, explicit: false };
+  return { price, currency: "", currencySource: "غير محدد — لا عملة في النص ولا قاعدة للمصدر", explicit: false };
+}
+
+export function detectPrice(text: string, sourceUrl?: string): { price: number | null; currency: string } {
+  const info = detectPriceInfo(text, sourceUrl);
+  return { price: info.price, currency: info.currency || "YER" };
 }
 
 export function detectArea(text: string): string {
@@ -189,6 +316,7 @@ export type ExtractedPage = {
   images: string[];
   price: number | null;
   currency: string;
+  currencySource?: string;
   city: string;
   district: string;
   propertyType: string;
@@ -196,6 +324,7 @@ export type ExtractedPage = {
   purpose: string;
   phone: string;
   rawText: string;
+  adText?: string;
   sourceCategory?: string;
   sourceSubcategory?: string;
 };
@@ -239,9 +368,8 @@ function extractHrajyePage(html: string, baseUrl: string): ExtractedPage {
   const district = stripHtml(decodeEntities(districtRaw)).trim();
 
   const priceLine = (adText.match(/السعر(?:\s*المطلوب)?\s*:\s*([^\n]+)/) || [])[1]?.trim() || "";
-  let priceInfo = { price: null as number | null, currency: "YER" };
-  if (priceLine && !/عند\s*التواصل/.test(priceLine)) priceInfo = detectPrice(priceLine);
-  if (priceInfo.price === null) priceInfo = detectPrice(adText);
+  let priceInfo = detectPriceInfo(priceLine && !/عند\s*التواصل/.test(priceLine) ? priceLine : adText, baseUrl);
+  if (priceInfo.price === null && priceLine) priceInfo = detectPriceInfo(adText, baseUrl);
 
   let desc = adText;
   if (desc && rawTitle) {
@@ -253,7 +381,7 @@ function extractHrajyePage(html: string, baseUrl: string): ExtractedPage {
   desc = desc.replace(/^\s*\[[^\]]*\]\s*ضمن الفئة الرئيسية\s*\[[^\]]*\][^.]*\.\s*/m, "");
   desc = desc.replace(/^\s*قسم\s*\[[^\]]*\][^.]*\.\s*/m, "");
   desc = desc.replace(/✍️?\s*ملاحظات وتفاصيل إضافية من المعلن:\s*/g, "");
-  desc = desc.replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n").trim().slice(0, 1200);
+  desc = desc.replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n").trim().slice(0, 4000);
 
   const images: string[] = [];
   const addImg = (raw: string | null | undefined) => {
@@ -275,7 +403,7 @@ function extractHrajyePage(html: string, baseUrl: string): ExtractedPage {
 
   const tel = html.match(/href=["']tel:([^"']+)["']/i)?.[1] || "";
   const wa = html.match(/wa\.me\/(\d{6,15})/i)?.[1] || "";
-  const phones = extractPhones(tel || wa || adText);
+  const phones = extractPhones(`${rawTitle} ${adText} ${tel} ${wa}`);
   const bodyText = stripHtml(html.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " "));
 
   return {
@@ -284,13 +412,15 @@ function extractHrajyePage(html: string, baseUrl: string): ExtractedPage {
     images: images.slice(0, 10),
     price: priceInfo.price,
     currency: priceInfo.currency || "YER",
+    currencySource: priceInfo.currencySource,
     city,
     district,
     propertyType: detectPropertyType(`${title} ${desc} ${adText}`),
     area: detectArea(adText),
     purpose: detectPurpose(`${title} ${desc}`),
-    phone: phones[0] ? `+${phones[0]}` : "",
+    phone: phoneToE164(phones[0] || ""),
     rawText: bodyText.slice(0, 12000),
+    adText,
     sourceCategory: sourceCategory || undefined,
     sourceSubcategory: sourceSubcategory || undefined,
   };
@@ -313,7 +443,7 @@ export function extractFromHtml(htmlRaw: string, baseUrl?: string): ExtractedPag
   for (const m of html.matchAll(/<meta[^>]+content=["']([^"']+)["'][^>]*(?:property|name)=["'](?:og:image(?::secure_url|:url)?|twitter:image)["']/gi)) addImg(m[1]);
 
   // JSON-LD
-  let ldTitle = ""; let ldDesc = ""; let ldPrice: number | null = null; let ldCurrency = ""; let ldCity = ""; let ldArea = ""; let ldType = "";
+  let ldTitle = ""; let ldDesc = ""; let ldPrice: number | null = null; let ldCurrency = ""; let ldCity = ""; let ldDistrict = ""; let ldArea = ""; let ldType = ""; let ldPhone = "";
   for (const m of html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
     try {
       const parsed = JSON.parse(decodeEntities(m[1]).trim());
@@ -323,7 +453,10 @@ export function extractFromHtml(htmlRaw: string, baseUrl?: string): ExtractedPag
         const typeName = String(node["@type"] || "").toLowerCase();
         if (typeName.includes("product") || typeName.includes("realestate") || typeName.includes("offer") || typeName.includes("apartment") || typeName.includes("house") || typeName.includes("jobposting") || typeName.includes("residence") || typeName.includes("place")) {
           if (!ldTitle && node.name) ldTitle = String(node.name);
-          if (!ldDesc && node.description) ldDesc = stripHtml(String(node.description));
+          if (node.description) {
+            const nd = stripHtml(String(node.description));
+            if (nd.length > ldDesc.length) ldDesc = nd;
+          }
           if (!ldType && node["@type"]) ldType = String(node["@type"]);
           const imgs = Array.isArray(node.image) ? node.image : node.image ? [node.image] : [];
           for (const im of imgs) addImg(typeof im === "string" ? im : im?.url || im?.contentUrl);
@@ -334,7 +467,23 @@ export function extractFromHtml(htmlRaw: string, baseUrl?: string): ExtractedPag
             if (offers.priceCurrency) ldCurrency = String(offers.priceCurrency).toUpperCase();
           }
           const addr = node.address;
-          if (addr && typeof addr === "object") { if (addr.addressLocality) ldCity = String(addr.addressLocality); }
+          if (addr && typeof addr === "object") {
+            if (addr.addressRegion) ldCity = String(addr.addressRegion);
+            else if (addr.addressLocality) ldCity = String(addr.addressLocality);
+            if (addr.addressLocality) ldDistrict = String(addr.addressLocality);
+            else if (addr.streetAddress) ldDistrict = String(addr.streetAddress);
+          }
+          if (node.mainEntity && typeof node.mainEntity === "object") {
+            const ma = node.mainEntity.address;
+            if (ma && typeof ma === "object") {
+              if (ma.addressRegion) ldCity = String(ma.addressRegion);
+              else if (ma.addressLocality) ldCity = String(ma.addressLocality);
+              if (ma.addressLocality) ldDistrict = String(ma.addressLocality);
+              else if (ma.streetAddress) ldDistrict = String(ma.streetAddress);
+            }
+            if (node.mainEntity.telephone) ldPhone = String(node.mainEntity.telephone);
+          }
+          if (node.telephone) ldPhone = String(node.telephone);
           const fs = node.floorSize || node.size || (node.additionalProperty && node.additionalProperty.find?.((x: any) => /area|مساحة/i.test(String(x?.name || ""))));
           if (fs) { const v = String(fs.value ?? fs).replace(/[^\d.]/g, ""); if (v) ldArea = v; }
         }
@@ -351,26 +500,53 @@ export function extractFromHtml(htmlRaw: string, baseUrl?: string): ExtractedPag
     addImg(src);
   }
 
-  // Description: og:description then JSON-LD then largest text block
+  // Main article content (Blogger post-body / article content).
+  // Sanaaonline pages put site boilerplate in meta description, so the real ad
+  // text must come from the post body.
   const bodyText = stripHtml(html.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " "));
-  const ogDesc = metaContent(html, ["og:description", "twitter:description", "description"]) || ldDesc;
+  const hostName = sourceHost(baseUrl || "");
+  let mainText = "";
+  const mainStart = html.match(/<div[^>]+(?:id|class)=["'][^"']*(?:post-body|entry-content|article-content|property-description|ad-description)[^"']*["'][^>]*>/i);
+  if (mainStart && mainStart.index !== undefined) {
+    const start = mainStart.index + mainStart[0].length;
+    const rest = html.slice(start);
+    const endRel = rest.search(/<div[^>]+class=["'][^"']*(?:entry-labels|post-footer|comments|share-buttons)/i);
+    mainText = stripHtml(endRel > 0 ? rest.slice(0, endRel) : rest.slice(0, 40000));
+  }
+  const rawOgDesc = metaContent(html, ["og:description", "twitter:description", "description"]);
+  const isSiteBoilerplate = (sRaw: string) => {
+    const s = String(sRaw || "").trim();
+    return !s || /أضخم دليل لـ?\s*عقارات صنعاء/.test(s) || (hostName === "sanaaonline.net" && /موقع صنعاء أونلاين للعقارات/.test(s));
+  };
+  const metaDesc = isSiteBoilerplate(rawOgDesc) ? "" : stripHtml(rawOgDesc);
+  const ogDesc = hostName === "sanaaonline.net"
+    ? (ldDesc || metaDesc)
+    : (ldDesc.length > metaDesc.length ? ldDesc : metaDesc) || ldDesc || metaDesc;
   const ogTitle = metaContent(html, ["og:title", "twitter:title"]) || ldTitle || decodeEntities(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || "");
-  const textForExtraction = `${cleanTitle(ogTitle)} ${ogDesc} ${bodyText}`;
-  const priceInfo = detectPrice(bodyText) .price ? detectPrice(bodyText) : (ldPrice ? { price: ldPrice, currency: ldCurrency || "YER" } : detectPrice(textForExtraction));
-  const phones = extractPhones(bodyText) || extractPhones(ogDesc);
+  const cleanOgTitle = cleanTitle(ogTitle);
+  const adContent = (hostName === "sanaaonline.net" ? (mainText || ogDesc) : (mainText || ogDesc || bodyText)).trim();
+  const descText = (mainText || ogDesc || "").replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n").trim().slice(0, 4000);
+  const ldObj = ldPrice ? { price: ldPrice, currency: ldCurrency } : undefined;
+  let priceInfo = detectPriceInfo(`${cleanOgTitle} ${adContent}`, baseUrl, ldObj);
+  if (priceInfo.price === null) priceInfo = detectPriceInfo(`${cleanOgTitle} ${adContent} ${bodyText}`, baseUrl, ldObj);
+  const phones = extractPhones(`${cleanOgTitle} ${adContent} ${ldPhone}`);
+  const phoneFallback = phones.length ? phones : (hostName === "sakank.com" || hostName === "sanaaonline.net" ? [] : extractPhones(bodyText));
+  const cityResolved = resolveCity(`${cleanOgTitle} ${adContent} ${ldCity}`, ldCity);
   return {
-    title: cleanTitle(ogTitle),
-    description: stripHtml(ogDesc).slice(0, 1200),
+    title: cleanOgTitle,
+    description: descText,
     images: images.slice(0, 10),
     price: priceInfo.price,
-    currency: priceInfo.currency || ldCurrency || "YER",
-    city: detectCity(textForExtraction) || (ldCity && detectCity(ldCity)) || "",
-    district: detectDistrict(bodyText),
-    propertyType: detectPropertyType(`${ogTitle} ${bodyText}`) || detectPropertyType(ldType),
-    area: detectArea(bodyText) || ldArea,
-    purpose: detectPurpose(`${ogTitle} ${bodyText}`),
-    phone: phones[0] ? `+${phones[0]}` : "",
+    currency: priceInfo.currency || normalizeCurrency(ldCurrency) || "YER",
+    currencySource: priceInfo.currencySource,
+    city: cityResolved,
+    district: detectDistrict(`${cleanOgTitle} ${adContent}`) || ldDistrict,
+    propertyType: detectPropertyType(`${cleanOgTitle} ${adContent} ${bodyText}`) || detectPropertyType(ldType),
+    area: detectArea(`${adContent} ${bodyText}`) || ldArea,
+    purpose: detectPurpose(`${cleanOgTitle} ${adContent}`),
+    phone: phoneToE164(phoneFallback[0] || ""),
     rawText: bodyText.slice(0, 12000),
+    adText: adContent.slice(0, 12000),
   };
 }
 
@@ -484,9 +660,12 @@ export async function rehostImages(
 // ingested. Mirrors the SQL classification in scripts/urgent-cleanup-*.sql.
 export const DEFAULT_REJECTED_PATHS: string[] = [
   "/tags", "/tag", "/companies", "/company", "/about", "/about-us", "/contact",
-  "/privacy", "/terms", "/faq", "/blog", "/news", "/articles", "/category",
+  "/privacy", "/privacy-policy", "/terms", "/terms-of-use", "/faq", "/blog", "/news", "/articles", "/category",
   "/categories", "/search", "/city", "/find-properties", "/find-jobs", "/grants",
   "/scholarships", "/tenders",
+  // v6.31.6: account/system pages must never be fetched as ads.
+  "/register", "/signup", "/sign-up", "/login", "/signin", "/sign-in", "/logout",
+  "/auth", "/account", "/profile", "/dashboard", "/admin", "/password", "/reset-password",
 ];
 // hrajye.com section/index page IDs (their titles describe the site, not an ad).
 // Real ads (e.g. /115/... and /141/...) are NOT in this list.
@@ -509,6 +688,7 @@ export function isNonListingPath(normalizedPath: string): string | null {
   if (/(^|\/)tags?(\/|$)/.test(p)) return "صفحة وسوم";
   if (/(^|\/)(companies|company|business|businesses|brands|shops?|stores?|sellers?)(\/|$)/.test(p)) return "صفحة شركة/متجر";
   if (/(^|\/)(about|about-us|contact|contact-us|privacy|privacy-policy|terms|terms-of-use|terms-and-conditions|faq|help|disclaimer|who-we-are|pages?)(\/|$)/.test(p)) return "صفحة تعريفية";
+  if (/(^|\/)(register|signup|sign-up|login|signin|sign-in|logout|auth|account|profile|dashboard|admin|password|reset-password|verify|activation|settings)(\/|$)/.test(p)) return "صفحة نظام/حساب";
   if (/(^|\/)search(\/|$)/.test(p) || /(^|\/)city(\/|$)/.test(p) || /^\/(categories?|category|classifi[^/]*|find-properties|find-jobs|directory|advanced-search)(\/|$)/.test(p)) return "صفحة بحث/تصنيفات";
   if (/(^|\/)(blog|news|article|articles|magazine|press|post|posts)(\/|$)/.test(p)) return "مقال/خبر";
   if (/(^|\/)page\/[0-9]+(\/|$)/.test(p) || /^\/(jobs?|properties|property|real-?estate|عقارات|وظائف|cars?|items?|ads?|offers?)\/?$/.test(p)) return "صفحة فهرس";

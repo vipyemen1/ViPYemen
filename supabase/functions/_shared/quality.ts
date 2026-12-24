@@ -158,7 +158,13 @@ export function looksLikeCodeTitle(titleRaw: any): boolean {
 /** Strict pre-publish gate for auto-ingested items (v6.31.4).
  * Returns clear Arabic rejection reasons. Empty array = passes this gate.
  * Any rejected item is stored with status='rejected' and these reasons; never published. */
-export function ingestRejectionReasons(l: QualityListing & { source_url?: string | null }): string[] {
+export const MIN_INGEST_DESCRIPTION = 40;
+export const DUPLICATE_DESCRIPTION_REASON = "الوصف مكرر حرفياً لإعلان آخر";
+export function normalizeDescForDedupe(descRaw: any): string {
+  return str(descRaw).toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+export function ingestRejectionReasons(l: QualityListing & { source_url?: string | null; duplicateDescription?: boolean }): string[] {
   const reasons: string[] = [];
   const title = str(l.title).trim();
   const desc = str(l.description).trim();
@@ -174,8 +180,9 @@ export function ingestRejectionReasons(l: QualityListing & { source_url?: string
   else {
     if (title && desc.toLowerCase() === title.toLowerCase()) reasons.push("الوصف مطابق للعنوان");
     else if (title.length >= 4 && desc.toLowerCase().includes(title.toLowerCase())) reasons.push("الوصف مكرر للعنوان");
-    if (desc.length < 10) reasons.push("الوصف أقصر من الحد الأدنى");
+    if (desc.length < MIN_INGEST_DESCRIPTION) reasons.push("الوصف أقصر من 40 حرفاً");
   }
+  if (l.duplicateDescription) reasons.push(DUPLICATE_DESCRIPTION_REASON);
   if (l.source_url !== undefined && !/^https?:\/\//i.test(str(l.source_url))) reasons.push("رابط المصدر مفقود");
   if (!isJob && !hasImage(l)) reasons.push("لا توجد صورة صالحة");
   if (!isJob && !hasPrice(l) && !hasExplicitContactPrice(l)) reasons.push("لا يوجد سعر ولا وصف حقيقي");

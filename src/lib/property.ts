@@ -92,7 +92,13 @@ export function pricePerM2(item: PublicSubmission): number | null {
   return Math.round(item.price / area);
 }
 
+export function currencyUnit(currency: string | undefined, lang: "ar" | "en"): string {
+  const code = String(currency || "YER").trim().toUpperCase();
+  if (code === "USD" || code === "$") return lang === "ar" ? "دولار أمريكي" : "USD";
+  if (code === "SAR") return lang === "ar" ? "ريال سعودي" : "SAR";
+  return lang === "ar" ? "ريال يمني" : "YER";
+}
+
 export function amountText(price: number, currency: string | undefined, lang: "ar" | "en"): string {
-  const unit = currency === "usd" ? "$" : lang === "ar" ? "ريال يمني" : "YER";
-  return `${price.toLocaleString("en-US")} ${unit}`;
+  return `${price.toLocaleString("en-US")} ${currencyUnit(currency, lang)}`;
 }

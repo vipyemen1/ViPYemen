@@ -25,10 +25,16 @@ export function formatDateTime(ts?: number): string {
   });
 }
 
+export function currencyLabel(currency?: string): string {
+  const code = String(currency || "YER").trim().toUpperCase();
+  if (code === "USD" || code === "$") return "دولار أمريكي";
+  if (code === "SAR") return "ريال سعودي";
+  return "ريال يمني";
+}
+
 export function formatPrice(price?: number, currency?: string): string {
   if (price === undefined || price === null) return "";
-  const c = currency === "usd" ? "$" : "ريال يمني";
-  return `${price.toLocaleString("en-US")} ${c}`;
+  return `${price.toLocaleString("en-US")} ${currencyLabel(currency)}`;
 }
 
 export function timeAgo(ts: number): string {

@@ -127,7 +127,7 @@ export function ComparePage() {
                       label: ar ? "سعر المتر" : "Price / m²",
                       render: (r: PublicSubmission) => {
                         const v = pricePerM2(r);
-                        return cell(v ? `${v.toLocaleString("en-US")} ${r.currency === "usd" ? "$" : ar ? "ريال" : "YER"}` : null);
+                        return cell(v ? amountText(v, r.currency, lang) : null);
                       },
                     },
                     {

@@ -16,6 +16,7 @@ import {
   MapPin,
   Maximize2,
   MessageCircle,
+  Phone,
   Send,
   Share2,
   X,
@@ -152,7 +153,8 @@ export function PropertyPage() {
   const waText = ar
     ? `مرحباً، بخصوص إعلان «${item.title}» على منصة ViP Yemen (${district}). أريد التأكد من توفره وتفاصيله.`
     : `Hello, regarding "${item.title}" on ViP Yemen (${district}). I would like to confirm availability and details.`;
-  const advertiserWa = isOwner && item.phone ? whatsappLink(item.phone, waText) : null;
+  const contactPhone = String(item.fields?.phone || item.phone || "").trim();
+  const advertiserWa = contactPhone ? whatsappLink(contactPhone, waText) : null;
   const platformWa = `${PLATFORM_WHATSAPP_LINK}?text=${encodeURIComponent(waText)}`;
 
   const specRows = [
@@ -164,7 +166,7 @@ export function PropertyPage() {
     baths ? { label: ar ? "الحمامات" : "Bathrooms", value: String(baths) } : null,
     district ? { label: ar ? "الحي / المدينة" : "District / City", value: district } : null,
     item.price ? { label: ar ? "السعر" : "Price", value: amountText(item.price, item.currency, lang) } : null,
-    perM2 ? { label: ar ? "سعر المتر" : "Price per m²", value: `${perM2.toLocaleString("en-US")} ${item.currency === "usd" ? "$" : ar ? "ريال" : "YER"}` } : null,
+    perM2 ? { label: ar ? "سعر المتر" : "Price per m²", value: amountText(perM2, item.currency, lang) } : null,
   ].filter((r): r is { label: string; value: string } => Boolean(r));
 
   const similar = rows
@@ -451,7 +453,7 @@ export function PropertyPage() {
               </p>
               {perM2 && (
                 <p className="mt-1 text-[11px] font-semibold text-ink-400">
-                  {ar ? "سعر المتر" : "Per m²"}: {perM2.toLocaleString("en-US")} {item.currency === "usd" ? "$" : ar ? "ريال" : "YER"}
+                  {ar ? "سعر المتر" : "Per m²"}: {amountText(perM2, item.currency, lang)}
                 </p>
               )}
 
@@ -487,6 +489,11 @@ export function PropertyPage() {
               </a>
 
               <div className="mt-2 grid grid-cols-2 gap-2">
+                {contactPhone && (
+                  <a href={`tel:${contactPhone}`} className="btn-ghost w-full !px-2 text-[11px]">
+                    <Phone className="h-3.5 w-3.5" /> {ar ? "اتصال" : "Call"}
+                  </a>
+                )}
                 {isOwner && item.phone && (
                   <button type="button" onClick={copyPhone} className="btn-ghost w-full !px-2 text-[11px]">
                     {copied === "phone" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}

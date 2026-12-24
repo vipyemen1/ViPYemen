@@ -20,7 +20,7 @@ if (!existsSync('/tmp/quality_v6314.mjs')) {
 const Q = await import(pathToFileURL('/tmp/quality_v6314.mjs').href);
 const baseReal = {
   title: 'شقة مفروشة للبيع في شارع الستين',
-  description: 'شقة ثلاث غرف وصالة مع مصعد قرب الخدمات',
+  description: 'شقة ثلاث غرف وصالة مع مصعد قريبة من الخدمات والمواصلات العامة',
   category: 'real_estate', price: 50000, city: 'صنعاء',
   image_url: 'https://cdn.example.com/a.jpg',
   fields: { propertyType: 'شقة', area: '120' },
@@ -42,8 +42,8 @@ reasons = Q.ingestRejectionReasons({ ...baseReal, title: 'قصير' });
 ok('too-short title rejected', reasons.some((r) => r.includes('أقصر من الحد الأدنى')), JSON.stringify(reasons));
 reasons = Q.ingestRejectionReasons({ ...baseReal, image_url: null, fields: { ...baseReal.fields, images: [] } });
 ok('real-estate without image rejected', reasons.some((r) => r.includes('لا توجد صورة صالحة')), JSON.stringify(reasons));
-reasons = Q.ingestRejectionReasons({ ...baseReal, description: 'شقة جميلة، السعر عند التواصل مع المالك', price: null });
-ok('explicit "عند التواصل" accepted as price alternative', Q.ingestRejectionReasons({ ...baseReal, description: 'شقة جميلة، السعر عند التواصل مع المالك', price: null }).length === 0, JSON.stringify(reasons));
+reasons = Q.ingestRejectionReasons({ ...baseReal, description: 'شقة جميلة للبيع في شارع الستين، السعر عند التواصل مع المالك مباشرة', price: null });
+ok('explicit "عند التواصل" accepted as price alternative', Q.ingestRejectionReasons({ ...baseReal, description: 'شقة جميلة للبيع في شارع الستين، السعر عند التواصل مع المالك مباشرة', price: null }).length === 0, JSON.stringify(reasons));
 
 // ── 2) Static checks on auto-ingest ─────────────────────────────────────────
 const ingest = readFileSync('supabase/functions/auto-ingest/index.ts', 'utf8');

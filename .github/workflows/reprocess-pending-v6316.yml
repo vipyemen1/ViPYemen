@@ -1,0 +1,90 @@
+name: Reprocess Pending Review (v6.31.6)
+
+on:
+  workflow_run:
+    workflows: ["Deploy Supabase Auto-Ingest Function"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: reprocess-pending-v6316
+  cancel-in-progress: false
+
+jobs:
+  reprocess:
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Call reprocess_pending until all pending rows are processed (no publishing)
+        env:
+          SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          INGEST_SECRET: ${{ secrets.INGEST_SECRET }}
+        run: |
+          set -euo pipefail
+          trim() { printf '%s' "${1:-}" | tr -d '\r\n' | sed -E "s/^[[:space:]\"']+//; s/[[:space:]\"']+$//"; }
+          SUPABASE_URL="${SUPABASE_URL:-https://yubjinfqrrikxpcuwdum.supabase.co}"
+          URL="${SUPABASE_URL%/}/functions/v1/auto-ingest"
+          SERVICE_KEY="$(trim "${SUPABASE_SERVICE_ROLE_KEY:-}")"
+          INGEST="$(trim "${INGEST_SECRET:-}")"
+          ANON="$(trim "${SUPABASE_ANON_KEY:-}")"
+          if [ -z "$SERVICE_KEY" ] && [ -z "$INGEST" ]; then
+            echo "::error::No Supabase automation secret is configured."
+            exit 1
+          fi
+          call_reprocess() {
+            local out="$1"
+            local HTTP=000
+            if [ -n "$SERVICE_KEY" ]; then
+              HTTP=$(curl -s -o "$out" -w "%{http_code}" -X POST "$URL" \
+                -H "Authorization: Bearer $SERVICE_KEY" -H "apikey: $SERVICE_KEY" \
+                -H "Content-Type: application/json" -d '{"action":"reprocess_pending","limit":200}') || true
+              echo "reprocess via service_role: HTTP=$HTTP"
+            fi
+            if { [ "$HTTP" != "200" ] || ! grep -q '"ok":true' "$out" 2>/dev/null; } && [ -n "$INGEST" ]; then
+              HTTP=$(curl -s -o "$out" -w "%{http_code}" -X POST "$URL" \
+                -H "x-ingest-secret: $INGEST" ${ANON:+-H "apikey: $ANON"} \
+                -H "Content-Type: application/json" -d '{"action":"reprocess_pending","limit":200}') || true
+              echo "reprocess via ingest_secret: HTTP=$HTTP"
+            fi
+            if [ "$HTTP" != "200" ] || ! grep -q '"ok":true' "$out"; then
+              echo "::error::reprocess_pending failed (HTTP $HTTP)"
+              head -c 400 "$out" || true
+              exit 1
+            fi
+          }
+          rm -f /tmp/reprocess-*.json
+          for i in 1 2 3 4 5; do
+            call_reprocess "/tmp/reprocess-$i.json"
+            head -c 500 "/tmp/reprocess-$i.json" || true
+            echo
+            if grep -q '"checked":[0-9]*,"updated":0' "/tmp/reprocess-$i.json"; then
+              break
+            fi
+            if grep -q '"checked":0' "/tmp/reprocess-$i.json"; then
+              break
+            fi
+          done
+          node scripts/build-reprocess-report.mjs /tmp/reprocess-*.json release/v6.31.6/PENDING_TABLE.md
+
+      - name: Commit the report table
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add release/v6.31.6/PENDING_TABLE.md
+          if git diff --cached --quiet; then
+            echo "No report change."
+            exit 0
+          fi
+          git commit -m "docs(v6.31.6): pending review table after reprocess [skip ci]"
+          git push origin HEAD:main

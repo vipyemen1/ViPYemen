@@ -509,11 +509,12 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { normalizeChatId, parseChatIds } from "../_shared/telegram.ts";
 import {
   stripHtml as xStripHtml, cleanTitle as xCleanTitle, detectCity as xDetectCity, detectPrice as xDetectPrice,
-  extractPhones, detectDistrict, detectPropertyType, detectArea, detectPurpose, stripTitleFromDescription,
+  detectPriceInfo, extractPhones, extractYemeniPhone, detectDistrict, detectPropertyType, detectArea, detectPurpose,
+  stripTitleFromDescription, resolveCity, sourceCurrencyDefault, normalizeCurrency,
   extractFromHtml, fetchPageHtml, extractItemBlockImages, rehostImages, isNonListingUrl, extractListingCode,
   canonicalSourceKey, urlLocale, hrajyeIdUrl, categoryFromSourceCategory,
 } from "../_shared/extract.ts";
-import { listingQualityMissing, ingestRejectionReasons } from "../_shared/quality.ts";
+import { listingQualityMissing, ingestRejectionReasons, looksLikeCodeTitle, normalizeDescForDedupe } from "../_shared/quality.ts";
 import { setAppConfig } from "../_shared/appConfig.ts";
 import { isServiceRoleKey } from "../_shared/auth.ts";
 
@@ -795,88 +796,201 @@ function extractJsonItems(json: unknown): Item[] {
   }).filter((x: Item) => x.title && x.link);
 }
 
-// تعبئة رجعية: تُستعاد الصور والأسعار والموقع والمواصفات من صفحة المصدر
-// وتُعاد الصور إلى Supabase Storage. أي إعلان منشور يبقى ناقصاً يُعاد للمراجعة.
-async function runBackfill(sb: any, limit = 30) {
+// v6.31.6: re-extract pending/public rows from their source pages.
+// Fills fields.currency (+currencySource), fields.phone (+phoneSource), fixes
+// district->city mapping, keeps full description (no 280 cut), and rejects
+// system pages / short descriptions / duplicate descriptions. It never sets a
+// row to active and never touches sources or quarantine.
+async function reprocessListings(sb: any, limit = 100, pendingOnly = true) {
   const started = Date.now();
-  const stats = { checked: 0, enriched_images: 0, enriched_price: 0, enriched_fields: 0, hidden_incomplete: 0, recovered_active: 0, still_missing: 0, updated: 0, errors: [] as string[] };
+  const stats = {
+    checked: 0, updated: 0, pending: 0, rejected: 0, enriched_currency: 0, enriched_phone: 0,
+    fixed_city: 0, fixed_description: 0, enriched_images: 0, errors: [] as string[],
+    reasons: {} as Record<string, number>, items: [] as any[],
+  };
   const { data: rows, error } = await sb.from("listings").select("*")
-    .in("status", ["active", "pending_review", "sold", "hired", "vacant"])
+    .in("status", pendingOnly ? ["pending_review"] : ["active", "pending_review", "sold", "hired", "vacant"])
     .not("source_url", "is", null)
     .order("created_at", { ascending: false }).limit(500);
   if (error) throw new Error(error.message);
-  const targets = (rows || []).filter((r: any) => {
-    if (r.quality_override) return false;
-    const missing = listingQualityMissing(r);
-    const phoneInTitle = /\+?\d[\d\s\-]{7,}\d/.test(String(r.title || ""));
-    return missing.length > 0 || phoneInTitle;
-  }).slice(0, limit);
+  let targets = (rows || []).filter((r: any) => !r.quality_override);
+  if (pendingOnly) {
+    // One-shot marker: a second call in the same run continues with the
+    // remaining rows instead of re-fetching the rows already processed.
+    targets = targets.filter((r: any) => !(r.fields && r.fields.reprocessVersion === "v6.31.6"));
+  }
+  if (!pendingOnly) {
+    targets = targets.filter((r: any) => {
+      const f = r.fields && typeof r.fields === "object" ? r.fields : {};
+      const missing = listingQualityMissing(r);
+      const phoneInTitle = /\+?\d[\d\s\-]{7,}\d/.test(String(r.title || ""));
+      return missing.length > 0 || phoneInTitle || !f.currency || !f.phone;
+    });
+  }
+  targets = targets.slice(0, limit);
+  // Snapshot of live rows for verbatim-duplicate description detection.
+  const { data: liveRows } = await sb.from("listings").select("id,source_url,description,status")
+    .in("status", ["active", "pending_review", "rejected"]).limit(2000);
+  const descGroups = new Map<string, Array<{ id: string; key: string }>>();
+  for (const lr of liveRows || []) {
+    const k = normalizeDescForDedupe((lr as any).description);
+    if (!k || k.length < 20) continue;
+    const arr = descGroups.get(k) || [];
+    arr.push({ id: String((lr as any).id), key: canonicalSourceKey(String((lr as any).source_url || "")) || "" });
+    descGroups.set(k, arr);
+  }
+  const bump = (k: string) => { stats.reasons[k] = (stats.reasons[k] || 0) + 1; };
+  const isBoilerplate = (s: string) => /أضخم دليل لـ?\s*عقارات صنعاء|موقع صنعاء أونلاين للعقارات \|/.test(s) && s.length < 320;
+
   for (const r of targets) {
     if (Date.now() - started > TIME_BUDGET_MS) break;
     stats.checked++;
     try {
-      const url = isAllowedUrl(String(r.source_url || ""));
-      if (!url) continue;
-      // Do not backfill non-listing site pages (tags, companies, about, blogs...).
-      if (isNonListingUrl(url.toString())) { stats.still_missing++; continue; }
-      const html = await fetchPageHtml(url.toString());
-      if (!html) { stats.still_missing++; continue; }
-      const page = extractFromHtml(html, url.toString());
+      const sourceUrl = String(r.source_url || "");
+      const allowed = isAllowedUrl(sourceUrl);
+      const nonListing = isNonListingUrl(sourceUrl, null);
+      let page: ReturnType<typeof extractFromHtml> | null = null;
+      if (!nonListing && allowed) {
+        const html = await fetchPageHtml(sourceUrl, 15000);
+        if (html) page = extractFromHtml(html, sourceUrl);
+      }
       const existingFields = r.fields && typeof r.fields === "object" ? r.fields : {};
       let title = xCleanTitle(r.title || "");
-      if (!/[\u0600-\u06FF]/.test(title) && page.title && /[\u0600-\u06FF]/.test(page.title)) title = xCleanTitle(page.title);
-      title = xCleanTitle(title).slice(0, 120);
-      let description = stripTitleFromDescription(r.description || "", title);
-      if (!description && page.description) description = stripTitleFromDescription(page.description, title);
-      description = description.slice(0, 1500);
-      const combined = `${title} ${description} ${page.rawText}`;
-      const detected = xDetectPrice(combined);
-      const price = Number(r.price) > 0 ? Number(r.price) : (detected.price || page.price || null);
-      const currency = Number(r.price) > 0 ? (r.currency || "YER") : (detected.price ? detected.currency : (page.currency || r.currency || "YER"));
-      const cityExisting = String(r.city || "").trim();
-      const genericCity = !cityExisting || ["اليمن", "yemen", "الجمهورية اليمنية"].includes(cityExisting.toLowerCase());
-      const city = (genericCity ? (xDetectCity(combined) || page.city || cityExisting) : cityExisting) || null;
+      if ((!title || !/[\u0600-\u06FF]/.test(title) || looksLikeCodeTitle(title)) && page?.title) title = xCleanTitle(page.title);
+      title = title.slice(0, 120);
+      const rowDesc = String(r.description || "");
+      const pageDesc = String(page?.description || "");
+      let bestDesc = pageDesc && !isBoilerplate(pageDesc) && pageDesc.length >= rowDesc.length ? pageDesc : rowDesc;
+      if (isBoilerplate(bestDesc) && pageDesc && !isBoilerplate(pageDesc)) bestDesc = pageDesc;
+      let desc = stripTitleFromDescription(bestDesc, title).replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n").trim().slice(0, 4000);
+      if (desc.length < 40 && rowDesc.trim().length >= 40 && !isBoilerplate(rowDesc)) desc = stripTitleFromDescription(rowDesc, title).slice(0, 4000);
+      if (desc.length > rowDesc.trim().length) stats.fixed_description++;
+      const adText = `${title} ${desc} ${page?.adText || ""}`;
+
+      const ld = page && page.price ? { price: page.price, currency: page.currency } : undefined;
+      const priceInfo = detectPriceInfo(adText, sourceUrl, ld);
+      let price: number | null = priceInfo.price;
+      let currency = priceInfo.currency;
+      let currencySource = priceInfo.currencySource;
+      if (price === null && Number(r.price) > 0) {
+        price = Number(r.price);
+        const fallback = sourceCurrencyDefault(sourceUrl);
+        const storedCur = normalizeCurrency(r.currency);
+        currency = storedCur || fallback?.currency || "";
+        currencySource = storedCur ? "العملة المحفوظة في الصف" : (fallback?.label || "غير محدد");
+      }
+      if (!currency) {
+        const fallback = sourceCurrencyDefault(sourceUrl);
+        const storedCur = normalizeCurrency(r.currency);
+        if (storedCur) { currency = storedCur; currencySource = "العملة المحفوظة في الصف"; }
+        else if (fallback && price !== null) { currency = fallback.currency; currencySource = fallback.label; }
+      }
+      if (currency && !existingFields.currency) stats.enriched_currency++;
+
+      let phone = extractYemeniPhone(`${r.title || ""} ${title} ${desc} ${page?.adText || ""} ${page?.phone || ""}`);
+      let phoneSource = phone ? "نص العنوان/الوصف" : "";
+      if (!phone) {
+        const oldPhone = String(existingFields.phone || r.contact_phone || "");
+        const p = extractPhones(oldPhone)[0];
+        if (p) { phone = `+${p}`; phoneSource = String(existingFields.phoneSource || "محفوظ من تشغيل سابق"); }
+      }
+      if (phone && !existingFields.phone) stats.enriched_phone++;
+
+      const cityResolved = resolveCity(adText, page?.city || "");
+      const oldCity = String(r.city || "").trim();
+      const city = cityResolved || detectCity(`${r.title || ""} ${rowDesc}`) || (oldCity && oldCity !== "لحج" ? oldCity : "");
+      if (city && oldCity && city !== oldCity) stats.fixed_city++;
+      const district = detectDistrict(adText) || page?.district || String(existingFields.district || "");
+      const category = String(r.category || page?.sourceCategory || "real_estate");
+      const propertyType = page?.propertyType || detectPropertyType(adText) || String(existingFields.propertyType || "");
+      const area = page?.area || detectArea(adText) || String(existingFields.area || "");
+      const purpose = page?.purpose || detectPurpose(adText) || String(existingFields.purpose || "");
+
       const fields: Record<string, any> = { ...existingFields };
-      const propertyType = fields.propertyType || detectPropertyType(combined) || page.propertyType;
-      if (propertyType) fields.propertyType = propertyType;
-      const area = fields.area || detectArea(page.rawText || combined) || page.area;
-      if (area) fields.area = area;
-      const district = fields.district || detectDistrict(combined) || page.district;
+      if (currency) fields.currency = currency;
+      fields.currencySource = currencySource || "غير محدد";
+      if (phone) { fields.phone = phone; fields.phoneSource = phoneSource; }
       if (district) fields.district = district;
-      if (!fields.purpose) { const purpose = detectPurpose(combined) || page.purpose; if (purpose) fields.purpose = purpose; }
+      if (propertyType && category === "real_estate") fields.propertyType = propertyType;
+      if (area && category === "real_estate") fields.area = area;
+      if (purpose) fields.purpose = purpose;
+      if (page?.sourceCategory) fields.sourceCategory = page.sourceCategory;
+      if (page?.sourceSubcategory) fields.sourceSubcategory = page.sourceSubcategory;
+      if (/عند\s*التواصل/.test(desc)) fields.priceText = "عند التواصل";
+
       let images: string[] = Array.isArray(fields.images) ? fields.images.filter((u: any) => typeof u === "string" && /^https?:\/\//.test(u)) : [];
       let imageUrl: string | null = r.image_url || fields.imageUrl || images[0] || null;
-      if (!imageUrl && page.images.length) {
+      if (!imageUrl && !nonListing && page?.images?.length) {
         const rehosted = await rehostImages(sb, r.id, page.images, 8);
         if (rehosted.stored.length) {
           images = rehosted.stored; imageUrl = images[0]; fields.images = images; fields.imageUrl = imageUrl;
           stats.enriched_images++;
         }
       }
-      const phones = extractPhones(`${r.description || ""} ${page.rawText}`);
-      const contactPhone = r.contact_phone || (phones[0] ? `+${phones[0]}` : null);
-      const merged = { ...r, title, description, price, currency, city, image_url: imageUrl, fields, contact_phone: contactPhone, quality_override: Boolean(r.quality_override) };
-      const missing = listingQualityMissing(merged);
-      const patch: any = { title, description, price, currency, city, image_url: imageUrl, fields, updated_at: new Date().toISOString() };
-      if (!r.contact_phone && contactPhone) patch.contact_phone = contactPhone;
-      if (!r.contact_whatsapp && contactPhone) patch.contact_whatsapp = contactPhone;
-      if (price && !(Number(r.price) > 0)) stats.enriched_price++;
-      if (title !== (r.title || "") || description !== (r.description || "") || fields.propertyType !== existingFields.propertyType || fields.area !== existingFields.area || fields.district !== existingFields.district || contactPhone !== (r.contact_phone || null)) stats.enriched_fields++;
-      if (missing.length > 0) {
-        if (["active", "sold", "hired", "vacant"].includes(String(r.status))) { patch.status = "pending_review"; stats.hidden_incomplete++; }
-        patch.admin_note = `بوابة الجودة — ناقص: ${missing.join("، ")}`;
-        stats.still_missing++;
-      } else if (r.status === "active") {
-        stats.recovered_active++;
+      if (imageUrl) { fields.imageUrl = imageUrl; if (images.length) fields.images = images; }
+
+      const norm = normalizeDescForDedupe(desc);
+      const group = descGroups.get(norm) || [];
+      const selfKey = canonicalSourceKey(sourceUrl) || "";
+      const duplicateDescription = group.some((g) => g.id !== String(r.id) && (!selfKey || g.key !== selfKey));
+      const reasons: string[] = [];
+      if (nonListing) reasons.push(`صفحة نظام/غير إعلان (${nonListing})`);
+      const draft = {
+        title, description: desc, category, price, currency, city,
+        image_url: imageUrl, fields, contact_phone: phone || null, source_url: sourceUrl,
+        duplicateDescription,
+      };
+      // Reprocess keeps real existing ads even when the price is not stated; the
+      // reviewer sees the missing price in the table before deciding. New ingest
+      // still rejects missing price normally.
+      for (const rr of ingestRejectionReasons(draft)) {
+        if (rr === "لا يوجد سعر ولا وصف حقيقي") continue;
+        if (!reasons.includes(rr)) reasons.push(rr);
       }
+      if (price === null) fields.priceNote = "السعر غير مذكور في الإعلان";
+      const status = reasons.length > 0 ? "rejected" : (["active", "sold", "hired", "vacant"].includes(String(r.status)) ? String(r.status) : "pending_review");
+      if (reasons.length > 0) {
+        fields.rejectionReasons = reasons;
+        fields.rejectedAt = new Date().toISOString();
+        fields.rejectedBy = "v6.31.6_reprocess";
+        for (const rr of reasons) bump(rr);
+      } else {
+        delete fields.rejectionReasons; delete fields.rejectedAt; delete fields.rejectedBy;
+      }
+      const note = reasons.length > 0
+        ? `بوابة الجودة v6.31.6 — مرفوض: ${reasons.join("، ")}`
+        : "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)";
+      if (pendingOnly) {
+        fields.reprocessVersion = "v6.31.6";
+        fields.reprocessedAt = new Date().toISOString();
+      }
+      const patch: any = {
+        title, description: desc || null, price, category,
+        currency: currency || null, city: city || null,
+        image_url: imageUrl, fields, status, admin_note: note,
+        updated_at: new Date().toISOString(),
+      };
+      if (phone) { patch.contact_phone = phone; patch.contact_whatsapp = phone; }
       const { error: uErr } = await sb.from("listings").update(patch).eq("id", r.id);
       if (uErr) { stats.errors.push(`${r.id}: ${uErr.message}`.slice(0, 200)); continue; }
       stats.updated++;
+      if (status === "rejected") stats.rejected++; else stats.pending++;
+      stats.items.push({
+        id: r.id, title, price, currency: currency || null, currency_source: currencySource || null,
+        phone: phone || null, city: city || null, district: district || null,
+        has_image: Boolean(imageUrl), status, reasons, source_url: sourceUrl, source_name: r.source_name || null,
+        price_text: price ? null : (/عند\s*التواصل/.test(desc) ? "عند التواصل" : null),
+        description_length: desc.length,
+      });
     } catch (e) {
       stats.errors.push(`${r.id}: ${String((e as any)?.message || e)}`.slice(0, 200));
     }
   }
   return stats;
+}
+
+async function runBackfill(sb: any, limit = 100) {
+  return reprocessListings(sb, limit, false);
 }
 
 Deno.serve(async (req) => {
@@ -913,12 +1027,34 @@ Deno.serve(async (req) => {
           await sb.rpc("record_automation_run", {
             p_run_type: "backfill",
             p_status: backfill.errors.length ? "warning" : "ok",
-            p_summary: backfill,
+            p_summary: { ...backfill, items: undefined },
             p_error: backfill.errors[0] || null,
             p_started_at: startedAt,
           });
         } catch { /* run log is best effort */ }
         return json({ ok: true, backfill });
+      } catch (e) {
+        return json({ ok: false, error: String((e as any)?.message || e).slice(0, 300) }, 500);
+      }
+    }
+
+    // v6.31.6: one-shot reprocess of pending_review rows (fills currency/phone,
+    // fixes city/description, rejects invalid rows with recorded reasons).
+    if (action === "reprocess_pending") {
+      const startedAt = new Date().toISOString();
+      const limit = Math.min(Math.max(Number(body.limit) || 100, 1), 200);
+      try {
+        const reprocess = await reprocessListings(sb, limit, true);
+        try {
+          await sb.rpc("record_automation_run", {
+            p_run_type: "reprocess_pending",
+            p_status: reprocess.errors.length ? "warning" : "ok",
+            p_summary: { ...reprocess, items: undefined },
+            p_error: reprocess.errors[0] || null,
+            p_started_at: startedAt,
+          });
+        } catch { /* run log is best effort */ }
+        return json({ ok: true, reprocess });
       } catch (e) {
         return json({ ok: false, error: String((e as any)?.message || e).slice(0, 300) }, 500);
       }
@@ -1104,7 +1240,7 @@ Deno.serve(async (req) => {
           const feedText = `${rawTitle0} ${feedDesc}`;
           const feedPrice = xDetectPrice(feedText).price;
           let page: ReturnType<typeof extractFromHtml> | null = null;
-          if (!rawTitle0 || !/[\u0600-\u06FF]/.test(rawTitle0) || !feedDesc || feedImages.length === 0 || !feedPrice || !xDetectCity(feedText)) {
+          if (!rawTitle0 || !/[\u0600-\u06FF]/.test(rawTitle0) || !feedDesc || feedDesc.length <= 280 || feedImages.length === 0 || !feedPrice || !xDetectCity(feedText)) {
             let fetchUrl = sourceUrl;
             let html = await fetchPageHtml(fetchUrl);
             if (!html) {
@@ -1145,29 +1281,41 @@ Deno.serve(async (req) => {
             }
           }
           const descSource = page?.description || feedDesc;
-          const desc = stripTitleFromDescription(descSource, rawTitle).slice(0, 1200);
-          const fullText = `${rawTitle} ${desc} ${page?.rawText || ""} ${feedText}`;
+          let desc = stripTitleFromDescription(descSource, rawTitle).slice(0, 4000);
+          // Ignore site boilerplate meta description when the feed has real ad text.
+          if (/أضخم دليل لـ?\s*عقارات صنعاء/.test(desc) && feedDesc && !/أضخم دليل/.test(feedDesc)) {
+            desc = stripTitleFromDescription(feedDesc, rawTitle).slice(0, 4000);
+          }
+          const adExtractText = `${rawTitle} ${desc} ${page?.adText || ""}`;
+          const fullText = `${adExtractText} ${page?.rawText || ""} ${feedText}`;
           const blockedWord = isBlocked(fullText, blocklist);
 
           // 2) استخراج الحقول: الصور، السعر، المدينة/الحي، النوع، المساحة، الغرض، الهاتف
           const listingId = reusableRejected?.id || crypto.randomUUID();
           const candidateImages = [...(page?.images || []), ...feedImages];
           const rehosted = candidateImages.length ? await rehostImages(sb, listingId, candidateImages, 8) : { stored: [], failed: [] };
-          const detectedPrice = xDetectPrice(fullText);
-          const priceInfo = detectedPrice.price ? detectedPrice : (page?.price ? { price: page.price, currency: page.currency || "YER" } : { price: null, currency: "YER" });
-          const city = (page?.city || "") || xDetectCity(fullText) || "";
-          const district = (page?.district || "") || detectDistrict(fullText) || "";
-          const propertyType = page?.propertyType || detectPropertyType(`${rawTitle} ${desc}`) || "";
-          const area = page?.area || detectArea(fullText) || "";
-          const purpose = page?.purpose || detectPurpose(fullText) || "";
-          const phones = page?.phone ? [String(page.phone).replace(/\D/g, "")] : extractPhones(`${feedText} ${page?.rawText || ""}`);
-          const contactPhone = phones[0] ? `+${phones[0]}` : null;
+          const ldOffer = page && page.price ? { price: page.price, currency: page.currency } : undefined;
+          const detectedPrice = detectPriceInfo(adExtractText, sourceUrl, ldOffer);
+          const priceInfo = { price: detectedPrice.price, currency: detectedPrice.currency };
+          const currencySource = detectedPrice.currencySource;
+          const currencyValue = priceInfo.currency || null;
+          const city = resolveCity(adExtractText, page?.city || "") || xDetectCity(`${rawTitle} ${desc}`) || "";
+          const district = (page?.district || "") || detectDistrict(adExtractText) || "";
+          const propertyType = page?.propertyType || detectPropertyType(adExtractText) || "";
+          const area = page?.area || detectArea(`${adExtractText} ${page?.adText || ""}`) || "";
+          const purpose = page?.purpose || detectPurpose(adExtractText) || "";
+          const extractedPhone = extractYemeniPhone(`${item.title || ""} ${rawTitle0} ${desc} ${page?.phone || ""} ${page?.adText || ""}`);
+          const phones = extractedPhone ? [extractedPhone.replace(/\D/g, "")] : (page?.phone ? [String(page.phone).replace(/\D/g, "")] : extractPhones(`${rawTitle} ${desc}`));
+          const contactPhone = extractedPhone || (phones[0] ? `+${phones[0]}` : null);
           const fields: Record<string, any> = {};
           if (rehosted.stored.length) { fields.imageUrl = rehosted.stored[0]; fields.images = rehosted.stored; }
           if (propertyType) fields.propertyType = propertyType;
           if (area) fields.area = area;
           if (district) fields.district = district;
           if (purpose) fields.purpose = purpose;
+          if (currencyValue) fields.currency = currencyValue;
+          fields.currencySource = currencySource || "غير محدد";
+          if (contactPhone) { fields.phone = contactPhone; fields.phoneSource = extractedPhone ? "نص العنوان/الوصف" : "صفحة المصدر"; }
           if (page?.sourceCategory) fields.sourceCategory = page.sourceCategory;
           if (page?.sourceSubcategory) fields.sourceSubcategory = page.sourceSubcategory;
           if (/عند\s*التواصل/.test(desc)) fields.priceText = "عند التواصل";
@@ -1189,18 +1337,29 @@ Deno.serve(async (req) => {
           if (category !== "real_estate") { delete fields.propertyType; delete fields.area; }
 
           const displayTitle = (rawTitle || "(بلا عنوان)").slice(0, 120);
+          // v6.31.6: reject a description duplicated verbatim on another ad/source URL.
+          let duplicateDescription = false;
+          if (desc.trim().length >= 20) {
+            const { data: sameDesc } = await sb.from("listings").select("id,source_url,status")
+              .eq("description", desc).neq("status", "rejected").limit(20);
+            const curKey = canonicalSourceKey(sourceUrl) || "";
+            duplicateDescription = (sameDesc || []).some((x: any) =>
+              String(x.id) !== String(listingId) && canonicalSourceKey(String(x.source_url || "")) !== curKey
+            );
+          }
           const draftRow = {
             title: rawTitle,
             description: desc,
             category,
             price: priceInfo.price,
-            currency: priceInfo.currency || "YER",
+            currency: currencyValue,
             city,
             image_url: rehosted.stored[0] || null,
             contact_phone: contactPhone,
             fields,
             quality_override: false,
             source_url: sourceUrl,
+            duplicateDescription,
           };
           const rejectReasons = ingestRejectionReasons(draftRow);
           const missing = listingQualityMissing(draftRow);
@@ -1235,7 +1394,7 @@ Deno.serve(async (req) => {
             title: displayTitle,
             description: desc || null,
             price: priceInfo.price,
-            currency: priceInfo.currency || "YER",
+            currency: currencyValue,
             city: city || null,
             image_url: rehosted.stored[0] || null,
             fields,
