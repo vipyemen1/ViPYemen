@@ -1,0 +1,43 @@
+name: Pending Audit (v6.31.6)
+
+on:
+  push:
+    paths:
+      - '.github/workflows/pending-audit-v6316.yml'
+      - 'scripts/build-pending-audit.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Fetch pending_review rows
+        env:
+          SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          set -euo pipefail
+          trim() { printf '%s' "${1:-}" | tr -d '\r\n' | sed -E "s/^[[:space:]\"']+//; s/[[:space:]\"']+$//"; }
+          SUPABASE_URL="${SUPABASE_URL:-https://yubjinfqrrikxpcuwdum.supabase.co}"
+          KEY="$(trim "${SUPABASE_SERVICE_ROLE_KEY:-}")"
+          if [ -z "$KEY" ]; then echo "::error::missing SUPABASE_SERVICE_ROLE_KEY"; exit 1; fi
+          curl -fsS "$SUPABASE_URL/rest/v1/listings?select=id,title,description,status,category,price,currency,city,contact_phone,contact_whatsapp,source_url,source_name,fields,created_at,updated_at&status=eq.pending_review&order=created_at.asc&limit=200" \
+            -H "apikey: $KEY" -H "Authorization: Bearer $KEY" -o /tmp/pending.json
+          head -c 200 /tmp/pending.json; echo
+          node scripts/build-pending-audit.mjs /tmp/pending.json release/v6.31.6/PENDING_AUDIT.md
+      - name: Commit audit
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add release/v6.31.6/PENDING_AUDIT.md
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "docs(v6.31.6): pending review audit [skip ci]"
+          git push origin HEAD:main
