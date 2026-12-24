@@ -2,7 +2,7 @@
   "expo": {
     "name": "ViP Yemen Admin",
     "slug": "vipyemen-admin",
-    "version": "6.31.4",
+    "version": "6.31.5",
     "orientation": "portrait",
     "scheme": "vipyemen-admin",
     "plugins": [
@@ -24,7 +24,7 @@
     ],
     "android": {
       "package": "com.vipyemen.admin",
-      "versionCode": 6310400,
+      "versionCode": 6310500,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0B1B2B"
@@ -32,7 +32,7 @@
     },
     "ios": {
       "bundleIdentifier": "com.vipyemen.admin",
-      "buildNumber": "6310400"
+      "buildNumber": "6310500"
     },
     "extra": {
       "eas": {

@@ -1,7 +1,7 @@
 {
   "name": "vip-yemen-platform",
   "private": true,
-  "version": "6.31.4",
+  "version": "6.31.5",
   "type": "module",
   "description": "ViP Yemen — منصة التوظيف والتسويق العقاري والإلكتروني والخدمات البرمجية",
   "homepage": ".",
@@ -42,6 +42,7 @@
     "test:v6310": "node scripts/test-v6310-db.mjs && node scripts/test-v6310-telegram.mjs && node scripts/check-admin-app-sections.mjs",
     "test:v6311": "node scripts/test-v6311-db.mjs && node scripts/test-v6311-integration.mjs && node scripts/check-admin-app-sections.mjs",
     "test:v6314": "node scripts/test-v6314-gate.mjs && node scripts/check-admin-app-sections.mjs",
+    "test:v6315": "node scripts/test-v6315-db.mjs && node scripts/check-admin-app-sections.mjs",
     "cleanup": "node --experimental-strip-types scripts/cleanup.ts",
     "health": "node --experimental-strip-types scripts/health-check.ts",
     "sources:check": "node scripts/check-trusted-sources.mjs",

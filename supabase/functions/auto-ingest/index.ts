@@ -7,6 +7,7 @@ import {
   stripHtml as xStripHtml, cleanTitle as xCleanTitle, detectCity as xDetectCity, detectPrice as xDetectPrice,
   extractPhones, detectDistrict, detectPropertyType, detectArea, detectPurpose, stripTitleFromDescription,
   extractFromHtml, fetchPageHtml, extractItemBlockImages, rehostImages, isNonListingUrl, extractListingCode,
+  canonicalSourceKey, urlLocale, hrajyeIdUrl, categoryFromSourceCategory,
 } from "../_shared/extract.ts";
 import { listingQualityMissing, ingestRejectionReasons } from "../_shared/quality.ts";
 import { setAppConfig } from "../_shared/appConfig.ts";
@@ -145,14 +146,45 @@ function listingText(row: Record<string, any>) {
 }
 
 async function insertIngestLog(sb: any, payload: Record<string, any>) {
-  const full = { pending: 0, rejected: 0, published: 0, ...payload };
+  const full = { pending: 0, rejected: 0, published: 0, skipped_non_listing: 0, skip_reasons: {}, reject_reasons: {}, ...payload };
   const { error } = await sb.from("ingest_logs").insert(full);
-  if (error && /(pending|rejected|published)/i.test(String(error.message || ""))) {
+  if (error && /(pending|rejected|published|skipped_non_listing|skip_reasons|reject_reasons)/i.test(String(error.message || ""))) {
     const legacy = { ...payload };
     delete legacy.pending; delete legacy.rejected; delete legacy.published;
+    delete legacy.skipped_non_listing; delete legacy.skip_reasons; delete legacy.reject_reasons;
     await sb.from("ingest_logs").insert(legacy);
   }
 }
+
+// Find rows already stored for the same ad (locale variants / hrajye ID slug variants).
+async function findExistingByUrl(sb: any, sourceUrl: string) {
+  const canon = canonicalSourceKey(sourceUrl) || sourceUrl.toLowerCase();
+  const cols = "id,title,status,source_url,dedupe_key";
+  let rows: any[] = [];
+  try {
+    const u = new URL(sourceUrl);
+    const host = u.hostname.toLowerCase().replace(/^www\./, "");
+    if (host === "hrajye.com") {
+      const m = u.pathname.match(/^\/(\d+)(?:\/|$)/);
+      if (m) {
+        const { data } = await sb.from("listings").select(cols).like("source_url", `https://hrajye.com/${m[1]}/%`).limit(20);
+        rows = data || [];
+      }
+    } else {
+      const path = u.pathname.replace(LOCALE_PREFIX_RE, "").replace(/\/+$/, "");
+      const hosts = host.startsWith("www.") ? [host] : [host, `www.${host}`];
+      const variants: string[] = [sourceUrl];
+      for (const h of hosts) {
+        for (const p of [path, `/ar${path}`, `/en${path}`]) variants.push(`https://${h}${p || "/"}`);
+      }
+      const { data } = await sb.from("listings").select(cols).in("source_url", Array.from(new Set(variants))).limit(30);
+      rows = data || [];
+    }
+  } catch { rows = []; }
+  return { canon, rows };
+}
+
+const LOCALE_PREFIX_RE = /^\/(ar|en|fr|de|es|tr|ur|id)(?:-[a-z]{2})?(?=\/|$)/i;
 
 async function saveHealth(sb: any, entry: Record<string, unknown>) {
   try {
@@ -442,12 +474,28 @@ Deno.serve(async (req) => {
     const srcErr = sourcesRes.error;
     if (srcErr) return json({ ok: false, error: srcErr.message }, 500);
 
+    // Merge sources that share one host (e.g. حراج اليمن + حراجية = hrajye.com)
+    // so the same site is fetched only once per run. Prefer sitemap_opportunities.
+    const hostOf = (u: string) => { try { return new URL(u).hostname.toLowerCase().replace(/^www\./, ""); } catch { return u; } };
+    const sourceRank = (s: any) => (String(s.url || "").includes("sitemap_opportunities") ? 0 : 2) + (String(s.url || "").replace(/\/+$/, "").split("/").length <= 3 ? 1 : 0);
+    const picked: any[] = [];
+    const hostIndex = new Map<string, number>();
+    for (const s of sources || []) {
+      const h = hostOf(String(s.url || ""));
+      if (!hostIndex.has(h)) { hostIndex.set(h, picked.length); picked.push(s); }
+      else {
+        const i = hostIndex.get(h)!;
+        if (sourceRank(s) < sourceRank(picked[i])) picked[i] = s;
+      }
+    }
+
     const results: any[] = [];
-    for (const source of sources || []) {
+    for (const source of picked) {
       if (results.length >= MAX_SOURCES_PER_RUN || (results.length > 0 && !timeLeft())) break;
       const nowIso = new Date().toISOString();
       const runId = crypto.randomUUID();
-      const stats = { source: source.name, source_id: source.id, feed_url: source.url, fetched: 0, inserted: 0, published: 0, pending: 0, rejected: 0, skipped_duplicate: 0, skipped_non_listing: 0, blocked: 0, telegram_posted: 0, telegram_errors: 0, error: null as string | null };
+      const stats: any = { source: source.name, source_id: source.id, feed_url: source.url, fetched: 0, inserted: 0, revived: 0, published: 0, pending: 0, rejected: 0, skipped_duplicate: 0, skipped_non_listing: 0, blocked: 0, telegram_posted: 0, telegram_errors: 0, skip_reasons: {} as Record<string, number>, reject_reasons: {} as Record<string, number>, error: null as string | null };
+      const bump = (obj: Record<string, number>, key: string) => { obj[key] = (obj[key] || 0) + 1; };
 
       try {
         const feedUrl = isAllowedUrl(source.url);
@@ -517,14 +565,34 @@ Deno.serve(async (req) => {
             continue;
           }
           const link = isAllowedUrl(rawLink);
-          if (!link) { stats.skipped_non_listing++; continue; }
-          const sourceUrl = link.toString();
-          // Reject non-listing site pages before any fetch/insert.
+          if (!link) { stats.skipped_non_listing++; bump(stats.skip_reasons, "رابط غير مسموح"); continue; }
+          let sourceUrl = link.toString();
+          // Reject non-listing site pages before any fetch/insert (with recorded reason).
           const nonListingReason = isNonListingUrl(sourceUrl, source.rejected_paths);
-          if (nonListingReason) { stats.skipped_non_listing++; continue; }
+          if (nonListingReason) { stats.skipped_non_listing++; bump(stats.skip_reasons, nonListingReason); continue; }
           // v6.31.4: no title fallback from URL/slug. Empty stays empty and is rejected later.
           const rawTitle0 = xCleanTitle(item.title || "");
-          if (/^(jobs?|jobtypes|careers?|وظائف|عقارات|عروض|إعلانات|الرئيسية)$/i.test(rawTitle0)) continue;
+          if (/^(jobs?|jobtypes|careers?|وظائف|عقارات|عروض|إعلانات|الرئيسية)$/i.test(rawTitle0)) { stats.skipped_non_listing++; bump(stats.skip_reasons, "صفحة قسم/فهرس"); continue; }
+
+          // v6.31.5: URL dedupe before fetch — /en and /ar of one ad are one item.
+          // Prefer Arabic; skip the English duplicate when a live copy exists.
+          const incomingLocale = urlLocale(sourceUrl);
+          const existingInfo = await findExistingByUrl(sb, sourceUrl);
+          const existingRows: any[] = existingInfo.rows;
+          const canon = existingInfo.canon;
+          const liveExisting = existingRows.filter((x: any) => String(x.status || "") !== "rejected");
+          if (liveExisting.some((x: any) => urlLocale(String(x.source_url || "")) === incomingLocale)) { stats.skipped_duplicate++; continue; }
+          if (incomingLocale === "en" && liveExisting.length) { stats.skipped_duplicate++; continue; }
+          if (incomingLocale !== "en" && liveExisting.some((x: any) => urlLocale(String(x.source_url || "")) === "en")) {
+            for (const x of liveExisting.filter((r: any) => urlLocale(String(r.source_url || "")) === "en")) {
+              await sb.from("listings").update({
+                status: "rejected",
+                admin_note: "مكرر لغة v6.31.5 — النسخة العربية هي المعتمدة",
+                updated_at: new Date().toISOString(),
+              }).eq("id", x.id);
+            }
+          }
+          const reusableRejected = existingRows.find((x: any) => String(x.status || "") === "rejected" && canonicalSourceKey(String(x.source_url || "")) === canon);
 
           // 1) جمع النص والصور من عنصر الخلاصة، ثم من صفحة الإعلان عند النقص
           const feedDesc = xStripHtml(item.description || "");
@@ -533,8 +601,16 @@ Deno.serve(async (req) => {
           const feedPrice = xDetectPrice(feedText).price;
           let page: ReturnType<typeof extractFromHtml> | null = null;
           if (!rawTitle0 || !/[\u0600-\u06FF]/.test(rawTitle0) || !feedDesc || feedImages.length === 0 || !feedPrice || !xDetectCity(feedText)) {
-            const html = await fetchPageHtml(sourceUrl);
-            if (html) page = extractFromHtml(html, sourceUrl);
+            let fetchUrl = sourceUrl;
+            let html = await fetchPageHtml(fetchUrl);
+            if (!html) {
+              const idUrl = hrajyeIdUrl(sourceUrl);
+              if (idUrl && idUrl !== fetchUrl) {
+                html = await fetchPageHtml(idUrl);
+                if (html) { fetchUrl = idUrl; sourceUrl = idUrl; }
+              }
+            }
+            if (html) page = extractFromHtml(html, fetchUrl);
           }
           // عنوان عربي وصفي من الخلاصة أو صفحة المصدر فقط — لا يُخترع من الرابط أبداً
           const baseTitle = /[\u0600-\u06FF]/.test(rawTitle0) ? rawTitle0 : (page?.title && /[\u0600-\u06FF]/.test(page.title) ? page.title : (page?.title || rawTitle0));
@@ -570,16 +646,17 @@ Deno.serve(async (req) => {
           const blockedWord = isBlocked(fullText, blocklist);
 
           // 2) استخراج الحقول: الصور، السعر، المدينة/الحي، النوع، المساحة، الغرض، الهاتف
-          const listingId = crypto.randomUUID();
-          const candidateImages = [...feedImages, ...(page?.images || [])];
+          const listingId = reusableRejected?.id || crypto.randomUUID();
+          const candidateImages = [...(page?.images || []), ...feedImages];
           const rehosted = candidateImages.length ? await rehostImages(sb, listingId, candidateImages, 8) : { stored: [], failed: [] };
-          const priceInfo = xDetectPrice(fullText).price ? xDetectPrice(fullText) : (page?.price ? { price: page.price, currency: page.currency || "YER" } : { price: null, currency: "YER" });
-          const city = xDetectCity(fullText) || page?.city || "";
-          const district = detectDistrict(fullText) || page?.district || "";
-          const propertyType = detectPropertyType(`${rawTitle} ${fullText}`) || page?.propertyType || "";
-          const area = detectArea(fullText) || page?.area || "";
-          const purpose = detectPurpose(fullText) || page?.purpose || "";
-          const phones = extractPhones(`${feedText} ${page?.rawText || ""}`);
+          const detectedPrice = xDetectPrice(fullText);
+          const priceInfo = detectedPrice.price ? detectedPrice : (page?.price ? { price: page.price, currency: page.currency || "YER" } : { price: null, currency: "YER" });
+          const city = (page?.city || "") || xDetectCity(fullText) || "";
+          const district = (page?.district || "") || detectDistrict(fullText) || "";
+          const propertyType = page?.propertyType || detectPropertyType(`${rawTitle} ${desc}`) || "";
+          const area = page?.area || detectArea(fullText) || "";
+          const purpose = page?.purpose || detectPurpose(fullText) || "";
+          const phones = page?.phone ? [String(page.phone).replace(/\D/g, "")] : extractPhones(`${feedText} ${page?.rawText || ""}`);
           const contactPhone = phones[0] ? `+${phones[0]}` : null;
           const fields: Record<string, any> = {};
           if (rehosted.stored.length) { fields.imageUrl = rehosted.stored[0]; fields.images = rehosted.stored; }
@@ -587,16 +664,25 @@ Deno.serve(async (req) => {
           if (area) fields.area = area;
           if (district) fields.district = district;
           if (purpose) fields.purpose = purpose;
+          if (page?.sourceCategory) fields.sourceCategory = page.sourceCategory;
+          if (page?.sourceSubcategory) fields.sourceSubcategory = page.sourceSubcategory;
+          if (/عند\s*التواصل/.test(desc)) fields.priceText = "عند التواصل";
           if (rawTitle0 && /[\u0600-\u06FF]/.test(rawTitle0) && rawTitle0 !== rawTitle) fields.sourceTitle = rawTitle0.slice(0, 200);
 
-          // 3) التصنيف
+          // 3) التصنيف: تصنيف المصدر الأصلي أولاً (hrajye categories/tags)، ثم الافتراضي.
           let category = source.category;
           let certain = true;
-          if (source.mixed) {
+          const sourceCat = categoryFromSourceCategory(page?.sourceCategory || "");
+          if (sourceCat) {
+            category = sourceCat;
+            certain = true;
+          } else if (source.mixed) {
             const cls = classifyMixed(fullText, sourceUrl);
             category = cls.category;
             certain = cls.certain;
           }
+          // Property-only fields make sense only for real-estate listings.
+          if (category !== "real_estate") { delete fields.propertyType; delete fields.area; }
 
           const displayTitle = (rawTitle || "(بلا عنوان)").slice(0, 120);
           const draftRow = {
@@ -617,6 +703,7 @@ Deno.serve(async (req) => {
           if (rejectReasons.length) {
             fields.rejectionReasons = rejectReasons;
             fields.rejectedAt = nowIso;
+            for (const rr of rejectReasons) bump(stats.reject_reasons, rr);
           }
           // v6.31.4: hard quarantine. DIRECT_PUBLISH_ENABLED is false, so the
           // only outcomes for new auto-ingested rows are pending_review or rejected.
@@ -629,7 +716,7 @@ Deno.serve(async (req) => {
               : missing.length > 0
                 ? `بوابة الجودة — ناقص: ${missing.join("، ")}`
                 : "بانتظار المراجعة — النشر التلقائي المباشر معطّل مؤقتاً (وضع الحجر)";
-          const dedupe = await sha256Hex(`${sourceUrl.toLowerCase()}|${rawTitle.toLowerCase()}`);
+          const dedupe = await sha256Hex(canon);
           const days = CATEGORY_DAYS[category] || 21;
           const activeLike = status === "active";
           const row = {
@@ -659,6 +746,23 @@ Deno.serve(async (req) => {
             created_at: nowIso,
             updated_at: nowIso,
           };
+
+          // v6.31.5: a rejected row with the same source URL is re-evaluated.
+          // If the fixed extraction now passes, revive it to pending_review (no new row).
+          if (reusableRejected) {
+            if (status === "rejected") { newRows++; stats.rejected++; continue; }
+            if (status === "blocked") { newRows++; stats.blocked++; continue; }
+            const { id: _rid, created_at: _rcreated, dedupe_key: _rdk, ...patch } = row;
+            const upd = { ...patch, dedupe_key: reusableRejected.dedupe_key || dedupe };
+            const { error: uErr } = await sb.from("listings").update(upd).eq("id", reusableRejected.id);
+            if (uErr) { stats.error = `revive_error: ${String(uErr.message || "")}`.slice(0, 300); continue; }
+            newRows++;
+            stats.inserted++;
+            stats.revived++;
+            if (status === "pending_review") { stats.pending++; continue; }
+            stats.published++;
+            continue;
+          }
 
           const { error } = await sb.from("listings").insert(row);
           if (error) {
@@ -717,26 +821,27 @@ Deno.serve(async (req) => {
         await insertIngestLog(sb, {
           source_id: source.id, run_id: runId, run_at: nowIso,
           fetched: stats.fetched, inserted: stats.inserted, skipped_duplicate: stats.skipped_duplicate,
+          skipped_non_listing: stats.skipped_non_listing, skip_reasons: stats.skip_reasons, reject_reasons: stats.reject_reasons,
           blocked: stats.blocked, pending: stats.pending, rejected: stats.rejected, published: stats.published,
           error: stats.error, telegram_posted: stats.telegram_posted, telegram_errors: stats.telegram_errors,
         });
       } catch (e) {
         const msg = String((e as any)?.message || e).slice(0, 300);
         await sb.from("ingest_sources").update({ last_run_at: nowIso, last_checked_at: nowIso, last_status: "error" }).eq("id", source.id);
-        await insertIngestLog(sb, { source_id: source.id, run_id: runId, run_at: nowIso, fetched: stats.fetched, inserted: stats.inserted, skipped_duplicate: stats.skipped_duplicate, blocked: stats.blocked, pending: stats.pending, rejected: stats.rejected, published: stats.published, error: `run_error: ${msg}` });
+        await insertIngestLog(sb, { source_id: source.id, run_id: runId, run_at: nowIso, fetched: stats.fetched, inserted: stats.inserted, skipped_duplicate: stats.skipped_duplicate, skipped_non_listing: stats.skipped_non_listing, skip_reasons: stats.skip_reasons, reject_reasons: stats.reject_reasons, blocked: stats.blocked, pending: stats.pending, rejected: stats.rejected, published: stats.published, error: `run_error: ${msg}` });
         stats.error = `run_error: ${msg}`;
       }
       results.push(stats);
     }
 
     const totals = results.reduce((a, r) => ({
-      fetched: a.fetched + r.fetched, inserted: a.inserted + r.inserted,
+      fetched: a.fetched + r.fetched, inserted: a.inserted + r.inserted, revived: a.revived + (r.revived || 0),
       skipped_duplicate: a.skipped_duplicate + r.skipped_duplicate,
       skipped_non_listing: a.skipped_non_listing + r.skipped_non_listing,
       blocked: a.blocked + r.blocked, pending: a.pending + r.pending, rejected: a.rejected + r.rejected,
       published: a.published + r.published, telegram_posted: a.telegram_posted + r.telegram_posted,
       telegram_errors: a.telegram_errors + r.telegram_errors,
-    }), { fetched: 0, inserted: 0, skipped_duplicate: 0, skipped_non_listing: 0, blocked: 0, pending: 0, rejected: 0, published: 0, telegram_posted: 0, telegram_errors: 0 });
+    }), { fetched: 0, inserted: 0, revived: 0, skipped_duplicate: 0, skipped_non_listing: 0, blocked: 0, pending: 0, rejected: 0, published: 0, telegram_posted: 0, telegram_errors: 0 });
 
     // Record this run so the monitoring screen can show the last run and errors.
     try {

@@ -102,7 +102,8 @@ export function detectPrice(text: string): { price: number | null; currency: str
   const patterns: Array<{ re: RegExp; cur: string }> = [
     { re: /(?:\$|USD|دولار)\s*(\d{2,9})/i, cur: "USD" },
     { re: /(\d{2,9})\s*(?:\$|USD|دولار)/i, cur: "USD" },
-    { re: /(\d{2,9})\s*(?:ريال|YER|ر\.ي|SAR|سعودي)/i, cur: "YER" },
+    { re: /(\d{2,9})\s*(?:ريال\s*سعودي|ر\.?\s*س|SAR)/i, cur: "SAR" },
+    { re: /(\d{2,9})\s*(?:ريال|YER|ر\.ي|سعودي)/i, cur: "YER" },
   ];
   for (const p of patterns) {
     const m = t.match(p.re);
@@ -119,10 +120,26 @@ export function detectPrice(text: string): { price: number | null; currency: str
 
 export function detectArea(text: string): string {
   const t = arToLatinDigits(text || "");
+  const labna = t.match(/(\d[\d,\.]*)\s*(?:لبنة|لبنه)/);
+  if (labna) {
+    const n = Number(labna[1].replace(/,/g, ""));
+    if (Number.isFinite(n) && n > 0) return `${n} لبنة`;
+  }
   const m = t.match(/(\d[\d,\.]*)\s*(?:م²|م2|متر\s*مربع|متر مربع|متر|sqm|m2|m²)/i);
   if (!m) return "";
   const n = Number(m[1].replace(/,/g, ""));
   return Number.isFinite(n) && n > 0 ? String(n) : "";
+}
+
+/** Map a source's own category label to a ViP Yemen category. */
+export function categoryFromSourceCategory(raw: string): string {
+  const t = stripHtml(String(raw || "")).trim();
+  if (!t) return "";
+  if (/وظائف|وظيفة|توظيف|شاغرة|شواغر|careers?|jobs?/i.test(t)) return "jobs";
+  // Strong market words first: "أجهزة كمبيوتر" contains "بيوت" and "أجهزة منزلية" contains "منزل".
+  if (/أجهزة|اجهزة|إلكترون|الكترون|سيارات|سيارة|حراج|سلع|منتجات|خدمات|تسويق|برمجة|أثاث|اثاث|ملابس|مطبخ|هواتف|جوالات|كمبيوتر|لابتوب|electron|market/i.test(t)) return "e_marketing";
+  if (/عقار|عقارات|أراضي|اراضي|شقق|شقة|فيلا|فلل|منازل سكنية|منزل|بيوت|عمارة|إيجار|ايجار|real.?estate|propert/i.test(t)) return "real_estate";
+  return "";
 }
 
 /** Pick the largest variant from a srcset attribute. */
@@ -179,10 +196,111 @@ export type ExtractedPage = {
   purpose: string;
   phone: string;
   rawText: string;
+  sourceCategory?: string;
+  sourceSubcategory?: string;
 };
+
+type HrajyeMeta = { title: string; description: string; priceLine: string; cityRaw: string; districtRaw: string; sourceCategory: string; sourceSubcategory: string };
+
+function stripSiteSuffix(raw: string): string {
+  return decodeEntities(String(raw || "")).replace(/\s*[|\-–]\s*حراج اليمن\s*$/i, "").trim();
+}
+
+/** Parse one hrajye.com ad page (server-rendered HTML, no JavaScript needed). */
+function extractHrajyePage(html: string, baseUrl: string): ExtractedPage {
+  const adInner = html.match(/<div class="ad-desc[^\"]*"[^>]*>([\s\S]*?)<\/div>/i)?.[1] || "";
+  const adText = adInner ? stripHtml(adInner) : "";
+  const ogTitle = metaContent(html, ["og:title", "twitter:title"]) || decodeEntities(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || "");
+  const rawTitle = stripSiteSuffix(ogTitle);
+  const title = cleanTitle(rawTitle);
+
+  const explicitMain = adInner.match(/ضمن الفئة الرئيسية\s*\[([^\]]+)\]/i)?.[1] || adInner.match(/قسم\s*\[([^\]]+)\]/i)?.[1] || "";
+  const explicitSub = adInner.match(/-\s*\[([^\]]+)\]\s*ضمن الفئة الرئيسية/i)?.[1] || "";
+  let sourceCategory = stripHtml(decodeEntities(explicitMain)).trim();
+  let sourceSubcategory = stripHtml(decodeEntities(explicitSub)).trim();
+  if (!sourceCategory) {
+    const tagTexts = [...html.matchAll(/hrajye\.com\/tags\/\d+\/[^"']*["'][^>]*>([^<]+)</gi)].map((m) => stripHtml(decodeEntities(m[1])).trim());
+    for (const tag of tagTexts) {
+      const mapped = categoryFromSourceCategory(tag);
+      if (!mapped) continue;
+      if (mapped === "e_marketing" && /ساعات|حمام|خدمات/i.test(tag)) continue;
+      sourceCategory = tag;
+      break;
+    }
+  }
+
+  const cityRaw = adInner.match(/موقع السلعة في\s*\(([\s\S]*?)\)/i)?.[1]
+    || html.match(/class="meta-row[\s\S]{0,800}?hrajye\.com\/city\/[^"']+"[^>]*>([^<]+)</i)?.[1] || "";
+  const districtRaw = adInner.match(/مديرية\s*\(([\s\S]*?)\)/i)?.[1]
+    || html.match(/class="meta-row[\s\S]{0,900}?hrajye\.com\/city\/[^"']+"[^>]*>[^<]+<\/a>\s*-\s*<a[^>]*>([^<]+)</i)?.[1] || "";
+  let city = stripHtml(decodeEntities(cityRaw)).trim();
+  if (/أمانة العاصمة|امانة العاصمة/.test(city)) city = "صنعاء";
+  city = detectCity(city) || city;
+  const district = stripHtml(decodeEntities(districtRaw)).trim();
+
+  const priceLine = (adText.match(/السعر(?:\s*المطلوب)?\s*:\s*([^\n]+)/) || [])[1]?.trim() || "";
+  let priceInfo = { price: null as number | null, currency: "YER" };
+  if (priceLine && !/عند\s*التواصل/.test(priceLine)) priceInfo = detectPrice(priceLine);
+  if (priceInfo.price === null) priceInfo = detectPrice(adText);
+
+  let desc = adText;
+  if (desc && rawTitle) {
+    const esc = rawTitle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
+    desc = desc.replace(new RegExp("^\\s*" + esc + "(?:\\s*[|\\-–]\\s*حراج اليمن)?\\s*", "i"), "");
+  }
+  if (desc && title) desc = stripTitleFromDescription(desc, title);
+  desc = desc.replace(/^[\s\-–—|:،]+/, "");
+  desc = desc.replace(/^\s*\[[^\]]*\]\s*ضمن الفئة الرئيسية\s*\[[^\]]*\][^.]*\.\s*/m, "");
+  desc = desc.replace(/^\s*قسم\s*\[[^\]]*\][^.]*\.\s*/m, "");
+  desc = desc.replace(/✍️?\s*ملاحظات وتفاصيل إضافية من المعلن:\s*/g, "");
+  desc = desc.replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n").trim().slice(0, 1200);
+
+  const images: string[] = [];
+  const addImg = (raw: string | null | undefined) => {
+    if (!raw || /^data:/i.test(raw)) return;
+    const u = normalizeUrl(largerImageVariant(decodeEntities(raw)), baseUrl);
+    if (u && !images.includes(u)) images.push(u);
+  };
+  for (const m of html.matchAll(/<div class="image-stack[^\"]*"[^>]*>([\s\S]*?)<\/div>/gi)) {
+    for (const im of m[1].matchAll(/<img\b[^>]*>/gi)) {
+      const tag = im[0];
+      const ss = tag.match(/srcset=["']([^"']+)["']/i)?.[1];
+      addImg((ss && largestFromSrcset(ss)) || tag.match(/data-src=["']([^"']+)["']/i)?.[1] || tag.match(/src=["']([^"']+)["']/i)?.[1]);
+    }
+  }
+  if (!images.length) {
+    const ogImg = metaContent(html, ["og:image", "twitter:image"]);
+    if (ogImg && !/logo|avatar|gravatar|flagcdn|icon/i.test(ogImg)) addImg(ogImg);
+  }
+
+  const tel = html.match(/href=["']tel:([^"']+)["']/i)?.[1] || "";
+  const wa = html.match(/wa\.me\/(\d{6,15})/i)?.[1] || "";
+  const phones = extractPhones(tel || wa || adText);
+  const bodyText = stripHtml(html.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " "));
+
+  return {
+    title,
+    description: desc,
+    images: images.slice(0, 10),
+    price: priceInfo.price,
+    currency: priceInfo.currency || "YER",
+    city,
+    district,
+    propertyType: detectPropertyType(`${title} ${desc} ${adText}`),
+    area: detectArea(adText),
+    purpose: detectPurpose(`${title} ${desc}`),
+    phone: phones[0] ? `+${phones[0]}` : "",
+    rawText: bodyText.slice(0, 12000),
+    sourceCategory: sourceCategory || undefined,
+    sourceSubcategory: sourceSubcategory || undefined,
+  };
+}
 
 export function extractFromHtml(htmlRaw: string, baseUrl?: string): ExtractedPage {
   const html = String(htmlRaw || "");
+  let host = "";
+  try { host = new URL(String(baseUrl || "")).hostname.toLowerCase(); } catch { host = ""; }
+  if (host === "hrajye.com" || host === "www.hrajye.com") return extractHrajyePage(html, String(baseUrl || "https://hrajye.com/"));
   const images: string[] = [];
   const addImg = (raw: string | null | undefined) => {
     if (!raw) return;
@@ -392,7 +510,7 @@ export function isNonListingPath(normalizedPath: string): string | null {
   if (/(^|\/)(companies|company|business|businesses|brands|shops?|stores?|sellers?)(\/|$)/.test(p)) return "صفحة شركة/متجر";
   if (/(^|\/)(about|about-us|contact|contact-us|privacy|privacy-policy|terms|terms-of-use|terms-and-conditions|faq|help|disclaimer|who-we-are|pages?)(\/|$)/.test(p)) return "صفحة تعريفية";
   if (/(^|\/)search(\/|$)/.test(p) || /(^|\/)city(\/|$)/.test(p) || /^\/(categories?|category|classifi[^/]*|find-properties|find-jobs|directory|advanced-search)(\/|$)/.test(p)) return "صفحة بحث/تصنيفات";
-  if (/(^|\/)(blog|news|articles?|magazine|press)(\/|$)/.test(p)) return "مقال/خبر";
+  if (/(^|\/)(blog|news|article|articles|magazine|press|post|posts)(\/|$)/.test(p)) return "مقال/خبر";
   if (/(^|\/)page\/[0-9]+(\/|$)/.test(p) || /^\/(jobs?|properties|property|real-?estate|عقارات|وظائف|cars?|items?|ads?|offers?)\/?$/.test(p)) return "صفحة فهرس";
   if (/(^|\/)(grants?|scholarships?|منح|منحة|منح-عامة|tenders?|مناقصات)(\/|$)/.test(p)) return "صفحة منح/مناقصات";
   return null;
@@ -429,4 +547,34 @@ export function extractListingCode(rawUrl: string): string | null {
   if (host !== "sakank.com" && host !== "www.sakank.com") return null;
   const m = normalizeSourcePath(rawUrl).match(/^\/property\/(sa-[a-z0-9]+)(?:\/|$)/);
   return m ? m[1].toLowerCase() : null;
+}
+
+/** Locale prefix of a URL path: "ar", "en", ... or "" when none. */
+export function urlLocale(rawUrl: string): string {
+  try {
+    const m = new URL(String(rawUrl || "")).pathname.match(/^\/(ar|en|fr|de|es|tr|ur|id)(?:-[a-z]{2})?(?=\/|$)/i);
+    return m ? m[1].toLowerCase() : "";
+  } catch { return ""; }
+}
+
+/** Canonical key for dedupe: same host + path with locale prefix removed.
+ * hrajye.com ads resolve by numeric ID, so the slug is ignored. */
+export function canonicalSourceKey(rawUrl: string): string | null {
+  let u: URL;
+  try { u = new URL(String(rawUrl || "")); } catch { return null; }
+  const host = u.hostname.toLowerCase().replace(/^www\./, "");
+  const m = u.pathname.match(/^\/(\d+)(?:\/|$)/);
+  if (host === "hrajye.com" && m) return `${host}/${m[1]}`;
+  const path = u.pathname.replace(LOCALE_PREFIX, "").replace(/\/+$/, "").toLowerCase();
+  return `${host}${path || "/"}`;
+}
+
+/** The working /<id>/ URL for hrajye ads (sitemap slugs with %2F can 404). */
+export function hrajyeIdUrl(rawUrl: string): string | null {
+  try {
+    const u = new URL(String(rawUrl || ""));
+    if (!/(^|\.)hrajye\.com$/i.test(u.hostname)) return null;
+    const m = u.pathname.match(/^\/(\d+)(?:\/|$)/);
+    return m ? `https://hrajye.com/${m[1]}/` : null;
+  } catch { return null; }
 }
