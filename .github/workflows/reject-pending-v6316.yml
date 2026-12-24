@@ -1,0 +1,40 @@
+name: Reject Junk Pending + Final 25 Table (v6.31.6)
+
+on:
+  push:
+    paths:
+      - '.github/workflows/reject-pending-v6316.yml'
+      - 'scripts/reject-pending-v6316.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: reject-pending-v6316
+  cancel-in-progress: false
+
+jobs:
+  reject:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Reject junk pending rows and build final table
+        env:
+          SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          set -euo pipefail
+          node scripts/reject-pending-v6316.mjs
+      - name: Commit final table
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add release/v6.31.6/PENDING_TABLE_FINAL.md
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "docs(v6.31.6): final pending table after rejecting junk [skip ci]"
+          git push origin HEAD:main
