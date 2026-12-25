@@ -1,0 +1,84 @@
+{
+  "run_http": 200,
+  "run": {
+    "ok": true,
+    "run_id": "25477580-8a27-4455-b79e-8273c90150ae",
+    "sources": 1,
+    "totals": {
+      "fetched": 41,
+      "inserted": 7,
+      "revived": 4,
+      "skipped_duplicate": 15,
+      "skipped_non_listing": 0,
+      "blocked": 1,
+      "pending": 6,
+      "rejected": 0,
+      "published": 0,
+      "telegram_posted": 0,
+      "telegram_errors": 0
+    },
+    "cleanup": {
+      "ran_at": "2026-12-25T19:53:50.369565+00:00",
+      "deleted": 0,
+      "expired": 0,
+      "archived": 0
+    },
+    "paused": false,
+    "results": [
+      {
+        "source": "حراجية",
+        "source_id": "b6e63f3b-2ce0-4d59-891f-c8968a50e6fe",
+        "feed_url": "https://hrajye.com/sitemap_opportunities.xml",
+        "fetched": 41,
+        "inserted": 7,
+        "revived": 4,
+        "published": 0,
+        "pending": 6,
+        "rejected": 0,
+        "skipped_duplicate": 15,
+        "skipped_non_listing": 0,
+        "blocked": 1,
+        "telegram_posted": 0,
+        "telegram_errors": 0,
+        "skip_reasons": {
+          "مرفوض سابقاً بلا تغيير": 9,
+          "محظور سابقاً بلا تغيير": 4
+        },
+        "reject_reasons": {
+          "الوصف أقصر من 40 حرفاً": 2,
+          "لا يوجد سعر ولا وصف حقيقي": 6,
+          "العنوان ليس عربياً وصفياً": 1,
+          "لا توجد صورة صالحة": 1
+        },
+        "error": null
+      }
+    ]
+  },
+  "ingest_log": {
+    "id": "b6e4ec2d-cc6a-43b5-b23f-6656688f0805",
+    "source_id": "b6e63f3b-2ce0-4d59-891f-c8968a50e6fe",
+    "run_at": "2026-12-25T19:53:51.483+00:00",
+    "fetched": 41,
+    "inserted": 7,
+    "skipped_duplicate": 15,
+    "blocked": 1,
+    "error": null,
+    "run_id": "3b4309dd-eb30-404c-a95d-8d1fca638c53",
+    "telegram_posted": 0,
+    "telegram_errors": 0,
+    "pending": 6,
+    "rejected": 0,
+    "published": 0,
+    "skipped_non_listing": 0,
+    "skip_reasons": {
+      "محظور سابقاً بلا تغيير": 4,
+      "مرفوض سابقاً بلا تغيير": 9
+    },
+    "reject_reasons": {
+      "لا توجد صورة صالحة": 1,
+      "الوصف أقصر من 40 حرفاً": 2,
+      "لا يوجد سعر ولا وصف حقيقي": 6,
+      "العنوان ليس عربياً وصفياً": 1
+    }
+  }
+}
