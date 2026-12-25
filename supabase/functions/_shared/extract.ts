@@ -653,8 +653,11 @@ export function extractFromHtml(htmlRaw: string, baseUrl?: string): ExtractedPag
   const adContent = (hostName === "sanaaonline.net" ? (mainText || ogDesc) : (mainText || ogDesc || bodyText)).trim();
   const descText = (mainText || ogDesc || "").replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n").trim().slice(0, 4000);
   const ldObj = ldPrice ? { price: ldPrice, currency: ldCurrency } : undefined;
+  // v6.31.8: price comes from the ad text only. Never scan whole-page bodyText
+  // when ad content exists: sanaaonline related-post titles inject "400 الف"
+  // and that fake value was stored as the ad price.
   let priceInfo = detectPriceInfo(`${cleanOgTitle} ${adContent}`, baseUrl, ldObj);
-  if (priceInfo.price === null) priceInfo = detectPriceInfo(`${cleanOgTitle} ${adContent} ${bodyText}`, baseUrl, ldObj);
+  if (priceInfo.price === null && !adContent && bodyText) priceInfo = detectPriceInfo(`${cleanOgTitle} ${bodyText}`, baseUrl, ldObj);
   const phones = extractPhones(`${cleanOgTitle} ${adContent} ${ldPhone}`);
   const phoneFallback = phones.length ? phones : (hostName === "sakank.com" || hostName === "sanaaonline.net" ? [] : extractPhones(bodyText));
   const cityResolved = resolveCity(`${cleanOgTitle} ${adContent} ${ldCity}`, ldCity);

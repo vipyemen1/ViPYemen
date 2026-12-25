@@ -1,5 +1,5 @@
 // v6.31.8 unit tests: Arabic price parser + text-beats-JSON-LD rule.
-// The five literal phrases from the bug report MUST all pass.
+// The five literal phrases from the bug report MUST all pass before publish.
 import { existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
@@ -48,6 +48,14 @@ ok('JSON-LD only used when no text price', pi.price === 80000 && pi.currency ===
 
 // 5) No silent currency guess on unknown source.
 ok('unknown source without currency word stays empty', X.detectPriceInfo('شقة 500 الف', 'https://example.com/x').currency === '');
+
+// 6) Whole-page sanaaonline fallback must NOT inject related-post price 400000.
+const SANA = `<!DOCTYPE html><html><head><title>موقع صنعاء أونلاين للعقارات | فلل وعقارات للبيع في صنعاء</title></head><body>
+<div class="post-body entry-content"><div dir="rtl">فله ١٢ لبنه دورين وبدروم وملحق وطيرمانة مع مسبح للبيع في حدة المدينة هاتف 772855446 طارق الفقية</div><div class="entry-labels">سم</div></div>
+<div class="post-outer"><h2 class="entry-title"><a href="/2026/12/5-400-695.html" title="فله 5 ادوار مع مسبح وطيرمانه ب 400 الف دولار">فله 5 ادوار مع مسبح وطيرمانه ب 400 الف دولار</a></h2></div>
+</body></html>`;
+const page = X.extractFromHtml(SANA, 'https://www.sanaaonline.net/2026/12/772855446-692.html');
+ok('sanaaonline page without price in ad keeps price null (no 400000 from related posts)', page.price === null, JSON.stringify({ price: page.price, src: page.currencySource, desc: page.description.length }));
 
 console.log(failed ? 'RESULT: FAIL' : 'RESULT: ALL PASS');
 process.exit(failed ? 1 : 0);

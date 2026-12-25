@@ -1,0 +1,40 @@
+name: Reprocess Prices and Recheck Rejected v6.31.8
+
+on:
+  push:
+    paths:
+      - '.github/workflows/price-reprocess-v6318.yml'
+      - 'scripts/reprocess-price-v6318.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: price-reprocess-v6318
+  cancel-in-progress: false
+
+jobs:
+  reprocess:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Install dev dependencies for esbuild bundling
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Reprocess pending prices and recheck rejected rows (no publishing)
+        env:
+          SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/reprocess-price-v6318.mjs
+      - name: Commit report
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add release/v6.31.8/PRICE_REPROCESS.md release/v6.31.8/PRICE_REPROCESS.json
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "docs(v6.31.8): price before/after and rejected recheck [skip ci]"
+          git push origin HEAD:main
