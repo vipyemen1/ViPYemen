@@ -2,7 +2,7 @@
 // v6.32.0: generate public/sitemap.xml with every public section plus every
 // active listing (read-only REST query). Never changes listings or sources.
 // If no Supabase key is present (local build), it writes the sections only.
-import { writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -31,6 +31,7 @@ const SECTIONS = [
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 let listings = [];
+let queryOk = false;
 if (KEY) {
   try {
     const res = await fetch(
@@ -40,11 +41,22 @@ if (KEY) {
     if (res.ok) {
       const rows = await res.json();
       listings = Array.isArray(rows) ? rows.filter((r) => r && r.id) : [];
+      queryOk = true;
     } else {
-      console.warn(`[sitemap] listings query HTTP ${res.status}; writing sections only`);
+      console.warn(`[sitemap] listings query HTTP ${res.status}`);
     }
   } catch (e) {
-    console.warn(`[sitemap] listings query failed: ${String(e?.message || e)}; writing sections only`);
+    console.warn(`[sitemap] listings query failed: ${String(e?.message || e)}`);
+  }
+}
+// v6.33.0: if no key/query fails at build time, keep an existing sitemap that
+// already contains listing URLs instead of dropping them to sections only.
+const sitemapFile = resolve(root, 'public/sitemap.xml');
+if (!queryOk && existsSync(sitemapFile)) {
+  const prev = readFileSync(sitemapFile, 'utf8');
+  if (/<loc>[^<]*\/(offer|job|property)\//.test(prev)) {
+    console.log('[sitemap] query unavailable; keeping existing sitemap with listing URLs');
+    process.exit(0);
   }
 }
 

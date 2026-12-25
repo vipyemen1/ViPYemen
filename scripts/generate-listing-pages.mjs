@@ -16,17 +16,28 @@ const outArg = args.find((a) => a.startsWith('--out='))?.split('=')[1] || '';
 const distIndex = resolve(root, 'dist/index.html');
 const outDir = outArg === 'public' ? resolve(root, 'public') : (existsSync(distIndex) ? resolve(root, 'dist') : resolve(root, 'public'));
 const shellPath = process.env.SHELL_FILE || (existsSync(distIndex) ? distIndex : '');
-if (!KEY) { console.log('[listing-pages] no Supabase key; skipped'); process.exit(0); }
-if (!shellPath || !existsSync(shellPath)) { console.log('[listing-pages] no HTML shell; skipped'); process.exit(0); }
+const logs = [];
+const log = (s) => { console.log(s); logs.push(String(s)); };
+const flushLog = () => {
+  try {
+    const lf = resolve(root, 'release/v6.33.0/LISTING_PAGES_LOG.txt');
+    mkdirSync(dirname(lf), { recursive: true });
+    writeFileSync(lf, logs.join('\n') + '\n');
+  } catch { /* log is best effort */ }
+};
+log(`[listing-pages] key_present=${Boolean(KEY)} shell=${shellPath || '(none)'} out=${outDir}`);
+if (!KEY) { log('[listing-pages] no Supabase key; skipped'); flushLog(); process.exit(0); }
+if (!shellPath || !existsSync(shellPath)) { log('[listing-pages] no HTML shell; skipped'); flushLog(); process.exit(0); }
 const shell = readFileSync(shellPath, 'utf8');
+log(`[listing-pages] shell_bytes=${shell.length}`);
 
-const res = await fetch(
-  `${SUPABASE_URL}/rest/v1/listings?select=id,title,description,price,currency,category,city,image_url,published_at,created_at,contact_name,contact_phone&status=eq.active&order=updated_at.desc&limit=1000`,
-  { headers: { apikey: KEY, Authorization: `Bearer ${KEY}` } }
-);
-if (!res.ok) { console.warn(`[listing-pages] listings query HTTP ${res.status}; skipped`); process.exit(0); }
+const queryUrl = `${SUPABASE_URL}/rest/v1/listings?select=id,title,description,price,currency,category,city,image_url,published_at,created_at,contact_name,contact_phone&status=eq.active&order=updated_at.desc&limit=1000`;
+const res = await fetch(queryUrl, { headers: { apikey: KEY, Authorization: `Bearer ${KEY}` } });
+log(`[listing-pages] listings query HTTP ${res.status}`);
+if (!res.ok) { log(`[listing-pages] query body: ${(await res.text()).slice(0, 300)}`); flushLog(); process.exit(0); }
 const listings = await res.json();
-if (!Array.isArray(listings)) process.exit(0);
+log(`[listing-pages] listings=${Array.isArray(listings) ? listings.length : 'not-array'}`);
+if (!Array.isArray(listings)) { flushLog(); process.exit(0); }
 
 const escHtml = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const escJson = (s) => String(s ?? '').replace(/</g, '\\u003c');
@@ -110,4 +121,5 @@ for (const r of listings) {
   writeFileSync(file, page.html);
   written++;
 }
-console.log(`[listing-pages] wrote ${written} listing pages into ${outDir}`);
+log(`[listing-pages] wrote ${written} listing pages into ${outDir}`);
+flushLog();
