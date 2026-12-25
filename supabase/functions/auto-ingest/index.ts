@@ -13,6 +13,7 @@ import {
 import { listingQualityMissing, ingestRejectionReasons, looksLikeCodeTitle, normalizeDescForDedupe } from "../_shared/quality.ts";
 import { setAppConfig } from "../_shared/appConfig.ts";
 import { isServiceRoleKey } from "../_shared/auth.ts";
+import { orderItemsForCursor, resolvePublishedAt } from "../_shared/ingestCursor.ts";
 
 const UA = "ViPYemenBot/1.0 (+https://vipyemen.app)";
 const MAX_PER_SOURCE = 10;
@@ -160,7 +161,7 @@ async function insertIngestLog(sb: any, payload: Record<string, any>) {
 // Find rows already stored for the same ad (locale variants / hrajye ID slug variants).
 async function findExistingByUrl(sb: any, sourceUrl: string) {
   const canon = canonicalSourceKey(sourceUrl) || sourceUrl.toLowerCase();
-  const cols = "id,title,status,source_url,dedupe_key";
+  const cols = "id,title,status,source_url,dedupe_key,published_at";
   let rows: any[] = [];
   try {
     const u = new URL(sourceUrl);
@@ -193,6 +194,15 @@ async function saveHealth(sb: any, entry: Record<string, unknown>) {
     const prev = data?.value && typeof data.value === "object" ? data.value : {};
     await setAppConfig(sb, "telegram_health", { ...prev, ...entry, updated_at: new Date().toISOString() });
   } catch { /* health is best effort */ }
+}
+
+// v6.32.0: per-source feed cursor stored in app_config (no SQL migration).
+async function loadIngestCursors(sb: any): Promise<Record<string, any>> {
+  try {
+    const { data } = await sb.from("app_config").select("value").eq("key", "ingest_cursor").limit(1);
+    const v = Array.isArray(data) ? data[0]?.value : (data as any)?.value;
+    return v && typeof v === "object" ? v : {};
+  } catch { return {}; }
 }
 
 async function fetchText(url: string) {
@@ -631,6 +641,7 @@ Deno.serve(async (req) => {
     }
 
     const results: any[] = [];
+    const cursors = await loadIngestCursors(sb);
     for (const source of picked) {
       if (results.length >= MAX_SOURCES_PER_RUN || (results.length > 0 && !timeLeft())) break;
       const nowIso = new Date().toISOString();
@@ -683,9 +694,15 @@ Deno.serve(async (req) => {
           continue;
         }
 
+        // v6.32.0: continue after the last link processed by the previous run
+        // so repeated runs reach the rest of the sitemap instead of the first items.
+        const cursorLastUrl = cursors?.[source.id]?.last_url || null;
+        const orderedItems = orderItemsForCursor(items, cursorLastUrl);
+        let processedLink: string | null = null;
         let newRows = 0;
-        for (const item of items) {
+        for (const item of orderedItems) {
           if (newRows >= MAX_PER_SOURCE || !timeLeft()) break;
+          processedLink = String(item.link || "").trim();
           const rawLink = String(item.link || "").trim();
           if (!rawLink) {
             // v6.31.4: missing source link is rejected and recorded, never silent.
@@ -910,7 +927,8 @@ Deno.serve(async (req) => {
             phone_verified: false,
             expires_at: activeLike ? new Date(Date.now() + days * 86400000).toISOString() : null,
             platform_visible_days: days,
-            published_at: activeLike ? nowIso : null,
+            // live listings.published_at is NOT NULL: never insert null.
+            published_at: nowIso,
             created_at: nowIso,
             updated_at: nowIso,
           };
@@ -918,10 +936,17 @@ Deno.serve(async (req) => {
           // v6.31.5: a rejected row with the same source URL is re-evaluated.
           // If the fixed extraction now passes, revive it to pending_review (no new row).
           if (reusableRejected) {
-            if (status === "rejected") { newRows++; stats.rejected++; continue; }
-            if (status === "blocked") { newRows++; stats.blocked++; continue; }
+            // Already rejected and the new extraction still rejects it: not new work,
+            // so it must not consume the per-run limit.
+            if (status === "rejected") { stats.skipped_duplicate++; bump(stats.skip_reasons, "مرفوض سابقاً بلا تغيير"); continue; }
+            if (status === "blocked") { stats.skipped_duplicate++; bump(stats.skip_reasons, "محظور سابقاً بلا تغيير"); continue; }
             const { id: _rid, created_at: _rcreated, dedupe_key: _rdk, ...patch } = row;
-            const upd = { ...patch, dedupe_key: reusableRejected.dedupe_key || dedupe };
+            // v6.32.0: a revived row must always have published_at (NOT NULL column).
+            const upd = {
+              ...patch,
+              dedupe_key: reusableRejected.dedupe_key || dedupe,
+              published_at: resolvePublishedAt(reusableRejected.published_at, nowIso),
+            };
             const { error: uErr } = await sb.from("listings").update(upd).eq("id", reusableRejected.id);
             if (uErr) { stats.error = `revive_error: ${String(uErr.message || "")}`.slice(0, 300); continue; }
             newRows++;
@@ -988,6 +1013,11 @@ Deno.serve(async (req) => {
               }
             }
           }
+        }
+
+        if (processedLink) {
+          cursors[source.id] = { last_url: processedLink, updated_at: new Date().toISOString() };
+          await setAppConfig(sb, "ingest_cursor", cursors);
         }
 
         await sb.from("ingest_sources").update({

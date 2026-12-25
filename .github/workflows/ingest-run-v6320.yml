@@ -1,0 +1,39 @@
+name: Run Auto-Ingest Once and Record Log v6.32.0
+
+on:
+  workflow_run:
+    workflows: ["Deploy Supabase Auto-Ingest Function"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ingest-run-v6320
+  cancel-in-progress: false
+
+jobs:
+  run:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Run ingest once and write latest ingest_logs row
+        env:
+          SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/run-ingest-log-v6320.mjs
+      - name: Commit ingest log report
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add release/v6.32.0/INGEST_LOG_LAST.md release/v6.32.0/INGEST_LOG_LAST.json
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "docs(v6.32.0): latest ingest_logs row after revive/sitemap fix [skip ci]"
+          git pull --rebase origin main || true
+          git push origin HEAD:main
