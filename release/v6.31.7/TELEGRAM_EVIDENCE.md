@@ -1,6 +1,6 @@
 # ViP Yemen v6.31.7 — أدلة تيليجرام وبيانات pending_review
 
-- وقت الفحص: 2026-12-25T17:21:53.769Z
+- وقت الفحص: 2026-12-25T17:25:10.124Z
 - لا توكن مكتوب في هذا التقرير.
 
 ## 1) المصدر وقت التشغيل
@@ -33,22 +33,22 @@
 قبل:
 ```json
 {
-  "channel_id": "705355b4e2c72dc6ac54a1ed30b3321346531d5c98934434f5215e453b739848",
-  "checked_at": "2026-12-25T17:16:19.343Z",
+  "channel_id": "-1004412018825",
+  "checked_at": "2026-12-25T17:21:53.769Z",
   "last_check": {
-    "at": "2026-12-25T17:16:19.343Z",
-    "error": "Not Found (code 404)",
+    "at": "2026-12-25T17:21:53.769Z",
+    "error": null,
     "env_var": "TELEGRAM_CHANNEL_ID",
     "storage": "Supabase Secrets",
-    "is_admin": false,
-    "bot_status": "unknown",
-    "channel_id": "705355b4e2c72dc6ac54a1ed30b3321346531d5c98934434f5215e453b739848",
-    "chat_title": null,
+    "is_admin": true,
+    "bot_status": "administrator",
+    "channel_id": "-1004412018825",
+    "chat_title": "Vipyemen",
     "channel_ids": [
-      "705355b4e2c72dc6ac54a1ed30b3321346531d5c98934434f5215e453b739848"
+      "-1004412018825"
     ],
-    "get_chat_ok": false,
-    "bot_username": null,
+    "get_chat_ok": true,
+    "bot_username": "vipyemen_bot",
     "channel_source": "env:TELEGRAM_CHANNEL_ID"
   },
   "last_error": {
@@ -62,19 +62,19 @@
     ],
     "channel_source": "env:TELEGRAM_CHANNEL_ID"
   },
-  "updated_at": "2026-12-25T17:16:19.343Z",
+  "updated_at": "2026-12-25T17:21:53.769Z",
   "channel_ids": [
-    "705355b4e2c72dc6ac54a1ed30b3321346531d5c98934434f5215e453b739848"
+    "-1004412018825"
   ],
   "channel_source": "env:TELEGRAM_CHANNEL_ID",
   "channel_env_var": "TELEGRAM_CHANNEL_ID",
   "verified_channel": {
-    "error": "Not Found (code 404)",
-    "is_admin": false,
-    "bot_status": "unknown",
+    "error": null,
+    "is_admin": true,
+    "bot_status": "administrator",
     "channel_id": "-1004412018825",
-    "chat_title": null,
-    "get_chat_ok": false
+    "chat_title": "Vipyemen",
+    "get_chat_ok": true
   }
 }
 ```
@@ -83,9 +83,9 @@
 ```json
 {
   "channel_id": "-1004412018825",
-  "checked_at": "2026-12-25T17:21:53.769Z",
+  "checked_at": "2026-12-25T17:25:10.124Z",
   "last_check": {
-    "at": "2026-12-25T17:21:53.769Z",
+    "at": "2026-12-25T17:25:10.124Z",
     "channel_id": "-1004412018825",
     "channel_ids": [
       "-1004412018825"
@@ -100,18 +100,8 @@
     "bot_status": "administrator",
     "error": null
   },
-  "last_error": {
-    "at": "2026-12-25T17:16:19.343Z",
-    "text": "Not Found (code 404)",
-    "env_var": "TELEGRAM_CHANNEL_ID",
-    "channel_id": "705355b4e2c72dc6ac54a1ed30b3321346531d5c98934434f5215e453b739848",
-    "listing_id": null,
-    "channel_ids": [
-      "705355b4e2c72dc6ac54a1ed30b3321346531d5c98934434f5215e453b739848"
-    ],
-    "channel_source": "env:TELEGRAM_CHANNEL_ID"
-  },
-  "updated_at": "2026-12-25T17:21:53.769Z",
+  "last_error": null,
+  "updated_at": "2026-12-25T17:25:10.124Z",
   "channel_ids": [
     "-1004412018825"
   ],
