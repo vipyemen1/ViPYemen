@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/audit-v6330.yml'
       - 'scripts/audit-v6330.mjs'
+      - 'release/v6.33.0/PRICES_VERIFICATION.md'
   workflow_dispatch:
 
 permissions:
