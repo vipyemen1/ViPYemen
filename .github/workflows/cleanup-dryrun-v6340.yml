@@ -1,0 +1,35 @@
+name: Cleanup Dry-Run v6.34.0 (read-only)
+
+on:
+  push:
+    paths:
+      - '.github/workflows/cleanup-dryrun-v6340.yml'
+      - 'scripts/cleanup-dryrun-v6340.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  dryrun:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Run read-only cleanup audit
+        env:
+          SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/cleanup-dryrun-v6340.mjs
+      - name: Commit dry-run report
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add release/v6.34.0/CLEANUP_DRY_RUN.md release/v6.34.0/CLEANUP_DRY_RUN.json
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "docs(v6.34.0): cleanup dry-run report [skip ci]"
+          git pull --rebase origin main || true
+          git push origin HEAD:main
