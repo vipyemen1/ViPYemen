@@ -1,0 +1,5 @@
+TypeError: Cannot read properties of null (reading 'checked')
+    at file:///home/runner/work/ViPYemen/ViPYemen/scripts/apply-gate-sources-v6341.mjs:90:95
+    at Array.map (<anonymous>)
+    at file:///home/runner/work/ViPYemen/ViPYemen/scripts/apply-gate-sources-v6341.mjs:90:51
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
