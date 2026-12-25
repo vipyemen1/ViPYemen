@@ -197,6 +197,9 @@ if (!runtimeCheck.get_chat_ok) {
     channel_id: runtimeCheck.channel_id, channel_ids: runtimeCheck.channel_ids,
     channel_source: runtimeCheck.channel_source, env_var: "TELEGRAM_CHANNEL_ID",
   };
+} else {
+  // getChat succeeded: clear any stale error (including old pre-fix chat not found).
+  healthNext.last_error = null;
 }
 const updatedRows = await rest("app_config?key=eq.telegram_health&select=key", {
   method: "PATCH", headers: { Prefer: "return=representation" },
