@@ -1,0 +1,39 @@
+name: Apply Quality Gate to Hrajye Pending v6.33.0
+
+on:
+  workflow_run:
+    workflows: ["Deploy Supabase Auto-Ingest Function"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gate-hrajye-v6330
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Apply gate to pending hrajye rows only
+        env:
+          SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/apply-gate-hrajye-v6330.mjs
+      - name: Commit gate report
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add release/v6.33.0/GATE_HRJYE_REPORT.md release/v6.33.0/GATE_HRJYE_REPORT.json
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "docs(v6.33.0): first quality gate run on 11 hrajye pending [skip ci]"
+          git pull --rebase origin main || true
+          git push origin HEAD:main

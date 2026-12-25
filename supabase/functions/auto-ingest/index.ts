@@ -10,7 +10,7 @@ import {
   extractFromHtml, fetchPageHtml, extractItemBlockImages, rehostImages, isNonListingUrl, extractListingCode,
   canonicalSourceKey, urlLocale, hrajyeIdUrl, categoryFromSourceCategory, sourceHost,
 } from "../_shared/extract.ts";
-import { listingQualityMissing, ingestRejectionReasons, looksLikeCodeTitle, normalizeDescForDedupe } from "../_shared/quality.ts";
+import { listingQualityMissing, ingestRejectionReasons, looksLikeCodeTitle, normalizeDescForDedupe, publishGate } from "../_shared/quality.ts";
 import { setAppConfig } from "../_shared/appConfig.ts";
 import { isServiceRoleKey } from "../_shared/auth.ts";
 import { orderItemsForCursor, resolvePublishedAt } from "../_shared/ingestCursor.ts";
@@ -527,6 +527,79 @@ Deno.serve(async (req) => {
     let body: Record<string, any> = {};
     try { body = await req.json(); } catch { /* empty body = sync */ }
     const action = String(body.action || "sync");
+
+    // v6.33.0: apply the mandatory quality gate to pending_review rows of one
+    // source host only (staged trial). Passers become active; the rest stay
+    // pending_review with the exact hold reasons. Nothing is deleted.
+    if (action === "gate_pending") {
+      const nowIso = new Date().toISOString();
+      try {
+        const hostWanted = String(body.source_host || "hrajye.com").toLowerCase().replace(/^www\./, "");
+        const limit = Math.min(Math.max(Number(body.limit) || 50, 1), 200);
+        const { data: rows, error: rowsErr } = await sb.from("listings").select("*")
+          .eq("status", "pending_review").order("created_at", { ascending: false }).limit(500);
+        if (rowsErr) throw new Error(rowsErr.message);
+        const { data: activeRows } = await sb.from("listings").select("id,title,description,source_url").eq("status", "active").limit(2000);
+        const activeSnap = (activeRows || []).map((a: any) => ({
+          key: canonicalSourceKey(String(a.source_url || "")) || "",
+          title: normalizeDescForDedupe(a.title),
+          desc: normalizeDescForDedupe(a.description),
+        }));
+        const targets = (rows || []).filter((r: any) => sourceHost(String(r.source_url || "")) === hostWanted).slice(0, limit);
+        const items: any[] = [];
+        let published = 0;
+        let held = 0;
+        for (const r of targets) {
+          const fields = r.fields && typeof r.fields === "object" ? { ...r.fields } : {};
+          const curKey = canonicalSourceKey(String(r.source_url || "")) || "";
+          const nTitle = normalizeDescForDedupe(r.title);
+          const nDesc = normalizeDescForDedupe(r.description);
+          const duplicatePublished = activeSnap.some((a) => a.key !== curKey && ((nTitle && a.title === nTitle) || (nDesc.length >= 20 && a.desc === nDesc)));
+          const gate = publishGate({
+            title: r.title, description: r.description, category: r.category,
+            price: r.price, currency: r.currency, city: r.city, image_url: r.image_url,
+            fields, quality_override: r.quality_override === true,
+          }, { duplicatePublished });
+          fields.gateVersion = "v6.33.0";
+          fields.gateCheckedAt = nowIso;
+          fields.gateChecks = gate.checks;
+          fields.gateReasons = gate.reasons;
+          const patch: any = { fields, updated_at: nowIso };
+          let decision = "held";
+          if (gate.ok) {
+            const days = CATEGORY_DAYS[String(r.category)] || 21;
+            patch.status = "active";
+            patch.published_at = resolvePublishedAt(r.published_at, nowIso);
+            patch.expires_at = new Date(Date.now() + days * 86400000).toISOString();
+            patch.admin_note = "بوابة الجودة v6.33.0 — اجتاز الشروط الخمسة (نشر تلقائي)";
+            decision = "published";
+            published++;
+          } else {
+            patch.status = "pending_review";
+            patch.admin_note = `بوابة الجودة v6.33.0 — محجوز: ${gate.reasons.join("، ")}`;
+            held++;
+          }
+          const { error: uErr } = await sb.from("listings").update(patch).eq("id", r.id);
+          if (uErr) throw new Error(`update ${r.id}: ${uErr.message}`);
+          items.push({
+            id: r.id, title: r.title, source_url: r.source_url, category: r.category,
+            price: r.price, currency: r.currency, city: r.city,
+            image_ok: gate.checks.find((c) => c.key === "image")?.ok === true,
+            checks: gate.checks, decision, reasons: gate.reasons, admin_note: patch.admin_note,
+          });
+        }
+        try {
+          await sb.rpc("record_automation_run", {
+            p_run_type: "gate_pending", p_status: "ok",
+            p_summary: { source_host: hostWanted, checked: targets.length, published, held },
+            p_error: null, p_started_at: nowIso,
+          });
+        } catch { /* run log is best effort */ }
+        return json({ ok: true, gate: { source_host: hostWanted, checked: targets.length, published, held, items } });
+      } catch (e) {
+        return json({ ok: false, error: String((e as any)?.message || e).slice(0, 300) }, 500);
+      }
+    }
     if (action === "backfill") {
       const startedAt = new Date().toISOString();
       const limit = Math.min(Math.max(Number(body.limit) || 30, 1), 100);
@@ -589,10 +662,18 @@ Deno.serve(async (req) => {
     // العناصر الجديدة تدخل المراجعة فقط ولا تُنشر مباشرة.
     // افتراضياً النشر التلقائي متوقف: لا ينشر إلا إذا ضبطت الإدارة auto_publish_paused=false صراحةً.
     let autoPublishPaused = true;
+    let gateAutoPublish = false;
     try {
       const { data: ac } = await sb.from("app_config").select("value").eq("key", "automation_control").maybeSingle();
       autoPublishPaused = ac?.value?.auto_publish_paused !== false;
-    } catch { autoPublishPaused = true; }
+      gateAutoPublish = ac?.value?.gate_auto_publish === true;
+    } catch { autoPublishPaused = true; gateAutoPublish = false; }
+    // v6.33.0: the quality gate is the only route to automatic publish.
+    // Global auto_publish_paused stays true; sync publishing by gate is off
+    // until the owner approves the staged trial (body.gate_publish=true or
+    // automation_control.gate_auto_publish=true). Gate action gate_pending is
+    // the controlled first run.
+    const gatePublishEnabled = body.gate_publish === true || gateAutoPublish;
     let telegramPosted = 0;
     let telegramErrors = 0;
     const TELEGRAM_MAX_PER_RUN = 40;
@@ -700,6 +781,14 @@ Deno.serve(async (req) => {
         const orderedItems = orderItemsForCursor(items, cursorLastUrl);
         let processedLink: string | null = null;
         let newRows = 0;
+        // v6.33.0: snapshot of published listings for the duplicate gate check.
+        const { data: activeRowsForGate } = await sb.from("listings").select("id,title,description,source_url")
+          .eq("status", "active").limit(2000);
+        const activeSnapForGate = (activeRowsForGate || []).map((a: any) => ({
+          key: canonicalSourceKey(String(a.source_url || "")) || "",
+          title: normalizeDescForDedupe(a.title),
+          desc: normalizeDescForDedupe(a.description),
+        }));
         for (const item of orderedItems) {
           if (newRows >= MAX_PER_SOURCE || !timeLeft()) break;
           processedLink = String(item.link || "").trim();
@@ -885,22 +974,38 @@ Deno.serve(async (req) => {
           };
           const rejectReasons = ingestRejectionReasons(draftRow);
           const missing = listingQualityMissing(draftRow);
+          // v6.33.0: mandatory publish gate (all five checks).
+          const curGateKey = canonicalSourceKey(sourceUrl) || "";
+          const gateTitle = normalizeDescForDedupe(rawTitle);
+          const gateDesc = normalizeDescForDedupe(desc);
+          const duplicatePublished = activeSnapForGate.some((a: any) =>
+            a.key !== curGateKey && ((gateTitle && a.title === gateTitle) || (gateDesc.length >= 20 && a.desc === gateDesc))
+          );
+          const gate = publishGate({ ...draftRow, fields }, { duplicatePublished });
+          fields.gateVersion = "v6.33.0";
+          fields.gateCheckedAt = nowIso;
+          fields.gateChecks = gate.checks;
+          fields.gateReasons = gate.reasons;
           if (rejectReasons.length) {
             fields.rejectionReasons = rejectReasons;
             fields.rejectedAt = nowIso;
             for (const rr of rejectReasons) bump(stats.reject_reasons, rr);
           }
-          // v6.31.4: hard quarantine. DIRECT_PUBLISH_ENABLED is false, so the
-          // only outcomes for new auto-ingested rows are pending_review or rejected.
-          const canDirectPublish = DIRECT_PUBLISH_ENABLED && !autoPublishPaused && certain && rejectReasons.length === 0 && missing.length === 0;
+          // v6.33.0: quality gate replaces quarantine as the ONLY route to
+          // automatic publish. Every gate check is mandatory. When sync gate
+          // publishing is not enabled yet, passers still stay pending_review
+          // with their gate result recorded (staged rollout).
+          const canDirectPublish = rejectReasons.length === 0 && !blockedWord && gate.ok && (gatePublishEnabled || DIRECT_PUBLISH_ENABLED);
           const status = blockedWord ? "blocked" : rejectReasons.length > 0 ? "rejected" : canDirectPublish ? "active" : "pending_review";
           const note = blockedWord
             ? `محظور — كلمة محظورة: ${blockedWord}`
             : rejectReasons.length > 0
               ? `بوابة الجودة — مرفوض: ${rejectReasons.join("، ")}`
-              : missing.length > 0
-                ? `بوابة الجودة — ناقص: ${missing.join("، ")}`
-                : "بانتظار المراجعة — النشر التلقائي المباشر معطّل مؤقتاً (وضع الحجر)";
+              : gate.ok
+                ? (canDirectPublish
+                  ? "بوابة الجودة v6.33.0 — اجتاز الشروط الخمسة (نشر تلقائي)"
+                  : "بوابة الجودة v6.33.0 — اجتاز الشروط الخمسة؛ النشر التلقائي في وضع المرحلة التجريبية")
+                : `بوابة الجودة v6.33.0 — محجوز: ${gate.reasons.join("، ")}`;
           const dedupe = await sha256Hex(canon);
           const days = CATEGORY_DAYS[category] || 21;
           const activeLike = status === "active";

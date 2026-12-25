@@ -200,3 +200,155 @@ export function validateForPublish(l: QualityListing): { ok: boolean; missing: s
   const missing = listingQualityMissing(l);
   return { ok: missing.length === 0, missing, override: false };
 }
+
+// ── v6.33.0: mandatory publish quality gate ────────────────────────────────
+// An auto-ingested listing is published automatically ONLY when every check
+// passes: valid image, real description >= 40 chars, Arabic descriptive title,
+// price inside a reasonable range for its section/currency (or price=null with
+// currency=null and a strong description for jobs/services), and no duplicate
+// of an already published listing. Anything else stays pending_review with the
+// exact hold reasons recorded.
+
+export const GATE_MIN_DESCRIPTION = 40;
+export const GATE_STRONG_DESCRIPTION = 80;
+export type PriceClass = "vehicle" | "furniture" | "electronics" | "general";
+export type PriceRange = [number, number];
+
+const VEHICLE_RE = /(سيار|سياره|سيارة|تويوتا|انفنيتي|كوبر|mini\s*cooper|هايلوكس|كامري|لكزس|مرسيدس|هيونداي|كيا|نيسان|شيفروليه|فورد|جيب|دراجة|دراجه|موتر)/i;
+const FURNITURE_RE = /(أثاث|اثاث|ديكور|تحف|مجلس|مجالس|مفروشات|مطبخ|ستائر|سجاد)/;
+const ELECTRONICS_RE = /(أجهزة|اجهزة|إلكترون|الكترون|كمبيوتر|جوالات|هواتف|تلفزيونات|لابتوب|حاسوب|صوتيات)/;
+const SERVICE_RE = /(خدمة|خدمات|معلم|مقاولات|صيانة|تركيب|تصميم|برمجة|تطوير|تسويق|وظيفة|وظائف|توظيف|مطلوب)/;
+
+// Reasonable price range per section and currency (inclusive).
+const CATEGORY_RANGES: Record<string, Record<string, PriceRange>> = {
+  jobs: { YER: [30_000, 50_000_000], SAR: [300, 100_000], USD: [100, 100_000] },
+  real_estate: { YER: [50_000, 50_000_000_000], SAR: [2_000, 200_000_000], USD: [5_000, 200_000_000] },
+  e_marketing: { YER: [3_000, 5_000_000_000], SAR: [50, 500_000_000], USD: [10, 20_000_000] },
+  software: { YER: [10_000, 1_000_000_000], SAR: [100, 1_000_000], USD: [50, 1_000_000] },
+};
+export const CLASS_RANGES: Record<PriceClass, Record<string, PriceRange>> = {
+  general: { YER: [3_000, 5_000_000_000], SAR: [50, 500_000_000], USD: [10, 20_000_000] },
+  vehicle: { YER: [500_000, 1_000_000_000], SAR: [20_000, 200_000_000], USD: [1_500, 20_000_000] },
+  furniture: { YER: [100_000, 1_000_000_000], SAR: [1_000, 200_000_000], USD: [100, 20_000_000] },
+  electronics: { YER: [3_000, 1_000_000_000], SAR: [50, 100_000_000], USD: [10, 5_000_000] },
+};
+
+export function priceClassOf(l: QualityListing): PriceClass {
+  const cat = str(l.category).toLowerCase();
+  if (cat === "real_estate" || cat === "realestate" || cat === "jobs") return "general";
+  const src = `${str((l.fields as any)?.sourceCategory)} ${str((l.fields as any)?.sourceSubcategory)} ${str(l.title)}`;
+  if (VEHICLE_RE.test(src)) return "vehicle";
+  if (FURNITURE_RE.test(src)) return "furniture";
+  if (ELECTRONICS_RE.test(src)) return "electronics";
+  return "general";
+}
+
+export function priceRangeFor(l: QualityListing, currencyRaw: string): { cls: PriceClass; min: number; max: number } | null {
+  const cur = normalizeGateCurrency(currencyRaw);
+  if (!cur) return null;
+  const cls = priceClassOf(l);
+  const cat = str(l.category).toLowerCase();
+  const catBase = cat === "emarket" ? "e_marketing" : cat === "realestate" ? "real_estate" : cat;
+  const base = CLASS_RANGES[cls]?.[cur] || null;
+  const catRange = CATEGORY_RANGES[catBase]?.[cur] || null;
+  // A class override (vehicle/furniture/electronics) is stricter than the
+  // section default; otherwise use the section default.
+  const r = cls !== "general" ? base : (catRange || base);
+  if (!r) return null;
+  return { cls, min: r[0], max: r[1] };
+}
+
+export function normalizeGateCurrency(raw: unknown): string {
+  const s = str(raw).trim().toUpperCase();
+  if (!s) return "";
+  if (/^(YER|SAR|USD)$/.test(s)) return s;
+  if (/USD|\$|دولار/.test(s)) return "USD";
+  if (/SAR|سعودي|ر\.?\s*س/.test(s)) return "SAR";
+  if (/YER|ريال|ر\.?\s*ي/.test(s)) return "YER";
+  return s;
+}
+
+export function isServiceListing(l: QualityListing): boolean {
+  const cat = str(l.category).toLowerCase();
+  if (cat === "jobs" || cat === "software") return true;
+  const text = `${str(l.title)} ${str((l.fields as any)?.sourceCategory)} ${str(l.description)}`;
+  return SERVICE_RE.test(text);
+}
+
+export type PublishGateCheck = { key: "image" | "description" | "title" | "price" | "duplicate"; label: string; ok: boolean; detail?: string };
+export type PublishGateResult = { ok: boolean; checks: PublishGateCheck[]; reasons: string[] };
+
+export function publishGate(
+  l: QualityListing & { currency?: string | null; duplicatePublished?: boolean },
+  opts?: { duplicatePublished?: boolean },
+): PublishGateResult {
+  const title = str(l.title).trim();
+  const desc = str(l.description).trim();
+  const checks: PublishGateCheck[] = [];
+
+  const imageOk = hasImage(l);
+  checks.push({ key: "image", label: "صورة صالحة واحدة على الأقل", ok: imageOk, detail: imageOk ? "صورة موجودة" : "لا توجد صورة صالحة" });
+
+  const descCheck = descriptionQuality(title, desc, GATE_MIN_DESCRIPTION);
+  const descLabels: Record<string, string> = {
+    missing: "الوصف فارغ", demo: "الوصف تجريبي/غير حقيقي", duplicate: "الوصف مكرر للعنوان",
+    short: `الوصف أقصر من ${GATE_MIN_DESCRIPTION} حرفاً`, english: "الوصف ليس عربياً",
+  };
+  const descOk = descCheck.ok;
+  checks.push({
+    key: "description", label: `وصف حقيقي لا يقل عن ${GATE_MIN_DESCRIPTION} حرفاً`, ok: descOk,
+    detail: descOk ? `${desc.length} حرفاً` : descLabels[descCheck.reason || "missing"],
+  });
+
+  const titleOk = titleIsArabicDescriptive(title);
+  checks.push({ key: "title", label: "عنوان عربي وصفي", ok: titleOk, detail: titleOk ? title.slice(0, 80) : "العنوان غير عربي وصفي" });
+
+  // Price rule
+  const rawPrice = l.price === null || l.price === undefined || String(l.price).trim() === "" ? null : Number(l.price);
+  const rawCurrency = str(l.currency).trim();
+  let priceOk = false;
+  let priceDetail = "";
+  if (rawPrice === null) {
+    if (rawCurrency) {
+      priceOk = false;
+      priceDetail = "السعر مفقود لكن العملة غير فارغة";
+    } else if (!isServiceListing(l)) {
+      priceOk = false;
+      priceDetail = "السعر مفقود وليس إعلان وظيفة/خدمة";
+    } else if (!descCheck.ok || desc.length < GATE_STRONG_DESCRIPTION) {
+      priceOk = false;
+      priceDetail = `السعر مفقود والوصف غير قوي (أقل من ${GATE_STRONG_DESCRIPTION} حرفاً)`;
+    } else {
+      priceOk = true;
+      priceDetail = "بدون سعر (price=null وcurrency=null) — وظيفة/خدمة بوصف قوي";
+    }
+  } else if (!Number.isFinite(rawPrice) || rawPrice <= 0) {
+    priceOk = false;
+    priceDetail = "السعر غير صالح";
+  } else {
+    const cur = normalizeGateCurrency(rawCurrency);
+    if (!/^(YER|SAR|USD)$/.test(cur)) {
+      priceOk = false;
+      priceDetail = "العملة غير معروفة أو فارغة";
+    } else {
+      const range = priceRangeFor(l, cur);
+      if (!range) {
+        priceOk = false;
+        priceDetail = `لا نطاق معروف لقسم ${str(l.category)} بعملة ${cur}`;
+      } else if (rawPrice < range.min || rawPrice > range.max) {
+        priceOk = false;
+        priceDetail = `السعر ${rawPrice.toLocaleString("en-US")} ${cur} خارج النطاق المعقول (${range.min.toLocaleString("en-US")}–${range.max.toLocaleString("en-US")} ${cur}) — فئة ${range.cls}`;
+      } else {
+        priceOk = true;
+        priceDetail = `${rawPrice.toLocaleString("en-US")} ${cur} ضمن النطاق (${range.cls})`;
+      }
+    }
+  }
+  checks.push({ key: "price", label: "سعر موجود وضمن نطاق معقول لقسمه وعملته", ok: priceOk, detail: priceDetail });
+
+  const dup = Boolean(opts?.duplicatePublished ?? l.duplicatePublished);
+  checks.push({ key: "duplicate", label: "لا تكرار مع منشور قائم", ok: !dup, detail: dup ? "مكرر لمنشور قائم (نفس العنوان/الوصف/المصدر)" : "لا تكرار" });
+
+  const reasons = checks.filter((c) => !c.ok).map((c) => c.detail || c.label);
+  return { ok: reasons.length === 0, checks, reasons };
+}

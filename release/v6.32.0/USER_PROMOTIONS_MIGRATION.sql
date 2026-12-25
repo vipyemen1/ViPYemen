@@ -17,7 +17,11 @@ create table if not exists public.user_promotions (
   city text,
   contact_phone text,
   duration_days integer not null default 7 check (duration_days between 1 and 90),
-  category text not null check (category in ('jobs','real_estate','e_marketing','software','offers')),
+  -- v6.33.0: price is null => currency must be null (no currency without a price).
+  -- Categories match the platform's real sections: /jobs, /real-estate, /emarket
+  -- (stored as e_marketing/emarket), /software and /offers.
+  category text not null check (category in ('jobs','real_estate','e_marketing','emarket','software','offers','general')),
+  constraint user_promotions_price_currency_check check (price is not null or currency is null),
   listing_id uuid references public.listings(id) on delete set null,
   status text not null default 'pending_review'
     check (status in ('pending_review','approved','rejected','published','archived')),
@@ -83,6 +87,12 @@ create policy user_promotion_publish_log_select_own on public.user_promotion_pub
   );
 
 -- 4) إشعار المستخدم بالنتيجة (يستخدم جدول الإشعارات الموجود إن وُجد)
+-- v6.33.0: الإشعار لا يُفشل تحديث الحالة أبداً:
+--   • يتخطى الإدخال عندما يكون user_id فارغاً (null).
+--   • الإدخال محمي بـ exception handler، فأي خطأ في جدول الإشعارات يُتجاهل
+--     ويُكمل تحديث الحالة بنجاح.
+--   • الأعمدة تطابق جدول public.notifications الفعلي (v6280 init):
+--     title, message, category, target_type, target_user_id, payload, created_at.
 create or replace function public.notify_user_promotion_result()
 returns trigger
 language plpgsql
@@ -90,23 +100,33 @@ security definer
 set search_path = public
 as $$
 begin
+  if new.user_id is null then
+    return new;
+  end if;
   if new.status is distinct from old.status and new.status in ('approved','rejected','published','archived') then
-    if to_regclass('public.notifications') is not null then
-      insert into public.notifications(user_id, title, body, type, created_at)
-      values (
-        new.user_id,
-        case new.status
-          when 'approved' then 'تم قبول عرضك'
-          when 'rejected' then 'تم رفض عرضك'
-          when 'published' then 'تم نشر عرضك'
-          when 'archived' then 'تمت أرشفة عرضك'
-          else 'تحديث عرضك'
-        end,
-        coalesce(new.rejection_reason, new.admin_note, ''),
-        'promotion',
-        now()
-      );
-    end if;
+    begin
+      if to_regclass('public.notifications') is not null then
+        insert into public.notifications(title, message, category, target_type, target_user_id, payload, created_at)
+        values (
+          case new.status
+            when 'approved' then 'تم قبول عرضك'
+            when 'rejected' then 'تم رفض عرضك'
+            when 'published' then 'تم نشر عرضك'
+            when 'archived' then 'تمت أرشفة عرضك'
+            else 'تحديث عرضك'
+          end,
+          coalesce(new.rejection_reason, new.admin_note, ''),
+          'promotion',
+          'user',
+          new.user_id,
+          jsonb_build_object('promotion_id', new.id, 'status', new.status),
+          now()
+        );
+      end if;
+    exception when others then
+      -- Never block the promotion status update because of a notification error.
+      raise warning 'notify_user_promotion_result skipped: %', sqlerrm;
+    end;
   end if;
   return new;
 end;

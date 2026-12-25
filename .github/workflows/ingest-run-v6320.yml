@@ -1,9 +1,6 @@
 name: Run Auto-Ingest Once and Record Log v6.32.0
 
 on:
-  workflow_run:
-    workflows: ["Deploy Supabase Auto-Ingest Function"]
-    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -15,7 +12,6 @@ concurrency:
 
 jobs:
   run:
-    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
