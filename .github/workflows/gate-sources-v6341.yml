@@ -27,6 +27,7 @@ jobs:
         with:
           ref: main
       - name: Apply fixed gate to pending rows of the two sources
+        id: gate
         continue-on-error: true
         env:
           SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
@@ -35,10 +36,12 @@ jobs:
       - name: Commit report
         if: always()
         run: |
+          mkdir -p release/v6.36.0
+          echo "run=${{ github.run_id }} gate_outcome=${{ steps.gate.outcome }} at=$(date -u +%FT%TZ)" > release/v6.36.0/RUN_MARKER.txt
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add release/v6.34.1/GATE_SOURCES_REPORT.md release/v6.34.1/GATE_SOURCES_REPORT.json release/v6.36.0/GATE_ERROR.txt || true
+          git add release/v6.34.1/GATE_SOURCES_REPORT.md release/v6.34.1/GATE_SOURCES_REPORT.json release/v6.36.0/GATE_ERROR.txt release/v6.36.0/RUN_MARKER.txt || true
           if git diff --cached --quiet; then echo "no change"; exit 0; fi
           git commit -m "docs(v6.34.1): gate decisions for sanaaonline and sakank pending [skip ci]"
           git pull --rebase origin main || true

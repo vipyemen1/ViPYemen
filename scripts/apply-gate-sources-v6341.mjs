@@ -2,14 +2,16 @@
 // (standard fixed gate) and sakank.com (strict real-estate 8-item profile).
 // Never deletes, never touches active rows or app_config flags.
 import { mkdirSync, writeFileSync } from 'node:fs';
-process.on('unhandledRejection', (e) => {
+const _diag = (e) => {
   try { mkdirSync('release/v6.36.0', { recursive: true }); writeFileSync('release/v6.36.0/GATE_ERROR.txt', String(e?.stack || e)); } catch {}
   console.error(e); process.exit(1);
-});
+};
+process.on('unhandledRejection', _diag);
+process.on('uncaughtException', _diag);
 
 const URL_BASE = (process.env.SUPABASE_URL || 'https://yubjinfqrrikxpcuwdum.supabase.co').replace(/\/$/, '');
 const KEY = String(process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
-if (!KEY) { console.error('missing SUPABASE_SERVICE_ROLE_KEY'); process.exit(1); }
+if (!KEY) { console.error('missing SUPABASE_SERVICE_ROLE_KEY'); _diag('missing SUPABASE_SERVICE_ROLE_KEY'); }
 const headers = { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' };
 
 async function rest(path) {
