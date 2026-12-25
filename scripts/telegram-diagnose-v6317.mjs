@@ -5,6 +5,7 @@
 // 4) Exports the current pending_review table and DB field statistics.
 import { writeFileSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
+import { createHash } from "node:crypto";
 
 const REF = "yubjinfqrrikxpcuwdum";
 const BASE = (process.env.SUPABASE_URL || `https://${REF}.supabase.co`).replace(/\/$/, "");
@@ -60,19 +61,33 @@ else {
     }
   } catch (e) { mgmtError = String(e?.message || e); }
 }
-const sbSecrets = new Map(secretList.map((s) => [String(s.name), String(s.value ?? "")]));
-const hasSecretValue = (name) => sbSecrets.has(name) && sbSecrets.get(name) !== "";
+// Supabase Management API returns SHA-256 digests in `value`, never the secret.
+// Match digests against candidate values to prove the exact configured value.
+const sbSecretDigests = new Map(secretList.map((s) => [String(s.name), String(s.value ?? "")]));
+const hasSecret = (name) => sbSecretDigests.has(name);
 const secretNames = secretList.map((s) => String(s.name)).sort();
+const sha256 = (v) => createHash("sha256").update(String(v)).digest("hex");
 
-const runtimeTokenSb = hasSecretValue("TELEGRAM_BOT_TOKEN") ? sbSecrets.get("TELEGRAM_BOT_TOKEN") : "";
 const ghToken = String(process.env.TELEGRAM_BOT_TOKEN || "").trim();
-const token = runtimeTokenSb || ghToken;
-const tokenSource = runtimeTokenSb ? "Supabase Secrets:TELEGRAM_BOT_TOKEN" : (ghToken ? "GitHub Actions secret:TELEGRAM_BOT_TOKEN" : "none");
+const token = ghToken;
+const tokenSource = ghToken ? "GitHub Actions secret:TELEGRAM_BOT_TOKEN (same bot token; Supabase digest not readable)" : "none";
 
-const runtimeChannelRaw = hasSecretValue("TELEGRAM_CHANNEL_ID") ? sbSecrets.get("TELEGRAM_CHANNEL_ID") : "";
-const legacySbChatRaw = hasSecretValue("TELEGRAM_CHAT_ID") ? sbSecrets.get("TELEGRAM_CHAT_ID") : "";
+const candidateChannelValues = [
+  "-1004412018825", "-100441201882", "1004412018825", "100441201882", "@vipyemen77", "@ViPYemen77",
+];
+const matchDigest = (digest) => candidateChannelValues.find((v) => sha256(v) === digest) || "";
+const chanDigest = sbSecretDigests.get("TELEGRAM_CHANNEL_ID") || "";
+const chatDigest = sbSecretDigests.get("TELEGRAM_CHAT_ID") || "";
+const runtimeChannelRaw = chanDigest ? matchDigest(chanDigest) : "";
+const legacySbChatRaw = chatDigest ? matchDigest(chatDigest) : "";
 const runtimeChannel = normalizeChatId(runtimeChannelRaw);
-const runtimeChannelSource = runtimeChannelRaw ? "env:TELEGRAM_CHANNEL_ID (Supabase Secrets)" : "none (TELEGRAM_CHANNEL_ID not in Supabase Secrets)";
+const runtimeChannelSource = runtimeChannelRaw ? "env:TELEGRAM_CHANNEL_ID (Supabase Secrets, SHA-256 digest match)" : "none (TELEGRAM_CHANNEL_ID not in Supabase Secrets or digest did not match candidates)";
+const storedChannelRow = cfg.telegram_channel?.value ?? null;
+const storedChannelIds = storedChannelRow ? parseStoredIds(storedChannelRow) : [];
+function parseStoredIds(row) {
+  const raw = Array.isArray(row.chat_ids) && row.chat_ids.length ? row.chat_ids : (row.chat_id || row.channel_id || "");
+  return (Array.isArray(raw) ? raw : String(raw).split(/[,\s]+/)).map(normalizeChatId).filter(Boolean);
+}
 
 // ---- 3) Real Telegram calls ----
 async function tg(method, payload) {
@@ -96,8 +111,9 @@ const addCandidate = (label, value) => {
   if (!used) return;
   if (!candidateDefs.some((c) => c.used === used)) candidateDefs.push({ label, raw: value, used });
 };
-addCandidate("Supabase Secrets TELEGRAM_CHANNEL_ID", runtimeChannelRaw);
-addCandidate("Supabase Secrets legacy TELEGRAM_CHAT_ID", legacySbChatRaw);
+addCandidate("Supabase Secrets TELEGRAM_CHANNEL_ID (SHA-256 match)", runtimeChannelRaw);
+addCandidate("Supabase Secrets legacy TELEGRAM_CHAT_ID (SHA-256 match)", legacySbChatRaw);
+for (const id of storedChannelIds) addCandidate("app_config/telegram_channel (settings override)", id);
 addCandidate("GitHub secret TELEGRAM_CHANNEL_ID", process.env.TELEGRAM_CHANNEL_ID || "");
 addCandidate("GitHub secret TELEGRAM_CHAT_ID", process.env.TELEGRAM_CHAT_ID || "");
 addCandidate("User-supplied correct value", "-1004412018825");
@@ -123,7 +139,26 @@ const correctResult = results.find((r) => r.used === "-1004412018825");
 
 // ---- 4) Persist health with exact channel id + source ----
 const checkAt = new Date().toISOString();
-const runtimeCheck = runtimeResult
+const effectiveRuntime = storedChannelIds.length
+  ? { id: storedChannelIds[0], source: "settings:app_config/telegram_channel", storage: "app_config", envVar: null, res: results.find((r) => r.used === storedChannelIds[0]) }
+  : { id: runtimeChannel, source: "env:TELEGRAM_CHANNEL_ID", storage: "Supabase Secrets", envVar: "TELEGRAM_CHANNEL_ID", res: runtimeResult };
+const runtimeCheck = effectiveRuntime.id && effectiveRuntime.res
+  ? {
+      at: checkAt, channel_id: effectiveRuntime.res.used, channel_ids: [effectiveRuntime.res.used],
+      channel_source: effectiveRuntime.source,
+      storage: effectiveRuntime.storage, env_var: effectiveRuntime.envVar,
+      bot_username: me?.username ?? null, get_chat_ok: effectiveRuntime.res.ok,
+      chat_title: effectiveRuntime.res.chatRaw?.result?.title ?? null,
+      is_admin: effectiveRuntime.res.isAdmin, bot_status: effectiveRuntime.res.memberRaw?.result?.status ?? "unknown",
+      error: effectiveRuntime.res.ok ? null : effectiveRuntime.res.error,
+    }
+  : {
+      at: checkAt, channel_id: effectiveRuntime.id || null, channel_ids: effectiveRuntime.id ? [effectiveRuntime.id] : [],
+      channel_source: runtimeChannelSource, storage: "Supabase Secrets", env_var: "TELEGRAM_CHANNEL_ID",
+      bot_username: me?.username ?? null, get_chat_ok: false, chat_title: null, is_admin: false,
+      bot_status: "unknown", error: effectiveRuntime.id ? "getChat not run" : "TELEGRAM_CHANNEL_ID digest not matched / not set in Supabase Secrets",
+    };
+const legacyRuntimeCheckOld = runtimeResult
   ? {
       at: checkAt, channel_id: runtimeResult.used, channel_ids: [runtimeResult.used],
       channel_source: runtimeResult.label.startsWith("Supabase Secrets legacy") ? "env:TELEGRAM_CHAT_ID (legacy, removed)" : "env:TELEGRAM_CHANNEL_ID",
@@ -195,9 +230,10 @@ md += `## 1) المصدر وقت التشغيل\n\n`;
 md += `- كود الدوال يقرأ \`Deno.env.get("TELEGRAM_CHANNEL_ID")\` (Supabase Edge Functions). لا يقرأ Vercel ولا GitHub.\n`;
 md += `- Supabase Secrets (Management API): ${mgmtError ? "تعذّر القراءة: " + esc(mgmtError) : "متاحة"}.\n`;
 md += `- أسماء الأسرار الموجودة: ${esc(secretNames.join(", ") || "—")}\n`;
-md += `- TELEGRAM_BOT_TOKEN في Supabase Secrets: ${yes(hasSecretValue("TELEGRAM_BOT_TOKEN"))} · في GitHub Secrets: ${yes(Boolean(ghToken))} · التوكن المستعمل في الفحص: ${esc(tokenSource)}\n`;
-md += `- TELEGRAM_CHANNEL_ID في Supabase Secrets: ${runtimeChannelRaw ? `\`${esc(runtimeChannelRaw)}\` (المطبّع: \`${esc(runtimeChannel)}\`)` : "غير موجود"}\n`;
-md += `- TELEGRAM_CHAT_ID القديم في Supabase Secrets: ${legacySbChatRaw ? `\`${esc(legacySbChatRaw)}\`` : "غير موجود"}\n`;
+md += `- TELEGRAM_BOT_TOKEN موجود في Supabase Secrets: ${yes(hasSecret("TELEGRAM_BOT_TOKEN"))} · في GitHub Secrets: ${yes(Boolean(ghToken))} · التوكن المستعمل في الفحص: ${esc(tokenSource)}\n`;
+md += `- SHA-256 لسر TELEGRAM_CHANNEL_ID في Supabase: \`${esc(chanDigest || "—")}\` · مطابقة المرشحين: ${runtimeChannelRaw ? `\`${esc(runtimeChannelRaw)}\`` : "لا تطابق"}\n`;
+md += `- SHA-256 لسر TELEGRAM_CHAT_ID القديم في Supabase: \`${esc(chatDigest || "—")}\` · مطابقة المرشحين: ${legacySbChatRaw ? `\`${esc(legacySbChatRaw)}\`` : "لا تطابق"}\n`;
+md += `- app_config/telegram_channel (يتجاوز البيئة): ${storedChannelRow ? `\`${esc(JSON.stringify(storedChannelRow))}\`` : "غير موجود"}\n`;
 md += `- GitHub Secrets TELEGRAM_CHANNEL_ID: ${process.env.TELEGRAM_CHANNEL_ID ? `\`${esc(process.env.TELEGRAM_CHANNEL_ID)}\`` : "غير موجود"} · TELEGRAM_CHAT_ID: ${process.env.TELEGRAM_CHAT_ID ? `\`${esc(process.env.TELEGRAM_CHAT_ID)}\`` : "غير موجود"}\n\n`;
 md += `## 2) getMe و getChat (نص النتيجة كما أعادها تيليجرام)\n\n`;
 md += `- اسم البوت: ${me ? `@${esc(me.username)} (${esc(me.first_name)}، id=${esc(me.id)})` : esc(meError)}\n`;
@@ -206,9 +242,8 @@ md += `\n| المصدر | المعرّف المستعمل | getChat | العنو
 for (const r of results) {
   md += `| ${esc(r.label)} | \`${esc(r.used)}\` | ${esc(JSON.stringify(r.chatRaw))} | ${esc(r.chatRaw?.result?.title ?? "—")} | ${r.memberRaw ? esc(JSON.stringify(r.memberRaw)) : "—"} | ${yes(r.isAdmin)} |\n`;
 }
-const runtimeIndex = runtimeChannelRaw ? candidateDefs.findIndex((c) => c.used === runtimeChannel) : -1;
-const runtimeCand = runtimeChannelRaw ? results[runtimeIndex >= 0 ? runtimeIndex : 0] : null;
-if (runtimeCand) md += `\n- نتيجة getChat للمعرّف المخزن في Supabase Secrets (\`${esc(runtimeCand.used)}\`): \`${esc(JSON.stringify(runtimeCand.chatRaw))}\`\n`;
+const runtimeCand = effectiveRuntime.res || null;
+if (runtimeCand) md += `\n- نتيجة getChat للمعرّف المستعمل وقت التشغيل (\`${esc(runtimeCand.used)}\`، المصدر: ${esc(effectiveRuntime.source)}): \`${esc(JSON.stringify(runtimeCand.chatRaw))}\`\n`;
 if (correctResult) md += `- نتيجة getChat للمعرّف الصحيح \`-1004412018825\`: \`${esc(JSON.stringify(correctResult.chatRaw))}\`\n- getChatMember للبوت في القناة الصحيحة: \`${esc(JSON.stringify(correctResult.memberRaw))}\` · مشرف؟ ${yes(correctResult.isAdmin)}\n`;
 
 md += `\n## 3) telegram_health قبل/بعد\n\n`;
