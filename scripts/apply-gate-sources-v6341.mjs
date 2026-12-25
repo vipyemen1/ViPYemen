@@ -2,6 +2,10 @@
 // (standard fixed gate) and sakank.com (strict real-estate 8-item profile).
 // Never deletes, never touches active rows or app_config flags.
 import { mkdirSync, writeFileSync } from 'node:fs';
+process.on('unhandledRejection', (e) => {
+  try { mkdirSync('release/v6.36.0', { recursive: true }); writeFileSync('release/v6.36.0/GATE_ERROR.txt', String(e?.stack || e)); } catch {}
+  console.error(e); process.exit(1);
+});
 
 const URL_BASE = (process.env.SUPABASE_URL || 'https://yubjinfqrrikxpcuwdum.supabase.co').replace(/\/$/, '');
 const KEY = String(process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
@@ -44,7 +48,8 @@ for (const st of ['pending_review', 'rejected', 'archived', 'blocked', 'active']
   const r = await fetch(`${URL_BASE}/rest/v1/listings?select=id&status=eq.${st}`, { headers: { ...headers, Prefer: 'count=exact', Range: '0-0' } });
   counts[st] = Number((r.headers.get('content-range') || '').split('/')[1] || 0) || 0;
 }
-const active = await rest('listings?select=id,title,category,price,currency,city,source_url,published_at,telegram_message_id,telegram_published_at,admin_note&status=eq.active&order=published_at.asc&limit=200');
+let active = [];
+try { active = await rest('listings?select=id,title,category,price,currency,city,source_url,published_at,telegram_message_id,telegram_published_at,admin_note&status=eq.active&order=published_at.asc&limit=200'); } catch (e) { mkdirSync('release/v6.36.0', { recursive: true }); writeFileSync('release/v6.36.0/GATE_ERROR.txt', 'active select: ' + String(e?.message || e)); }
 const cfg = await rest('app_config?select=key,value&key=in.(automation_control,auto_publish_paused,ingest_quarantine_mode)');
 
 const at = new Date().toISOString();
