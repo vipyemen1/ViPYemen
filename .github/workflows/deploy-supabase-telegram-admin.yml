@@ -25,7 +25,8 @@ jobs:
 
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          # Pinned: "latest" asks GitHub API on every run and fails on rate limit.
+          version: 2.34.3
 
       - name: Deploy telegram-admin function
         env:
