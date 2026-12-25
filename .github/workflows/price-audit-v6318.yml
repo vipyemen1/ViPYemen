@@ -1,0 +1,34 @@
+name: Price Audit v6.31.8 (read-only)
+
+on:
+  push:
+    paths:
+      - '.github/workflows/price-audit-v6318.yml'
+      - 'scripts/price-audit-v6318.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Dump pending and v6.31.6 rejected rows (read-only)
+        env:
+          SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/price-audit-v6318.mjs
+      - name: Commit audit
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add release/v6.31.8/AUDIT_BEFORE.json release/v6.31.8/AUDIT_BEFORE.md
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "docs(v6.31.8): price audit before reprocess [skip ci]"
+          git push origin HEAD:main

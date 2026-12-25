@@ -906,7 +906,7 @@ async function reprocessListings(sb: any, limit = 100, pendingOnly = true) {
       if (desc.length > rowDesc.trim().length) stats.fixed_description++;
       const adText = `${title} ${desc} ${page?.adText || ""}`;
 
-      const ld = page && page.price ? { price: page.price, currency: page.currency } : undefined;
+      const ld = page && page.ldPrice ? { price: page.ldPrice, currency: page.ldCurrency || "" } : undefined;
       const priceInfo = detectPriceInfo(adText, sourceUrl, ld);
       let price: number | null = priceInfo.price;
       let currency = priceInfo.currency;
@@ -948,6 +948,8 @@ async function reprocessListings(sb: any, limit = 100, pendingOnly = true) {
       const fields: Record<string, any> = { ...existingFields };
       if (currency) fields.currency = currency;
       fields.currencySource = currencySource || "غير محدد";
+      fields.priceSource = priceInfo.priceSource === "text" ? "نص الإعلان" : priceInfo.priceSource === "json_ld" ? "بيانات المصدر المنظمة (JSON-LD)" : "غير محدد";
+      if (priceInfo.priceConflict) fields.priceConflict = priceInfo.priceConflict; else delete fields.priceConflict;
       if (phone) { fields.phone = phone; fields.phoneSource = phoneSource; }
       if (district) fields.district = district;
       if (propertyType && category === "real_estate") fields.propertyType = propertyType;
@@ -1016,6 +1018,7 @@ async function reprocessListings(sb: any, limit = 100, pendingOnly = true) {
       if (status === "rejected") stats.rejected++; else stats.pending++;
       stats.items.push({
         id: r.id, title, price, currency: currency || null, currency_source: currencySource || null,
+        price_source: priceInfo.priceSource, price_conflict: priceInfo.priceConflict,
         phone: phone || null, city: city || null, district: district || null,
         has_image: Boolean(imageUrl), status, reasons, source_url: sourceUrl, source_name: r.source_name || null,
         price_text: price ? null : (/عند\s*التواصل/.test(desc) ? "عند التواصل" : null),
@@ -1335,7 +1338,7 @@ Deno.serve(async (req) => {
           const listingId = reusableRejected?.id || crypto.randomUUID();
           const candidateImages = [...(page?.images || []), ...feedImages];
           const rehosted = candidateImages.length ? await rehostImages(sb, listingId, candidateImages, 8) : { stored: [], failed: [] };
-          const ldOffer = page && page.price ? { price: page.price, currency: page.currency } : undefined;
+          const ldOffer = page && page.ldPrice ? { price: page.ldPrice, currency: page.ldCurrency || "" } : undefined;
           const detectedPrice = detectPriceInfo(adExtractText, sourceUrl, ldOffer);
           const priceInfo = { price: detectedPrice.price, currency: detectedPrice.currency };
           const currencySource = detectedPrice.currencySource;
@@ -1356,6 +1359,8 @@ Deno.serve(async (req) => {
           if (purpose) fields.purpose = purpose;
           if (currencyValue) fields.currency = currencyValue;
           fields.currencySource = currencySource || "غير محدد";
+          fields.priceSource = detectedPrice.priceSource === "text" ? "نص الإعلان" : detectedPrice.priceSource === "json_ld" ? "بيانات المصدر المنظمة (JSON-LD)" : "غير محدد";
+          if (detectedPrice.priceConflict) fields.priceConflict = detectedPrice.priceConflict; else delete fields.priceConflict;
           if (contactPhone) { fields.phone = contactPhone; fields.phoneSource = extractedPhone ? "نص العنوان/الوصف" : "صفحة المصدر"; }
           if (page?.sourceCategory) fields.sourceCategory = page.sourceCategory;
           if (page?.sourceSubcategory) fields.sourceSubcategory = page.sourceSubcategory;

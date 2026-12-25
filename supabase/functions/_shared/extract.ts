@@ -189,55 +189,175 @@ export function normalizeCurrency(raw: unknown): string {
   return "";
 }
 
-export type PriceInfo = { price: number | null; currency: string; currencySource: string; explicit: boolean };
+export type PriceSource = "text" | "json_ld" | "none";
+export type PriceConflict = {
+  textPrice: number;
+  textCurrency: string;
+  ldPrice: number;
+  ldCurrency: string;
+  chosen: "text";
+  note: string;
+};
+export type PriceInfo = {
+  price: number | null;
+  currency: string;
+  currencySource: string;
+  explicit: boolean;
+  priceSource: PriceSource;
+  priceConflict: PriceConflict | null;
+};
 
-/** Detect price and its currency. Never guesses silently: currencySource says why. */
-export function detectPriceInfo(text: string, sourceUrl?: string, ld?: { price?: number | null; currency?: string }): PriceInfo {
-  const t = arToLatinDigits(text || "").replace(/,/g, " ");
-  const fromLd = ld && Number(ld.price) > 0 ? { price: Number(ld.price), currency: normalizeCurrency(ld.currency) || "" } : null;
-  let price: number | null = null;
-  let explicitCur = "";
-  // Multiplier forms: 400 ألف دولار / 48 مليون / 30 thousand YER
-  const mult = t.match(/(\d{1,9})\s*(ألف|الف|thousand|مليون|million)\s*(ريال\s*سعودي|ريال\s*يمني|ريال|YER|ر\.?\s*ي|دولار|USD|\$|SAR|سعودي)?/i);
-  if (mult) {
-    const factor = /مليون|million/i.test(mult[2]) ? 1_000_000 : 1000;
-    const n = Number(mult[1]) * factor;
-    if (Number.isFinite(n) && n > 0) {
-      price = n;
-      explicitCur = normalizeCurrency(mult[3] || "");
+// v6.31.8: Arabic price parser.
+// Understands: "1 مليون و400 الف", "مليون و700 الف", "مليون" (1,000,000),
+// "نصف مليون" (500,000), "ربع مليون" (250,000), Arabic-Indic digits (١٢٣),
+// and the spellings الف / ألف / الاف / آلاف.
+const ALF_WORD = "(?:ألف|الف|آلف|إلف|الاف|آلاف|الآف|ألاف|إلاف|thousand)";
+const MILLION_WORD = "(?:مليون|ملايين|million)";
+const PRICE_CURRENCIES: Array<{ re: RegExp; cur: string }> = [
+  { re: /\$|دولار|USD/i, cur: "USD" },
+  { re: /ريال\s*سعودي|سعودي|SAR|ر\s*\.?\s*س/i, cur: "SAR" },
+  { re: /ريال\s*يمني|ريال|YER|ر\s*\.?\s*ي/i, cur: "YER" },
+];
+
+function normalizePriceText(s: string): string {
+  return arToLatinDigits(s || "")
+    .replace(/[\u064B-\u0652\u0640]/g, "")
+    .replace(/(\d)[,\u066C](?=\d)/g, "$1")
+    .replace(/[,\u066C]/g, " ")
+    .replace(/\s+/g, " ");
+}
+
+function currencyFromFragment(frag: string): string {
+  const s = String(frag || "");
+  for (const c of PRICE_CURRENCIES) if (c.re.test(s)) return c.cur;
+  return "";
+}
+
+function currencyNear(t: string, start: number, end: number): string {
+  const after = t.slice(end, Math.min(t.length, end + 32));
+  const before = t.slice(Math.max(0, start - 20), start);
+  return currencyFromFragment(after) || currencyFromFragment(before);
+}
+
+type TextPrice = { price: number; currency: string; index: number };
+
+function parseArabicPrice(rawText: string): TextPrice | null {
+  const t = normalizePriceText(rawText);
+  const cands: Array<TextPrice & { score: number }> = [];
+  const add = (price: number, start: number, end: number, bonus = 0) => {
+    if (!Number.isFinite(price) || price <= 0) return;
+    const cur = currencyNear(t, start, end);
+    cands.push({ price, currency: cur, index: start, score: (cur ? 100 : 0) + bonus - start * 0.00001 });
+  };
+  // نصف مليون / ربع مليون
+  {
+    const re = new RegExp(`(نصف|نص|ربع)\\s*${MILLION_WORD}`, "i");
+    const m = re.exec(t);
+    if (m) add((/ربع/.test(m[1]) ? 0.25 : 0.5) * 1_000_000, m.index, m.index + m[0].length, 10);
+  }
+  // مليون ونصف / مليون وربع
+  {
+    const re = new RegExp(`(\\d+(?:\\.\\d+)?)?\\s*${MILLION_WORD}\\s*و\\s*(نصف|نص|ربع)`, "i");
+    const m = re.exec(t);
+    if (m) {
+      const base = m[1] ? Number(m[1]) : 1;
+      const frac = /ربع/.test(m[2]) ? 0.25 : 0.5;
+      add((base + frac) * 1_000_000, m.index, m.index + m[0].length, 10);
     }
   }
-  if (price === null) {
+  // [رقم] مليون و[رقم] ألف | مليون و[رقم] ألف | [رقم] مليون
+  {
+    const re = new RegExp(`(\\d+(?:\\.\\d+)?)?\\s*${MILLION_WORD}\\s*(?:و\\s*(\\d+(?:\\.\\d+)?)\\s*(?:${ALF_WORD})?|(\\d+(?:\\.\\d+)?)\\s*${ALF_WORD})?`, "gi");
+    for (const m of t.matchAll(re)) {
+      const base = m[1] ? Number(m[1]) : 1;
+      const thousandPart = Number(m[2] || m[3] || 0) * 1000;
+      add(base * 1_000_000 + thousandPart, m.index || 0, (m.index || 0) + m[0].length, 5);
+    }
+  }
+  // [رقم] ألف / الف / الاف
+  {
+    const re = new RegExp(`(\\d+(?:\\.\\d+)?)\\s*${ALF_WORD}`, "gi");
+    for (const m of t.matchAll(re)) {
+      add(Number(m[1]) * 1000, m.index || 0, (m.index || 0) + m[0].length, 0);
+    }
+  }
+  // Plain currency forms: 80000 ريال يمني / $50000 / 50000 دولار
+  {
     const patterns: Array<{ re: RegExp; cur: string }> = [
-      { re: /(?:\$|USD|دولار)\s*(\d{2,9})/i, cur: "USD" },
-      { re: /(\d{2,9})\s*(?:\$|USD|دولار)/i, cur: "USD" },
-      { re: /(\d{2,9})\s*(?:ريال\s*سعودي|ر\.?\s*س|SAR)/i, cur: "SAR" },
-      { re: /(\d{2,9})\s*(?:ريال\s*يمني|ريال|YER|ر\.?\s*ي)/i, cur: "YER" },
+      { re: /(?:\$|USD|دولار)\s*(\d+(?:\.\d+)?)/i, cur: "USD" },
+      { re: /(\d+(?:\.\d+)?)\s*(?:\$|USD|دولار)/i, cur: "USD" },
+      { re: /(\d+(?:\.\d+)?)\s*(?:ريال\s*سعودي|ر\.?\s*س|SAR)/i, cur: "SAR" },
+      { re: /(\d+(?:\.\d+)?)\s*(?:ريال\s*يمني|ريال|YER|ر\.?\s*ي)/i, cur: "YER" },
     ];
     for (const p of patterns) {
-      const m = t.match(p.re);
-      if (m) {
-        let n = Number(m[1]);
-        const before = t.slice(Math.max(0, (m.index || 0) - 12), m.index || 0);
-        if (/ألف|الف|thousand/i.test(before)) n *= 1000;
-        if (/مليون|million/i.test(before)) n *= 1_000_000;
-        if (Number.isFinite(n) && n > 0) { price = n; explicitCur = p.cur; break; }
+      const m = p.re.exec(t);
+      if (m && m[1]) {
+        const n = Number(m[1]);
+        const start = m.index || 0;
+        if (Number.isFinite(n) && n > 0) {
+          cands.push({ price: n, currency: p.cur, index: start, score: 100 - start * 0.00001 });
+        }
       }
     }
   }
-  let fromLdUsed = false;
-  if (price === null && fromLd) {
+  if (!cands.length) return null;
+  cands.sort((a, b) => b.score - a.score);
+  const best = cands[0];
+  return { price: best.price, currency: best.currency, index: best.index };
+}
+
+/** Detect price and its currency. Ad text ALWAYS beats JSON-LD; a conflict is reported, never hidden. */
+export function detectPriceInfo(text: string, sourceUrl?: string, ld?: { price?: number | null; currency?: string }): PriceInfo {
+  const fromLd = ld && Number(ld.price) > 0 ? { price: Number(ld.price), currency: normalizeCurrency(ld.currency) || "" } : null;
+  const fromText = parseArabicPrice(text || "");
+  let price: number | null = null;
+  let explicitCur = "";
+  let priceSource: PriceSource = "none";
+  let priceConflict: PriceConflict | null = null;
+  if (fromText) {
+    price = fromText.price;
+    explicitCur = fromText.currency;
+    priceSource = "text";
+    if (fromLd) {
+      const curMismatch = Boolean(explicitCur && fromLd.currency && explicitCur !== fromLd.currency);
+      if (fromLd.price !== price || curMismatch) {
+        priceConflict = {
+          textPrice: price,
+          textCurrency: explicitCur,
+          ldPrice: fromLd.price,
+          ldCurrency: fromLd.currency,
+          chosen: "text",
+          note: `نص الإعلان (${price}) يسبق JSON-LD (${fromLd.price})`,
+        };
+      }
+    }
+  } else if (fromLd) {
     price = fromLd.price;
     explicitCur = fromLd.currency || "";
-    fromLdUsed = true;
+    priceSource = "json_ld";
   }
   const fallback = sourceCurrencyDefault(sourceUrl || "");
   if (price === null) {
-    return { price: null, currency: fallback?.currency || "", currencySource: fallback ? fallback.label : "غير محدد", explicit: false };
+    return {
+      price: null, currency: fallback?.currency || "",
+      currencySource: fallback ? fallback.label : "غير محدد", explicit: false,
+      priceSource: "none", priceConflict: null,
+    };
   }
-  if (explicitCur) return { price, currency: explicitCur, currencySource: fromLdUsed ? "بيانات المصدر المنظمة (JSON-LD)" : "نص الإعلان", explicit: true };
-  if (fallback) return { price, currency: fallback.currency, currencySource: fallback.label, explicit: false };
-  return { price, currency: "", currencySource: "غير محدد — لا عملة في النص ولا قاعدة للمصدر", explicit: false };
+  if (explicitCur) {
+    return {
+      price, currency: explicitCur,
+      currencySource: priceSource === "json_ld" ? "بيانات المصدر المنظمة (JSON-LD)" : "نص الإعلان",
+      explicit: true, priceSource, priceConflict,
+    };
+  }
+  if (fallback) {
+    return { price, currency: fallback.currency, currencySource: fallback.label, explicit: false, priceSource, priceConflict };
+  }
+  return {
+    price, currency: "", currencySource: "غير محدد — لا عملة في النص ولا قاعدة للمصدر",
+    explicit: false, priceSource, priceConflict,
+  };
 }
 
 export function detectPrice(text: string, sourceUrl?: string): { price: number | null; currency: string } {
@@ -317,6 +437,9 @@ export type ExtractedPage = {
   price: number | null;
   currency: string;
   currencySource?: string;
+  priceConflict?: PriceConflict | null;
+  ldPrice?: number | null;
+  ldCurrency?: string;
   city: string;
   district: string;
   propertyType: string;
@@ -413,6 +536,9 @@ function extractHrajyePage(html: string, baseUrl: string): ExtractedPage {
     price: priceInfo.price,
     currency: priceInfo.currency || "YER",
     currencySource: priceInfo.currencySource,
+    priceConflict: priceInfo.priceConflict,
+    ldPrice: null,
+    ldCurrency: "",
     city,
     district,
     propertyType: detectPropertyType(`${title} ${desc} ${adText}`),
@@ -539,6 +665,9 @@ export function extractFromHtml(htmlRaw: string, baseUrl?: string): ExtractedPag
     price: priceInfo.price,
     currency: priceInfo.currency || normalizeCurrency(ldCurrency) || "YER",
     currencySource: priceInfo.currencySource,
+    priceConflict: priceInfo.priceConflict,
+    ldPrice: ldPrice ?? null,
+    ldCurrency: ldCurrency || "",
     city: cityResolved,
     district: detectDistrict(`${cleanOgTitle} ${adContent}`) || ldDistrict,
     propertyType: detectPropertyType(`${cleanOgTitle} ${adContent} ${bodyText}`) || detectPropertyType(ldType),
