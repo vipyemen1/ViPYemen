@@ -1,6 +1,6 @@
 # v6.33.0 — أول تشغيل لبوابة الجودة على 11 إعلاناً حراجياً معلقاً
 
-- التاريخ (UTC): 2026-12-25T22:27:25.255Z
+- التاريخ (UTC): 2026-12-25T22:37:26.200Z
 - HTTP: 200 ، ok: true
 - المضيف المستهدف: hrajye.com فقط
 - النتائج: فُحص 3 — نُشر 0 — بقي في الحجر 3
@@ -24,10 +24,10 @@
 | # | id | العنوان | الرابط الحي |
 |---|---|---|---|
 | 1 | 7c57cbbf-531a-43c3-9cad-42d820d8aa32 | Lenovo ThinkPad X390 – رام 16GB – SSD 256GB | https://vi-p-yemen.vercel.app/offer/7c57cbbf-531a-43c3-9cad-42d820d8aa32 |
-| 2 | 3bfc238f-e6fc-4e18-9759-df88d72b5a41 | عمل عن بُعد (أونلاين) في مجال البيع المباشر والمبيعات | https://vi-p-yemen.vercel.app/job/3bfc238f-e6fc-4e18-9759-df88d72b5a41 |
-| 3 | b70c224d-3f8b-4990-857a-31ffa32cec5e | منظار ميكروسكوب رقمي بتكبير يصل إلى 1600X- في اليمن | https://vi-p-yemen.vercel.app/offer/b70c224d-3f8b-4990-857a-31ffa32cec5e |
-| 4 | 0c167703-2735-452e-b47f-6c95275e1687 | MINI Cooper 2013 \| ميني كوبر 2013 \| أناقة بريطانية بطابع مميز | https://vi-p-yemen.vercel.app/offer/0c167703-2735-452e-b47f-6c95275e1687 |
-| 5 | 71d9f365-dcd5-40e3-a1a4-1a6369f4f514 | مجلس ضغط للبيع | https://vi-p-yemen.vercel.app/offer/71d9f365-dcd5-40e3-a1a4-1a6369f4f514 |
+| 2 | b70c224d-3f8b-4990-857a-31ffa32cec5e | منظار ميكروسكوب رقمي بتكبير يصل إلى 1600X- في اليمن | https://vi-p-yemen.vercel.app/offer/b70c224d-3f8b-4990-857a-31ffa32cec5e |
+| 3 | 3bfc238f-e6fc-4e18-9759-df88d72b5a41 | عمل عن بُعد (أونلاين) في مجال البيع المباشر والمبيعات | https://vi-p-yemen.vercel.app/job/3bfc238f-e6fc-4e18-9759-df88d72b5a41 |
+| 4 | 71d9f365-dcd5-40e3-a1a4-1a6369f4f514 | مجلس ضغط للبيع | https://vi-p-yemen.vercel.app/offer/71d9f365-dcd5-40e3-a1a4-1a6369f4f514 |
+| 5 | 0c167703-2735-452e-b47f-6c95275e1687 | MINI Cooper 2013 \| ميني كوبر 2013 \| أناقة بريطانية بطابع مميز | https://vi-p-yemen.vercel.app/offer/0c167703-2735-452e-b47f-6c95275e1687 |
 | 6 | eab75ff4-cd21-4432-a66f-435a7f96fd21 | حامل شاشات تلفزيون جداري ثابت XR-960 للشاشات العملاقة من 60 إلى 120 بوصة بقوة | https://vi-p-yemen.vercel.app/offer/eab75ff4-cd21-4432-a66f-435a7f96fd21 |
 | 7 | 357f1699-f7b9-4033-98f5-667a0bff896e | لابتوب HP 15 فضي نظيف وكالة \| Core i5 جيل 7 \| هارد 512 SSD \| بصمة \| بسعر 265$ | https://vi-p-yemen.vercel.app/offer/357f1699-f7b9-4033-98f5-667a0bff896e |
 | 8 | 604b9253-09f4-4ec2-b9b2-cba7631ce849 | نشر المحتوى وادارة صفحات التواصل الاجتماعي ( عمل أونلاين) | https://vi-p-yemen.vercel.app/job/604b9253-09f4-4ec2-b9b2-cba7631ce849 |
