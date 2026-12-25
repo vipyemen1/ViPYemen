@@ -21,7 +21,7 @@ if (!shellPath || !existsSync(shellPath)) { console.log('[listing-pages] no HTML
 const shell = readFileSync(shellPath, 'utf8');
 
 const res = await fetch(
-  `${SUPABASE_URL}/rest/v1/listings?select=id,title,description,description,price,currency,category,city,image_url,published_at,created_at,contact_name,contact_phone&status=eq.active&order=updated_at.desc&limit=1000`,
+  `${SUPABASE_URL}/rest/v1/listings?select=id,title,description,price,currency,category,city,image_url,published_at,created_at,contact_name,contact_phone&status=eq.active&order=updated_at.desc&limit=1000`,
   { headers: { apikey: KEY, Authorization: `Bearer ${KEY}` } }
 );
 if (!res.ok) { console.warn(`[listing-pages] listings query HTTP ${res.status}; skipped`); process.exit(0); }

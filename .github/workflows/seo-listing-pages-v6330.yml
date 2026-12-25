@@ -4,6 +4,10 @@ on:
   workflow_run:
     workflows: ["Apply Quality Gate to Hrajye Pending v6.33.0"]
     types: [completed]
+  push:
+    paths:
+      - '.github/workflows/seo-listing-pages-v6330.yml'
+      - 'scripts/generate-listing-pages.mjs'
   workflow_dispatch:
 
 permissions:
