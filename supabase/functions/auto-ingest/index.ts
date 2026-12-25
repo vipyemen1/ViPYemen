@@ -309,7 +309,7 @@ function extractJsonItems(json: unknown): Item[] {
 // district->city mapping, keeps full description (no 280 cut), and rejects
 // system pages / short descriptions / duplicate descriptions. It never sets a
 // row to active and never touches sources or quarantine.
-async function reprocessListings(sb: any, limit = 100, pendingOnly = true) {
+async function reprocessListings(sb: any, limit = 100, pendingOnly = true, forceHost = "") {
   const started = Date.now();
   const stats = {
     checked: 0, updated: 0, pending: 0, rejected: 0, enriched_currency: 0, enriched_phone: 0,
@@ -322,7 +322,10 @@ async function reprocessListings(sb: any, limit = 100, pendingOnly = true) {
     .order("created_at", { ascending: false }).limit(500);
   if (error) throw new Error(error.message);
   let targets = (rows || []).filter((r: any) => !r.quality_override);
-  if (pendingOnly) {
+  if (forceHost) {
+    // v6.38.0: targeted re-extraction for one source, ignoring the old marker.
+    targets = targets.filter((r: any) => sourceHost(String(r.source_url || "")) === forceHost);
+  } else if (pendingOnly) {
     // One-shot marker: a second call in the same run continues with the
     // remaining rows instead of re-fetching the rows already processed.
     targets = targets.filter((r: any) => !(r.fields && r.fields.reprocessVersion === "v6.31.6"));
@@ -641,7 +644,7 @@ Deno.serve(async (req) => {
       const startedAt = new Date().toISOString();
       const limit = Math.min(Math.max(Number(body.limit) || 100, 1), 200);
       try {
-        const reprocess = await reprocessListings(sb, limit, true);
+        const reprocess = await reprocessListings(sb, limit, true, String(body.source_host || "").trim().toLowerCase());
         try {
           await sb.rpc("record_automation_run", {
             p_run_type: "reprocess_pending",

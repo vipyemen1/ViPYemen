@@ -14,7 +14,7 @@ async function rest(path) {
 }
 const out = { at: new Date().toISOString(), reprocess: null, gate: null, worker: null, rows: [], active: null, error: null };
 try {
-  out.reprocess = await post('/functions/v1/auto-ingest', { action: 'reprocess_pending', limit: 30 });
+  out.reprocess = await post('/functions/v1/auto-ingest', { action: 'reprocess_pending', limit: 30, source_host: 'sakank.com', force: true });
   await new Promise(r => setTimeout(r, 1000));
   out.gate = await post('/functions/v1/auto-ingest', { action: 'gate_pending', source_host: 'sakank.com', profile: 'strict_real_estate', limit: 50 });
   await new Promise(r => setTimeout(r, 1000));
@@ -27,6 +27,6 @@ mkdirSync('release/v6.38.0', { recursive: true });
 writeFileSync('release/v6.38.0/sakank_fix.json', JSON.stringify(out, null, 2));
 const esc = v => String(v ?? '').replace(/\|/g,'\\|').replace(/\n/g,' ').slice(0,160);
 let md = `# إصلاح سكنك v6.38.0 — ${out.at}\n\n- reprocess: HTTP ${out.reprocess?.status} ${JSON.stringify(out.reprocess?.json)?.slice(0,300)}\n- gate: HTTP ${out.gate?.status} ok=${out.gate?.json?.ok} checked=${out.gate?.json?.gate?.checked} published=${out.gate?.json?.gate?.published} held=${out.gate?.json?.gate?.held}\n- worker: HTTP ${out.worker?.status} ${JSON.stringify(out.worker?.json)?.slice(0,400)}\n- error: ${esc(out.error)}\n\n## صفوف سكنك\n\n| العنوان | الحالة | السعر | العملة | الهاتف | تليجرام | السبب |\n|---|---|---|---|---|---|---|\n`;
-for (const r of out.rows) md += `| ${esc(r.title)} | ${r.status} | ${r.price ?? ''} | ${esc(r.currency)} | ${esc(r.contact_phone)} | ${r.telegram_message_id || '—'} | ${esc(r.admin_note)} |\n`;
+for (const r of out.rows.filter(x => ['pending_review','active'].includes(x.status))) md += `| ${esc(r.title)} | ${r.status} | ${r.price ?? ''} | ${esc(r.currency)} | ${esc(r.contact_phone)} | ${r.telegram_message_id || '—'} | ${esc(r.admin_note)} |\n`;
 writeFileSync('release/v6.38.0/sakank_fix.md', md);
 console.log('done', out.gate?.json?.gate?.published, out.error);

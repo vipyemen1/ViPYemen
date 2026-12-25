@@ -87,3 +87,4 @@ const xml = [
 
 writeFileSync(resolve(root, 'public/sitemap.xml'), xml);
 console.log(`[sitemap] wrote ${urls.length} URLs (${SECTIONS.length} sections + ${listings.length} active listings)`);
+

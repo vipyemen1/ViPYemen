@@ -50,7 +50,7 @@ create trigger trg_user_promotions_updated_at
 -- 2) سجل نشر كامل
 create table if not exists public.user_promotion_publish_log (
   id bigserial primary key,
-  promotion_id uuid not null references public.user_promotions(id) on delete cascade,
+  promotion_id uuid not null references public.user_promotions(id) on delete restrict,
   channel text not null,
   target text,
   status text not null default 'sent' check (status in ('sent','failed','pending')),
@@ -197,7 +197,8 @@ create or replace function public.guard_user_promotion_update()
 returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  if public.is_admin() then return new; end if;
+  -- v6.38.0: service_role (automation/workers) is exempt from the user-update guard.
+  if public.is_admin() or auth.role() = 'service_role' or current_user in ('service_role','postgres') then return new; end if;
   if new.user_id is distinct from old.user_id
      or new.listing_id is distinct from old.listing_id
      or new.reviewed_by is distinct from old.reviewed_by

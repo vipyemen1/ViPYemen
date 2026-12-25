@@ -17,10 +17,6 @@
   ],
   "rewrites": [
     {
-      "source": "/sitemap.xml",
-      "destination": "/api/sitemap"
-    },
-    {
       "source": "/privacy",
       "destination": "/privacy/index.html"
     },
