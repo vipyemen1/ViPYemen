@@ -38,6 +38,21 @@ ok('48 مليون = 48000000', X.detectPriceInfo('48 مليون').price === 4800
 ok('400 الف = 400000', X.detectPriceInfo('400 الف دولار').price === 400000);
 ok('400 ألف = 400000', X.detectPriceInfo('400 ألف دولار').price === 400000);
 
+// 2ب) v6.31.9: colloquial "ب270 ال دولار" = 270000 USD.
+pi = X.detectPriceInfo('فلة دور حجر مسلح جديد 10 لبن حر معمد للبيع في بيت بوس ب270 ال دولار هاتف طارق الفقية');
+ok('ب270 ال دولار = 270000 USD', pi.price === 270000 && pi.currency === 'USD', JSON.stringify(pi));
+
+// 2ج) v6.31.9: price null => currency empty (never a currency without a price).
+pi = X.detectPriceInfo('فلة للبيع في حدة', 'https://www.sanaaonline.net/2026/12/x.html');
+ok('price null => currency empty', pi.price === null && pi.currency === '', JSON.stringify(pi));
+ok('detectPrice legacy null => currency empty', X.detectPrice('شقة للإيجار في حدة', 'https://sakank.com/ar/property/SA-X').currency === '');
+
+// 2د) v6.31.9: duplicated sakank title prefix is removed.
+ok('sakank title prefix بيت للبيع ذمار removed', X.stripDuplicateTitlePrefix('بيت للبيع ذمار - بيت للبيع في ذمار 48 مليون') === 'بيت للبيع في ذمار 48 مليون');
+ok('sakank title prefix شقة للإيجار صنعاء removed', X.stripDuplicateTitlePrefix('شقة للإيجار صنعاء (الأمانة) - شقة عائلية للإيجار غرفتان وصالة شارع هايل') === 'شقة عائلية للإيجار غرفتان وصالة شارع هايل');
+ok('sakank title prefix أرض للبيع ذمار removed', X.stripDuplicateTitlePrefix('أرض للبيع ذمار - ارض للبيع من المالك مباشره في ذمار قريب خط الحسينيه') === 'ارض للبيع من المالك مباشره في ذمار قريب خط الحسينيه');
+ok('normal title kept', X.stripDuplicateTitlePrefix('فله للبيع في حدة ب 400 الف دولار') === 'فله للبيع في حدة ب 400 الف دولار');
+
 // 3) Same price in text and JSON-LD = no conflict.
 pi = X.detectPriceInfo('بيت للبيع 48 مليون ريال يمني', 'https://sakank.com/ar/property/SA-X', { price: 48000000, currency: 'YER' });
 ok('text = JSON-LD has no conflict', pi.price === 48000000 && pi.priceConflict === null, JSON.stringify(pi));

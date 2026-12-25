@@ -549,9 +549,9 @@ import { normalizeChatId, parseChatIds } from "../_shared/telegram.ts";
 import {
   stripHtml as xStripHtml, cleanTitle as xCleanTitle, detectCity as xDetectCity, detectPrice as xDetectPrice,
   detectPriceInfo, extractPhones, extractYemeniPhone, detectDistrict, detectPropertyType, detectArea, detectPurpose,
-  stripTitleFromDescription, resolveCity, sourceCurrencyDefault, normalizeCurrency,
+  stripTitleFromDescription, stripDuplicateTitlePrefix, resolveCity, sourceCurrencyDefault, normalizeCurrency,
   extractFromHtml, fetchPageHtml, extractItemBlockImages, rehostImages, isNonListingUrl, extractListingCode,
-  canonicalSourceKey, urlLocale, hrajyeIdUrl, categoryFromSourceCategory,
+  canonicalSourceKey, urlLocale, hrajyeIdUrl, categoryFromSourceCategory, sourceHost,
 } from "../_shared/extract.ts";
 import { listingQualityMissing, ingestRejectionReasons, looksLikeCodeTitle, normalizeDescForDedupe } from "../_shared/quality.ts";
 import { setAppConfig } from "../_shared/appConfig.ts";
@@ -1298,7 +1298,9 @@ Deno.serve(async (req) => {
           }
           // عنوان عربي وصفي من الخلاصة أو صفحة المصدر فقط — لا يُخترع من الرابط أبداً
           const baseTitle = /[\u0600-\u06FF]/.test(rawTitle0) ? rawTitle0 : (page?.title && /[\u0600-\u06FF]/.test(page.title) ? page.title : (page?.title || rawTitle0));
-          const rawTitle = xCleanTitle(baseTitle);
+          let rawTitle = xCleanTitle(baseTitle);
+          // v6.31.9: remove duplicated sakank title prefix ("بيت للبيع ذمار - ...").
+          if (sourceHost(sourceUrl) === "sakank.com") rawTitle = xCleanTitle(stripDuplicateTitlePrefix(rawTitle));
 
           // 1ب) منع تكرار اللغة لنفس كود العقار (sakank SA-xxxx):
           // النسخة الإنجليزية لا تُدرج إذا وُجدت العربية، وإن وصلت العربية بعد

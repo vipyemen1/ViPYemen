@@ -1,0 +1,41 @@
+name: Pending Review Fix and Table v6.31.9
+
+on:
+  push:
+    paths:
+      - '.github/workflows/pending-fix-v6319.yml'
+      - 'scripts/fix-pending-v6319.mjs'
+      - 'supabase/functions/_shared/extract.ts'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pending-fix-v6319
+  cancel-in-progress: false
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Install dev dependencies for esbuild bundling
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Fix pending rows and write before/after table (no publishing)
+        env:
+          SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/fix-pending-v6319.mjs
+      - name: Commit report
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add release/v6.31.9/PENDING31_BEFORE_AFTER.md release/v6.31.9/PENDING31_BEFORE_AFTER.json
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "docs(v6.31.9): pending review before/after table [skip ci]"
+          git push origin HEAD:main

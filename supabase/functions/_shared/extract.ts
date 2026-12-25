@@ -87,6 +87,20 @@ export function cleanTitle(s: string): string {
   return stripPhones(stripHtml(s)).replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, "").replace(/^[\s\-–—:،,]+|[\s\-–—:،,]+$/g, "").trim().slice(0, 120);
 }
 
+/** v6.31.9: sakank sometimes stores "نوع للبيع مدينة - العنوان الكامل". Keep the full part. */
+export function stripDuplicateTitlePrefix(title: string): string {
+  const t = String(title || "").trim();
+  const m = t.match(/^(.{4,70}?)\s+[-–—]\s+(.+)$/);
+  if (!m) return t;
+  const prefix = m[1];
+  const rest = m[2].trim();
+  const hasType = /(?:شقة|شقق|بيت|منزل|فيلا|فلة|عمارة|قصر|أرض|ارض|محل|مكتب|مزرعة|عقار|أراضي|اراضي|مستودع|عماره|فله)/.test(prefix);
+  const hasDeal = /(?:للبيع|للإيجار|للايجار|للتمليك|للإستئجار)/.test(prefix);
+  const hasCity = /(?:صنعاء|عدن|تعز|ذمار|إب|الحديدة|حضرموت|مأرب|الأمانة|الامانة)/.test(prefix);
+  if (hasType && hasDeal && hasCity && rest.length >= 4) return rest;
+  return t;
+}
+
 export function stripTitleFromDescription(description: string, title: string): string {
   let d = stripHtml(description || "");
   const t = cleanTitle(title || "").trim();
@@ -274,6 +288,13 @@ function parseArabicPrice(rawText: string): TextPrice | null {
       add(base * 1_000_000 + thousandPart, m.index || 0, (m.index || 0) + m[0].length, 5);
     }
   }
+  // v6.31.9: colloquial "ب270 ال دولار" = 270 ألف دولار (standalone "ال" before a currency word).
+  {
+    const re = /(\d+(?:\.\d+)?)\s+ال(?=\s*(?:دولار|ريال|\$|USD|SAR|YER|ر\s*\.?\s*[يس]))/gi;
+    for (const m of t.matchAll(re)) {
+      add(Number(m[1]) * 1000, m.index || 0, (m.index || 0) + m[0].length, 0);
+    }
+  }
   // [رقم] ألف / الف / الاف
   {
     const re = new RegExp(`(\\d+(?:\\.\\d+)?)\\s*${ALF_WORD}`, "gi");
@@ -338,9 +359,10 @@ export function detectPriceInfo(text: string, sourceUrl?: string, ld?: { price?:
   }
   const fallback = sourceCurrencyDefault(sourceUrl || "");
   if (price === null) {
+    // v6.31.9: no price => no currency. A currency without a price is never stored.
     return {
-      price: null, currency: fallback?.currency || "",
-      currencySource: fallback ? fallback.label : "غير محدد", explicit: false,
+      price: null, currency: "",
+      currencySource: "غير محدد — لا سعر في نص الإعلان", explicit: false,
       priceSource: "none", priceConflict: null,
     };
   }
@@ -362,7 +384,7 @@ export function detectPriceInfo(text: string, sourceUrl?: string, ld?: { price?:
 
 export function detectPrice(text: string, sourceUrl?: string): { price: number | null; currency: string } {
   const info = detectPriceInfo(text, sourceUrl);
-  return { price: info.price, currency: info.currency || "YER" };
+  return { price: info.price, currency: info.price === null ? "" : (info.currency || "") };
 }
 
 export function detectArea(text: string): string {
@@ -534,7 +556,7 @@ function extractHrajyePage(html: string, baseUrl: string): ExtractedPage {
     description: desc,
     images: images.slice(0, 10),
     price: priceInfo.price,
-    currency: priceInfo.currency || "YER",
+    currency: priceInfo.price === null ? "" : (priceInfo.currency || ""),
     currencySource: priceInfo.currencySource,
     priceConflict: priceInfo.priceConflict,
     ldPrice: null,
@@ -649,7 +671,7 @@ export function extractFromHtml(htmlRaw: string, baseUrl?: string): ExtractedPag
     ? (ldDesc || metaDesc)
     : (ldDesc.length > metaDesc.length ? ldDesc : metaDesc) || ldDesc || metaDesc;
   const ogTitle = metaContent(html, ["og:title", "twitter:title"]) || ldTitle || decodeEntities(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || "");
-  const cleanOgTitle = cleanTitle(ogTitle);
+  const cleanOgTitle = cleanTitle(hostName === "sakank.com" ? stripDuplicateTitlePrefix(cleanTitle(ogTitle)) : ogTitle);
   const adContent = (hostName === "sanaaonline.net" ? (mainText || ogDesc) : (mainText || ogDesc || bodyText)).trim();
   const descText = (mainText || ogDesc || "").replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n").trim().slice(0, 4000);
   const ldObj = ldPrice ? { price: ldPrice, currency: ldCurrency } : undefined;
@@ -666,7 +688,7 @@ export function extractFromHtml(htmlRaw: string, baseUrl?: string): ExtractedPag
     description: descText,
     images: images.slice(0, 10),
     price: priceInfo.price,
-    currency: priceInfo.currency || normalizeCurrency(ldCurrency) || "YER",
+    currency: priceInfo.price === null ? "" : (priceInfo.currency || normalizeCurrency(ldCurrency) || ""),
     currencySource: priceInfo.currencySource,
     priceConflict: priceInfo.priceConflict,
     ldPrice: ldPrice ?? null,
