@@ -58,7 +58,7 @@
 
 ## TELEGRAM (Channel Auto-Publishing) — Bot: @vipyemen_bot
 - `TELEGRAM_BOT_TOKEN` — Bot token (default: built-in for @vipyemen_bot)
-- `TELEGRAM_CHAT_ID` — Channel: `@vipyemen77` (comma-separated for several chats)
+- `TELEGRAM_CHANNEL_ID` — معرف القناة الرقمي الكامل مثل `-1004412018825` (لا يُقرأ إلا من Supabase Edge Function Secrets؛ لا يوجد متغير `TELEGRAM_CHAT_ID`).
 - `CONVEX_HTTP_ACTIONS_URL` — **(جديد)** رابط HTTP Actions العام للناشر، بصيغة
   `https://<deployment>.convex.site`. يبني عليه البوت رابط الردّ
   (`<base>/telegram/webhook`) عبر `setWebhook`. إن لم تُضبط، يُستنتج الرابط من
@@ -166,7 +166,7 @@ Source: https://github.com/rmyndharis/OpenWA — used automatically when Meta Cl
 الناشر الحقيقية عند **كل دفع إلى main** (أو من تبويب Actions ← Run workflow) — بلا طباعة أي قيمة:
 `FACEBOOK_ACCESS_TOKEN` · `FACEBOOK_PAGE_ACCESS_TOKEN` · `FACEBOOK_APP_ID` ·
 `FACEBOOK_APP_SECRET` · `FACEBOOK_PAGE_ID` · `FACEBOOK_GROUP_ID` · `TELEGRAM_BOT_TOKEN` ·
-`TELEGRAM_CHAT_ID` · `WHATSAPP_GROUP_ID` ·`YOUTUBE_CLIENT_ID` · `YOUTUBE_CLIENT_SECRET` · `YOUTUBE_REFRESH_TOKEN` ·
+`TELEGRAM_CHANNEL_ID` · `WHATSAPP_GROUP_ID` ·`YOUTUBE_CLIENT_ID` · `YOUTUBE_CLIENT_SECRET` · `YOUTUBE_REFRESH_TOKEN` ·
 `SUPABASE_URL` · `SUPABASE_SERVICE_ROLE_KEY`.
 
 **تحديث التوكن بعد تجديده:** ضع القيمة الجديدة في سرّ المستودع المطابق ثم ادفع أي تعديل
@@ -204,7 +204,7 @@ Set these in **Convex Dashboard → Settings → Environment Variables**:
 | Variable | Value |
 |---|---|
 | `TELEGRAM_BOT_TOKEN` | *(من @BotFather — لا تُكتب قيمته في المستودع؛ كانت قيمة قديمة مكتوبة هنا ويجب تبديلها)* |
-| `TELEGRAM_CHAT_ID` | `@vipyemen77` |
+| `TELEGRAM_CHANNEL_ID` | `-1004412018825` (Supabase Edge Function Secrets فقط) |
 | `FACEBOOK_ACCESS_TOKEN` | *(your permanent PAGE token — see above. Must be Page Token, not User Token!)* |
 | `FACEBOOK_PAGE_ACCESS_TOKEN` | *(بديل: توكن صفحة دائم مباشرة — بلا حاجة لبيانات اعتماد التطبيق)* |
 | `FACEBOOK_APP_ID` | `1142667409976840` *(مضبوط كافتراضي في الكود — لا حاجة لإضافته)* |

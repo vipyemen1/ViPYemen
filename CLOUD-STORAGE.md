@@ -13,7 +13,7 @@
 
 | الهدف | كيف يعمل | الإعداد |
 |---|---|---|
-| **قناة تيليجرام** (@vipyemen77) | نسخة كاملة من الملف (صورة/فيديو/مستند) عبر Bot API — **التخزين الدائم الأساسي** | `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID` |
+| **قناة تيليجرام** (@vipyemen77) | نسخة كاملة من الملف (صورة/فيديو/مستند) عبر Bot API — **التخزين الدائم الأساسي** | `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHANNEL_ID` |
 | **جروب فيسبوك** | وصف الملف + رابطه عبر Graph API | توكن فيسبوك (مزامَن آلياً) |
 | **مجتمع/جروب واتساب** | وصف الملف + رابطه عبر بوابة OpenWA (`send-text`) | `WHATSAPP_GROUP_ID` + بوابة OpenWA |
 | **تخزين WebDAV السحابي** | رفع نسخة كاملة (HTTP PUT مع مصادقة Basic) إلى مجلد مؤرشف بالتاريخ | `STORAGE_WEBDAV_URL` + `STORAGE_WEBDAV_USER` + `STORAGE_WEBDAV_PASS` |

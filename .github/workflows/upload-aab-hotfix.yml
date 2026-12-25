@@ -98,8 +98,7 @@ jobs:
           - Both APKs keep the same official signing key and package names.
 
           WHAT WAS FIXED IN v6.30.3-hotfix1
-          - BUG 1: Telegram secret fix. Edge functions read TELEGRAM_CHAT_ID as a
-            fallback for TELEGRAM_CHANNEL_ID. Bot token comes from secrets only.
+          - BUG 1: Telegram secret fix. Edge functions read TELEGRAM_CHANNEL_ID only. Bot token comes from secrets only.
           - BUG 2: Admin app login query is now .select('id,email,role,status')
             on profiles, matching the web login query. No full_name / name.
           - BOT Protection: bot profile changes are locked to ADMIN_IDS and logged
@@ -114,7 +113,6 @@ jobs:
 
           SUPABASE SECRETS (NAMES ONLY — NO VALUES)
           - TELEGRAM_BOT_TOKEN
-          - TELEGRAM_CHAT_ID
           - TELEGRAM_CHANNEL_ID (optional alias)
           - APPROVED_BOT_DESCRIPTION
           - ADMIN_IDS

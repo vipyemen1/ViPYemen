@@ -10,11 +10,20 @@ Set these in **Supabase → Edge Functions → Secrets**:
 | Secret | What it is |
 |---|---|
 | `TELEGRAM_BOT_TOKEN` | Bot token from @BotFather |
-| `TELEGRAM_CHANNEL_ID` | Channel numeric id (e.g. `-1001234567890`) or `@channelusername` |
+| `TELEGRAM_CHANNEL_ID` | Full numeric channel id (current value `-1004412018825`) or `@channelusername`. This is the ONLY channel variable. |
 | `TELEGRAM_WEBHOOK_SECRET` | Random string Telegram sends in `X-Telegram-Bot-Api-Secret-Token` |
 
 `SUPABASE_SERVICE_ROLE_KEY` and `SUPABASE_URL` are set by Supabase for every
 function. They are needed to check that the caller is an active admin.
+
+## Where the channel id comes from at runtime
+
+Edge Functions read `TELEGRAM_CHANNEL_ID` with `Deno.env.get` in
+`telegram-admin`, `automation-worker`, and `auto-ingest`. That environment is
+**Supabase → Edge Functions → Secrets**, not Vercel and not GitHub Actions.
+A `telegram_channel` row in `app_config` (saved from the admin UI after a
+successful `getChat`) overrides the environment value. `TELEGRAM_CHAT_ID` is
+removed from the code and must not be set anywhere.
 
 ## Deploy
 

@@ -13,15 +13,15 @@ const ok = (name, cond, extra = '') => {
 };
 
 // --- normalization (save + read) ------------------------------------------
-ok('normalize 100441201882 -> -100441201882', normalizeChatId('100441201882') === '-100441201882');
-ok('normalize " 100441201882 " with spaces', normalizeChatId('  100441201882  ') === '-100441201882');
-ok('normalize +100441201882', normalizeChatId('+100441201882') === '-100441201882');
-ok('normalize already negative stays', normalizeChatId('-100441201882') === '-100441201882');
+ok('normalize 1004412018825 -> -1004412018825', normalizeChatId('1004412018825') === '-1004412018825');
+ok('normalize " 1004412018825 " with spaces', normalizeChatId('  1004412018825  ') === '-1004412018825');
+ok('normalize +1004412018825', normalizeChatId('+1004412018825') === '-1004412018825');
+ok('normalize already negative stays', normalizeChatId('-1004412018825') === '-1004412018825');
 ok('normalize @ViPYemen77 -> @vipyemen77', normalizeChatId('@ViPYemen77') === '@vipyemen77');
 ok('normalize t.me link', normalizeChatId('https://t.me/ViPYemen77') === '@vipyemen77');
 ok('non-channel numeric id stays positive', normalizeChatId('441201882') === '441201882');
-ok('parseChatIds splits comma list', JSON.stringify(parseChatIds('100441201882, @ViPYemen77')) === JSON.stringify(['-100441201882', '@vipyemen77']));
-ok('parseChatIds de-duplicates', parseChatIds('100441201882,-100441201882').length === 1);
+ok('parseChatIds splits comma list', JSON.stringify(parseChatIds('1004412018825, @ViPYemen77')) === JSON.stringify(['-1004412018825', '@vipyemen77']));
+ok('parseChatIds de-duplicates', parseChatIds('1004412018825,-1004412018825').length === 1);
 ok('help text mentions -100', channelHelp().includes('-100'));
 
 // --- Arabic error messages -------------------------------------------------
@@ -38,14 +38,14 @@ const api = {
     this.calls.push({ method, payload });
     if (method === 'getMe') return { id: 1, username: 'vipyemen_bot' };
     if (method === 'getChat') {
-      if (String(payload.chat_id) !== '-100441201882') {
+      if (String(payload.chat_id) !== '-1004412018825') {
         throw new Error('TELEGRAM_API: chat not found (code 400)');
       }
-      return { id: -100441201882, title: 'ViP Yemen', username: null, type: 'channel' };
+      return { id: -1004412018825, title: 'ViP Yemen', username: null, type: 'channel' };
     }
     if (method === 'sendMessage') {
-      if (String(payload.chat_id) !== '-100441201882') throw new Error('TELEGRAM_API: chat not found (code 400)');
-      return { message_id: 777, chat: { id: -100441201882 } };
+      if (String(payload.chat_id) !== '-1004412018825') throw new Error('TELEGRAM_API: chat not found (code 400)');
+      return { message_id: 777, chat: { id: -1004412018825 } };
     }
     throw new Error('unexpected ' + method);
   },
@@ -64,17 +64,17 @@ async function saveTelegram(rawInput) {
 }
 
 // admin pastes the buggy positive id exactly as stored live
-const saved = await saveTelegram('100441201882');
-ok('save: buggy positive id is normalized then validated by getChat', saved.ok === true && saved.channel_id === '-100441201882', JSON.stringify(saved));
-ok('save: getChat got the negative id', api.calls.some((c) => c.method === 'getChat' && c.payload.chat_id === '-100441201882'));
-ok('save: stored config is normalized', api.config.telegram_channel.chat_id === '-100441201882');
+const saved = await saveTelegram('1004412018825');
+ok('save: buggy positive id is normalized then validated by getChat', saved.ok === true && saved.channel_id === '-1004412018825', JSON.stringify(saved));
+ok('save: getChat got the negative id', api.calls.some((c) => c.method === 'getChat' && c.payload.chat_id === '-1004412018825'));
+ok('save: stored config is normalized', api.config.telegram_channel.chat_id === '-1004412018825');
 
 const bad = await saveTelegram('-1009999999999');
 ok('save: wrong channel rejected with Arabic message (no silent save)', bad.ok === false && bad.error.includes('chat not found') && bad.error.includes('-100'), JSON.stringify(bad));
 
 // read path: a stale/positive stored row must still resolve negative
-const stored = normalizeChatId('100441201882');
-ok('read: stale positive stored value resolves negative', stored === '-100441201882');
+const stored = normalizeChatId('1004412018825');
+ok('read: stale positive stored value resolves negative', stored === '-1004412018825');
 
 const sent = await api.tg('sendMessage', { chat_id: api.config.telegram_channel.chat_id, text: '✅ ViP Yemen — رسالة تجريبية' });
 ok('sendTest: message sent to normalized channel', sent.message_id === 777);
@@ -82,7 +82,7 @@ ok('sendTest: message sent to normalized channel', sent.message_id === 777);
 // publish path: listing accepted -> telegram message id
 api.calls = [];
 const pub = await api.tg('sendMessage', { chat_id: api.config.telegram_channel.chat_id, text: '📢 وظيفة جديدة على ViP Yemen' });
-ok('publish: accepted listing published to channel with message_id', pub.message_id === 777 && api.calls[0].payload.chat_id === '-100441201882');
+ok('publish: accepted listing published to channel with message_id', pub.message_id === 777 && api.calls[0].payload.chat_id === '-1004412018825');
 
 console.log(failed ? 'TELEGRAM SIMULATION FAILED' : 'TELEGRAM SIMULATION PASSED');
 process.exit(failed);

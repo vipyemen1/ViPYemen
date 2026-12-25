@@ -84,7 +84,7 @@
 ### تلجرام (تعمل)
 | المتغير | أين يُضبط |
 |---|---|
-| `TELEGRAM_BOT_TOKEN` · `TELEGRAM_CHAT_ID` | GitHub Secrets أو Convex env |
+| `TELEGRAM_BOT_TOKEN` · `TELEGRAM_CHANNEL_ID` | Supabase Edge Function Secrets (وقت التشغيل) |
 
 ### مفاتيح إيقاف/تشغيل القنوات
 - مفتاح settings واحد: `channelPaused` — يُكتب تلقائياً من بطاقة **«مفاتيح القنوات»**
@@ -133,7 +133,7 @@
 | المتغير | القيمة |
 |---|---|
 | `TELEGRAM_BOT_TOKEN` | *(من @BotFather ← /mybots ← API Token)* — **لا تُكتب قيمته في المستودع أبداً** |
-| `TELEGRAM_CHAT_ID` | `@vipyemen77` |
+| `TELEGRAM_CHANNEL_ID` | `-1004412018825` (Supabase Edge Function Secrets فقط) |
 | `FACEBOOK_ACCESS_TOKEN` | *(اختياري — الأفضل: ربط من لوحة التحكم ← الإعدادات ← «ربط فيسبوك»)* |
 | `FACEBOOK_APP_SECRET` | *(سرّ التطبيق — **المتغير اليدوي الوحيد** الذي يُفعّل التبديل والتجديد الذاتي؛ معرّف التطبيق يُستخرج آلياً)* |
 | `FACEBOOK_PAGE_ACCESS_TOKEN` | *(بديل: توكن صفحة دائم مباشرة — بلا حاجة إلى سرّ التطبيق)* |

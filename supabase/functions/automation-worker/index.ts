@@ -61,8 +61,9 @@ async function resolveChannels(sb: any) {
     if (ids.length) source = "settings";
   } catch { /* fall back to env */ }
   if (!ids.length) {
-    ids = parseChatIds(`${ENV("TELEGRAM_CHANNEL_ID")},${ENV("TELEGRAM_CHAT_ID")}`).map((v) => normalizeChatId(v)).filter(Boolean);
-    if (ids.length) source = "env";
+    // Single supported variable: TELEGRAM_CHANNEL_ID (Supabase Edge Function Secrets).
+    ids = parseChatIds(ENV("TELEGRAM_CHANNEL_ID")).map((v) => normalizeChatId(v)).filter(Boolean);
+    if (ids.length) source = "env:TELEGRAM_CHANNEL_ID";
   }
   try {
     const { data } = await sb.from("app_config").select("value").eq("key", "telegram_channel_state").maybeSingle();
@@ -198,14 +199,26 @@ Deno.serve(async (req) => {
                 at: new Date().toISOString(), message_id: sent.first.message_id,
                 title: listing.title ?? null, listing_id: listingId, chat_id: sent.first.chat_id,
               },
-              channel_id: sent.first.chat_id, channel_source: channels.source,
+              channel_id: sent.first.chat_id, channel_ids: channels.ids, channel_source: channels.source, channel_env_var: "TELEGRAM_CHANNEL_ID",
+              checked_at: new Date().toISOString(),
+              last_check: {
+                at: new Date().toISOString(), method: "telegram_publish", ok: true, channel_id: sent.first.chat_id,
+                channel_ids: channels.ids, channel_source: channels.source, channel_env_var: "TELEGRAM_CHANNEL_ID",
+                title: listing.title ?? null,
+              },
               last_error: null,
             });
             await sb.rpc("complete_system_job", { p_id: job.id, p_result: { message_id: sent.first.message_id, chat_id: sent.first.chat_id, channels: sent.results, listing_id: listingId } });
             done++; results.push({ id: job.id, type: jobType, outcome: "published", listing_id: listingId, message_id: sent.first.message_id });
           } catch (sendErr) {
             const msg = chatValidationError(sendErr);
-            await recordHealth(sb, { last_error: { at: new Date().toISOString(), text: msg, listing_id: listingId } });
+            const at = new Date().toISOString();
+            const ctx = { channel_id: channels.ids[0] || null, channel_ids: channels.ids, channel_source: channels.source, channel_env_var: "TELEGRAM_CHANNEL_ID" };
+            await recordHealth(sb, {
+              ...ctx, checked_at: at,
+              last_check: { at, method: "telegram_publish", ok: false, ...ctx, error: msg, listing_id: listingId },
+              last_error: { at, text: msg, listing_id: listingId, ...ctx },
+            });
             const { data: failRes } = await sb.rpc("fail_system_job", { p_id: job.id, p_error: msg });
             if (failRes?.status === "failed") failed++; else retried++;
             results.push({ id: job.id, type: jobType, outcome: failRes?.status === "failed" ? "failed" : "retry", error: msg, listing_id: listingId });

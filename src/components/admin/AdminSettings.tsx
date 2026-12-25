@@ -527,7 +527,7 @@ function ChannelSetupCard() {
       key: "telegram" as const,
       name: "تيليجرام @vipyemen77",
       ready: setup?.telegram ?? false,
-      vars: "TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID",
+      vars: "TELEGRAM_BOT_TOKEN + TELEGRAM_CHANNEL_ID",
       hint: "بوت @vipyemen_bot → قناة @vipyemen77",
     },
     {

@@ -1,7 +1,7 @@
 // Supabase Edge Function: telegram-admin
 // Holds the Telegram bot token server-side. The browser never sees it.
 // Secrets (Supabase > Edge Functions > Secrets):
-//   TELEGRAM_BOT_TOKEN, TELEGRAM_CHANNEL_ID (or TELEGRAM_CHAT_ID), TELEGRAM_WEBHOOK_SECRET
+//   TELEGRAM_BOT_TOKEN, TELEGRAM_CHANNEL_ID, TELEGRAM_WEBHOOK_SECRET
 // Deploy: supabase functions deploy telegram-admin --no-verify-jwt
 // Auth: the caller's Supabase JWT must belong to an active admin profile.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -167,8 +167,9 @@ async function readStoredChannel(): Promise<{ ids: string[]; row: any }> {
 async function resolveChannels(): Promise<{ ids: string[]; source: string; stored: any }> {
   const { ids, row } = await readStoredChannel();
   if (ids.length) return { ids, source: "settings", stored: row };
-  const envIds = parseChatIds(`${ENV("TELEGRAM_CHANNEL_ID")},${ENV("TELEGRAM_CHAT_ID")}`);
-  if (envIds.length) return { ids: envIds, source: "env", stored: row };
+  // Single supported variable: TELEGRAM_CHANNEL_ID (Supabase Edge Function Secrets).
+  const envIds = parseChatIds(ENV("TELEGRAM_CHANNEL_ID"));
+  if (envIds.length) return { ids: envIds, source: "env:TELEGRAM_CHANNEL_ID", stored: row };
   return { ids: [], source: "none", stored: row };
 }
 
@@ -227,6 +228,16 @@ Deno.serve(async (req) => {
     const resolved = await resolveChannels();
     const channelIds = resolved.ids;
     const channelId = channelIds[0] || "";
+    const nowIso = () => new Date().toISOString();
+    const channelCtx = {
+      channel_id: channelId || null,
+      channel_ids: channelIds,
+      channel_source: resolved.source,
+      channel_env_var: "TELEGRAM_CHANNEL_ID",
+    };
+    const lastCheck = (ok: boolean, extra: Record<string, unknown> = {}) => ({
+      at: nowIso(), ...channelCtx, ok, ...extra,
+    });
     switch (action) {
       case "getBotProfile": {
         const me = await tg(token, "getMe");
@@ -247,14 +258,18 @@ Deno.serve(async (req) => {
         try {
           const me = await tg(token, "getMe");
           let detail = `البوت @${me.username} — لم تُضبط قناة بعد`;
+          let title: string | null = null;
           if (channelId) {
             const chat = await tg(token, "getChat", { chat_id: channelId });
+            title = chat.title ?? null;
             detail = `البوت @${me.username} — القناة ${chat.title || chat.username || channelId} (${String(chat.id)})`;
           }
+          await recordChannelHealth({ ...channelCtx, checked_at: nowIso(), last_check: lastCheck(true, { method: "test", bot_username: me.username, title }) });
           return json({ ok: true, detail, username: me.username, telegram: { ok: true, detail }, channel: { channel_id: channelId || null, source: resolved.source } });
         } catch (e) {
           const msg = chatValidationError(e);
-          return json({ ok: false, detail: msg, error: msg, telegram: { ok: false, detail: msg } });
+          await recordChannelHealth({ ...channelCtx, checked_at: nowIso(), last_check: lastCheck(false, { method: "test", error: msg }), last_error: { at: nowIso(), text: msg, listing_id: null, ...channelCtx } });
+          return json({ ok: false, detail: msg, error: msg, telegram: { ok: false, detail: msg }, channel: { channel_id: channelId || null, source: resolved.source } });
         }
       }
       case "sendTest":
@@ -264,11 +279,11 @@ Deno.serve(async (req) => {
           const chat = await tg(token, "getChat", { chat_id: channelId });
           const text = String(body.text || "✅ ViP Yemen — رسالة تجريبية من لوحة الإدارة — القناة تعمل.");
           const sent = await sendChannelMessage(token, channelIds, (id) => ({ chat_id: id, text, disable_web_page_preview: true }));
-          await recordChannelHealth({ channel_id: String(chat.id), title: chat.title ?? null, last_success: { at: new Date().toISOString(), message_id: sent.first.message_id, title: "test", chat_id: sent.first.chat_id, listing_id: null } });
+          await recordChannelHealth({ ...channelCtx, channel_id: String(chat.id), title: chat.title ?? null, checked_at: nowIso(), last_check: lastCheck(true, { method: "sendTest", title: chat.title ?? null }), last_success: { at: new Date().toISOString(), message_id: sent.first.message_id, title: "test", chat_id: sent.first.chat_id, listing_id: null } });
           return json({ ok: true, message_id: sent.first.message_id, chat_id: sent.first.chat_id, title: chat.title ?? null, results: sent.results });
         } catch (e) {
           const msg = chatValidationError(e);
-          await recordChannelHealth({ last_error: { at: new Date().toISOString(), text: msg, listing_id: null } });
+          await recordChannelHealth({ ...channelCtx, checked_at: nowIso(), last_check: lastCheck(false, { method: "sendTest", error: msg }), last_error: { at: new Date().toISOString(), text: msg, listing_id: null, ...channelCtx } });
           return json({ ok: false, error: msg });
         }
       }
@@ -282,28 +297,42 @@ Deno.serve(async (req) => {
         return json({ ok: true, configured, has_secret: Boolean(secret), webhook });
       }
       case "getChannelHealth": {
-        if (!channelId) return json({ ok: false, error: `لم تُضبط قناة تيليجرام بعد. ${channelHelp()}` });
-        const chat = await tg(token, "getChat", { chat_id: channelId });
-        let botIsAdmin = false;
-        let botStatus = "unknown";
+        if (!channelId) {
+          const err = `لم تُضبط قناة تيليجرام بعد. ${channelHelp()}`;
+          await recordChannelHealth({ ...channelCtx, checked_at: nowIso(), last_check: lastCheck(false, { method: "getChannelHealth", error: err }), last_error: { at: nowIso(), text: err, listing_id: null, ...channelCtx } });
+          return json({ ok: false, error: err, ...channelCtx });
+        }
         try {
-          const me = await tg(token, "getMe");
-          const member = await tg(token, "getChatMember", { chat_id: channelId, user_id: me.id });
-          botStatus = member.status;
-          botIsAdmin = member.status === "administrator" || member.status === "creator";
-        } catch { /* bot may not be in the channel */ }
-        let health: any = {};
-        try {
-          const admin = createClient(ENV("SUPABASE_URL"), ENV("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
-          const { data } = await admin.from("app_config").select("value").eq("key", "telegram_health").maybeSingle();
-          health = data?.value && typeof data.value === "object" ? data.value : {};
-        } catch { health = {}; }
-        await recordChannelHealth({ channel_id: String(chat.id), title: chat.title ?? null, bot_is_admin: botIsAdmin, bot_status: botStatus, channel_source: resolved.source, checked_at: new Date().toISOString() });
-        return json({
-          ok: true, channel_id: String(chat.id), chat_ids: channelIds, channel_source: resolved.source, title: chat.title ?? null, username: chat.username ?? null,
-          type: chat.type, bot_status: botStatus, is_admin: botIsAdmin,
-          last_success: health.last_success ?? null, last_error: health.last_error ?? null,
-        });
+          const chat = await tg(token, "getChat", { chat_id: channelId });
+          let botIsAdmin = false;
+          let botStatus = "unknown";
+          let botUsername: string | null = null;
+          try {
+            const me = await tg(token, "getMe");
+            botUsername = me.username ?? null;
+            const member = await tg(token, "getChatMember", { chat_id: channelId, user_id: me.id });
+            botStatus = member.status;
+            botIsAdmin = member.status === "administrator" || member.status === "creator";
+          } catch { /* bot may not be in the channel */ }
+          let health: any = {};
+          try {
+            const admin = createClient(ENV("SUPABASE_URL"), ENV("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
+            const { data } = await admin.from("app_config").select("value").eq("key", "telegram_health").maybeSingle();
+            health = data?.value && typeof data.value === "object" ? data.value : {};
+          } catch { health = {}; }
+          const check = lastCheck(true, { method: "getChannelHealth", bot_username: botUsername, title: chat.title ?? null, bot_status: botStatus, is_admin: botIsAdmin });
+          await recordChannelHealth({ ...channelCtx, channel_id: String(chat.id), title: chat.title ?? null, bot_is_admin: botIsAdmin, bot_status: botStatus, checked_at: check.at, last_check: check });
+          return json({
+            ok: true, channel_id: String(chat.id), chat_ids: channelIds, channel_source: resolved.source, channel_env_var: "TELEGRAM_CHANNEL_ID", title: chat.title ?? null, username: chat.username ?? null,
+            type: chat.type, bot_status: botStatus, is_admin: botIsAdmin,
+            last_success: health.last_success ?? null, last_error: health.last_error ?? null, last_check: check,
+          });
+        } catch (e) {
+          const msg = chatValidationError(e);
+          const check = lastCheck(false, { method: "getChannelHealth", error: msg });
+          await recordChannelHealth({ ...channelCtx, checked_at: check.at, last_check: check, last_error: { at: check.at, text: msg, listing_id: null, ...channelCtx } });
+          return json({ ok: false, error: msg, ...channelCtx, last_check: check });
+        }
       }
       case "publishListing": {
         const listingId = String(body.listingId || body.id || "").trim();
@@ -343,12 +372,13 @@ Deno.serve(async (req) => {
             updated_at: new Date().toISOString(),
           }).eq("id", listingId);
           await recordChannelHealth({
+            ...channelCtx, checked_at: nowIso(),
             last_success: { at: new Date().toISOString(), message_id: sent.first.message_id, title: row.title ?? null, listing_id: listingId, chat_id: sent.first.chat_id },
           });
           return json({ ok: true, message_id: sent.first.message_id, chat_id: sent.first.chat_id, results: sent.results });
         } catch (e) {
           const msg = chatValidationError(e);
-          await recordChannelHealth({ last_error: { at: new Date().toISOString(), text: msg, listing_id: listingId } });
+          await recordChannelHealth({ ...channelCtx, checked_at: nowIso(), last_error: { at: new Date().toISOString(), text: msg, listing_id: listingId, ...channelCtx } });
           return json({ ok: false, error: msg }, 200);
         }
       }
@@ -357,11 +387,11 @@ Deno.serve(async (req) => {
         const text = String(body.text || "VIP Yemen - Telegram test - OK");
         try {
           const sent = await sendChannelMessage(token, channelIds, (id) => ({ chat_id: id, text, disable_web_page_preview: true }));
-          await recordChannelHealth({ last_success: { at: new Date().toISOString(), message_id: sent.first.message_id, title: "manual", chat_id: sent.first.chat_id } });
+          await recordChannelHealth({ ...channelCtx, checked_at: nowIso(), last_success: { at: new Date().toISOString(), message_id: sent.first.message_id, title: "manual", chat_id: sent.first.chat_id } });
           return json({ ok: true, message_id: sent.first.message_id, chat_id: sent.first.chat_id, text, results: sent.results });
         } catch (e) {
           const msg = chatValidationError(e);
-          await recordChannelHealth({ last_error: { at: new Date().toISOString(), text: msg, listing_id: null } });
+          await recordChannelHealth({ ...channelCtx, checked_at: nowIso(), last_error: { at: new Date().toISOString(), text: msg, listing_id: null, ...channelCtx } });
           return json({ ok: false, error: msg }, 200);
         }
       }
@@ -381,7 +411,9 @@ Deno.serve(async (req) => {
             const chat = await tg(token, "getChat", { chat_id: id });
             chats.push({ chat_id: String(chat.id ?? id), normalized: id, title: chat.title ?? null, username: chat.username ?? null, type: chat.type ?? null });
           } catch (e) {
-            return json({ ok: false, error: chatValidationError(e, botUsername), chat_id: id, normalized: id });
+            const err = chatValidationError(e, botUsername);
+            await recordChannelHealth({ channel_id: id, channel_ids: [id], channel_source: "settings_input", channel_env_var: null, checked_at: nowIso(), last_check: { at: nowIso(), method: "saveTelegram", ok: false, chat_id: id, error: err }, last_error: { at: nowIso(), text: err, listing_id: null, chat_id: id, channel_source: "settings_input" } });
+            return json({ ok: false, error: err, chat_id: id, normalized: id });
           }
         }
         const value = {
@@ -396,7 +428,7 @@ Deno.serve(async (req) => {
         } catch (e) {
           return json({ ok: false, error: `تعذّر حفظ معرف القناة: ${String((e as Error)?.message || e)}` });
         }
-        await recordChannelHealth({ channel_id: chats[0].chat_id, title: chats[0].title, channel_source: "settings", checked_at: new Date().toISOString() });
+        await recordChannelHealth({ channel_id: chats[0].chat_id, channel_ids: chats.map((c) => c.chat_id), title: chats[0].title, channel_source: "settings", channel_env_var: null, checked_at: nowIso(), last_check: { at: nowIso(), method: "saveTelegram", ok: true, chat_id: chats[0].chat_id, title: chats[0].title, bot_username: botUsername } });
         return json({ ok: true, ready: true, channel_id: chats[0].chat_id, chat_ids: chats.map((c) => c.chat_id), title: chats[0].title, chats, token_stored: false });
       }
       case "setBotProfile": {
@@ -481,8 +513,15 @@ Deno.serve(async (req) => {
         return json({ ok: true, ...value });
       }
       case "requestChannelCheck": {
-        const chat = channelId ? await tg(token, "getChat", { chat_id: channelId }) : null;
-        return json({ ok: true, checked: true, channel: chat ? { id: String(chat.id), title: chat.title ?? null } : null, channel_id: channelId || null, channel_source: resolved.source });
+        try {
+          const chat = channelId ? await tg(token, "getChat", { chat_id: channelId }) : null;
+          if (chat) await recordChannelHealth({ ...channelCtx, channel_id: String(chat.id), title: chat.title ?? null, checked_at: nowIso(), last_check: lastCheck(true, { method: "requestChannelCheck", title: chat.title ?? null }) });
+          return json({ ok: true, checked: true, channel: chat ? { id: String(chat.id), title: chat.title ?? null } : null, channel_id: channelId || null, channel_source: resolved.source });
+        } catch (e) {
+          const msg = chatValidationError(e);
+          await recordChannelHealth({ ...channelCtx, checked_at: nowIso(), last_check: lastCheck(false, { method: "requestChannelCheck", error: msg }), last_error: { at: nowIso(), text: msg, listing_id: null, ...channelCtx } });
+          return json({ ok: false, error: msg, ...channelCtx });
+        }
       }
       case "repush": {
         const text = String(body.text || "VIP Yemen - Telegram repush test - OK");

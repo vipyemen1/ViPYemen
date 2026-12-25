@@ -208,6 +208,7 @@ export function AdminSources({ token }: { token: string }) {
             ) : (
               <>
                 <p>{L("القناة", "Channel")}: <b className="text-cream">{health.title || health.username || health.channel_id || "—"}</b> <span className="text-ink-400" dir="ltr">{health.channel_id ? `(${health.channel_id})` : ""}</span></p>
+                <p>{L("المعرف المستعمل", "Channel id used")}: <span className="text-cream" dir="ltr">{health.last_check?.channel_id || health.channel_id || "—"}</span> · {L("المصدر", "Source")}: <span className="text-cream" dir="ltr">{health.last_check?.channel_source || health.channel_source || "—"}</span></p>
                 <p>{L("البوت مشرف؟", "Bot is admin?")}: <b className={health.is_admin ? "text-emerald-300" : "text-rose-300"}>{health.is_admin ? L("نعم", "Yes") : L("لا", "No")}</b> <span className="text-ink-400">({health.bot_status || "unknown"})</span></p>
               </>
             )}
@@ -215,7 +216,7 @@ export function AdminSources({ token }: { token: string }) {
             <p className="text-rose-300">{L("آخر خطأ", "Last error")}: <span dir="ltr">{health.last_error?.text || "—"}</span></p>
             {health.ok === false && (
               <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-2 text-[11px] text-amber-300">
-                {L("إن ظهر chat not found: صحّح TELEGRAM_CHANNEL_ID في Supabase Secrets (أو TELEGRAM_CHAT_ID)، وتأكد أن البوت مشرف في القناة. لا تضع التوكن في أي عميل.", "If you see chat not found: fix TELEGRAM_CHANNEL_ID (or TELEGRAM_CHAT_ID) in Supabase Secrets, and make the bot an admin in the channel. Never put the token in a client.")}
+                {L("إن ظهر chat not found: صحّح TELEGRAM_CHANNEL_ID في Supabase Edge Function Secrets، وتأكد أن البوت مشرف في القناة. لا تضع التوكن في أي عميل.", "If you see chat not found: fix TELEGRAM_CHANNEL_ID in Supabase Edge Function Secrets, and make the bot an admin in the channel. Never put the token in a client.")}
               </p>
             )}
           </div>

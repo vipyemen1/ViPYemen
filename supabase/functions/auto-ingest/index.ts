@@ -558,12 +558,14 @@ Deno.serve(async (req) => {
 
     // ---- Telegram config ----
     const tgToken = Deno.env.get("TELEGRAM_BOT_TOKEN") || "";
-    // Channel id: saved settings first, then env. Always normalized (100... -> -100...).
-    let tgChannel = normalizeChatId(Deno.env.get("TELEGRAM_CHANNEL_ID") || Deno.env.get("TELEGRAM_CHAT_ID") || "");
+    // Channel id: saved settings first, then TELEGRAM_CHANNEL_ID (Supabase Secrets only).
+    // Always normalized (100... -> -100...). No TELEGRAM_CHAT_ID alias.
+    let tgChannel = normalizeChatId(Deno.env.get("TELEGRAM_CHANNEL_ID") || "");
+    let tgChannelSource = tgChannel ? "env:TELEGRAM_CHANNEL_ID" : "none";
     try {
       const { data: ch } = await sb.from("app_config").select("value").eq("key", "telegram_channel").maybeSingle();
       const saved = parseChatIds(ch?.value?.chat_ids?.length ? ch.value.chat_ids : (ch?.value?.chat_id || ch?.value?.channel_id || ""));
-      if (saved.length) tgChannel = saved[0];
+      if (saved.length) { tgChannel = saved[0]; tgChannelSource = "settings"; }
     } catch { /* env value is enough */ }
     let paused = false;
     try {
@@ -949,12 +951,21 @@ Deno.serve(async (req) => {
               const sent = await tgApi(tgToken, "sendMessage", payload);
               await sb.from("listings").update({ telegram_message_id: sent.message_id, telegram_published_at: new Date().toISOString() }).eq("id", row.id);
               telegramPosted++; stats.telegram_posted++;
-              await saveHealth(sb, { last_success: { at: nowIso, message_id: sent.message_id, title: row.title, listing_id: row.id, chat_id: String(sent.chat?.id ?? tgChannel) } });
+              await saveHealth(sb, {
+                channel_id: tgChannel, channel_ids: [tgChannel], channel_source: tgChannelSource, channel_env_var: "TELEGRAM_CHANNEL_ID",
+                checked_at: nowIso, last_success: { at: nowIso, message_id: sent.message_id, title: row.title, listing_id: row.id, chat_id: String(sent.chat?.id ?? tgChannel) },
+                last_check: { at: nowIso, method: "auto_ingest_sendMessage", ok: true, channel_id: tgChannel, channel_ids: [tgChannel], channel_source: tgChannelSource },
+              });
             } catch (tgErr) {
               const tgMsg = String((tgErr as any)?.message || tgErr).slice(0, 300);
               telegramErrors++; stats.telegram_errors++;
               stats.error = (stats.error ? stats.error + "; " : "") + `telegram_error: ${tgMsg}`.slice(0, 300);
-              await saveHealth(sb, { last_error: { at: nowIso, text: tgMsg, listing_id: row.id } });
+              await saveHealth(sb, {
+                channel_id: tgChannel || null, channel_ids: tgChannel ? [tgChannel] : [], channel_source: tgChannelSource, channel_env_var: "TELEGRAM_CHANNEL_ID",
+                checked_at: nowIso,
+                last_check: { at: nowIso, method: "auto_ingest_sendMessage", ok: false, channel_id: tgChannel || null, channel_ids: tgChannel ? [tgChannel] : [], channel_source: tgChannelSource, error: tgMsg, listing_id: row.id },
+                last_error: { at: nowIso, text: tgMsg, listing_id: row.id, channel_id: tgChannel || null, channel_source: tgChannelSource },
+              });
               // Never lose the publish: enqueue one retry job (dedupe key = listing id).
               try {
                 await sb.rpc("enqueue_system_job", {
