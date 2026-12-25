@@ -49,8 +49,5 @@ jobs:
             exit 1
           fi
 
-          echo "Linking Supabase project $SUPABASE_PROJECT_REF..."
-          supabase link --project-ref "$SUPABASE_PROJECT_REF"
-
           echo "Deploying auto-ingest function..."
           supabase functions deploy auto-ingest --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt --yes
