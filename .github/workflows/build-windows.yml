@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: build-windows-desktop
@@ -35,6 +35,20 @@ jobs:
           trap 'tail -n 40 /tmp/wx.log | while IFS= read -r l; do echo "::error::$l"; done' ERR
           npm install --no-audit --no-fund 2>&1 | tee /tmp/wx.log
           npm run build 2>&1 | tee -a /tmp/wx.log
+
+      - name: Publish build log to ci/win-log branch on failure
+        if: failure()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p ci-logs
+          tail -n 120 /tmp/wx.log > ci-logs/windows-build.log 2>&1 || echo 'no log file' > ci-logs/windows-build.log
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B ci/win-log
+          git add -f ci-logs/windows-build.log
+          git commit -m "ci: windows build failure log" || true
+          git push -f origin ci/win-log
 
       - name: Collect installer and SHA-256
         shell: bash
