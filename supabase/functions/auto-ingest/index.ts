@@ -474,7 +474,7 @@ async function reprocessListings(sb: any, limit = 100, pendingOnly = true) {
       }
       const patch: any = {
         title, description: desc || null, price, category,
-        currency: currency || null, city: city || null,
+        currency: price === null ? null : (currency || null), city: city || null,
         image_url: imageUrl, fields, status, admin_note: note,
         updated_at: new Date().toISOString(),
       };
@@ -566,18 +566,20 @@ Deno.serve(async (req) => {
           fields.gateChecks = gate.checks;
           fields.gateReasons = gate.reasons;
           const patch: any = { fields, updated_at: nowIso };
+          // v6.36.0: normalize currency to null when price is missing.
+          if (r.price === null || r.price === undefined || String(r.price).trim() === "") patch.currency = null;
           let decision = "held";
           if (gate.ok) {
             const days = CATEGORY_DAYS[String(r.category)] || 21;
             patch.status = "active";
             patch.published_at = resolvePublishedAt(r.published_at, nowIso);
             patch.expires_at = new Date(Date.now() + days * 86400000).toISOString();
-            patch.admin_note = `بوابة الجودة v6.34.1 — اجتاز كل الشروط${strictRE ? " (عقار: معيار الاكتمال الثماني)" : ""} (نشر تلقائي)`;
+            patch.admin_note = `بوابة الجودة v6.36.0 — اجتاز كل الشروط${strictRE ? " (عقار: معيار الاكتمال الثماني)" : ""} (نشر تلقائي)`;
             decision = "published";
             published++;
           } else {
             patch.status = "pending_review";
-            patch.admin_note = `بوابة الجودة v6.34.1 — محجوز: ${gate.reasons.join("، ")}`;
+            patch.admin_note = `بوابة الجودة v6.36.0 — محجوز: ${gate.reasons.join("، ")}`;
             held++;
           }
           const { error: uErr } = await sb.from("listings").update(patch).eq("id", r.id);

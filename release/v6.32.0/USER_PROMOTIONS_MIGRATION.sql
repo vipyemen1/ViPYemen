@@ -97,7 +97,9 @@ create policy moderation_audit_admin_read on public.moderation_audit_log
   for select to authenticated using (public.is_admin());
 -- الإدخال فقط عبر service_role أو الدوال security definer أدناه.
 
--- 4) تسجيل تلقائي لأي تغيير حالة/حذف على listings
+-- 4) تسجيل رقابة على listings (v6.36.0: يستثني auto_ingest تماماً؛ الحذف اليدوي يسجله function فقط)
+-- تم التحقق من المخطط الفعلي: listings فيه origin (default 'auto_ingest')، admin_note، image_url،
+-- fields jsonb، updated_at (migrations 20261208000000 و20261209000000 و20261221000000).
 create or replace function public.log_listing_moderation()
 returns trigger
 language plpgsql security definer set search_path = public as $$
@@ -105,36 +107,122 @@ declare
   v_action text;
   v_before text;
   v_after text;
+  v_origin text;
   v_changes jsonb := '{}'::jsonb;
 begin
-  if tg_op = 'INSERT' then
-    v_action := 'create'; v_before := null; v_after := new.status;
-  elsif tg_op = 'DELETE' then
-    v_action := 'delete'; v_before := old.status; v_after := null;
+  -- v6.36.0: الإدخال الآلي والجلب لا يُسجلان (يمنع تضخم الجدول).
+  if tg_op = 'INSERT' then return new; end if;
+  v_origin := coalesce(case when tg_op = 'DELETE' then old.origin else new.origin end, '');
+  if v_origin = 'auto_ingest' then
+    -- auto_ingest لا يُسجل إلا الحذف غير المتوقع (لا يُحذف عادة).
+    if tg_op <> 'DELETE' then return coalesce(new, old); end if;
+    insert into public.moderation_audit_log(entity_type, entity_id, actor_id, action, status_before, status_after, reason)
+    values ('listing', old.id::text, auth.uid(), 'delete_auto_forbidden', old.status, null, 'auto_ingest');
+    return old;
+  end if;
+  if tg_op = 'DELETE' then
+    -- الحذف اليدوي يُسجل مرة واحدة داخل delete_manual_listing؛ لا نكرره هنا.
+    return old;
+  end if;
+  if new.status is distinct from old.status then
+    v_action := 'status_change'; v_before := old.status; v_after := new.status;
   else
-    if new.status is distinct from old.status then
-      v_action := 'status_change'; v_before := old.status; v_after := new.status;
-    elsif new.title is distinct from old.title then v_changes := v_changes || jsonb_build_object('title', jsonb_build_object('from', old.title, 'to', new.title));
-    end if;
+    if new.title is distinct from old.title then v_changes := v_changes || jsonb_build_object('title', jsonb_build_object('from', old.title, 'to', new.title)); end if;
     if new.description is distinct from old.description then v_changes := v_changes || jsonb_build_object('description', true); end if;
     if new.price is distinct from old.price then v_changes := v_changes || jsonb_build_object('price', jsonb_build_object('from', old.price, 'to', new.price)); end if;
     if new.currency is distinct from old.currency then v_changes := v_changes || jsonb_build_object('currency', jsonb_build_object('from', old.currency, 'to', new.currency)); end if;
     if new.city is distinct from old.city then v_changes := v_changes || jsonb_build_object('city', jsonb_build_object('from', old.city, 'to', new.city)); end if;
     if new.image_url is distinct from old.image_url then v_changes := v_changes || jsonb_build_object('image_url', true); end if;
-    if v_action is null and v_changes = '{}'::jsonb then return new; end if;
-    if v_action is null then v_action := 'edit'; v_before := old.status; v_after := new.status; end if;
+    if new.admin_note is distinct from old.admin_note then v_changes := v_changes || jsonb_build_object('admin_note', jsonb_build_object('from', old.admin_note, 'to', new.admin_note)); end if;
+    if v_changes = '{}'::jsonb then return new; end if;
+    v_action := 'edit'; v_before := old.status; v_after := new.status;
   end if;
   insert into public.moderation_audit_log(entity_type, entity_id, actor_id, action, status_before, status_after, reason, changes)
-  values ('listing', coalesce(new.id, old.id)::text, auth.uid(), v_action, v_before, v_after,
-          coalesce(new.admin_note, old.admin_note), v_changes);
-  return coalesce(new, old);
+  values ('listing', new.id::text, auth.uid(), v_action, v_before, v_after, new.admin_note, v_changes);
+  return new;
 end;
 $$;
 
 drop trigger if exists trg_moderation_log_listings on public.listings;
 create trigger trg_moderation_log_listings
-  after insert or update or delete on public.listings
+  after update or delete on public.listings
   for each row execute function public.log_listing_moderation();
+
+-- 4b) سجل رقابة على user_promotions (status/edit/delete)
+create or replace function public.log_promotion_moderation()
+returns trigger
+language plpgsql security definer set search_path = public as $$
+declare v_changes jsonb := '{}'::jsonb;
+begin
+  if tg_op = 'INSERT' then return new; end if;
+  if tg_op = 'DELETE' then
+    insert into public.moderation_audit_log(entity_type, entity_id, actor_id, action, status_before, status_after, reason, changes)
+    values ('promotion', old.id::text, auth.uid(), 'delete', old.status, null, old.rejection_reason, jsonb_build_object('title', old.title));
+    return old;
+  end if;
+  if new.status is distinct from old.status or new.title is distinct from old.title
+     or new.description is distinct from old.description or new.price is distinct from old.price
+     or new.currency is distinct from old.currency or new.city is distinct from old.city
+     or new.images is distinct from old.images or new.contact_phone is distinct from old.contact_phone
+     or new.category is distinct from old.category or new.duration_days is distinct from old.duration_days
+     or new.listing_id is distinct from old.listing_id or new.rejection_reason is distinct from old.rejection_reason
+     or new.admin_note is distinct from old.admin_note then
+    if new.title is distinct from old.title then v_changes := v_changes || jsonb_build_object('title', jsonb_build_object('from', old.title, 'to', new.title)); end if;
+    if new.description is distinct from old.description then v_changes := v_changes || jsonb_build_object('description', true); end if;
+    if new.price is distinct from old.price then v_changes := v_changes || jsonb_build_object('price', jsonb_build_object('from', old.price, 'to', new.price)); end if;
+    if new.currency is distinct from old.currency then v_changes := v_changes || jsonb_build_object('currency', jsonb_build_object('from', old.currency, 'to', new.currency)); end if;
+    if new.city is distinct from old.city then v_changes := v_changes || jsonb_build_object('city', jsonb_build_object('from', old.city, 'to', new.city)); end if;
+    if new.images is distinct from old.images then v_changes := v_changes || jsonb_build_object('images', true); end if;
+    if new.contact_phone is distinct from old.contact_phone then v_changes := v_changes || jsonb_build_object('contact_phone', jsonb_build_object('from', old.contact_phone, 'to', new.contact_phone)); end if;
+    if new.category is distinct from old.category then v_changes := v_changes || jsonb_build_object('category', jsonb_build_object('from', old.category, 'to', new.category)); end if;
+    if new.duration_days is distinct from old.duration_days then v_changes := v_changes || jsonb_build_object('duration_days', jsonb_build_object('from', old.duration_days, 'to', new.duration_days)); end if;
+    if new.listing_id is distinct from old.listing_id then v_changes := v_changes || jsonb_build_object('listing_id', jsonb_build_object('from', old.listing_id, 'to', new.listing_id)); end if;
+    if new.rejection_reason is distinct from old.rejection_reason then v_changes := v_changes || jsonb_build_object('rejection_reason', true); end if;
+    if new.admin_note is distinct from old.admin_note then v_changes := v_changes || jsonb_build_object('admin_note', true); end if;
+    insert into public.moderation_audit_log(entity_type, entity_id, actor_id, action, status_before, status_after, reason, changes)
+    values ('promotion', new.id::text, auth.uid(), case when new.status is distinct from old.status then 'status_change' else 'edit' end,
+            old.status, new.status, coalesce(new.rejection_reason, new.admin_note), v_changes);
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_moderation_log_promotions on public.user_promotions;
+create trigger trg_moderation_log_promotions
+  after update or delete on public.user_promotions
+  for each row execute function public.log_promotion_moderation();
+
+-- 4c) v6.36.0: تقييد تحديث المستخدم لحقول آمنة فقط ومنع تغيير listing_id/status
+create or replace function public.guard_user_promotion_update()
+returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if public.is_admin() then return new; end if;
+  if new.user_id is distinct from old.user_id
+     or new.listing_id is distinct from old.listing_id
+     or new.reviewed_by is distinct from old.reviewed_by
+     or new.reviewed_at is distinct from old.reviewed_at
+     or new.published_at is distinct from old.published_at
+     or new.expires_at is distinct from old.expires_at
+     or new.created_at is distinct from old.created_at
+     or new.rejection_reason is distinct from old.rejection_reason
+     or new.admin_note is distinct from old.admin_note then
+    raise exception 'حقول غير قابلة للتعديل من المستخدم';
+  end if;
+  if old.status not in ('pending_review','needs_edit') then
+    raise exception 'لا يمكن تعديل عرض خارج حالتي الانتظار أو التعديل';
+  end if;
+  if new.status is distinct from old.status and not (old.status = 'needs_edit' and new.status = 'pending_review') then
+    raise exception 'المستخدم لا يغير الحالة إلا من needs_edit إلى pending_review';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_guard_user_promotion_update on public.user_promotions;
+create trigger trg_guard_user_promotion_update
+  before update on public.user_promotions
+  for each row execute function public.guard_user_promotion_update();
 
 -- 5) حذف اليدوي المخالف فقط: المجلوب يُرفض الحذف ويُوجَّه للأرشفة
 create or replace function public.delete_manual_listing(p_listing_id uuid, p_reason text)

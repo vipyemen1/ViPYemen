@@ -226,15 +226,17 @@ const SERVICE_RE = /(خدمة|خدمات|معلم|مقاولات|صيانة|تر
 // Reasonable price range per section and currency (inclusive).
 const CATEGORY_RANGES: Record<string, Record<string, PriceRange>> = {
   jobs: { YER: [30_000, 50_000_000], SAR: [300, 100_000], USD: [100, 100_000] },
-  real_estate: { YER: [50_000, 50_000_000_000], SAR: [2_000, 200_000_000], USD: [5_000, 200_000_000] },
+  // v6.36.0: real estate uses two ranges by purpose (rent / sale), see priceRangeFor.
+  real_estate: { YER: [5_000_000, 50_000_000_000], SAR: [35_000, 350_000_000], USD: [10_000, 100_000_000] },
   e_marketing: { YER: [3_000, 5_000_000_000], SAR: [50, 500_000_000], USD: [10, 20_000_000] },
   software: { YER: [10_000, 1_000_000_000], SAR: [100, 1_000_000], USD: [50, 1_000_000] },
 };
 export const CLASS_RANGES: Record<PriceClass, Record<string, PriceRange>> = {
   general: { YER: [3_000, 5_000_000_000], SAR: [50, 500_000_000], USD: [10, 20_000_000] },
-  vehicle: { YER: [500_000, 1_000_000_000], SAR: [20_000, 200_000_000], USD: [1_500, 20_000_000] },
-  furniture: { YER: [100_000, 1_000_000_000], SAR: [1_000, 200_000_000], USD: [100, 20_000_000] },
-  electronics: { YER: [3_000, 1_000_000_000], SAR: [50, 100_000_000], USD: [10, 5_000_000] },
+  // v6.36.0 owner-calibrated realistic upper bounds.
+  vehicle: { YER: [500_000, 300_000_000], SAR: [5_000, 2_000_000], USD: [1_500, 600_000] },
+  furniture: { YER: [10_000, 30_000_000], SAR: [100, 150_000], USD: [20, 100_000] },
+  electronics: { YER: [3_000, 50_000_000], SAR: [50, 250_000], USD: [10, 200_000] },
   // v6.34.1: services and manufacturing have their own range (not the product range).
   service: { YER: [5_000, 5_000_000], SAR: [50, 500_000], USD: [10, 500_000] },
 };
@@ -252,12 +254,24 @@ export function priceClassOf(l: QualityListing): PriceClass {
   return "general";
 }
 
+// v6.36.0: real-estate has two ranges: monthly rent from 20,000 YER, sale from 5,000,000 YER.
+const RENT_RE = /(إيجار|ايجار|للإيجار|للايجار|rent)/i;
+const REAL_ESTATE_RANGES = {
+  rent: { YER: [20_000, 5_000_000_000], SAR: [150, 35_000_000], USD: [40, 10_000_000] } as Record<string, PriceRange>,
+  sale: { YER: [5_000_000, 50_000_000_000], SAR: [35_000, 350_000_000], USD: [10_000, 100_000_000] } as Record<string, PriceRange>,
+};
+
 export function priceRangeFor(l: QualityListing, currencyRaw: string): { cls: PriceClass; min: number; max: number } | null {
   const cur = normalizeGateCurrency(currencyRaw);
   if (!cur) return null;
   const cls = priceClassOf(l);
   const cat = str(l.category).toLowerCase();
   const catBase = cat === "emarket" ? "e_marketing" : cat === "realestate" ? "real_estate" : cat;
+  if (catBase === "real_estate") {
+    const isRent = RENT_RE.test(`${str((l.fields as any)?.purpose)} ${str(l.title)} ${str(l.description)}`);
+    const rr = (isRent ? REAL_ESTATE_RANGES.rent : REAL_ESTATE_RANGES.sale)[cur];
+    return rr ? { cls, min: rr[0], max: rr[1] } : null;
+  }
   const base = CLASS_RANGES[cls]?.[cur] || null;
   const catRange = CATEGORY_RANGES[catBase]?.[cur] || null;
   // A class override (vehicle/furniture/electronics) is stricter than the
@@ -318,10 +332,8 @@ export function publishGate(
   let priceOk = false;
   let priceDetail = "";
   if (rawPrice === null) {
-    if (rawCurrency) {
-      priceOk = false;
-      priceDetail = "السعر مفقود لكن العملة غير فارغة";
-    } else if (!isServiceListing(l)) {
+    // v6.36.0: missing price is normalized to currency=null automatically.
+    if (!isServiceListing(l)) {
       priceOk = false;
       priceDetail = "السعر مفقود وليس إعلان وظيفة/خدمة";
     } else if (!descCheck.ok || desc.length < GATE_STRONG_DESCRIPTION) {
