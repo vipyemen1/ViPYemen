@@ -32,7 +32,17 @@ const shell = readFileSync(shellPath, 'utf8');
 log(`[listing-pages] shell_bytes=${shell.length}`);
 
 const queryUrl = `${SUPABASE_URL}/rest/v1/listings?select=id,title,description,price,currency,category,city,image_url,published_at,created_at,contact_name,contact_phone&status=eq.active&order=updated_at.desc&limit=1000`;
-const res = await fetch(queryUrl, { headers: { apikey: KEY, Authorization: `Bearer ${KEY}` } });
+let res;
+try {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 20000);
+  res = await fetch(queryUrl, { headers: { apikey: KEY, Authorization: `Bearer ${KEY}` }, signal: ctrl.signal });
+  clearTimeout(timer);
+} catch (e) {
+  log(`[listing-pages] query failed: ${String(e?.message || e)}`);
+  flushLog();
+  process.exit(0);
+}
 log(`[listing-pages] listings query HTTP ${res.status}`);
 if (!res.ok) { log(`[listing-pages] query body: ${(await res.text()).slice(0, 300)}`); flushLog(); process.exit(0); }
 const listings = await res.json();
@@ -113,13 +123,17 @@ function buildPage(r) {
 }
 
 let written = 0;
-for (const r of listings) {
-  if (!r?.id || !r?.title) continue;
-  const page = buildPage(r);
-  const file = resolve(outDir, `.${page.path}/index.html`);
-  mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, page.html);
-  written++;
+try {
+  for (const r of listings) {
+    if (!r?.id || !r?.title) continue;
+    const page = buildPage(r);
+    const file = resolve(outDir, `.${page.path}/index.html`);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, page.html);
+    written++;
+  }
+} catch (e) {
+  log(`[listing-pages] write failed: ${String(e?.message || e)}`);
 }
 log(`[listing-pages] wrote ${written} listing pages into ${outDir}`);
 flushLog();
