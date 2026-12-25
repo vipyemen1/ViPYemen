@@ -1,6 +1,6 @@
 # ViP Yemen v6.31.7 — أدلة تيليجرام وبيانات pending_review
 
-- وقت الفحص: 2026-12-25T17:16:19.343Z
+- وقت الفحص: 2026-12-25T17:21:53.769Z
 - لا توكن مكتوب في هذا التقرير.
 
 ## 1) المصدر وقت التشغيل
@@ -8,85 +8,122 @@
 - كود الدوال يقرأ `Deno.env.get("TELEGRAM_CHANNEL_ID")` (Supabase Edge Functions). لا يقرأ Vercel ولا GitHub.
 - Supabase Secrets (Management API): متاحة.
 - أسماء الأسرار الموجودة: ADMIN_CHAT_ID, ADMIN_IDS, APPROVED_BOT_DESCRIPTION, Cloud URL, EMAIL_FROM, FACEBOOK_ACCESS_TOKEN, FACEBOOK_APP_SECRET, FACEBOOK_PAGE_ACCESS_TOKEN, FACEBOOK_PAGE_ID, FACEBOOK_PAGE_NAME, GEMINI_API_KEY, HTTP Actions URL, SUPABASE_ANON_KEY, SUPABASE_DB_URL, SUPABASE_JWKS, SUPABASE_PUBLISHABLE_KEYS, SUPABASE_SECRET_KEYS, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_URL, TELEGRAM_BOT_TOKEN, TELEGRAM_CHANNEL_ID, TELEGRAM_CHAT_ID, UPSTASH_REDIS_REST_TOKEN, UPSTASH_REDIS_REST_URL, WELCOME_WEBHOOK_SECRET
-- TELEGRAM_BOT_TOKEN في Supabase Secrets: نعم · في GitHub Secrets: نعم · التوكن المستعمل في الفحص: Supabase Secrets:TELEGRAM_BOT_TOKEN
-- TELEGRAM_CHANNEL_ID في Supabase Secrets: `705355b4e2c72dc6ac54a1ed30b3321346531d5c98934434f5215e453b739848` (المطبّع: `705355b4e2c72dc6ac54a1ed30b3321346531d5c98934434f5215e453b739848`)
-- TELEGRAM_CHAT_ID القديم في Supabase Secrets: `705355b4e2c72dc6ac54a1ed30b3321346531d5c98934434f5215e453b739848`
+- TELEGRAM_BOT_TOKEN موجود في Supabase Secrets: نعم · في GitHub Secrets: نعم · التوكن المستعمل في الفحص: GitHub Actions secret:TELEGRAM_BOT_TOKEN (same bot token; Supabase digest not readable)
+- SHA-256 لسر TELEGRAM_CHANNEL_ID في Supabase: `705355b4e2c72dc6ac54a1ed30b3321346531d5c98934434f5215e453b739848` · مطابقة المرشحين: `-1004412018825`
+- SHA-256 لسر TELEGRAM_CHAT_ID القديم في Supabase: `705355b4e2c72dc6ac54a1ed30b3321346531d5c98934434f5215e453b739848` · مطابقة المرشحين: `-1004412018825`
+- app_config/telegram_channel (يتجاوز البيئة): غير موجود
 - GitHub Secrets TELEGRAM_CHANNEL_ID: `-1004412018825` · TELEGRAM_CHAT_ID: `-1004412018825`
 
 ## 2) getMe و getChat (نص النتيجة كما أعادها تيليجرام)
 
-- اسم البوت: Not Found
-- getMe الخام: `{"ok":false,"error_code":404,"description":"Not Found"}`
+- اسم البوت: @vipyemen_bot (vipyemen.bot.، id=8876814738)
+- getMe الخام: `{"ok":true,"result":{"id":8876814738,"is_bot":true,"first_name":"vipyemen.bot.","username":"vipyemen_bot","active_usernames":["vipyemen_bot"],"can_join_groups":true,"can_read_all_group_messages":false,"supports_inline_queries":false,"needs_inline_query_location":false,"supports_guest_queries":false,"can_connect_to_business":true,"has_main_web_app":false,"has_topics_enabled":false,"has_topic_sidebar":false,"allows_users_to_create_topics":false,"can_manage_bots":false,"supports_join_request_queries":false}}`
 
 | المصدر | المعرّف المستعمل | getChat | العنوان | getChatMember | مشرف؟ |
 |---|---|---|---|---|---|
-| Supabase Secrets TELEGRAM_CHANNEL_ID | `705355b4e2c72dc6ac54a1ed30b3321346531d5c98934434f5215e453b739848` | {"ok":false,"error_code":404,"description":"Not Found"} | — | — | لا |
-| GitHub secret TELEGRAM_CHANNEL_ID | `-1004412018825` | {"ok":false,"error_code":404,"description":"Not Found"} | — | — | لا |
-| Hardcoded legacy test value | `-100441201882` | {"ok":false,"error_code":404,"description":"Not Found"} | — | — | لا |
+| Supabase Secrets TELEGRAM_CHANNEL_ID (SHA-256 match) | `-1004412018825` | {"ok":true,"result":{"id":-1004412018825,"title":"Vipyemen","username":"vipyemen77","type":"channel","active_usernames":["vipyemen77"],"description":"Vipyemen شريكك المهني والتقني","can_send_gift":true,"has_visible_history":true,"can_send_paid_media":true,"accepted_gift_types":{"unlimited_gifts":true,"limited_gifts":true,"unique_gifts":true,"premium_subscription":true,"gifts_from_channels":true},"photo":{"small_file_id":"AQADBAADgg9rG460SFEACAIAA3ffYCQW____zLOGFhJZtMs9BA","small_file_unique_id":"AQADgg9rG460SFEAAQ","big_file_id":"AQADBAADgg9rG460SFEACAMAA3ffYCQW____zLOGFhJZtMs9BA","big_file_unique_id":"AQADgg9rG460SFEB"},"available_reactions":[],"max_reaction_count":11,"accent_color_id":4}} | Vipyemen | {"ok":true,"result":{"user":{"id":8876814738,"is_bot":true,"first_name":"vipyemen.bot.","username":"vipyemen_bot"},"status":"administrator","can_be_edited":false,"can_manage_chat":true,"can_change_info":false,"can_post_messages":true,"can_edit_messages":true,"can_delete_messages":true,"can_invite_users":false,"can_restrict_members":true,"can_promote_members":false,"can_manage_video_chats":false,"can_post_stories":false,"can_edit_stories":false,"can_delete_stories":false,"can_manage_direct_messages":true,"can_send_welcome_messages":true,"is_anonymous":false,"can_manage_voice_chats":false}} | نعم |
+| Hardcoded legacy test value | `-100441201882` | {"ok":false,"error_code":400,"description":"Bad Request: chat not found"} | — | — | لا |
 
-- نتيجة getChat للمعرّف المخزن في Supabase Secrets (`705355b4e2c72dc6ac54a1ed30b3321346531d5c98934434f5215e453b739848`): `{"ok":false,"error_code":404,"description":"Not Found"}`
-- نتيجة getChat للمعرّف الصحيح `-1004412018825`: `{"ok":false,"error_code":404,"description":"Not Found"}`
-- getChatMember للبوت في القناة الصحيحة: `null` · مشرف؟ لا
+- نتيجة getChat للمعرّف المستعمل وقت التشغيل (`-1004412018825`، المصدر: env:TELEGRAM_CHANNEL_ID): `{"ok":true,"result":{"id":-1004412018825,"title":"Vipyemen","username":"vipyemen77","type":"channel","active_usernames":["vipyemen77"],"description":"Vipyemen شريكك المهني والتقني","can_send_gift":true,"has_visible_history":true,"can_send_paid_media":true,"accepted_gift_types":{"unlimited_gifts":true,"limited_gifts":true,"unique_gifts":true,"premium_subscription":true,"gifts_from_channels":true},"photo":{"small_file_id":"AQADBAADgg9rG460SFEACAIAA3ffYCQW____zLOGFhJZtMs9BA","small_file_unique_id":"AQADgg9rG460SFEAAQ","big_file_id":"AQADBAADgg9rG460SFEACAMAA3ffYCQW____zLOGFhJZtMs9BA","big_file_unique_id":"AQADgg9rG460SFEB"},"available_reactions":[],"max_reaction_count":11,"accent_color_id":4}}`
+- نتيجة getChat للمعرّف الصحيح `-1004412018825`: `{"ok":true,"result":{"id":-1004412018825,"title":"Vipyemen","username":"vipyemen77","type":"channel","active_usernames":["vipyemen77"],"description":"Vipyemen شريكك المهني والتقني","can_send_gift":true,"has_visible_history":true,"can_send_paid_media":true,"accepted_gift_types":{"unlimited_gifts":true,"limited_gifts":true,"unique_gifts":true,"premium_subscription":true,"gifts_from_channels":true},"photo":{"small_file_id":"AQADBAADgg9rG460SFEACAIAA3ffYCQW____zLOGFhJZtMs9BA","small_file_unique_id":"AQADgg9rG460SFEAAQ","big_file_id":"AQADBAADgg9rG460SFEACAMAA3ffYCQW____zLOGFhJZtMs9BA","big_file_unique_id":"AQADgg9rG460SFEB"},"available_reactions":[],"max_reaction_count":11,"accent_color_id":4}}`
+- getChatMember للبوت في القناة الصحيحة: `{"ok":true,"result":{"user":{"id":8876814738,"is_bot":true,"first_name":"vipyemen.bot.","username":"vipyemen_bot"},"status":"administrator","can_be_edited":false,"can_manage_chat":true,"can_change_info":false,"can_post_messages":true,"can_edit_messages":true,"can_delete_messages":true,"can_invite_users":false,"can_restrict_members":true,"can_promote_members":false,"can_manage_video_chats":false,"can_post_stories":false,"can_edit_stories":false,"can_delete_stories":false,"can_manage_direct_messages":true,"can_send_welcome_messages":true,"is_anonymous":false,"can_manage_voice_chats":false}}` · مشرف؟ نعم
 
 ## 3) telegram_health قبل/بعد
 
 قبل:
 ```json
 {
-  "last_error": {
-    "at": "2026-12-23T22:49:32.134Z",
-    "text": "تعذّر التحقق من القناة (chat not found). تأكد من معرف القناة: يجب أن يبدأ بـ -100 وأن البوت مضاف كمشرف في القناة.",
-    "listing_id": null
+  "channel_id": "705355b4e2c72dc6ac54a1ed30b3321346531d5c98934434f5215e453b739848",
+  "checked_at": "2026-12-25T17:16:19.343Z",
+  "last_check": {
+    "at": "2026-12-25T17:16:19.343Z",
+    "error": "Not Found (code 404)",
+    "env_var": "TELEGRAM_CHANNEL_ID",
+    "storage": "Supabase Secrets",
+    "is_admin": false,
+    "bot_status": "unknown",
+    "channel_id": "705355b4e2c72dc6ac54a1ed30b3321346531d5c98934434f5215e453b739848",
+    "chat_title": null,
+    "channel_ids": [
+      "705355b4e2c72dc6ac54a1ed30b3321346531d5c98934434f5215e453b739848"
+    ],
+    "get_chat_ok": false,
+    "bot_username": null,
+    "channel_source": "env:TELEGRAM_CHANNEL_ID"
   },
-  "updated_at": "2026-12-23T22:49:32.420Z"
+  "last_error": {
+    "at": "2026-12-25T17:16:19.343Z",
+    "text": "Not Found (code 404)",
+    "env_var": "TELEGRAM_CHANNEL_ID",
+    "channel_id": "705355b4e2c72dc6ac54a1ed30b3321346531d5c98934434f5215e453b739848",
+    "listing_id": null,
+    "channel_ids": [
+      "705355b4e2c72dc6ac54a1ed30b3321346531d5c98934434f5215e453b739848"
+    ],
+    "channel_source": "env:TELEGRAM_CHANNEL_ID"
+  },
+  "updated_at": "2026-12-25T17:16:19.343Z",
+  "channel_ids": [
+    "705355b4e2c72dc6ac54a1ed30b3321346531d5c98934434f5215e453b739848"
+  ],
+  "channel_source": "env:TELEGRAM_CHANNEL_ID",
+  "channel_env_var": "TELEGRAM_CHANNEL_ID",
+  "verified_channel": {
+    "error": "Not Found (code 404)",
+    "is_admin": false,
+    "bot_status": "unknown",
+    "channel_id": "-1004412018825",
+    "chat_title": null,
+    "get_chat_ok": false
+  }
 }
 ```
 
 بعد:
 ```json
 {
-  "last_error": {
-    "at": "2026-12-25T17:16:19.343Z",
-    "text": "Not Found (code 404)",
-    "listing_id": null,
-    "channel_id": "705355b4e2c72dc6ac54a1ed30b3321346531d5c98934434f5215e453b739848",
-    "channel_ids": [
-      "705355b4e2c72dc6ac54a1ed30b3321346531d5c98934434f5215e453b739848"
-    ],
-    "channel_source": "env:TELEGRAM_CHANNEL_ID",
-    "env_var": "TELEGRAM_CHANNEL_ID"
-  },
-  "updated_at": "2026-12-25T17:16:19.343Z",
-  "channel_id": "705355b4e2c72dc6ac54a1ed30b3321346531d5c98934434f5215e453b739848",
-  "channel_ids": [
-    "705355b4e2c72dc6ac54a1ed30b3321346531d5c98934434f5215e453b739848"
-  ],
-  "channel_source": "env:TELEGRAM_CHANNEL_ID",
-  "channel_env_var": "TELEGRAM_CHANNEL_ID",
-  "checked_at": "2026-12-25T17:16:19.343Z",
+  "channel_id": "-1004412018825",
+  "checked_at": "2026-12-25T17:21:53.769Z",
   "last_check": {
-    "at": "2026-12-25T17:16:19.343Z",
-    "channel_id": "705355b4e2c72dc6ac54a1ed30b3321346531d5c98934434f5215e453b739848",
+    "at": "2026-12-25T17:21:53.769Z",
+    "channel_id": "-1004412018825",
     "channel_ids": [
-      "705355b4e2c72dc6ac54a1ed30b3321346531d5c98934434f5215e453b739848"
+      "-1004412018825"
     ],
     "channel_source": "env:TELEGRAM_CHANNEL_ID",
     "storage": "Supabase Secrets",
     "env_var": "TELEGRAM_CHANNEL_ID",
-    "bot_username": null,
-    "get_chat_ok": false,
-    "chat_title": null,
-    "is_admin": false,
-    "bot_status": "unknown",
-    "error": "Not Found (code 404)"
+    "bot_username": "vipyemen_bot",
+    "get_chat_ok": true,
+    "chat_title": "Vipyemen",
+    "is_admin": true,
+    "bot_status": "administrator",
+    "error": null
   },
+  "last_error": {
+    "at": "2026-12-25T17:16:19.343Z",
+    "text": "Not Found (code 404)",
+    "env_var": "TELEGRAM_CHANNEL_ID",
+    "channel_id": "705355b4e2c72dc6ac54a1ed30b3321346531d5c98934434f5215e453b739848",
+    "listing_id": null,
+    "channel_ids": [
+      "705355b4e2c72dc6ac54a1ed30b3321346531d5c98934434f5215e453b739848"
+    ],
+    "channel_source": "env:TELEGRAM_CHANNEL_ID"
+  },
+  "updated_at": "2026-12-25T17:21:53.769Z",
+  "channel_ids": [
+    "-1004412018825"
+  ],
+  "channel_source": "env:TELEGRAM_CHANNEL_ID",
+  "channel_env_var": "TELEGRAM_CHANNEL_ID",
   "verified_channel": {
     "channel_id": "-1004412018825",
-    "get_chat_ok": false,
-    "chat_title": null,
-    "is_admin": false,
-    "bot_status": "unknown",
-    "error": "Not Found (code 404)"
+    "get_chat_ok": true,
+    "chat_title": "Vipyemen",
+    "is_admin": true,
+    "bot_status": "administrator",
+    "error": null
   }
 }
 ```
