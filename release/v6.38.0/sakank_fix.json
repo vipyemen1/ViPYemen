@@ -1,0 +1,4134 @@
+{
+  "at": "2026-12-25T23:55:32.509Z",
+  "reprocess": {
+    "status": 200,
+    "ok": true,
+    "json": {
+      "ok": true,
+      "reprocess": {
+        "checked": 0,
+        "updated": 0,
+        "pending": 0,
+        "rejected": 0,
+        "enriched_currency": 0,
+        "enriched_phone": 0,
+        "fixed_city": 0,
+        "fixed_description": 0,
+        "enriched_images": 0,
+        "errors": [],
+        "reasons": {},
+        "items": []
+      }
+    },
+    "text": "{\"ok\":true,\"reprocess\":{\"checked\":0,\"updated\":0,\"pending\":0,\"rejected\":0,\"enriched_currency\":0,\"enriched_phone\":0,\"fixed_city\":0,\"fixed_description\":0,\"enriched_images\":0,\"errors\":[],\"reasons\":{},\"items\":[]}}"
+  },
+  "gate": {
+    "status": 200,
+    "ok": true,
+    "json": {
+      "ok": true,
+      "gate": {
+        "source_host": "sakank.com",
+        "strict_real_estate": true,
+        "checked": 6,
+        "published": 0,
+        "held": 6,
+        "items": [
+          {
+            "id": "2e5d59f5-a6c3-42e9-bae6-c3018d85f043",
+            "title": "بيت للبيع في ذمار 48 مليون",
+            "source_url": "https://sakank.com/ar/property/SA-5FC947",
+            "category": "real_estate",
+            "price": 48000000,
+            "currency": "YER",
+            "city": "ذمار",
+            "image_ok": true,
+            "checks": [
+              {
+                "key": "image",
+                "label": "صورة صالحة واحدة على الأقل",
+                "ok": true,
+                "detail": "صورة موجودة"
+              },
+              {
+                "key": "description",
+                "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+                "ok": true,
+                "detail": "478 حرفاً"
+              },
+              {
+                "key": "title",
+                "label": "عنوان عربي وصفي",
+                "ok": true,
+                "detail": "بيت للبيع في ذمار 48 مليون"
+              },
+              {
+                "key": "price",
+                "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+                "ok": true,
+                "detail": "48,000,000 YER ضمن النطاق (general)"
+              },
+              {
+                "key": "duplicate",
+                "label": "لا تكرار مع منشور قائم",
+                "ok": true,
+                "detail": "لا تكرار"
+              },
+              {
+                "key": "images3",
+                "label": "3 صور حقيقية على الأقل",
+                "ok": true,
+                "detail": "8 صور"
+              },
+              {
+                "key": "district",
+                "label": "المدينة والحي محددان",
+                "ok": true,
+                "detail": "الحي: شارع بعرض"
+              },
+              {
+                "key": "propertyType",
+                "label": "نوع العقار محدد",
+                "ok": true,
+                "detail": "منزل"
+              },
+              {
+                "key": "purpose",
+                "label": "الغرض بيع أو إيجار",
+                "ok": true,
+                "detail": "محدد"
+              },
+              {
+                "key": "area",
+                "label": "المساحة بالمتر أو اللبنة",
+                "ok": true,
+                "detail": "مذكورة"
+              },
+              {
+                "key": "contact",
+                "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+                "ok": false,
+                "detail": "التواصل مفقود أو غير صحيح"
+              },
+              {
+                "key": "description60",
+                "label": "وصف حقيقي ≥60 حرفاً",
+                "ok": true,
+                "detail": "478 حرفاً"
+              },
+              {
+                "key": "fresh30",
+                "label": "تاريخ نشر حديث ≤30 يوماً",
+                "ok": false,
+                "detail": "تاريخ النشر مفقود"
+              }
+            ],
+            "decision": "held",
+            "reasons": [
+              "التواصل مفقود أو غير صحيح",
+              "تاريخ النشر مفقود"
+            ],
+            "admin_note": "بوابة الجودة v6.36.0 — محجوز: التواصل مفقود أو غير صحيح، تاريخ النشر مفقود"
+          },
+          {
+            "id": "c89c8174-d074-45c0-9ccf-e5dbff068503",
+            "title": "شقة عائلية للإيجار غرفتان وصالة شارع هايل",
+            "source_url": "https://sakank.com/ar/property/SA-1DBF89",
+            "category": "real_estate",
+            "price": 80000,
+            "currency": "YER",
+            "city": "صنعاء",
+            "image_ok": true,
+            "checks": [
+              {
+                "key": "image",
+                "label": "صورة صالحة واحدة على الأقل",
+                "ok": true,
+                "detail": "صورة موجودة"
+              },
+              {
+                "key": "description",
+                "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+                "ok": true,
+                "detail": "296 حرفاً"
+              },
+              {
+                "key": "title",
+                "label": "عنوان عربي وصفي",
+                "ok": true,
+                "detail": "شقة عائلية للإيجار غرفتان وصالة شارع هايل"
+              },
+              {
+                "key": "price",
+                "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+                "ok": true,
+                "detail": "80,000 YER ضمن النطاق (general)"
+              },
+              {
+                "key": "duplicate",
+                "label": "لا تكرار مع منشور قائم",
+                "ok": true,
+                "detail": "لا تكرار"
+              },
+              {
+                "key": "images3",
+                "label": "3 صور حقيقية على الأقل",
+                "ok": true,
+                "detail": "8 صور"
+              },
+              {
+                "key": "district",
+                "label": "المدينة والحي محددان",
+                "ok": true,
+                "detail": "الحي: هايل"
+              },
+              {
+                "key": "propertyType",
+                "label": "نوع العقار محدد",
+                "ok": true,
+                "detail": "شقة"
+              },
+              {
+                "key": "purpose",
+                "label": "الغرض بيع أو إيجار",
+                "ok": true,
+                "detail": "محدد"
+              },
+              {
+                "key": "area",
+                "label": "المساحة بالمتر أو اللبنة",
+                "ok": false,
+                "detail": "المساحة مفقودة"
+              },
+              {
+                "key": "contact",
+                "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+                "ok": false,
+                "detail": "التواصل مفقود أو غير صحيح"
+              },
+              {
+                "key": "description60",
+                "label": "وصف حقيقي ≥60 حرفاً",
+                "ok": true,
+                "detail": "296 حرفاً"
+              },
+              {
+                "key": "fresh30",
+                "label": "تاريخ نشر حديث ≤30 يوماً",
+                "ok": false,
+                "detail": "تاريخ النشر مفقود"
+              }
+            ],
+            "decision": "held",
+            "reasons": [
+              "المساحة مفقودة",
+              "التواصل مفقود أو غير صحيح",
+              "تاريخ النشر مفقود"
+            ],
+            "admin_note": "بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة، التواصل مفقود أو غير صحيح، تاريخ النشر مفقود"
+          },
+          {
+            "id": "7ac2459a-107f-4ebd-ab72-a88cfeb8552c",
+            "title": "شقة عائلية للإيجار في شارع هايل الرئيسي",
+            "source_url": "https://sakank.com/ar/property/SA-519B0D",
+            "category": "real_estate",
+            "price": 120000,
+            "currency": "YER",
+            "city": "صنعاء",
+            "image_ok": true,
+            "checks": [
+              {
+                "key": "image",
+                "label": "صورة صالحة واحدة على الأقل",
+                "ok": true,
+                "detail": "صورة موجودة"
+              },
+              {
+                "key": "description",
+                "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+                "ok": true,
+                "detail": "287 حرفاً"
+              },
+              {
+                "key": "title",
+                "label": "عنوان عربي وصفي",
+                "ok": true,
+                "detail": "شقة عائلية للإيجار في شارع هايل الرئيسي"
+              },
+              {
+                "key": "price",
+                "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+                "ok": true,
+                "detail": "120,000 YER ضمن النطاق (general)"
+              },
+              {
+                "key": "duplicate",
+                "label": "لا تكرار مع منشور قائم",
+                "ok": true,
+                "detail": "لا تكرار"
+              },
+              {
+                "key": "images3",
+                "label": "3 صور حقيقية على الأقل",
+                "ok": true,
+                "detail": "8 صور"
+              },
+              {
+                "key": "district",
+                "label": "المدينة والحي محددان",
+                "ok": true,
+                "detail": "الحي: هايل"
+              },
+              {
+                "key": "propertyType",
+                "label": "نوع العقار محدد",
+                "ok": true,
+                "detail": "شقة"
+              },
+              {
+                "key": "purpose",
+                "label": "الغرض بيع أو إيجار",
+                "ok": true,
+                "detail": "محدد"
+              },
+              {
+                "key": "area",
+                "label": "المساحة بالمتر أو اللبنة",
+                "ok": false,
+                "detail": "المساحة مفقودة"
+              },
+              {
+                "key": "contact",
+                "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+                "ok": false,
+                "detail": "التواصل مفقود أو غير صحيح"
+              },
+              {
+                "key": "description60",
+                "label": "وصف حقيقي ≥60 حرفاً",
+                "ok": true,
+                "detail": "287 حرفاً"
+              },
+              {
+                "key": "fresh30",
+                "label": "تاريخ نشر حديث ≤30 يوماً",
+                "ok": false,
+                "detail": "تاريخ النشر مفقود"
+              }
+            ],
+            "decision": "held",
+            "reasons": [
+              "المساحة مفقودة",
+              "التواصل مفقود أو غير صحيح",
+              "تاريخ النشر مفقود"
+            ],
+            "admin_note": "بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة، التواصل مفقود أو غير صحيح، تاريخ النشر مفقود"
+          },
+          {
+            "id": "22244ae4-3416-49bc-9cc7-6cdbe60982ff",
+            "title": "ارض للبيع من المالك مباشره في ذمار قريب خط الحسينيه",
+            "source_url": "https://sakank.com/ar/property/SA-B25ED5",
+            "category": "real_estate",
+            "price": 14000000,
+            "currency": "YER",
+            "city": "ذمار",
+            "image_ok": true,
+            "checks": [
+              {
+                "key": "image",
+                "label": "صورة صالحة واحدة على الأقل",
+                "ok": true,
+                "detail": "صورة موجودة"
+              },
+              {
+                "key": "description",
+                "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+                "ok": true,
+                "detail": "491 حرفاً"
+              },
+              {
+                "key": "title",
+                "label": "عنوان عربي وصفي",
+                "ok": true,
+                "detail": "ارض للبيع من المالك مباشره في ذمار قريب خط الحسينيه"
+              },
+              {
+                "key": "price",
+                "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+                "ok": true,
+                "detail": "14,000,000 YER ضمن النطاق (general)"
+              },
+              {
+                "key": "duplicate",
+                "label": "لا تكرار مع منشور قائم",
+                "ok": true,
+                "detail": "لا تكرار"
+              },
+              {
+                "key": "images3",
+                "label": "3 صور حقيقية على الأقل",
+                "ok": true,
+                "detail": "8 صور"
+              },
+              {
+                "key": "district",
+                "label": "المدينة والحي محددان",
+                "ok": true,
+                "detail": "الحي: ذمار"
+              },
+              {
+                "key": "propertyType",
+                "label": "نوع العقار محدد",
+                "ok": true,
+                "detail": "منزل"
+              },
+              {
+                "key": "purpose",
+                "label": "الغرض بيع أو إيجار",
+                "ok": true,
+                "detail": "محدد"
+              },
+              {
+                "key": "area",
+                "label": "المساحة بالمتر أو اللبنة",
+                "ok": true,
+                "detail": "مذكورة"
+              },
+              {
+                "key": "contact",
+                "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+                "ok": false,
+                "detail": "التواصل مفقود أو غير صحيح"
+              },
+              {
+                "key": "description60",
+                "label": "وصف حقيقي ≥60 حرفاً",
+                "ok": true,
+                "detail": "491 حرفاً"
+              },
+              {
+                "key": "fresh30",
+                "label": "تاريخ نشر حديث ≤30 يوماً",
+                "ok": false,
+                "detail": "تاريخ النشر مفقود"
+              }
+            ],
+            "decision": "held",
+            "reasons": [
+              "التواصل مفقود أو غير صحيح",
+              "تاريخ النشر مفقود"
+            ],
+            "admin_note": "بوابة الجودة v6.36.0 — محجوز: التواصل مفقود أو غير صحيح، تاريخ النشر مفقود"
+          },
+          {
+            "id": "074d37e3-1b92-4d7c-90f8-6f48c4f5277b",
+            "title": "شقة للإيجار مع بلكونة في بيت بوس",
+            "source_url": "https://sakank.com/ar/property/SA-BA56E8",
+            "category": "real_estate",
+            "price": 170000,
+            "currency": "YER",
+            "city": "صنعاء",
+            "image_ok": true,
+            "checks": [
+              {
+                "key": "image",
+                "label": "صورة صالحة واحدة على الأقل",
+                "ok": true,
+                "detail": "صورة موجودة"
+              },
+              {
+                "key": "description",
+                "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+                "ok": true,
+                "detail": "210 حرفاً"
+              },
+              {
+                "key": "title",
+                "label": "عنوان عربي وصفي",
+                "ok": true,
+                "detail": "شقة للإيجار مع بلكونة في بيت بوس"
+              },
+              {
+                "key": "price",
+                "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+                "ok": true,
+                "detail": "170,000 YER ضمن النطاق (general)"
+              },
+              {
+                "key": "duplicate",
+                "label": "لا تكرار مع منشور قائم",
+                "ok": true,
+                "detail": "لا تكرار"
+              },
+              {
+                "key": "images3",
+                "label": "3 صور حقيقية على الأقل",
+                "ok": true,
+                "detail": "8 صور"
+              },
+              {
+                "key": "district",
+                "label": "المدينة والحي محددان",
+                "ok": true,
+                "detail": "الحي: بيت بوس"
+              },
+              {
+                "key": "propertyType",
+                "label": "نوع العقار محدد",
+                "ok": true,
+                "detail": "شقة"
+              },
+              {
+                "key": "purpose",
+                "label": "الغرض بيع أو إيجار",
+                "ok": true,
+                "detail": "محدد"
+              },
+              {
+                "key": "area",
+                "label": "المساحة بالمتر أو اللبنة",
+                "ok": false,
+                "detail": "المساحة مفقودة"
+              },
+              {
+                "key": "contact",
+                "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+                "ok": false,
+                "detail": "التواصل مفقود أو غير صحيح"
+              },
+              {
+                "key": "description60",
+                "label": "وصف حقيقي ≥60 حرفاً",
+                "ok": true,
+                "detail": "210 حرفاً"
+              },
+              {
+                "key": "fresh30",
+                "label": "تاريخ نشر حديث ≤30 يوماً",
+                "ok": false,
+                "detail": "تاريخ النشر مفقود"
+              }
+            ],
+            "decision": "held",
+            "reasons": [
+              "المساحة مفقودة",
+              "التواصل مفقود أو غير صحيح",
+              "تاريخ النشر مفقود"
+            ],
+            "admin_note": "بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة، التواصل مفقود أو غير صحيح، تاريخ النشر مفقود"
+          },
+          {
+            "id": "1f374cfa-6282-4df7-8e61-5d9e9316f23d",
+            "title": "أرض (للبيع، للاستثمار) أبين - أرض زراعية تجارية للبيع في ابين زنجبار",
+            "source_url": "https://sakank.com/ar/property/SA-BE07EE",
+            "category": "real_estate",
+            "price": 12000,
+            "currency": "SAR",
+            "city": "أبين",
+            "image_ok": true,
+            "checks": [
+              {
+                "key": "image",
+                "label": "صورة صالحة واحدة على الأقل",
+                "ok": true,
+                "detail": "صورة موجودة"
+              },
+              {
+                "key": "description",
+                "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+                "ok": true,
+                "detail": "207 حرفاً"
+              },
+              {
+                "key": "title",
+                "label": "عنوان عربي وصفي",
+                "ok": true,
+                "detail": "أرض (للبيع، للاستثمار) أبين - أرض زراعية تجارية للبيع في ابين زنجبار"
+              },
+              {
+                "key": "price",
+                "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+                "ok": false,
+                "detail": "السعر 12,000 SAR خارج النطاق المعقول (35,000–350,000,000 SAR) — فئة general"
+              },
+              {
+                "key": "duplicate",
+                "label": "لا تكرار مع منشور قائم",
+                "ok": true,
+                "detail": "لا تكرار"
+              },
+              {
+                "key": "images3",
+                "label": "3 صور حقيقية على الأقل",
+                "ok": true,
+                "detail": "8 صور"
+              },
+              {
+                "key": "district",
+                "label": "المدينة والحي محددان",
+                "ok": true,
+                "detail": "الحي: شارع الدائري"
+              },
+              {
+                "key": "propertyType",
+                "label": "نوع العقار محدد",
+                "ok": true,
+                "detail": "أرض"
+              },
+              {
+                "key": "purpose",
+                "label": "الغرض بيع أو إيجار",
+                "ok": true,
+                "detail": "محدد"
+              },
+              {
+                "key": "area",
+                "label": "المساحة بالمتر أو اللبنة",
+                "ok": true,
+                "detail": "مذكورة"
+              },
+              {
+                "key": "contact",
+                "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+                "ok": false,
+                "detail": "التواصل مفقود أو غير صحيح"
+              },
+              {
+                "key": "description60",
+                "label": "وصف حقيقي ≥60 حرفاً",
+                "ok": true,
+                "detail": "207 حرفاً"
+              },
+              {
+                "key": "fresh30",
+                "label": "تاريخ نشر حديث ≤30 يوماً",
+                "ok": false,
+                "detail": "تاريخ النشر مفقود"
+              }
+            ],
+            "decision": "held",
+            "reasons": [
+              "السعر 12,000 SAR خارج النطاق المعقول (35,000–350,000,000 SAR) — فئة general",
+              "التواصل مفقود أو غير صحيح",
+              "تاريخ النشر مفقود"
+            ],
+            "admin_note": "بوابة الجودة v6.36.0 — محجوز: السعر 12,000 SAR خارج النطاق المعقول (35,000–350,000,000 SAR) — فئة general، التواصل مفقود أو غير صحيح، تاريخ النشر مفقود"
+          }
+        ]
+      }
+    },
+    "text": "{\"ok\":true,\"gate\":{\"source_host\":\"sakank.com\",\"strict_real_estate\":true,\"checked\":6,\"published\":0,\"held\":6,\"items\":[{\"id\":\"2e5d59f5-a6c3-42e9-bae6-c3018d85f043\",\"title\":\"بيت للبيع في ذمار 48 مليون\",\"source_url\":\"https://sakank.com/ar/property/SA-5FC947\",\"category\":\"real_estate\",\"price\":48000000,\"currency\":\"YER\",\"city\":\"ذمار\",\"image_ok\":true,\"checks\":[{\"key\":\"image\",\"label\":\"صورة صالحة واحدة على الأقل\",\"ok\":true,\"detail\":\"صورة موجودة\"},{\"key\":\"description\",\"label\":\"وصف حقيقي لا يقل عن 40 حرفاً\",\""
+  },
+  "worker": {
+    "status": 200,
+    "ok": true,
+    "json": {
+      "ok": true,
+      "run_id": "376b4895-2cf3-480c-a36c-ba1a2f744fa9",
+      "claimed": 1,
+      "done": 0,
+      "skipped": 1,
+      "retried": 0,
+      "failed": 0,
+      "status": "ok",
+      "results": [
+        {
+          "id": "37a686e5-fde5-4861-9bcb-cc2206013d11",
+          "type": "telegram_publish",
+          "outcome": "skipped",
+          "reason": "not_active"
+        }
+      ]
+    },
+    "text": "{\"ok\":true,\"run_id\":\"376b4895-2cf3-480c-a36c-ba1a2f744fa9\",\"claimed\":1,\"done\":0,\"skipped\":1,\"retried\":0,\"failed\":0,\"status\":\"ok\",\"results\":[{\"id\":\"37a686e5-fde5-4861-9bcb-cc2206013d11\",\"type\":\"telegram_publish\",\"outcome\":\"skipped\",\"reason\":\"not_active\"}]}"
+  },
+  "rows": [
+    {
+      "id": "19d2e48b-2dd9-46f4-8d83-0c15ee47092f",
+      "title": "sitemap pages.xml",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/sitemap-pages.xml",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "e39e6d5a-adea-47cc-ac13-98d739822dc4",
+      "title": "sitemap properties.xml",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/sitemap-properties.xml",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "ecfc781a-34a5-464d-9e99-cb66442afb86",
+      "title": "sitemap blog.xml",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/sitemap-blog.xml",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "9557dbee-ac81-4b2e-941a-d1e7b8b64aea",
+      "title": "sitemap categories.xml",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/sitemap-categories.xml",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "a51de8f9-d90e-4a63-9a57-78ecbfe87812",
+      "title": "land",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/find-properties/land",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "20eeea83-bee4-40e8-927f-2f4b99c8cbac",
+      "title": "al hudaydah",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/find-properties/land/all/al-hudaydah",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "93d8d46d-a317-466f-b2b4-00ec396c528f",
+      "title": "for sale",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/find-properties/land/for-sale",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "8c836d58-60f6-4dcc-b99b-f3fb6b0d325a",
+      "title": "al hudaydah",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/find-properties/land/for-sale/al-hudaydah",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "9ef0d7a6-0343-428d-ac1c-e9ad3b39189c",
+      "title": "land",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/find-properties/land",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "735d58cb-4477-4425-abe1-6eb17d9390c7",
+      "title": "al hudaydah",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/find-properties/land/all/al-hudaydah",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "69f69508-472b-40fe-b859-6ebb55f01271",
+      "title": "for sale",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/find-properties/land/for-sale",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "0fd9100c-c627-4004-95fd-ba625fadd81f",
+      "title": "al hudaydah",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/find-properties/land/for-sale/al-hudaydah",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "d68d5fe0-38c4-4c07-bd64-d2c3a1bf22a9",
+      "title": "SA 9128C2",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/property/SA-9128C2",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "مكرر لغة v6.31.1 — نسخة إنجليزية مكررة لكود sa-9128c2",
+      "fields": {}
+    },
+    {
+      "id": "e0da7336-6bf2-4562-a24d-d7be947d2a89",
+      "title": "SA 9128C2",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/property/SA-9128C2",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "مكرر لغة v6.31.1 — نسخة إنجليزية مكررة لكود sa-9128c2",
+      "fields": {}
+    },
+    {
+      "id": "6409b8b7-ad2f-4ae9-a2c2-397911f9c46a",
+      "title": "SA B4DBCF",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/property/SA-B4DBCF",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "مكرر لغة v6.31.1 — نسخة إنجليزية مكررة لكود sa-b4dbcf",
+      "fields": {}
+    },
+    {
+      "id": "792ab5ba-1f5b-4d8a-a6ab-a06ea35846db",
+      "title": "SA B4DBCF",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/property/SA-B4DBCF",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "مكرر لغة v6.31.1 — نسخة إنجليزية مكررة لكود sa-b4dbcf",
+      "fields": {}
+    },
+    {
+      "id": "eacf8812-59b9-4abd-adb9-d3391959488f",
+      "title": "house",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/find-properties/house",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "b0a2244a-3f97-4a61-91aa-048d51292d29",
+      "title": "sanaa capital",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/find-properties/house/all/sanaa-capital",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "7ed7c203-3081-4d51-a26d-45cb8a6be1e0",
+      "title": "for sale",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/find-properties/house/for-sale",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "65d148f9-563c-4c6b-b87a-1ac9ccc9ee97",
+      "title": "sanaa capital",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/find-properties/house/for-sale/sanaa-capital",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "aeffd5bb-c476-4268-a37e-a76b64075319",
+      "title": "house",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/find-properties/house",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "b5b1622f-3bd4-48f7-83b3-8dbeca04d3cb",
+      "title": "sanaa capital",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/find-properties/house/all/sanaa-capital",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "b1562a21-fa45-4405-876c-70a4ec53008a",
+      "title": "for sale",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/find-properties/house/for-sale",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "8e62926c-ee89-453c-ada9-778e604ce559",
+      "title": "sanaa capital",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/find-properties/house/for-sale/sanaa-capital",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "4093eed8-84da-4b22-8c53-e9d6c7306390",
+      "title": "SA 6FF955",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/property/SA-6FF955",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "ec776ad0-823e-47e5-a273-82f0672115a2",
+      "title": "SA 6FF955",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/property/SA-6FF955",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "52d8aa86-646f-4c14-9bb2-8a449e4eb3c8",
+      "title": "SA 7A1ED5",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/property/SA-7A1ED5",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "24bec64c-e735-40fc-b7ae-bfa5163239bc",
+      "title": "SA 7A1ED5",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/property/SA-7A1ED5",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "f6f96b18-2972-4afe-ae60-229ae47c226a",
+      "title": "dhmar",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/find-properties/house/all/dhmar",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "d98d2a1b-7cf4-4b50-9ddd-c536c3e7440b",
+      "title": "dhmar",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/find-properties/house/for-sale/dhmar",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "61ccf581-b8dc-420b-bff3-fa97bee3d1b2",
+      "title": "dhmar",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/find-properties/house/all/dhmar",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "b6034bde-86e5-437f-be5e-0683d404f11f",
+      "title": "dhmar",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/find-properties/house/for-sale/dhmar",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "cafec29f-778e-4bdc-a8f7-957a07899e2e",
+      "title": "SA 6F59D3",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/property/SA-6F59D3",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "76766727-0977-4ed0-aa58-babe18d0e795",
+      "title": "SA 6F59D3",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/property/SA-6F59D3",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "4599c781-c31b-42e6-ac5f-7b6d5168d06e",
+      "title": "houses for sale in hadhramaut",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/blog/houses-for-sale-in-hadhramaut",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "d1a64309-6478-4b8e-91f0-4590f404e304",
+      "title": "houses for sale in hadhramaut",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/blog/houses-for-sale-in-hadhramaut",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "0ca77a9d-c326-4e46-8438-70c0a237814b",
+      "title": "alhudaydah realestate",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/blog/alhudaydah-realestate",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "623c4a53-4fc8-49d8-8070-551553d446cb",
+      "title": "alhudaydah realestate",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/blog/alhudaydah-realestate",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "f0fc02fa-1de3-4355-a6b8-ffc7f79ddace",
+      "title": "land prices in taiz",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/blog/land-prices-in-taiz",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "89e1c7b8-01eb-4b99-8a69-5aaa145a615c",
+      "title": "land prices in taiz",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/blog/land-prices-in-taiz",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "79d4a702-7ec3-452b-a173-64f4f1735918",
+      "title": "realestate investment tips",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/blog/realestate-investment-tips",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "c3d27f2a-79b4-4c64-986c-efdd0e57b072",
+      "title": "realestate investment tips",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/blog/realestate-investment-tips",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "0e44261a-7eda-49de-b838-f9a21fac83bc",
+      "title": "almahrah realestate",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/blog/almahrah-realestate",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "860afc04-0b51-4c24-8389-f501e45e7ac9",
+      "title": "almahrah realestate",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/blog/almahrah-realestate",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "0b8f3e07-5b57-4c5c-aeae-165facea863b",
+      "title": "commercial property for sale",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/blog/commercial-property-for-sale",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "0234a37f-f50f-4f86-8f2b-189dc11da631",
+      "title": "commercial property for sale",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/blog/commercial-property-for-sale",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "e7c265f8-2688-4783-8ba4-595e1ddd3f31",
+      "title": "real estate marketing platform",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/blog/real-estate-marketing-platform",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "9f486319-535f-4878-87ca-917e2102bdfe",
+      "title": "real estate marketing platform",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/blog/real-estate-marketing-platform",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "33f32ad7-430e-4940-b370-2e86919eb493",
+      "title": "real estate marketing app",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/blog/real-estate-marketing-app",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "5d70d00e-5285-4408-8778-3209af9070d4",
+      "title": "real estate marketing app",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/blog/real-estate-marketing-app",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "265604af-eb2d-4b76-8bb8-a2ec28f1e316",
+      "title": "yemen real estate",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/blog/yemen-real-estate",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "d56be18d-708e-4b8f-a5f1-1d3e15d8284c",
+      "title": "yemen real estate",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/blog/yemen-real-estate",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "f387431e-a76f-44d5-a9f7-c7d9a6a9eab6",
+      "title": "yemeni real estate market",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/blog/yemeni-real-estate-market",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "db2afbcc-23d9-4ae8-bfb9-459b5f622288",
+      "title": "yemeni real estate market",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/blog/yemeni-real-estate-market",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "d28734c5-0829-40a9-8817-6d3c6db8ea37",
+      "title": "apartment prices in yemen",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/blog/apartment-prices-in-yemen",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "eb75f922-5231-4eb1-83c9-8421c9724a9b",
+      "title": "apartment prices in yemen",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/blog/apartment-prices-in-yemen",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "f4805136-2a79-45ca-9420-5c16437532f3",
+      "title": "best real estate marketing websites",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/blog/best-real-estate-marketing-websites",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "ec468c20-4e34-4e15-9f99-03d131a179ac",
+      "title": "best real estate marketing websites",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/blog/best-real-estate-marketing-websites",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "b70f42c4-987a-4af4-8306-38aa8bbdeba7",
+      "title": "real estate prices in sanaa",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/blog/real-estate-prices-in-sanaa",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "7eb6cee5-9bb0-44c0-bab5-d0669eeecb9f",
+      "title": "real estate prices in sanaa",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/blog/real-estate-prices-in-sanaa",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "cf535f88-e3fa-4267-bac9-0dc5df97fad3",
+      "title": "cheap houses for sale in sanaa",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/blog/cheap-houses-for-sale-in-sanaa",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "e22b7b06-5451-4567-80d2-11fbd7038afc",
+      "title": "cheap houses for sale in sanaa",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/blog/cheap-houses-for-sale-in-sanaa",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "3d88d5c2-1893-4897-b3ca-8bf10c9a930a",
+      "title": "aden",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/find-properties/all/all/aden",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "5d366e1f-b0ea-4da4-9a66-06e067dff34f",
+      "title": "apartment",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/find-properties/apartment",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "b7dde17c-bd4d-4e0a-b61e-30d83ff2d9dd",
+      "title": "lands for sale in hadhramaut",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/blog/lands-for-sale-in-hadhramaut",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "b5f981b3-c2bc-4261-832c-88f020a8b201",
+      "title": "lands for sale in hadhramaut",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/blog/lands-for-sale-in-hadhramaut",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "714b3e05-339c-4727-ba5f-fcef617572bd",
+      "title": "aden",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/find-properties/all/for-sale/aden",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "657da7eb-0548-4822-b283-c918c1c5cc4e",
+      "title": "sanaa capital",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/find-properties/apartment/all/sanaa-capital",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "c7df9b6b-746d-4e35-a3f7-bd54330fe8a7",
+      "title": "sanaa gov",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/find-properties/apartment/all/sanaa-gov",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "49d463e8-dbb3-4beb-8faf-aa3873d37074",
+      "title": "for rent",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/find-properties/apartment/for-rent",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "da40453e-be71-4b2c-8fb2-1dc85d7897ef",
+      "title": "aden",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/find-properties/land/all/aden",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "60c2b887-20b8-478e-a22f-2e706328514b",
+      "title": "dhmar",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/find-properties/land/all/dhmar",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "5ef0e6e1-ffd2-484b-bc2c-c67e39f0b64e",
+      "title": "sanaa capital",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/find-properties/apartment/for-rent/sanaa-capital",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "fe7a8e5d-c0cd-457b-87a5-10864129d2d6",
+      "title": "sanaa gov",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/find-properties/apartment/for-rent/sanaa-gov",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "c6babbf9-5186-4ca0-8f67-0bd5d4d5d448",
+      "title": "aden",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/find-properties/land/for-sale/aden",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "16218d38-a7b1-4db2-a39e-75d5bf29ca4e",
+      "title": "dhmar",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/find-properties/land/for-sale/dhmar",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "08349268-b4e8-4dcf-a337-382810d19318",
+      "title": "aden",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/find-properties/all/all/aden",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "9a4b154c-ed13-4f23-b28c-17921c050c75",
+      "title": "apartment",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/find-properties/apartment",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "e9a699a6-877d-4ec1-82af-fe1f2848c292",
+      "title": "aden",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/find-properties/all/for-sale/aden",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "37c857b8-863a-4c12-8ceb-e83ecc5ac2a7",
+      "title": "sanaa capital",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/find-properties/apartment/all/sanaa-capital",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "08234bf4-2332-438e-948c-1861c01bbc0f",
+      "title": "sanaa gov",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/find-properties/apartment/all/sanaa-gov",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "032c45c3-bec2-4698-b47f-e5ad12ea4638",
+      "title": "for rent",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/find-properties/apartment/for-rent",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "cdde8f72-cb36-4e0e-9cc7-018b0478c4ca",
+      "title": "aden",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/find-properties/land/all/aden",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "88e86f41-2224-4325-8575-7d999d33e511",
+      "title": "dhmar",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/find-properties/land/all/dhmar",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "6dd0b0bc-c1d2-40a9-a1c4-c152c358ef9c",
+      "title": "sanaa capital",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/find-properties/apartment/for-rent/sanaa-capital",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "417d2fcf-5d06-4920-b667-7ad387b735cc",
+      "title": "sanaa gov",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/find-properties/apartment/for-rent/sanaa-gov",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "0346f657-1a26-4d92-8b33-b3be16929dea",
+      "title": "aden",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/find-properties/land/for-sale/aden",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "50490343-6a12-4858-82d4-8cd0fec1cf81",
+      "title": "dhmar",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/find-properties/land/for-sale/dhmar",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "5f9141e6-451e-4fe5-928d-02a8d76f4b01",
+      "title": "SA 1F80DF",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/property/SA-1F80DF",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "3c08d1ec-c002-44ef-b049-3521c04df93f",
+      "title": "SA 1F80DF",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/property/SA-1F80DF",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "3f141960-986e-425d-a1b7-0f8b2781bcbd",
+      "title": "SA EE2FC8",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/property/SA-EE2FC8",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "f0f9164c-b60f-4005-922c-caf64eda99fe",
+      "title": "SA EE2FC8",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/property/SA-EE2FC8",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "d226b23b-5f5c-4542-a82b-2f05f712560b",
+      "title": "SA BB106C",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/property/SA-BB106C",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "28d9dde7-8586-4230-859a-234c9d918479",
+      "title": "SA BB106C",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/property/SA-BB106C",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "a7b26ad6-78d1-4b64-bb1a-b9b93d36ea02",
+      "title": "SA A0CD70",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/property/SA-A0CD70",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "eb88b89f-b5c3-4a5b-9677-26b59221e369",
+      "title": "SA A0CD70",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/property/SA-A0CD70",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "06dad518-669b-4e88-bda7-43bf9457f6a9",
+      "title": "SA BFA56A",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/property/SA-BFA56A",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "7e22a2ea-65e0-4aec-93bc-4e82472774ce",
+      "title": "SA BFA56A",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/property/SA-BFA56A",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "b9644fa2-2cd3-4c35-aab0-25d076075cdc",
+      "title": "SA 081351",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/property/SA-081351",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "d9543bbb-b678-4b56-a76a-11e1aa10574c",
+      "title": "SA 081351",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/property/SA-081351",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "f3e1fb26-e95a-4493-b2db-07699fa8b1f9",
+      "title": "SA D1ABC7",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/property/SA-D1ABC7",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "c9da11c7-208c-4f27-b399-aa3622700cd1",
+      "title": "SA D1ABC7",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/property/SA-D1ABC7",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "96061ad9-51e8-4af6-8176-a0a7711318f3",
+      "title": "SA 45F59B",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/property/SA-45F59B",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "5e53025a-30fe-4933-a3f1-9f1216b1152a",
+      "title": "SA 45F59B",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/property/SA-45F59B",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "1e6fdb68-a4e6-42f2-81bc-c49fad4eab9a",
+      "title": "SA 7AAC07",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/property/SA-7AAC07",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "14d4356d-edb0-4bb6-9275-92d4ce6abe3b",
+      "title": "SA 7AAC07",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/property/SA-7AAC07",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "ade9e4a5-feb0-4a09-a221-71561b5e4441",
+      "title": "SA 9122C6",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/property/SA-9122C6",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "d58cb66b-241c-4d94-8754-ee47788509b7",
+      "title": "SA 9122C6",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/property/SA-9122C6",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "4295bbb9-ca89-4eb6-87b5-28d12171dfcd",
+      "title": "SA 19E595",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/property/SA-19E595",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "894d3f7d-5b68-44a5-8d3f-cce4357e5241",
+      "title": "SA 19E595",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/property/SA-19E595",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "6ae61dc0-413e-4c2f-9df6-13f8ba56a9f2",
+      "title": "for rent",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/find-properties/house/for-rent",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "f37cad93-2a2e-4d60-a0cb-1fdef25f8ce3",
+      "title": "sanaa capital",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/find-properties/house/for-rent/sanaa-capital",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "f6e751e3-e4fc-4e01-be16-fc8aa4afabd6",
+      "title": "for rent",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/find-properties/house/for-rent",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "d10ffb5d-f6da-4244-8c6f-fcee71e9a417",
+      "title": "sanaa capital",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/find-properties/house/for-rent/sanaa-capital",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "ec278785-8381-44db-9d77-30952496e438",
+      "title": "SA 3915CE",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/property/SA-3915CE",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "5653257f-8621-4a08-ab69-47e70fe1cbb1",
+      "title": "SA 3915CE",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/property/SA-3915CE",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "7fc2aff4-730a-426f-90bd-05d549d36b84",
+      "title": "SA 6791F3",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/property/SA-6791F3",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "3b2a3758-0ec8-4818-a091-783377adeb16",
+      "title": "SA 6791F3",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/property/SA-6791F3",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "3040eab0-8844-4e98-ad2a-5cb0f05e5c3a",
+      "title": "SA 8DE78D",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/property/SA-8DE78D",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "de203153-4291-4d7f-8ad2-82b4c5b89f1d",
+      "title": "SA 8DE78D",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/property/SA-8DE78D",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "bd5893c6-e5c7-4999-a212-cd4034106e25",
+      "title": "apartment prices in dhamar",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/blog/apartment-prices-in-dhamar",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "149b7787-63a8-427f-9158-c75295fe4a85",
+      "title": "apartment prices in dhamar",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/blog/apartment-prices-in-dhamar",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "18e9dba4-7f11-4779-94d8-29708431d909",
+      "title": "land prices in dhamar",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/blog/land-prices-in-dhamar",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "619b4796-2f54-4f8b-bf2c-b06d48a20639",
+      "title": "land prices in dhamar",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/blog/land-prices-in-dhamar",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "d69ac2d0-9d00-402d-8ff4-a561ed6b7a95",
+      "title": "SA 06FCA5",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/property/SA-06FCA5",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "38f77078-2e9a-4269-8571-a7f603e51806",
+      "title": "SA 951ED8",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/property/SA-951ED8",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "94e1a625-0128-4fbe-af11-2f14a361b3af",
+      "title": "SA BA56E8",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/property/SA-BA56E8",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "d9657321-6ec6-4d0c-a121-5480ebf91c02",
+      "title": "SA 8665D3",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/property/SA-8665D3",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "9d2b568f-b340-4195-94bf-78df669e24ec",
+      "title": "SA 951ED8",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/property/SA-951ED8",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "9413b07c-273c-441a-b800-863141f8b039",
+      "title": "SA 961AA3",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/property/SA-961AA3",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "36a72873-9997-4ca1-85e0-21e1e475e5e4",
+      "title": "SA 3C13CB",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/property/SA-3C13CB",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "8f029988-1626-402f-a09f-b63f4c683277",
+      "title": "SA 58AF03",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/property/SA-58AF03",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "0f00e23f-3d58-4f57-86dd-a5594a4cc91a",
+      "title": "SA 58AF03",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/property/SA-58AF03",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "074d37e3-1b92-4d7c-90f8-6f48c4f5277b",
+      "title": "شقة للإيجار مع بلكونة في بيت بوس",
+      "status": "pending_review",
+      "price": 170000,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/property/SA-BA56E8",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة، التواصل مفقود أو غير صحيح، تاريخ النشر مفقود",
+      "fields": {
+        "area": "100",
+        "images": [
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/074d37e3-1b92-4d7c-90f8-6f48c4f5277b/c5cb9b998309cca0.jpg",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/074d37e3-1b92-4d7c-90f8-6f48c4f5277b/7fb6b12c7fc6e765.jpg",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/074d37e3-1b92-4d7c-90f8-6f48c4f5277b/7a4dc82936add426.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/074d37e3-1b92-4d7c-90f8-6f48c4f5277b/5aa11b34b971fc24.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/074d37e3-1b92-4d7c-90f8-6f48c4f5277b/1ee147f286759063.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/074d37e3-1b92-4d7c-90f8-6f48c4f5277b/f2667e4b2b559cce.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/074d37e3-1b92-4d7c-90f8-6f48c4f5277b/794df4898ff38c9b.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/074d37e3-1b92-4d7c-90f8-6f48c4f5277b/081ef0e811751b24.webp"
+        ],
+        "purpose": "rent",
+        "currency": "YER",
+        "district": "بيت بوس",
+        "imageUrl": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/074d37e3-1b92-4d7c-90f8-6f48c4f5277b/c5cb9b998309cca0.jpg",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "image",
+            "label": "صورة صالحة واحدة على الأقل",
+            "detail": "صورة موجودة"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+            "detail": "210 حرفاً"
+          },
+          {
+            "ok": true,
+            "key": "title",
+            "label": "عنوان عربي وصفي",
+            "detail": "شقة للإيجار مع بلكونة في بيت بوس"
+          },
+          {
+            "ok": true,
+            "key": "price",
+            "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+            "detail": "170,000 YER ضمن النطاق (general)"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "لا تكرار مع منشور قائم",
+            "detail": "لا تكرار"
+          },
+          {
+            "ok": true,
+            "key": "images3",
+            "label": "3 صور حقيقية على الأقل",
+            "detail": "8 صور"
+          },
+          {
+            "ok": true,
+            "key": "district",
+            "label": "المدينة والحي محددان",
+            "detail": "الحي: بيت بوس"
+          },
+          {
+            "ok": true,
+            "key": "propertyType",
+            "label": "نوع العقار محدد",
+            "detail": "شقة"
+          },
+          {
+            "ok": true,
+            "key": "purpose",
+            "label": "الغرض بيع أو إيجار",
+            "detail": "محدد"
+          },
+          {
+            "ok": false,
+            "key": "area",
+            "label": "المساحة بالمتر أو اللبنة",
+            "detail": "المساحة مفقودة"
+          },
+          {
+            "ok": false,
+            "key": "contact",
+            "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+            "detail": "التواصل مفقود أو غير صحيح"
+          },
+          {
+            "ok": true,
+            "key": "description60",
+            "label": "وصف حقيقي ≥60 حرفاً",
+            "detail": "210 حرفاً"
+          },
+          {
+            "ok": false,
+            "key": "fresh30",
+            "label": "تاريخ نشر حديث ≤30 يوماً",
+            "detail": "تاريخ النشر مفقود"
+          }
+        ],
+        "gateReasons": [
+          "المساحة مفقودة",
+          "التواصل مفقود أو غير صحيح",
+          "تاريخ النشر مفقود"
+        ],
+        "gateVersion": "v6.34.1",
+        "priceSource": "بيانات المصدر المنظمة (JSON-LD)",
+        "propertyType": "شقة",
+        "reinstatedAt": "2026-12-25T18:21:11.829Z",
+        "reinstatedBy": "v6.31.8_price_recheck",
+        "v6319FixedAt": "2026-12-25T23:53:40.302Z",
+        "gateCheckedAt": "2026-12-25T23:55:37.752Z",
+        "reprocessedAt": "2026-12-24T01:52:46.951Z",
+        "currencySource": "بيانات المصدر المنظمة (JSON-LD)",
+        "reinstatedNote": "كان صالحاً — الرفض السابق كان بلا سبب كافٍ",
+        "reprocessVersion": "v6.31.6",
+        "priceReprocessedAt": "2026-12-25T18:21:11.829Z",
+        "priceReprocessVersion": "v6.31.8"
+      }
+    },
+    {
+      "id": "4ae1fc9b-8c1b-45c9-9a27-f525d7187eed",
+      "title": "SA BE07EE",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/property/SA-BE07EE",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "a0df11ff-a60d-45bb-882b-b1ac74deffcc",
+      "title": "SA 3C13CB",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/property/SA-3C13CB",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "da3f4089-3f1c-421c-8db7-0e3ec92f259e",
+      "title": "SA 7F0656",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/property/SA-7F0656",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "2eb07380-eed7-4d29-8d67-0598a0a109ca",
+      "title": "SA 8665D3",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/property/SA-8665D3",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "ffee3aa7-6f62-4bf7-b1de-19a674500579",
+      "title": "SA 961AA3",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/property/SA-961AA3",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "f82c6c1d-c19c-4177-af2f-7242b35c643b",
+      "title": "SA 06FCA5",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/property/SA-06FCA5",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "1f374cfa-6282-4df7-8e61-5d9e9316f23d",
+      "title": "أرض (للبيع، للاستثمار) أبين - أرض زراعية تجارية للبيع في ابين زنجبار",
+      "status": "pending_review",
+      "price": 12000,
+      "currency": "SAR",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/property/SA-BE07EE",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "بوابة الجودة v6.36.0 — محجوز: السعر 12,000 SAR خارج النطاق المعقول (35,000–350,000,000 SAR) — فئة general، التواصل مفقود أو غير صحيح، تاريخ النشر مفقود",
+      "fields": {
+        "area": "90 لبنة",
+        "images": [
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/1f374cfa-6282-4df7-8e61-5d9e9316f23d/64e7c0203e12908e.jpg",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/1f374cfa-6282-4df7-8e61-5d9e9316f23d/915f26355a444a37.jpg",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/1f374cfa-6282-4df7-8e61-5d9e9316f23d/7a4dc82936add426.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/1f374cfa-6282-4df7-8e61-5d9e9316f23d/467fd1104dc8a9a4.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/1f374cfa-6282-4df7-8e61-5d9e9316f23d/490342a6c46c6560.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/1f374cfa-6282-4df7-8e61-5d9e9316f23d/ba7bdff915305295.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/1f374cfa-6282-4df7-8e61-5d9e9316f23d/f772814a7144082c.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/1f374cfa-6282-4df7-8e61-5d9e9316f23d/fc3389b89cd262f7.webp"
+        ],
+        "purpose": "sale",
+        "currency": "SAR",
+        "district": "شارع الدائري",
+        "imageUrl": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/1f374cfa-6282-4df7-8e61-5d9e9316f23d/64e7c0203e12908e.jpg",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "image",
+            "label": "صورة صالحة واحدة على الأقل",
+            "detail": "صورة موجودة"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+            "detail": "207 حرفاً"
+          },
+          {
+            "ok": true,
+            "key": "title",
+            "label": "عنوان عربي وصفي",
+            "detail": "أرض (للبيع، للاستثمار) أبين - أرض زراعية تجارية للبيع في ابين زنجبار"
+          },
+          {
+            "ok": false,
+            "key": "price",
+            "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+            "detail": "السعر 12,000 SAR خارج النطاق المعقول (35,000–350,000,000 SAR) — فئة general"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "لا تكرار مع منشور قائم",
+            "detail": "لا تكرار"
+          },
+          {
+            "ok": true,
+            "key": "images3",
+            "label": "3 صور حقيقية على الأقل",
+            "detail": "8 صور"
+          },
+          {
+            "ok": true,
+            "key": "district",
+            "label": "المدينة والحي محددان",
+            "detail": "الحي: شارع الدائري"
+          },
+          {
+            "ok": true,
+            "key": "propertyType",
+            "label": "نوع العقار محدد",
+            "detail": "أرض"
+          },
+          {
+            "ok": true,
+            "key": "purpose",
+            "label": "الغرض بيع أو إيجار",
+            "detail": "محدد"
+          },
+          {
+            "ok": true,
+            "key": "area",
+            "label": "المساحة بالمتر أو اللبنة",
+            "detail": "مذكورة"
+          },
+          {
+            "ok": false,
+            "key": "contact",
+            "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+            "detail": "التواصل مفقود أو غير صحيح"
+          },
+          {
+            "ok": true,
+            "key": "description60",
+            "label": "وصف حقيقي ≥60 حرفاً",
+            "detail": "207 حرفاً"
+          },
+          {
+            "ok": false,
+            "key": "fresh30",
+            "label": "تاريخ نشر حديث ≤30 يوماً",
+            "detail": "تاريخ النشر مفقود"
+          }
+        ],
+        "gateReasons": [
+          "السعر 12,000 SAR خارج النطاق المعقول (35,000–350,000,000 SAR) — فئة general",
+          "التواصل مفقود أو غير صحيح",
+          "تاريخ النشر مفقود"
+        ],
+        "gateVersion": "v6.34.1",
+        "priceSource": "بيانات المصدر المنظمة (JSON-LD)",
+        "propertyType": "أرض",
+        "reinstatedAt": "2026-12-25T18:21:12.467Z",
+        "reinstatedBy": "v6.31.8_price_recheck",
+        "v6319FixedAt": "2026-12-25T23:53:39.591Z",
+        "gateCheckedAt": "2026-12-25T23:55:37.752Z",
+        "reprocessedAt": "2026-12-24T01:52:47.546Z",
+        "currencySource": "بيانات المصدر المنظمة (JSON-LD)",
+        "reinstatedNote": "كان صالحاً — الرفض السابق كان بلا سبب كافٍ",
+        "reprocessVersion": "v6.31.6",
+        "priceReprocessedAt": "2026-12-25T18:21:12.467Z",
+        "priceReprocessVersion": "v6.31.8"
+      }
+    },
+    {
+      "id": "55271fe7-8966-454f-86dd-bb66de031b21",
+      "title": "SA 7A195C",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/property/SA-7A195C",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "9265008c-5f69-4307-9d81-ee66fa72b9ed",
+      "title": "SA 7F0656",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/property/SA-7F0656",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "5194824e-2d6e-4d40-aae8-83d54a18dbef",
+      "title": "SA 7A195C",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/property/SA-7A195C",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "1d61e693-3e4d-4774-8fe9-396e5b731e4b",
+      "title": "مستودع للإيجار صنعاء (الأمانة) - مستودع تجاري 4 فتحات للإيجار في شارع الرباط",
+      "status": "blocked",
+      "price": 80000,
+      "currency": "YER",
+      "contact_phone": "+967785666601",
+      "source_url": "https://sakank.com/ar/property/SA-7B853A",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "بوابة الجودة — ناقص: صورة واحدة على الأقل",
+      "fields": {
+        "area": "150",
+        "purpose": "rent",
+        "district": "شارع الرباط",
+        "propertyType": "عقار"
+      }
+    },
+    {
+      "id": "2e5d59f5-a6c3-42e9-bae6-c3018d85f043",
+      "title": "بيت للبيع في ذمار 48 مليون",
+      "status": "pending_review",
+      "price": 48000000,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/property/SA-5FC947",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "بوابة الجودة v6.36.0 — محجوز: التواصل مفقود أو غير صحيح، تاريخ النشر مفقود",
+      "fields": {
+        "area": "2 لبنة",
+        "images": [
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/8fb67d78de372589.jpg",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/d8f07407c3ee4c69.jpg",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/7a4dc82936add426.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/9c42b0c4031ac35b.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/160c4fd3c327aca6.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/d2e88b417b0cd5e6.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/bc4d7857da88a3c2.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/85aeda1ae4b827d8.webp"
+        ],
+        "purpose": "sale",
+        "currency": "YER",
+        "district": "شارع بعرض",
+        "imageUrl": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/8fb67d78de372589.jpg",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "image",
+            "label": "صورة صالحة واحدة على الأقل",
+            "detail": "صورة موجودة"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+            "detail": "478 حرفاً"
+          },
+          {
+            "ok": true,
+            "key": "title",
+            "label": "عنوان عربي وصفي",
+            "detail": "بيت للبيع في ذمار 48 مليون"
+          },
+          {
+            "ok": true,
+            "key": "price",
+            "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+            "detail": "48,000,000 YER ضمن النطاق (general)"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "لا تكرار مع منشور قائم",
+            "detail": "لا تكرار"
+          },
+          {
+            "ok": true,
+            "key": "images3",
+            "label": "3 صور حقيقية على الأقل",
+            "detail": "8 صور"
+          },
+          {
+            "ok": true,
+            "key": "district",
+            "label": "المدينة والحي محددان",
+            "detail": "الحي: شارع بعرض"
+          },
+          {
+            "ok": true,
+            "key": "propertyType",
+            "label": "نوع العقار محدد",
+            "detail": "منزل"
+          },
+          {
+            "ok": true,
+            "key": "purpose",
+            "label": "الغرض بيع أو إيجار",
+            "detail": "محدد"
+          },
+          {
+            "ok": true,
+            "key": "area",
+            "label": "المساحة بالمتر أو اللبنة",
+            "detail": "مذكورة"
+          },
+          {
+            "ok": false,
+            "key": "contact",
+            "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+            "detail": "التواصل مفقود أو غير صحيح"
+          },
+          {
+            "ok": true,
+            "key": "description60",
+            "label": "وصف حقيقي ≥60 حرفاً",
+            "detail": "478 حرفاً"
+          },
+          {
+            "ok": false,
+            "key": "fresh30",
+            "label": "تاريخ نشر حديث ≤30 يوماً",
+            "detail": "تاريخ النشر مفقود"
+          }
+        ],
+        "gateReasons": [
+          "التواصل مفقود أو غير صحيح",
+          "تاريخ النشر مفقود"
+        ],
+        "gateVersion": "v6.34.1",
+        "priceSource": "نص الإعلان",
+        "propertyType": "منزل",
+        "v6319FixedAt": "2026-12-25T23:53:44.077Z",
+        "gateCheckedAt": "2026-12-25T23:55:37.752Z",
+        "reprocessedAt": "2026-12-24T01:52:31.185Z",
+        "currencySource": "قاعدة موثقة: أسعار sakank.com بالريال اليمني",
+        "reprocessVersion": "v6.31.6",
+        "priceReprocessedAt": "2026-12-25T18:21:04.593Z",
+        "priceReprocessVersion": "v6.31.8"
+      }
+    },
+    {
+      "id": "c89c8174-d074-45c0-9ccf-e5dbff068503",
+      "title": "شقة عائلية للإيجار غرفتان وصالة شارع هايل",
+      "status": "pending_review",
+      "price": 80000,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/property/SA-1DBF89",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة، التواصل مفقود أو غير صحيح، تاريخ النشر مفقود",
+      "fields": {
+        "area": "70",
+        "images": [
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/c89c8174-d074-45c0-9ccf-e5dbff068503/dd3e2046d054adca.jpg",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/c89c8174-d074-45c0-9ccf-e5dbff068503/c00b33c729e8d194.jpg",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/c89c8174-d074-45c0-9ccf-e5dbff068503/7a4dc82936add426.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/c89c8174-d074-45c0-9ccf-e5dbff068503/7e8cdfbbbc3f11b9.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/c89c8174-d074-45c0-9ccf-e5dbff068503/f2111e992803b31b.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/c89c8174-d074-45c0-9ccf-e5dbff068503/243d209f52fa0a30.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/c89c8174-d074-45c0-9ccf-e5dbff068503/5fbfd77d640cbf8f.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/c89c8174-d074-45c0-9ccf-e5dbff068503/d5722864f053982d.webp"
+        ],
+        "purpose": "rent",
+        "currency": "YER",
+        "district": "هايل",
+        "imageUrl": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/c89c8174-d074-45c0-9ccf-e5dbff068503/dd3e2046d054adca.jpg",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "image",
+            "label": "صورة صالحة واحدة على الأقل",
+            "detail": "صورة موجودة"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+            "detail": "296 حرفاً"
+          },
+          {
+            "ok": true,
+            "key": "title",
+            "label": "عنوان عربي وصفي",
+            "detail": "شقة عائلية للإيجار غرفتان وصالة شارع هايل"
+          },
+          {
+            "ok": true,
+            "key": "price",
+            "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+            "detail": "80,000 YER ضمن النطاق (general)"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "لا تكرار مع منشور قائم",
+            "detail": "لا تكرار"
+          },
+          {
+            "ok": true,
+            "key": "images3",
+            "label": "3 صور حقيقية على الأقل",
+            "detail": "8 صور"
+          },
+          {
+            "ok": true,
+            "key": "district",
+            "label": "المدينة والحي محددان",
+            "detail": "الحي: هايل"
+          },
+          {
+            "ok": true,
+            "key": "propertyType",
+            "label": "نوع العقار محدد",
+            "detail": "شقة"
+          },
+          {
+            "ok": true,
+            "key": "purpose",
+            "label": "الغرض بيع أو إيجار",
+            "detail": "محدد"
+          },
+          {
+            "ok": false,
+            "key": "area",
+            "label": "المساحة بالمتر أو اللبنة",
+            "detail": "المساحة مفقودة"
+          },
+          {
+            "ok": false,
+            "key": "contact",
+            "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+            "detail": "التواصل مفقود أو غير صحيح"
+          },
+          {
+            "ok": true,
+            "key": "description60",
+            "label": "وصف حقيقي ≥60 حرفاً",
+            "detail": "296 حرفاً"
+          },
+          {
+            "ok": false,
+            "key": "fresh30",
+            "label": "تاريخ نشر حديث ≤30 يوماً",
+            "detail": "تاريخ النشر مفقود"
+          }
+        ],
+        "gateReasons": [
+          "المساحة مفقودة",
+          "التواصل مفقود أو غير صحيح",
+          "تاريخ النشر مفقود"
+        ],
+        "gateVersion": "v6.34.1",
+        "priceSource": "نص الإعلان",
+        "propertyType": "شقة",
+        "v6319FixedAt": "2026-12-25T23:53:46.142Z",
+        "gateCheckedAt": "2026-12-25T23:55:37.752Z",
+        "reprocessedAt": "2026-12-24T01:52:33.442Z",
+        "currencySource": "نص الإعلان",
+        "reprocessVersion": "v6.31.6",
+        "priceReprocessedAt": "2026-12-25T18:21:05.011Z",
+        "priceReprocessVersion": "v6.31.8"
+      }
+    },
+    {
+      "id": "7ac2459a-107f-4ebd-ab72-a88cfeb8552c",
+      "title": "شقة عائلية للإيجار في شارع هايل الرئيسي",
+      "status": "pending_review",
+      "price": 120000,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/property/SA-519B0D",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة، التواصل مفقود أو غير صحيح، تاريخ النشر مفقود",
+      "fields": {
+        "area": "100",
+        "images": [
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7ac2459a-107f-4ebd-ab72-a88cfeb8552c/d91a564423183e9a.jpg",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7ac2459a-107f-4ebd-ab72-a88cfeb8552c/e7b15644055e08e7.jpg",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7ac2459a-107f-4ebd-ab72-a88cfeb8552c/7a4dc82936add426.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7ac2459a-107f-4ebd-ab72-a88cfeb8552c/743fa704167b1014.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7ac2459a-107f-4ebd-ab72-a88cfeb8552c/16afbd024e43f9d0.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7ac2459a-107f-4ebd-ab72-a88cfeb8552c/a3667c53ec903215.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7ac2459a-107f-4ebd-ab72-a88cfeb8552c/80a075cb7c73b7b5.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7ac2459a-107f-4ebd-ab72-a88cfeb8552c/eaabbdafee1206cb.webp"
+        ],
+        "purpose": "rent",
+        "currency": "YER",
+        "district": "هايل",
+        "imageUrl": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7ac2459a-107f-4ebd-ab72-a88cfeb8552c/d91a564423183e9a.jpg",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "image",
+            "label": "صورة صالحة واحدة على الأقل",
+            "detail": "صورة موجودة"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+            "detail": "287 حرفاً"
+          },
+          {
+            "ok": true,
+            "key": "title",
+            "label": "عنوان عربي وصفي",
+            "detail": "شقة عائلية للإيجار في شارع هايل الرئيسي"
+          },
+          {
+            "ok": true,
+            "key": "price",
+            "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+            "detail": "120,000 YER ضمن النطاق (general)"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "لا تكرار مع منشور قائم",
+            "detail": "لا تكرار"
+          },
+          {
+            "ok": true,
+            "key": "images3",
+            "label": "3 صور حقيقية على الأقل",
+            "detail": "8 صور"
+          },
+          {
+            "ok": true,
+            "key": "district",
+            "label": "المدينة والحي محددان",
+            "detail": "الحي: هايل"
+          },
+          {
+            "ok": true,
+            "key": "propertyType",
+            "label": "نوع العقار محدد",
+            "detail": "شقة"
+          },
+          {
+            "ok": true,
+            "key": "purpose",
+            "label": "الغرض بيع أو إيجار",
+            "detail": "محدد"
+          },
+          {
+            "ok": false,
+            "key": "area",
+            "label": "المساحة بالمتر أو اللبنة",
+            "detail": "المساحة مفقودة"
+          },
+          {
+            "ok": false,
+            "key": "contact",
+            "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+            "detail": "التواصل مفقود أو غير صحيح"
+          },
+          {
+            "ok": true,
+            "key": "description60",
+            "label": "وصف حقيقي ≥60 حرفاً",
+            "detail": "287 حرفاً"
+          },
+          {
+            "ok": false,
+            "key": "fresh30",
+            "label": "تاريخ نشر حديث ≤30 يوماً",
+            "detail": "تاريخ النشر مفقود"
+          }
+        ],
+        "gateReasons": [
+          "المساحة مفقودة",
+          "التواصل مفقود أو غير صحيح",
+          "تاريخ النشر مفقود"
+        ],
+        "gateVersion": "v6.34.1",
+        "priceSource": "بيانات المصدر المنظمة (JSON-LD)",
+        "propertyType": "شقة",
+        "v6319FixedAt": "2026-12-25T23:53:45.445Z",
+        "gateCheckedAt": "2026-12-25T23:55:37.752Z",
+        "reprocessedAt": "2026-12-24T01:52:34.095Z",
+        "currencySource": "بيانات المصدر المنظمة (JSON-LD)",
+        "reprocessVersion": "v6.31.6",
+        "priceReprocessedAt": "2026-12-25T18:21:05.911Z",
+        "priceReprocessVersion": "v6.31.8"
+      }
+    },
+    {
+      "id": "22244ae4-3416-49bc-9cc7-6cdbe60982ff",
+      "title": "ارض للبيع من المالك مباشره في ذمار قريب خط الحسينيه",
+      "status": "pending_review",
+      "price": 14000000,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/property/SA-B25ED5",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "بوابة الجودة v6.36.0 — محجوز: التواصل مفقود أو غير صحيح، تاريخ النشر مفقود",
+      "fields": {
+        "area": "4 لبنة",
+        "images": [
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/22244ae4-3416-49bc-9cc7-6cdbe60982ff/594a48140421b918.jpg",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/22244ae4-3416-49bc-9cc7-6cdbe60982ff/d606a6e7ae77471e.jpg",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/22244ae4-3416-49bc-9cc7-6cdbe60982ff/7a4dc82936add426.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/22244ae4-3416-49bc-9cc7-6cdbe60982ff/719f7215ff24d0e9.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/22244ae4-3416-49bc-9cc7-6cdbe60982ff/54fd22f8864b6d95.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/22244ae4-3416-49bc-9cc7-6cdbe60982ff/9c2cfef31b70fae7.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/22244ae4-3416-49bc-9cc7-6cdbe60982ff/4159765e8ded83df.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/22244ae4-3416-49bc-9cc7-6cdbe60982ff/0b2c3d0e9ad5c7e3.webp"
+        ],
+        "purpose": "sale",
+        "currency": "YER",
+        "district": "ذمار",
+        "imageUrl": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/22244ae4-3416-49bc-9cc7-6cdbe60982ff/594a48140421b918.jpg",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "image",
+            "label": "صورة صالحة واحدة على الأقل",
+            "detail": "صورة موجودة"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+            "detail": "491 حرفاً"
+          },
+          {
+            "ok": true,
+            "key": "title",
+            "label": "عنوان عربي وصفي",
+            "detail": "ارض للبيع من المالك مباشره في ذمار قريب خط الحسينيه"
+          },
+          {
+            "ok": true,
+            "key": "price",
+            "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+            "detail": "14,000,000 YER ضمن النطاق (general)"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "لا تكرار مع منشور قائم",
+            "detail": "لا تكرار"
+          },
+          {
+            "ok": true,
+            "key": "images3",
+            "label": "3 صور حقيقية على الأقل",
+            "detail": "8 صور"
+          },
+          {
+            "ok": true,
+            "key": "district",
+            "label": "المدينة والحي محددان",
+            "detail": "الحي: ذمار"
+          },
+          {
+            "ok": true,
+            "key": "propertyType",
+            "label": "نوع العقار محدد",
+            "detail": "منزل"
+          },
+          {
+            "ok": true,
+            "key": "purpose",
+            "label": "الغرض بيع أو إيجار",
+            "detail": "محدد"
+          },
+          {
+            "ok": true,
+            "key": "area",
+            "label": "المساحة بالمتر أو اللبنة",
+            "detail": "مذكورة"
+          },
+          {
+            "ok": false,
+            "key": "contact",
+            "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+            "detail": "التواصل مفقود أو غير صحيح"
+          },
+          {
+            "ok": true,
+            "key": "description60",
+            "label": "وصف حقيقي ≥60 حرفاً",
+            "detail": "491 حرفاً"
+          },
+          {
+            "ok": false,
+            "key": "fresh30",
+            "label": "تاريخ نشر حديث ≤30 يوماً",
+            "detail": "تاريخ النشر مفقود"
+          }
+        ],
+        "gateReasons": [
+          "التواصل مفقود أو غير صحيح",
+          "تاريخ النشر مفقود"
+        ],
+        "gateVersion": "v6.34.1",
+        "priceSource": "بيانات المصدر المنظمة (JSON-LD)",
+        "propertyType": "منزل",
+        "v6319FixedAt": "2026-12-25T23:53:44.752Z",
+        "gateCheckedAt": "2026-12-25T23:55:37.752Z",
+        "reprocessedAt": "2026-12-24T01:52:32.321Z",
+        "currencySource": "بيانات المصدر المنظمة (JSON-LD)",
+        "reprocessVersion": "v6.31.6",
+        "priceReprocessedAt": "2026-12-25T18:21:05.450Z",
+        "priceReprocessVersion": "v6.31.8"
+      }
+    },
+    {
+      "id": "5e47f428-6b67-45b5-9569-69522fcabb2c",
+      "title": "بيت للبيع محافظة صنعاء - بيت للبيع بسعر 22 مليون في بني الحارث",
+      "status": "blocked",
+      "price": 22000000,
+      "currency": "YER",
+      "contact_phone": "+967785666601",
+      "source_url": "https://sakank.com/ar/property/SA-B13DE9",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "بوابة الجودة — ناقص: صورة واحدة على الأقل",
+      "fields": {
+        "area": "14",
+        "purpose": "rent",
+        "district": "شارع 14",
+        "propertyType": "شقة"
+      }
+    }
+  ],
+  "active": [
+    {
+      "id": "592f3fef-fdb6-4a3c-9533-4ddb524a29f7",
+      "title": "فله 9 لبن ونص للبيع بيت بوس شوارع سفلت طارق الفقية",
+      "status": "active",
+      "telegram_message_id": 200,
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/592f3fef-fdb6-4a3c-9533-4ddb524a29f7/1f5d8961148fe7d4.jpg"
+    },
+    {
+      "id": "197060b8-5019-48de-a8eb-5a1f2010f219",
+      "title": "فله للبيع في حدة 7 لبن ونص رقم 683",
+      "status": "active",
+      "telegram_message_id": 199,
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/197060b8-5019-48de-a8eb-5a1f2010f219/2b6c910256b29893.jpg"
+    },
+    {
+      "id": "7176f9b3-db80-45ed-8424-3bd166f97c51",
+      "title": "فلة دور حجر مسلح جديد 10 لبن حر معمد للبيع في بيت بوس ب270 ال دولار هاتف طارق الفقية",
+      "status": "active",
+      "telegram_message_id": 198,
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7176f9b3-db80-45ed-8424-3bd166f97c51/2a153023c3904a52.jpg"
+    },
+    {
+      "id": "749d8be3-4c3f-4245-a229-7ec1f659239b",
+      "title": "فله 5 ادوار مع مسبح وطيرمانه ب 400 الف دولار رقم 695",
+      "status": "active",
+      "telegram_message_id": 197,
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/749d8be3-4c3f-4245-a229-7ec1f659239b/5a80c54a05fdc050.jpg"
+    },
+    {
+      "id": "4c82fd19-5823-4ae8-9ac2-de5cd03b2991",
+      "title": "قصر ملكي للبيع في الاصبحي رقم 680",
+      "status": "active",
+      "telegram_message_id": 196,
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/4c82fd19-5823-4ae8-9ac2-de5cd03b2991/de9cd7e8e77abb85.jpg"
+    },
+    {
+      "id": "97a8da45-88b1-44b2-95f0-4d612d4da652",
+      "title": "قصر ملكي بالقرب من جولة بيت بوس",
+      "status": "active",
+      "telegram_message_id": 195,
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/97a8da45-88b1-44b2-95f0-4d612d4da652/4bec83527da6ee5b.jpg"
+    },
+    {
+      "id": "f6577e52-8db2-48c3-ab3f-92408e241493",
+      "title": "عمارة عملاقة حي المهندسين بيت بوس طارق الفقية رقم 684",
+      "status": "active",
+      "telegram_message_id": 194,
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/f6577e52-8db2-48c3-ab3f-92408e241493/7a170d635c5aa4df.jpg"
+    },
+    {
+      "id": "f1719c5f-37c2-41bb-950f-a9cded18927f",
+      "title": "عمارة للبيع في حدة المدينة",
+      "status": "active",
+      "telegram_message_id": 193,
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/f1719c5f-37c2-41bb-950f-a9cded18927f/3ff0700513b4e229.jpg"
+    },
+    {
+      "id": "f48c2197-159d-4ee2-b791-37900dcade4a",
+      "title": "فله عملاقة للبيع في الخمسين بيت بوس عرطة حجر شوارع سفلت رقم 694",
+      "status": "active",
+      "telegram_message_id": 192,
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/f48c2197-159d-4ee2-b791-37900dcade4a/fd95757f7da61bbd.jpg"
+    },
+    {
+      "id": "4e89a0e3-c2c3-4f43-8f1d-81c4f6ea7466",
+      "title": "2 فلل مع مسابح للبيع في حدة",
+      "status": "active",
+      "telegram_message_id": 191,
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/4e89a0e3-c2c3-4f43-8f1d-81c4f6ea7466/fefc8717812fecb6.jpg"
+    },
+    {
+      "id": "31142f7a-1443-411d-83f3-79b4f73d61a6",
+      "title": "2 فلل قصور مع مسابح للبيع في الاصبحي",
+      "status": "active",
+      "telegram_message_id": 190,
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/31142f7a-1443-411d-83f3-79b4f73d61a6/9d470d644831fa96.jpg"
+    },
+    {
+      "id": "08f9d968-0565-4ff9-aae9-c21574968481",
+      "title": "فله قصر ملكي للبيع في حدة",
+      "status": "active",
+      "telegram_message_id": 189,
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/08f9d968-0565-4ff9-aae9-c21574968481/13aa74edc9335db4.jpg"
+    },
+    {
+      "id": "430fb80a-fe35-407e-86d4-91649a214575",
+      "title": "عمارة 5 طوابق للبيع في حي المهندسين بيت بوس",
+      "status": "active",
+      "telegram_message_id": 188,
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/430fb80a-fe35-407e-86d4-91649a214575/556a6836bfa5334f.jpg"
+    },
+    {
+      "id": "bd336031-ad53-4312-abcc-baf8e3146d6a",
+      "title": "عمارة للبيع في الخمسين بيت بوس رقم 680",
+      "status": "active",
+      "telegram_message_id": 187,
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/bd336031-ad53-4312-abcc-baf8e3146d6a/72c3a9237eb4fe88.jpg"
+    },
+    {
+      "id": "d8bf7767-3206-413d-a08a-f12482a35e91",
+      "title": "قصر مع مسبح للبيع في حدة المدينة",
+      "status": "active",
+      "telegram_message_id": 186,
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/d8bf7767-3206-413d-a08a-f12482a35e91/c5cf88b2bae1ea2c.jpg"
+    },
+    {
+      "id": "b9f5e3d2-f71a-49b9-842d-98206c978c67",
+      "title": "قصر ملكي للبيع في حدة المدينة رقم 673",
+      "status": "active",
+      "telegram_message_id": 185,
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/b9f5e3d2-f71a-49b9-842d-98206c978c67/7e543bd3b729806c.jpg"
+    },
+    {
+      "id": "204ea8b6-ae06-4006-a40a-229ef5c2855e",
+      "title": "فلة 11 لبنه للبيع في حي الوزير خلف الجامعة اللبنانية رقم 674 للطلب هاتف طارق الفقية",
+      "status": "active",
+      "telegram_message_id": 184,
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/204ea8b6-ae06-4006-a40a-229ef5c2855e/84812aa3d2b5d1ca.jpg"
+    },
+    {
+      "id": "44b57120-140d-4f2d-9b73-a96968650fd3",
+      "title": "عمارة للبيع في حدة ب450 الف دولار وقابل للتخفيض",
+      "status": "active",
+      "telegram_message_id": 183,
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/44b57120-140d-4f2d-9b73-a96968650fd3/4ea9d76004d30b42.jpg"
+    },
+    {
+      "id": "d539c247-2c49-4f1d-8af3-0a451b2b914a",
+      "title": "فله للبيع في حدة ب 400 الف دولار رقم 696",
+      "status": "active",
+      "telegram_message_id": 182,
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/d539c247-2c49-4f1d-8af3-0a451b2b914a/d6bd311f42ba8cf5.jpg"
+    },
+    {
+      "id": "bdaeb83a-6ca6-4c59-8d4f-d52175c7619c",
+      "title": "فله 26 لبنه للبيع خلف الجامعة اللبنانية",
+      "status": "active",
+      "telegram_message_id": 181,
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/bdaeb83a-6ca6-4c59-8d4f-d52175c7619c/44a860d6b9cf45b3.jpg"
+    },
+    {
+      "id": "7c57cbbf-531a-43c3-9cad-42d820d8aa32",
+      "title": "Lenovo ThinkPad X390 – رام 16GB – SSD 256GB",
+      "status": "active",
+      "telegram_message_id": 180,
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7c57cbbf-531a-43c3-9cad-42d820d8aa32/4b84c69c17799bb8.webp"
+    },
+    {
+      "id": "3bfc238f-e6fc-4e18-9759-df88d72b5a41",
+      "title": "عمل عن بُعد (أونلاين) في مجال البيع المباشر والمبيعات",
+      "status": "active",
+      "telegram_message_id": 179,
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/3bfc238f-e6fc-4e18-9759-df88d72b5a41/b1ec37861c5e2736.webp"
+    },
+    {
+      "id": "71d9f365-dcd5-40e3-a1a4-1a6369f4f514",
+      "title": "مجلس ضغط للبيع",
+      "status": "active",
+      "telegram_message_id": 178,
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/71d9f365-dcd5-40e3-a1a4-1a6369f4f514/4364f954a8e2cdb1.jpg"
+    },
+    {
+      "id": "0c167703-2735-452e-b47f-6c95275e1687",
+      "title": "MINI Cooper 2013 | ميني كوبر 2013 | أناقة بريطانية بطابع مميز",
+      "status": "active",
+      "telegram_message_id": 177,
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/0c167703-2735-452e-b47f-6c95275e1687/4135785489c80e03.webp"
+    },
+    {
+      "id": "b70c224d-3f8b-4990-857a-31ffa32cec5e",
+      "title": "منظار ميكروسكوب رقمي بتكبير يصل إلى 1600X- في اليمن",
+      "status": "active",
+      "telegram_message_id": 176,
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/b70c224d-3f8b-4990-857a-31ffa32cec5e/dba2f3ab3d6de3e1.webp"
+    },
+    {
+      "id": "eab75ff4-cd21-4432-a66f-435a7f96fd21",
+      "title": "حامل شاشات تلفزيون جداري ثابت XR-960 للشاشات العملاقة من 60 إلى 120 بوصة بقوة",
+      "status": "active",
+      "telegram_message_id": 175,
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/eab75ff4-cd21-4432-a66f-435a7f96fd21/a480612175bf0333.webp"
+    },
+    {
+      "id": "357f1699-f7b9-4033-98f5-667a0bff896e",
+      "title": "لابتوب HP 15 فضي نظيف وكالة | Core i5 جيل 7 | هارد 512 SSD | بصمة | بسعر 265$",
+      "status": "active",
+      "telegram_message_id": 174,
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/357f1699-f7b9-4033-98f5-667a0bff896e/d9306e334ac4ac5f.webp"
+    },
+    {
+      "id": "604b9253-09f4-4ec2-b9b2-cba7631ce849",
+      "title": "نشر المحتوى وادارة صفحات التواصل الاجتماعي ( عمل أونلاين)",
+      "status": "active",
+      "telegram_message_id": 173,
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/604b9253-09f4-4ec2-b9b2-cba7631ce849/35dd6706e6203f75.webp"
+    }
+  ],
+  "error": null
+}
