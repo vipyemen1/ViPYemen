@@ -298,6 +298,49 @@ export function isServiceListing(l: QualityListing): boolean {
   return SERVICE_RE.test(text);
 }
 
+
+// ── v6.37.0: near-duplicate detection (same phone + close price + similar text) ──
+export function phoneKey(raw: any): string {
+  const d = str(raw).replace(/\D/g, "");
+  // Compare the last 9 digits so +967/0 prefixes and spacing do not matter.
+  return d.length >= 9 ? d.slice(-9) : "";
+}
+function bigrams(s: string): Set<string> {
+  const t = s.toLowerCase().replace(/[\s\p{P}\p{S}]+/gu, "");
+  const out = new Set<string>();
+  for (let i = 0; i < t.length - 1; i++) out.add(t.slice(i, i + 2));
+  return out;
+}
+export function textSimilarity(aRaw: any, bRaw: any): number {
+  const a = bigrams(str(aRaw)), b = bigrams(str(bRaw));
+  if (!a.size || !b.size) return 0;
+  let inter = 0;
+  for (const x of a) if (b.has(x)) inter++;
+  return (2 * inter) / (a.size + b.size);
+}
+export function isNearDuplicatePublished(l: QualityListing & { currency?: string | null; contact_phone?: string | null; source_url?: string | null; source_key?: string }, a: any): boolean {
+  const keyA = str(a.source_key || a.source_url || "");
+  const keyL = str(l.source_key || l.source_url || "");
+  if (keyA && keyL && keyA === keyL) return false;
+  const pL = phoneKey((l as any).contact_phone || (l.fields as any)?.phone);
+  const pA = phoneKey(a.contact_phone || a.phone || a.fields?.phone);
+  if (!pL || !pA || pL !== pA) return false;
+  const priceL = Number(l.price), priceA = Number(a.price);
+  if (!(Number.isFinite(priceL) && priceL > 0 && Number.isFinite(priceA) && priceA > 0)) return false;
+  const curL = normalizeGateCurrency((l as any).currency), curA = normalizeGateCurrency(a.currency);
+  if (curL && curA && curL !== curA) return false;
+  const diff = Math.abs(priceL - priceA) / Math.max(priceL, priceA);
+  if (diff > 0.05) return false;
+  const tSim = textSimilarity(l.title, a.title);
+  const dSim = textSimilarity(l.description, a.description);
+  const tNorm = str(l.title).trim();
+  const aNorm = str(a.title).trim();
+  const contains = Boolean(tNorm && aNorm && (tNorm.includes(aNorm) || aNorm.includes(tNorm)) && Math.min(tNorm.length, aNorm.length) >= 8);
+  // Require similar title AND similar description so one broker's different
+  // properties (same phone/price) are not all treated as duplicates.
+  return (tSim >= 0.65 || contains) && dSim >= 0.7;
+}
+
 export type PublishGateCheck = { key: "image" | "description" | "title" | "price" | "duplicate"; label: string; ok: boolean; detail?: string };
 export type PublishGateResult = { ok: boolean; checks: PublishGateCheck[]; reasons: string[] };
 

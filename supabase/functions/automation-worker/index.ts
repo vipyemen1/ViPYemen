@@ -5,7 +5,8 @@
 // Deploy: supabase functions deploy automation-worker --no-verify-jwt
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { normalizeChatId, parseChatIds, chatValidationError, channelHelp } from "../_shared/telegram.ts";
-import { validateForPublish } from "../_shared/quality.ts";
+import { validateForPublish, isNearDuplicatePublished } from "../_shared/quality.ts";
+import { sendListingToChat } from "../_shared/telegramFormat.ts";
 import { setAppConfig } from "../_shared/appConfig.ts";
 import { isServiceRoleKey } from "../_shared/auth.ts";
 
@@ -72,13 +73,14 @@ async function resolveChannels(sb: any) {
   return { ids: [...new Set(ids)], source, paused };
 }
 
-async function sendToChannels(token: string, ids: string[], makePayload: (id: string) => Record<string, unknown>) {
+async function sendToChannels(token: string, ids: string[], makePayload: (id: string) => Record<string, unknown> | Promise<any>, prebuilt = false) {
   const results: any[] = [];
   let firstOk: any = null;
   let lastErr = "";
   for (const id of ids) {
     try {
-      const sent = await tg(token, "sendMessage", makePayload(id));
+      const payload = await makePayload(id);
+      const sent = prebuilt ? payload : await tg(token, "sendMessage", payload);
       const r = { ok: true, chat_id: String(sent.chat?.id ?? id), message_id: sent.message_id };
       results.push(r);
       if (!firstOk) firstOk = r;
@@ -171,6 +173,17 @@ Deno.serve(async (req) => {
             skipped++; results.push({ id: job.id, type: jobType, outcome: "skipped", reason: "quality_gate", missing: gate.missing });
             continue;
           }
+          // v6.37.0: near-duplicate guard before sending.
+          try {
+            const { data: pubs } = await sb.from("listings").select("id,title,description,source_url,price,currency,contact_phone,fields").eq("status", "active").neq("id", listingId).limit(2000);
+            const dup = (pubs || []).some((a: any) => isNearDuplicatePublished({ ...listing, source_key: listing.source_url }, a));
+            if (dup) {
+              await sb.from("listings").update({ status: "pending_review", telegram_message_id: null, telegram_published_at: null, admin_note: "محجوز v6.37.0 — تشابه مع منشور قائم (نفس الهاتف والسعر وعنوان/وصف مشابه)" }).eq("id", listingId);
+              await sb.rpc("complete_system_job", { p_id: job.id, p_result: { skipped: "near_duplicate", listing_id: listingId } });
+              skipped++; results.push({ id: job.id, type: jobType, outcome: "skipped", reason: "near_duplicate" });
+              continue;
+            }
+          } catch { /* do not block on guard error */ }
           if (listing.telegram_message_id) {
             await sb.rpc("complete_system_job", { p_id: job.id, p_result: { skipped: "already_published", message_id: listing.telegram_message_id, listing_id: listingId } });
             skipped++; results.push({ id: job.id, type: jobType, outcome: "already_published" });
@@ -181,14 +194,7 @@ Deno.serve(async (req) => {
           if (!channels.ids.length) throw new Error(`لم تُضبط قناة تيليجرام بعد. ${channelHelp()}`);
 
           try {
-            const text = listingText(listing);
-            const sent = await sendToChannels(token, channels.ids, (id) => {
-              const payload: Record<string, unknown> = { chat_id: id, text, disable_web_page_preview: true };
-              if (listing.source_url) {
-                payload.reply_markup = { inline_keyboard: [[{ text: "عرض المصدر الأصلي", url: String(listing.source_url) }]] };
-              }
-              return payload;
-            });
+            const sent = await sendToChannels(token, channels.ids, (id) => sendListingToChat(tg, token, id, listing), true);
             await sb.from("listings").update({
               telegram_message_id: sent.first.message_id,
               telegram_published_at: new Date().toISOString(),

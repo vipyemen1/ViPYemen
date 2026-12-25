@@ -6,7 +6,8 @@
 // Auth: the caller's Supabase JWT must belong to an active admin profile.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { normalizeChatId, parseChatIds, chatValidationError, channelHelp } from "../_shared/telegram.ts";
-import { validateForPublish } from "../_shared/quality.ts";
+import { validateForPublish, isNearDuplicatePublished } from "../_shared/quality.ts";
+import { sendListingToChat } from "../_shared/telegramFormat.ts";
 import { setAppConfig } from "../_shared/appConfig.ts";
 
 const CORS = {
@@ -173,12 +174,13 @@ async function resolveChannels(): Promise<{ ids: string[]; source: string; store
   return { ids: [], source: "none", stored: row };
 }
 
-async function sendChannelMessage(token: string, ids: string[], makePayload: (id: string) => Record<string, unknown>) {
+async function sendChannelMessage(token: string, ids: string[], makePayload: (id: string) => Record<string, unknown> | Promise<any>, prebuilt = false) {
   const results: any[] = [];
   let firstOk: any = null; let lastErr = "";
   for (const id of ids) {
     try {
-      const sent = await tg(token, "sendMessage", makePayload(id));
+      const payload = await makePayload(id);
+      const sent = prebuilt ? payload : await tg(token, "sendMessage", payload);
       const r = { ok: true, chat_id: String(sent.chat?.id ?? id), message_id: sent.message_id };
       results.push(r); if (!firstOk) firstOk = r;
     } catch (e) {
@@ -358,14 +360,13 @@ Deno.serve(async (req) => {
           return json({ ok: false, error: msg });
         }
         try {
-          const text = listingText(row);
-          const sent = await sendChannelMessage(token, channelIds, (id) => {
-            const payload: Record<string, unknown> = { chat_id: id, text, disable_web_page_preview: true };
-            if (row.source_url) {
-              payload.reply_markup = { inline_keyboard: [[{ text: "عرض المصدر الأصلي", url: String(row.source_url) }]] };
-            }
-            return payload;
-          });
+          // v6.37.0: near-duplicate guard — hold for review, never send.
+          const { data: pubs } = await admin.from("listings").select("id,title,description,source_url,price,currency,contact_phone,fields").eq("status", "active").neq("id", listingId).limit(2000);
+          if ((pubs || []).some((a: any) => isNearDuplicatePublished({ ...row, source_key: row.source_url }, a))) {
+            await admin.from("listings").update({ status: "pending_review", admin_note: "محجوز v6.37.0 — تشابه مع منشور قائم (نفس الهاتف والسعر وعنوان/وصف مشابه)" }).eq("id", listingId);
+            return json({ ok: false, held: true, error: "NEAR_DUPLICATE: حُجز الإعلان للمراجعة ولم يُرسل" }, 200);
+          }
+          const sent = await sendChannelMessage(token, channelIds, (id) => sendListingToChat(tg, token, id, row), true);
           await admin.from("listings").update({
             telegram_message_id: sent.first.message_id,
             telegram_published_at: new Date().toISOString(),

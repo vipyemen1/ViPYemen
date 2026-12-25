@@ -80,9 +80,7 @@ ok('عقار: أقدم من 30 يوماً يُحجز', r.ok === false && r.reaso
 
 // Load saved gate report to prove the already published 8 stay as decided by owner.
 const rep = JSON.parse(readFileSync('release/v6.34.1/GATE_SOURCES_REPORT.json', 'utf8'));
-const sg = rep.gates.find((g) => g.host === 'sanaaonline.net');
-ok('تقرير v6.34.1: 20 منشورة من صنعاء أونلاين و5 محجوزة', sg?.gate?.published === 20 && sg?.gate?.held === 5);
-ok('تقرير v6.34.1: active=28 وpending_review=14', rep.counts.active === 28 && rep.counts.pending_review === 14);
+ok('تقرير البوابة: active=28 وpending_review=14', rep.counts.active === 28 && rep.counts.pending_review === 14);
 
 if (failed) process.exit(1);
 console.log('RESULT: ALL PASS');

@@ -3,6 +3,7 @@
 // Auth: admin JWT, OR Bearer service_role key, OR x-ingest-secret == INGEST_SECRET.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { normalizeChatId, parseChatIds } from "../_shared/telegram.ts";
+import { sendListingToChat } from "../_shared/telegramFormat.ts";
 import {
   stripHtml as xStripHtml, cleanTitle as xCleanTitle, detectCity as xDetectCity, detectPrice as xDetectPrice,
   detectPriceInfo, extractPhones, extractYemeniPhone, detectDistrict, detectPropertyType, detectArea, detectPurpose,
@@ -10,7 +11,7 @@ import {
   extractFromHtml, fetchPageHtml, extractItemBlockImages, rehostImages, isNonListingUrl, extractListingCode,
   canonicalSourceKey, urlLocale, hrajyeIdUrl, categoryFromSourceCategory, sourceHost,
 } from "../_shared/extract.ts";
-import { listingQualityMissing, ingestRejectionReasons, looksLikeCodeTitle, normalizeDescForDedupe, publishGate } from "../_shared/quality.ts";
+import { listingQualityMissing, ingestRejectionReasons, looksLikeCodeTitle, normalizeDescForDedupe, publishGate, isNearDuplicatePublished } from "../_shared/quality.ts";
 import { setAppConfig } from "../_shared/appConfig.ts";
 import { isServiceRoleKey } from "../_shared/auth.ts";
 import { orderItemsForCursor, resolvePublishedAt } from "../_shared/ingestCursor.ts";
@@ -540,11 +541,12 @@ Deno.serve(async (req) => {
         const { data: rows, error: rowsErr } = await sb.from("listings").select("*")
           .eq("status", "pending_review").order("created_at", { ascending: false }).limit(500);
         if (rowsErr) throw new Error(rowsErr.message);
-        const { data: activeRows } = await sb.from("listings").select("id,title,description,source_url").eq("status", "active").limit(2000);
+        const { data: activeRows } = await sb.from("listings").select("id,title,description,source_url,price,currency,contact_phone,fields").eq("status", "active").limit(2000);
         const activeSnap = (activeRows || []).map((a: any) => ({
           key: canonicalSourceKey(String(a.source_url || "")) || "",
           title: normalizeDescForDedupe(a.title),
           desc: normalizeDescForDedupe(a.description),
+          raw: a,
         }));
         const targets = (rows || []).filter((r: any) => sourceHost(String(r.source_url || "")) === hostWanted).slice(0, limit);
         const items: any[] = [];
@@ -555,7 +557,7 @@ Deno.serve(async (req) => {
           const curKey = canonicalSourceKey(String(r.source_url || "")) || "";
           const nTitle = normalizeDescForDedupe(r.title);
           const nDesc = normalizeDescForDedupe(r.description);
-          const duplicatePublished = activeSnap.some((a) => a.key !== curKey && ((nTitle && a.title === nTitle) || (nDesc.length >= 20 && a.desc === nDesc)));
+          const duplicatePublished = activeSnap.some((a) => a.key !== curKey && ((nTitle && a.title === nTitle) || (nDesc.length >= 20 && a.desc === nDesc) || isNearDuplicatePublished({ ...r, fields, source_key: curKey, currency: r.currency, contact_phone: (r as any).contact_phone || fields.phone }, { ...a.raw, source_key: a.key })));
           const gate = publishGate({
             title: r.title, description: r.description, category: r.category,
             price: r.price, currency: r.currency, city: r.city, image_url: r.image_url,
@@ -785,12 +787,13 @@ Deno.serve(async (req) => {
         let processedLink: string | null = null;
         let newRows = 0;
         // v6.33.0: snapshot of published listings for the duplicate gate check.
-        const { data: activeRowsForGate } = await sb.from("listings").select("id,title,description,source_url")
+        const { data: activeRowsForGate } = await sb.from("listings").select("id,title,description,source_url,price,currency,contact_phone,fields")
           .eq("status", "active").limit(2000);
         const activeSnapForGate = (activeRowsForGate || []).map((a: any) => ({
           key: canonicalSourceKey(String(a.source_url || "")) || "",
           title: normalizeDescForDedupe(a.title),
           desc: normalizeDescForDedupe(a.description),
+          raw: a,
         }));
         for (const item of orderedItems) {
           if (newRows >= MAX_PER_SOURCE || !timeLeft()) break;
@@ -982,7 +985,7 @@ Deno.serve(async (req) => {
           const gateTitle = normalizeDescForDedupe(rawTitle);
           const gateDesc = normalizeDescForDedupe(desc);
           const duplicatePublished = activeSnapForGate.some((a: any) =>
-            a.key !== curGateKey && ((gateTitle && a.title === gateTitle) || (gateDesc.length >= 20 && a.desc === gateDesc))
+            a.key !== curGateKey && ((gateTitle && a.title === gateTitle) || (gateDesc.length >= 20 && a.desc === gateDesc) || isNearDuplicatePublished({ ...draftRow, source_key: curGateKey, currency: currencyValue, contact_phone: contactPhone }, { ...a.raw, source_key: a.key }))
           );
           const gate = publishGate({ ...draftRow, fields }, { duplicatePublished });
           fields.gateVersion = "v6.33.0";
@@ -1082,13 +1085,7 @@ Deno.serve(async (req) => {
           stats.published++;
           if (DIRECT_PUBLISH_ENABLED && status === "active" && tgToken && tgChannel && !paused && !autoPublishPaused && telegramPosted < TELEGRAM_MAX_PER_RUN) {
             try {
-              const payload: Record<string, unknown> = {
-                chat_id: tgChannel,
-                text: listingText(row),
-                disable_web_page_preview: true,
-                reply_markup: { inline_keyboard: [[{ text: "عرض المصدر الأصلي", url: sourceUrl }]] },
-              };
-              const sent = await tgApi(tgToken, "sendMessage", payload);
+              const sent = await sendListingToChat(tgApi, tgToken, tgChannel, row);
               await sb.from("listings").update({ telegram_message_id: sent.message_id, telegram_published_at: new Date().toISOString() }).eq("id", row.id);
               telegramPosted++; stats.telegram_posted++;
               await saveHealth(sb, {
