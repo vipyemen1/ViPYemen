@@ -199,7 +199,7 @@ export function normalizeCurrency(raw: unknown): string {
   if (!s) return "";
   if (/USD|\$|دولار/.test(s)) return "USD";
   if (/SAR|سعودي|ر\.?\s*س/.test(s)) return "SAR";
-  if (/YER|ريال|ر\.?\s*ي/.test(s)) return "YER";
+  if (/YER\s*OLD|YER|ريال|ر\.?\s*ي/.test(s)) return "YER";
   return "";
 }
 
@@ -472,6 +472,7 @@ export type ExtractedPage = {
   adText?: string;
   sourceCategory?: string;
   sourceSubcategory?: string;
+  postedAt?: string;
 };
 
 type HrajyeMeta = { title: string; description: string; priceLine: string; cityRaw: string; districtRaw: string; sourceCategory: string; sourceSubcategory: string };
@@ -574,6 +575,21 @@ function extractHrajyePage(html: string, baseUrl: string): ExtractedPage {
   };
 }
 
+
+/** v6.38.0: read area from the ad description, including Arabic "لبنتين"/"لبنة". */
+export function extractAreaFromText(raw: any): string {
+  const text = String(raw || "");
+  const m = text.match(/المساحة\s*:?\s*([^\n\r]{1,60})/);
+  const seg = m ? m[1] : "";
+  if (seg) {
+    if (/لبنتين/.test(seg)) return "2 لبنة";
+    if (/لبنة|لبنه|لبن\b/.test(seg) && !/\d/.test(seg)) return "1 لبنة";
+    const d = detectArea(seg);
+    if (d) return d;
+  }
+  return detectArea(text);
+}
+
 export function extractFromHtml(htmlRaw: string, baseUrl?: string): ExtractedPage {
   const html = String(htmlRaw || "");
   let host = "";
@@ -591,7 +607,7 @@ export function extractFromHtml(htmlRaw: string, baseUrl?: string): ExtractedPag
   for (const m of html.matchAll(/<meta[^>]+content=["']([^"']+)["'][^>]*(?:property|name)=["'](?:og:image(?::secure_url|:url)?|twitter:image)["']/gi)) addImg(m[1]);
 
   // JSON-LD
-  let ldTitle = ""; let ldDesc = ""; let ldPrice: number | null = null; let ldCurrency = ""; let ldCity = ""; let ldDistrict = ""; let ldArea = ""; let ldType = ""; let ldPhone = "";
+  let ldTitle = ""; let ldDesc = ""; let ldPrice: number | null = null; let ldCurrency = ""; let ldCity = ""; let ldDistrict = ""; let ldArea = ""; let ldType = ""; let ldPhone = ""; let ldPostedAt = "";
   for (const m of html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
     try {
       const parsed = JSON.parse(decodeEntities(m[1]).trim());
@@ -606,6 +622,7 @@ export function extractFromHtml(htmlRaw: string, baseUrl?: string): ExtractedPag
             if (nd.length > ldDesc.length) ldDesc = nd;
           }
           if (!ldType && node["@type"]) ldType = String(node["@type"]);
+          if (!ldPostedAt && (node.datePosted || node.datePublished)) ldPostedAt = String(node.datePosted || node.datePublished);
           const imgs = Array.isArray(node.image) ? node.image : node.image ? [node.image] : [];
           for (const im of imgs) addImg(typeof im === "string" ? im : im?.url || im?.contentUrl);
           const offers = Array.isArray(node.offers) ? node.offers[0] : node.offers;
@@ -681,7 +698,12 @@ export function extractFromHtml(htmlRaw: string, baseUrl?: string): ExtractedPag
   let priceInfo = detectPriceInfo(`${cleanOgTitle} ${adContent}`, baseUrl, ldObj);
   if (priceInfo.price === null && !adContent && bodyText) priceInfo = detectPriceInfo(`${cleanOgTitle} ${bodyText}`, baseUrl, ldObj);
   const phones = extractPhones(`${cleanOgTitle} ${adContent} ${ldPhone}`);
-  const phoneFallback = phones.length ? phones : (hostName === "sakank.com" || hostName === "sanaaonline.net" ? [] : extractPhones(bodyText));
+  // v6.38.0: sakank phone is in HTML (wa.me / tel), not in JSON-LD.
+  const waHtml = html.match(/wa\.me\/(\d{6,15})/i)?.[1] || "";
+  const telHtml = html.match(/href=["']tel:([^"']+)["']/i)?.[1] || "";
+  const phoneFallback = phones.length ? phones : (hostName === "sakank.com" && (waHtml || telHtml)
+    ? extractPhones(`${waHtml} ${telHtml}`)
+    : (hostName === "sakank.com" || hostName === "sanaaonline.net" ? [] : extractPhones(bodyText)));
   const cityResolved = resolveCity(`${cleanOgTitle} ${adContent} ${ldCity}`, ldCity);
   return {
     title: cleanOgTitle,
@@ -696,9 +718,10 @@ export function extractFromHtml(htmlRaw: string, baseUrl?: string): ExtractedPag
     city: cityResolved,
     district: detectDistrict(`${cleanOgTitle} ${adContent}`) || ldDistrict,
     propertyType: detectPropertyType(`${cleanOgTitle} ${adContent} ${bodyText}`) || detectPropertyType(ldType),
-    area: detectArea(`${adContent} ${bodyText}`) || ldArea,
+    area: (hostName === "sakank.com" ? extractAreaFromText(`${ldDesc} ${descText} ${adContent}`) : "") || detectArea(`${adContent} ${bodyText}`) || ldArea,
     purpose: detectPurpose(`${cleanOgTitle} ${adContent}`),
     phone: phoneToE164(phoneFallback[0] || ""),
+    postedAt: ldPostedAt || undefined,
     rawText: bodyText.slice(0, 12000),
     adText: adContent.slice(0, 12000),
   };

@@ -4,6 +4,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { normalizeChatId, parseChatIds } from "../_shared/telegram.ts";
 import { sendListingToChat } from "../_shared/telegramFormat.ts";
+// v6.38.0: sakank area from description and datePosted are filled by extractFromHtml.
 import {
   stripHtml as xStripHtml, cleanTitle as xCleanTitle, detectCity as xDetectCity, detectPrice as xDetectPrice,
   detectPriceInfo, extractPhones, extractYemeniPhone, detectDistrict, detectPropertyType, detectArea, detectPurpose,
@@ -410,7 +411,7 @@ async function reprocessListings(sb: any, limit = 100, pendingOnly = true) {
       const district = detectDistrict(adText) || page?.district || String(existingFields.district || "");
       const category = String(r.category || page?.sourceCategory || "real_estate");
       const propertyType = page?.propertyType || detectPropertyType(adText) || String(existingFields.propertyType || "");
-      const area = page?.area || detectArea(adText) || String(existingFields.area || "");
+      const area = page?.area || detectArea(`${adText} ${rowDesc}`) || String(existingFields.area || "");
       const purpose = page?.purpose || detectPurpose(adText) || String(existingFields.purpose || "");
 
       const fields: Record<string, any> = { ...existingFields };
@@ -419,6 +420,7 @@ async function reprocessListings(sb: any, limit = 100, pendingOnly = true) {
       fields.priceSource = priceInfo.priceSource === "text" ? "نص الإعلان" : priceInfo.priceSource === "json_ld" ? "بيانات المصدر المنظمة (JSON-LD)" : "غير محدد";
       if (priceInfo.priceConflict) fields.priceConflict = priceInfo.priceConflict; else delete fields.priceConflict;
       if (phone) { fields.phone = phone; fields.phoneSource = phoneSource; }
+      if (page?.postedAt) fields.postedAt = page.postedAt;
       if (district) fields.district = district;
       if (propertyType && category === "real_estate") fields.propertyType = propertyType;
       if (area && category === "real_estate") fields.area = area;
@@ -579,6 +581,14 @@ Deno.serve(async (req) => {
             patch.admin_note = `بوابة الجودة v6.36.0 — اجتاز كل الشروط${strictRE ? " (عقار: معيار الاكتمال الثماني)" : ""} (نشر تلقائي)`;
             decision = "published";
             published++;
+            // v6.38.0: deliver newly published listings through the queue once.
+            try {
+              await sb.rpc("enqueue_system_job", {
+                p_job_type: "telegram_publish",
+                p_payload: { listing_id: r.id },
+                p_dedupe_key: `telegram:listing:${r.id}`,
+              });
+            } catch { /* worker retries on next pass */ }
           } else {
             patch.status = "pending_review";
             patch.admin_note = `بوابة الجودة v6.36.0 — محجوز: ${gate.reasons.join("، ")}`;
@@ -917,7 +927,7 @@ Deno.serve(async (req) => {
           const city = resolveCity(adExtractText, page?.city || "") || xDetectCity(`${rawTitle} ${desc}`) || "";
           const district = (page?.district || "") || detectDistrict(adExtractText) || "";
           const propertyType = page?.propertyType || detectPropertyType(adExtractText) || "";
-          const area = page?.area || detectArea(`${adExtractText} ${page?.adText || ""}`) || "";
+          const area = page?.area || detectArea(`${adExtractText} ${desc} ${page?.adText || ""}`) || "";
           const purpose = page?.purpose || detectPurpose(adExtractText) || "";
           const extractedPhone = extractYemeniPhone(`${item.title || ""} ${rawTitle0} ${desc} ${page?.phone || ""} ${page?.adText || ""}`);
           const phones = extractedPhone ? [extractedPhone.replace(/\D/g, "")] : (page?.phone ? [String(page.phone).replace(/\D/g, "")] : extractPhones(`${rawTitle} ${desc}`));
@@ -928,6 +938,7 @@ Deno.serve(async (req) => {
           if (area) fields.area = area;
           if (district) fields.district = district;
           if (purpose) fields.purpose = purpose;
+          if (page?.postedAt) fields.postedAt = page.postedAt;
           if (currencyValue) fields.currency = currencyValue;
           fields.currencySource = currencySource || "غير محدد";
           fields.priceSource = detectedPrice.priceSource === "text" ? "نص الإعلان" : detectedPrice.priceSource === "json_ld" ? "بيانات المصدر المنظمة (JSON-LD)" : "غير محدد";
