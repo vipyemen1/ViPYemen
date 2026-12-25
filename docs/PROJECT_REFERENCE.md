@@ -2,8 +2,8 @@
 
 ## الحالة المؤكدة
 - لا إعلان منشور: active = 0.
-- pending_review: 31 (25 صنعاء أونلاين + 6 سكنك) قبل دفعة حراجية.
-- rejected: 192، archived: 210، blocked: 5.
+- pending_review: 37 (كان 31: 25 صنعاء أونلاين + 6 سكنك قبل دفعة حراجية؛ أضاف تشغيل v6.32.0 ستة صفوف pending_review).
+- rejected: 188 (كان 192؛ أُحيي 4 صفوف مرفوضة إلى pending_review في تشغيل v6.32.0)، archived: 210، blocked: 6 (كان 5؛ أضاف تشغيل v6.32.0 صفاً محظوراً واحداً).
 - auto_publish_paused = true، ingest_quarantine_mode = true.
 - المصدر النشط الوحيد: حراجية https://hrajye.com/sitemap_opportunities.xml
 - Workflow permissions في GitHub: Read and write + السماح بإنشاء طلبات الدمج (مفعّلة ومحفوظة).
@@ -26,7 +26,7 @@
 - العروض الترويجية من المستخدمين (بنود 4-10): بانتظار عرض نص الهجرة وموافقة المالك.
 - iOS: محظور لغياب حساب Apple Developer وشهاداته.
 - برنامج سطح المكتب: المصدر في apps/windows-app ولم يُبنَ بعد.
-- التحقق من دفعة حراجية الأولى في الحجر وعددها وجودتها.
+- التحقق من دفعة حراجية الأولى في الحجر وعددها وجودتها (بدأ في v6.32.0: 6 صفوف pending_review من 41 رابطاً).
 
 ## قاعدة العمل
 كل تقرير جديد يبدأ بتحديث قسمي "الحالة المؤكدة" و"بنود مفتوحة" في هذا الملف، ولا يكرر شرح ما هو ثابت أعلاه.
@@ -44,3 +44,7 @@
 - الاختبار: `scripts/test-v6320-ingest.mjs` يثبت أن تشغيلين متتاليين يعالجان روابط مختلفة (10+10 بلا تكرار)، وأن 40 رابطاً تُغطى عبر التشغيلات، وأن الصف المُحيا لا يحمل `published_at` فارغاً.
 - تشغيل الجلب مرة واحدة وتسجيل صف `ingest_logs` الجديد: `release/v6.32.0/INGEST_LOG_LAST.md` (يُنتَج عبر `.github/workflows/ingest-run-v6320.yml` بعد نجاح نشر الدالة).
 - لا تغيير في الحجر: `auto_publish_paused = true` و`ingest_quarantine_mode = true`، ولا نشر ولا حذف ولا SQL جديد.
+- نتيجة تشغيل الجلب مرة واحدة (سير العمل https://github.com/vipyemen1/ViPYemen/actions/runs/51839469562، HTTP 200، ok=true):
+  - صف `ingest_logs` الجديد `b6e4ec2d-cc6a-43b5-b23f-6656688f0805` بتاريخ `2026-12-25T19:53:51.483+00:00`.
+  - fetched=41، inserted=7 (revived=4)، pending=6، rejected=0، published=0، blocked=1، skipped_duplicate=15، error=null.
+  - التقرير الكامل: `release/v6.32.0/INGEST_LOG_LAST.md` و`release/v6.32.0/INGEST_LOG_LAST.json` (الالتزام `df8f40e`).
