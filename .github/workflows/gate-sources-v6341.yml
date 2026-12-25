@@ -1,0 +1,39 @@
+name: Apply Fixed Gate to SanaaOnline and Sakank v6.34.1
+
+on:
+  workflow_run:
+    workflows: ["Deploy Supabase Auto-Ingest Function"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gate-sources-v6341
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Apply fixed gate to pending rows of the two sources
+        env:
+          SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/apply-gate-sources-v6341.mjs
+      - name: Commit report
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add release/v6.34.1/GATE_SOURCES_REPORT.md release/v6.34.1/GATE_SOURCES_REPORT.json
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "docs(v6.34.1): gate decisions for sanaaonline and sakank pending [skip ci]"
+          git pull --rebase origin main || true
+          git push origin HEAD:main

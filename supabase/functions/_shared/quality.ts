@@ -69,7 +69,11 @@ export function hasPrice(l: QualityListing): boolean {
 
 export function titleIsArabicDescriptive(titleRaw: any): boolean {
   const t = str(titleRaw).trim();
+  // v6.34.1: a title must contain at least one real Arabic word (2+ Arabic letters).
+  // Latin model names and numbers are allowed inside an Arabic title, but a
+  // Latin-only title (e.g. "MINI Cooper 2013") is never accepted.
   if (!AR.test(t)) return false;
+  if (!/[\u0600-\u06FF]{2,}/.test(t)) return false;
   if (t.length < 5) return false;
   const low = t.toLowerCase();
   if (GENERIC_TITLES.has(low)) return false;
@@ -211,13 +215,13 @@ export function validateForPublish(l: QualityListing): { ok: boolean; missing: s
 
 export const GATE_MIN_DESCRIPTION = 40;
 export const GATE_STRONG_DESCRIPTION = 80;
-export type PriceClass = "vehicle" | "furniture" | "electronics" | "general";
+export type PriceClass = "vehicle" | "furniture" | "electronics" | "service" | "general";
 export type PriceRange = [number, number];
 
 const VEHICLE_RE = /(سيار|سياره|سيارة|تويوتا|انفنيتي|كوبر|mini\s*cooper|هايلوكس|كامري|لكزس|مرسيدس|هيونداي|كيا|نيسان|شيفروليه|فورد|جيب|دراجة|دراجه|موتر)/i;
 const FURNITURE_RE = /(أثاث|اثاث|ديكور|تحف|مجلس|مجالس|مفروشات|مطبخ|ستائر|سجاد)/;
 const ELECTRONICS_RE = /(أجهزة|اجهزة|إلكترون|الكترون|كمبيوتر|جوالات|هواتف|تلفزيونات|لابتوب|حاسوب|صوتيات)/;
-const SERVICE_RE = /(خدمة|خدمات|معلم|مقاولات|صيانة|تركيب|تصميم|برمجة|تطوير|تسويق|وظيفة|وظائف|توظيف|مطلوب)/;
+const SERVICE_RE = /(خدمة|خدمات|معلم|مقاولات|صيانة|تركيب|تصميم|برمجة|تطوير|تسويق|وظيفة|وظائف|توظيف|مطلوب|تصنيع|مصنع|ورشة|طباعة|نقل|توصيل|دروس|تعليم|استشارات|مقاول)/;
 
 // Reasonable price range per section and currency (inclusive).
 const CATEGORY_RANGES: Record<string, Record<string, PriceRange>> = {
@@ -231,12 +235,17 @@ export const CLASS_RANGES: Record<PriceClass, Record<string, PriceRange>> = {
   vehicle: { YER: [500_000, 1_000_000_000], SAR: [20_000, 200_000_000], USD: [1_500, 20_000_000] },
   furniture: { YER: [100_000, 1_000_000_000], SAR: [1_000, 200_000_000], USD: [100, 20_000_000] },
   electronics: { YER: [3_000, 1_000_000_000], SAR: [50, 100_000_000], USD: [10, 5_000_000] },
+  // v6.34.1: services and manufacturing have their own range (not the product range).
+  service: { YER: [5_000, 5_000_000], SAR: [50, 500_000], USD: [10, 500_000] },
 };
 
 export function priceClassOf(l: QualityListing): PriceClass {
   const cat = str(l.category).toLowerCase();
   if (cat === "real_estate" || cat === "realestate" || cat === "jobs") return "general";
   const src = `${str((l.fields as any)?.sourceCategory)} ${str((l.fields as any)?.sourceSubcategory)} ${str(l.title)}`;
+  // Subcategory/title signals, most specific first. Services/manufacturing
+  // (e.g. تصنيع أفران) are not priced like goods.
+  if (SERVICE_RE.test(str((l.fields as any)?.sourceSubcategory)) || SERVICE_RE.test(str((l.fields as any)?.sourceCategory)) || SERVICE_RE.test(str(l.title))) return "service";
   if (VEHICLE_RE.test(src)) return "vehicle";
   if (FURNITURE_RE.test(src)) return "furniture";
   if (ELECTRONICS_RE.test(src)) return "electronics";
@@ -280,7 +289,7 @@ export type PublishGateResult = { ok: boolean; checks: PublishGateCheck[]; reaso
 
 export function publishGate(
   l: QualityListing & { currency?: string | null; duplicatePublished?: boolean },
-  opts?: { duplicatePublished?: boolean },
+  opts?: { duplicatePublished?: boolean; strictRealEstate?: boolean },
 ): PublishGateResult {
   const title = str(l.title).trim();
   const desc = str(l.description).trim();
@@ -348,6 +357,37 @@ export function publishGate(
 
   const dup = Boolean(opts?.duplicatePublished ?? l.duplicatePublished);
   checks.push({ key: "duplicate", label: "لا تكرار مع منشور قائم", ok: !dup, detail: dup ? "مكرر لمنشور قائم (نفس العنوان/الوصف/المصدر)" : "لا تكرار" });
+
+  // v6.34.1: optional stricter profile for real-estate listings (sakank etc.).
+  // Every extra check must pass; missing data stays pending_review with reason.
+  if (opts?.strictRealEstate && (str(l.category) === "real_estate" || str(l.category) === "realestate")) {
+    const f = l.fields || {};
+    const imgs = imageList(l);
+    const imgOk2 = imgs.length >= 3;
+    checks.push({ key: "images3" as any, label: "3 صور حقيقية على الأقل", ok: imgOk2, detail: imgOk2 ? `${imgs.length} صور` : `صور ${imgs.length} فقط (المطلوب 3)` });
+    const district = str((f as any).district || (f as any).neighborhood || (f as any).areaName || "").trim();
+    const districtOk = district.length >= 2;
+    checks.push({ key: "district" as any, label: "المدينة والحي محددان", ok: districtOk, detail: districtOk ? `الحي: ${district.slice(0, 40)}` : "الحي مفقود" });
+    const ptype = str((f as any).propertyType || "").trim();
+    const ptypeOk = Boolean(ptype) || PROPERTY_TYPE_WORDS.test(str(l.title));
+    checks.push({ key: "propertyType" as any, label: "نوع العقار محدد", ok: ptypeOk, detail: ptypeOk ? (ptype || "من العنوان") : "نوع العقار مفقود" });
+    const purpose = str((f as any).purpose || "").trim();
+    const purposeOk = /(بيع|إيجار|ايجار|للبيع|للإيجار|sale|rent)/i.test(`${purpose} ${str(l.title)}`);
+    checks.push({ key: "purpose" as any, label: "الغرض بيع أو إيجار", ok: purposeOk, detail: purposeOk ? "محدد" : "الغرض غير محدد" });
+    const areaRaw = `${str((f as any).area)} ${str(l.title)}`;
+    const areaOk = /(\d+\s*(متر|م2|م²|لبن|لبنة|لبنه)|(?:متر|م2|لبن|لبنة|لبنه)\s*\d+)/i.test(areaRaw);
+    checks.push({ key: "area" as any, label: "المساحة بالمتر أو اللبنة", ok: areaOk, detail: areaOk ? "مذكورة" : "المساحة مفقودة" });
+    const phone = str((f as any).phone || "").replace(/[^0-9+]/g, "");
+    const phoneOk = /^((\+?967)|0)?7[0-9]{8}$/.test(phone.replace(/^\+?9670?/, "")) || /^7[0-9]{8}$/.test(phone.replace(/^(\+?967|0)/, "")) || /^https?:\/\//i.test(str(l.source_url || (f as any).sourceUrl || ""));
+    checks.push({ key: "contact" as any, label: "رقم يمني صحيح أو رابط تواصل المصدر", ok: phoneOk, detail: phoneOk ? "متوفر" : "التواصل مفقود أو غير صحيح" });
+    const desc60 = descriptionQuality(title, desc, 60);
+    const descOk2 = desc60.ok;
+    checks.push({ key: "description60" as any, label: "وصف حقيقي ≥60 حرفاً", ok: descOk2, detail: descOk2 ? `${desc.length} حرفاً` : `وصف ${desc.length} حرفاً فقط (المطلوب 60)` });
+    const postedRaw = str((f as any).postedAt || (f as any).sourcePostedAt || (l as any).created_at || "").slice(0, 10);
+    const postedMs = Date.parse(postedRaw);
+    const freshOk = Number.isFinite(postedMs) && (Date.now() - postedMs) <= 30 * 86400000;
+    checks.push({ key: "fresh30" as any, label: "تاريخ نشر حديث ≤30 يوماً", ok: freshOk, detail: freshOk ? `منشور ${postedRaw}` : (postedRaw ? `أقدم من 30 يوماً (${postedRaw})` : "تاريخ النشر مفقود") });
+  }
 
   const reasons = checks.filter((c) => !c.ok).map((c) => c.detail || c.label);
   return { ok: reasons.length === 0, checks, reasons };

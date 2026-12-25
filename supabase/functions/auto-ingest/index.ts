@@ -535,6 +535,7 @@ Deno.serve(async (req) => {
       const nowIso = new Date().toISOString();
       try {
         const hostWanted = String(body.source_host || "hrajye.com").toLowerCase().replace(/^www\./, "");
+        const strictRE = body.profile === "strict_real_estate" || (hostWanted === "sakank.com" && body.profile !== "standard");
         const limit = Math.min(Math.max(Number(body.limit) || 50, 1), 200);
         const { data: rows, error: rowsErr } = await sb.from("listings").select("*")
           .eq("status", "pending_review").order("created_at", { ascending: false }).limit(500);
@@ -559,8 +560,8 @@ Deno.serve(async (req) => {
             title: r.title, description: r.description, category: r.category,
             price: r.price, currency: r.currency, city: r.city, image_url: r.image_url,
             fields, quality_override: r.quality_override === true,
-          }, { duplicatePublished });
-          fields.gateVersion = "v6.33.0";
+          }, { duplicatePublished, strictRealEstate: strictRE });
+          fields.gateVersion = "v6.34.1";
           fields.gateCheckedAt = nowIso;
           fields.gateChecks = gate.checks;
           fields.gateReasons = gate.reasons;
@@ -571,12 +572,12 @@ Deno.serve(async (req) => {
             patch.status = "active";
             patch.published_at = resolvePublishedAt(r.published_at, nowIso);
             patch.expires_at = new Date(Date.now() + days * 86400000).toISOString();
-            patch.admin_note = "بوابة الجودة v6.33.0 — اجتاز الشروط الخمسة (نشر تلقائي)";
+            patch.admin_note = `بوابة الجودة v6.34.1 — اجتاز كل الشروط${strictRE ? " (عقار: معيار الاكتمال الثماني)" : ""} (نشر تلقائي)`;
             decision = "published";
             published++;
           } else {
             patch.status = "pending_review";
-            patch.admin_note = `بوابة الجودة v6.33.0 — محجوز: ${gate.reasons.join("، ")}`;
+            patch.admin_note = `بوابة الجودة v6.34.1 — محجوز: ${gate.reasons.join("، ")}`;
             held++;
           }
           const { error: uErr } = await sb.from("listings").update(patch).eq("id", r.id);
@@ -595,7 +596,7 @@ Deno.serve(async (req) => {
             p_error: null, p_started_at: nowIso,
           });
         } catch { /* run log is best effort */ }
-        return json({ ok: true, gate: { source_host: hostWanted, checked: targets.length, published, held, items } });
+        return json({ ok: true, gate: { source_host: hostWanted, strict_real_estate: strictRE, checked: targets.length, published, held, items } });
       } catch (e) {
         return json({ ok: false, error: String((e as any)?.message || e).slice(0, 300) }, 500);
       }

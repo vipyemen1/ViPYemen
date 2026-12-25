@@ -54,8 +54,11 @@ ok('سعر شاذ (سيارة 50000 YER) يُحجز', r.gate.ok === false && r.d
 r = decide({ ...base, title: 'حبه للبيع 87المديل', price: 15000, currency: 'SAR', fields: { sourceCategory: 'حراج سيارات', sourceSubcategory: 'تويوتا' } });
 ok('سعر شاذ (سيارة 15000 SAR) يُحجز', r.gate.ok === false && r.gate.reasons.some((x) => /خارج النطاق/.test(x)), JSON.stringify(r.gate.reasons));
 
-r = decide({ ...base, title: 'تصنيع افران البيتزا الحديثة', price: 14000, currency: 'YER', fields: { sourceCategory: 'اثاث وديكور', sourceSubcategory: 'تحف وديكور' } });
-ok('سعر شاذ (فرن 14000 YER) يُحجز', r.gate.ok === false && r.gate.reasons.some((x) => /خارج النطاق/.test(x)), JSON.stringify(r.gate.reasons));
+r = decide({ ...base, title: 'مجلس ضغط للبيع', price: 14000, currency: 'YER', fields: { sourceCategory: 'اثاث وديكور', sourceSubcategory: 'تحف وديكور' } });
+ok('سعر شاذ (أثاث 14000 YER) يُحجز', r.gate.ok === false && r.gate.reasons.some((x) => /خارج النطاق/.test(x)), JSON.stringify(r.gate.reasons));
+
+r = decide({ ...base, title: 'تصنيع افران البيتزا الحديثة', price: 14000, currency: 'YER', fields: { sourceCategory: 'خدمات', sourceSubcategory: 'تصنيع' } });
+ok('خدمات/تصنيع: 14000 YER ضمن نطاق الخدمات (5,000–5,000,000 YER)', r.gate.ok === true && r.gate.reasons.length === 0, JSON.stringify(r.gate.reasons));
 
 r = decide({ ...base, image_url: null, fields: { sourceCategory: 'أجهزة إلكترونية', images: [] } });
 ok('بلا صورة يُحجز', r.gate.ok === false && r.decision === 'held' && r.gate.reasons.some((x) => /صورة/.test(x)), JSON.stringify(r.gate.reasons));
@@ -92,13 +95,16 @@ const results = hrajye.map((row) => {
 });
 const pub = results.filter((x) => x.decision === 'published');
 const held = results.filter((x) => x.decision === 'held');
-ok('تدقيق: 11 صفاً حراجياً معلقاً', hrajye.length === 11, String(hrajye.length));
-ok('تدقيق: 8 تُنشر', pub.length === 8, pub.length + ': ' + pub.map((x) => x.title).join(' | '));
-ok('تدقيق: 3 تُحجز', held.length === 3, held.length + ': ' + held.map((x) => x.title).join(' | '));
+ok('تدقيق: 3 صفوف حراجية معلقة متبقية بعد v6.33.0', hrajye.length === 3, String(hrajye.length));
+// v6.34.1 recalibration: oven (تصنيع) moves to the service range and would pass,
+// but the 3 held v6.33.0 rows are NOT re-run (owner keeps them held; published 8 untouched).
+ok('تدقيق v6.34.1: 1 تُنشر لو أُعيد الفحص (الفرن كخدمة)', pub.length === 1, pub.length + ': ' + pub.map((x) => x.title).join(' | '));
+ok('تدقيق v6.34.1: 2 تُحجز (السيارتان)', held.length === 2, held.length + ': ' + held.map((x) => x.title).join(' | '));
 const heldTitles = held.map((x) => x.title).sort();
-ok('المحجوزة الثلاثة هي المشبوهة بالأسعار', JSON.stringify(heldTitles) === JSON.stringify([
-  'تصنيع افران البيتزا الحديثة', 'حبه للبيع 87المديل', 'سياره للبيع بحالة ممتازة',
+ok('المحجوزة هما السيارتان', JSON.stringify(heldTitles) === JSON.stringify([
+  'حبه للبيع 87المديل', 'سياره للبيع بحالة ممتازة',
 ].sort()), JSON.stringify(heldTitles));
+ok('الفرن (تصنيع) صار ضمن نطاق الخدمات بعد المعايرة', results.find((x) => x.title === 'تصنيع افران البيتزا الحديثة')?.decision === 'published');
 
 if (failed) process.exit(1);
 console.log('RESULT: ALL PASS');
