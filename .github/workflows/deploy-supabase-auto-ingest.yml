@@ -26,7 +26,7 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           # Pinned: "latest" asks GitHub API on every run and fails on rate limit.
-          version: 2.34.3
+          version: 3.8.0
 
       - name: Deploy auto-ingest function
         env:
