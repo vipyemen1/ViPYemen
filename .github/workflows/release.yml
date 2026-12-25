@@ -381,9 +381,10 @@ jobs:
         shell: bash
         working-directory: apps/windows-app
         run: |
-          set -euo pipefail
-          npm install --no-audit --no-fund
-          npm run build
+          set -o pipefail
+          trap 'tail -n 40 /tmp/wx.log | while IFS= read -r l; do echo "::error::$l"; done' ERR
+          npm install --no-audit --no-fund 2>&1 | tee /tmp/wx.log
+          npm run build 2>&1 | tee -a /tmp/wx.log
 
       - name: Collect installer and SHA-256
         shell: bash
