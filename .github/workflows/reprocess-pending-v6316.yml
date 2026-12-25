@@ -1,9 +1,6 @@
 name: Reprocess Pending Review (v6.31.6)
 
 on:
-  workflow_run:
-    workflows: ["Deploy Supabase Auto-Ingest Function"]
-    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -15,7 +12,6 @@ concurrency:
 
 jobs:
   reprocess:
-    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

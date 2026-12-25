@@ -4,6 +4,10 @@ on:
   workflow_run:
     workflows: ["Deploy Supabase Auto-Ingest Function"]
     types: [completed]
+  push:
+    paths:
+      - '.github/workflows/gate-hrajye-v6330.yml'
+      - 'scripts/apply-gate-hrajye-v6330.mjs'
   workflow_dispatch:
 
 permissions:
