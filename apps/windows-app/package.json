@@ -5,8 +5,10 @@
   "description": "ViP Yemen desktop application for the platform and admin panel",
   "author": "ViP Yemen",
   "scripts": { "build": "electron-builder --win" },
-  "dependencies": { "electron": "^33.2.0" },
-  "devDependencies": { "electron-builder": "^25.1.8" },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
   "build": {
     "appId": "com.vipyemen.desktop",
     "productName": "ViP Yemen",
