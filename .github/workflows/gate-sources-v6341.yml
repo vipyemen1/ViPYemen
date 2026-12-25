@@ -1,6 +1,10 @@
 name: Apply Fixed Gate to SanaaOnline and Sakank v6.34.1
 
 on:
+  push:
+    paths:
+      - scripts/apply-gate-sources-v6341.mjs
+      - .github/workflows/gate-sources-v6341.yml
   workflow_run:
     workflows: ["Deploy Supabase Auto-Ingest Function"]
     types: [completed]
