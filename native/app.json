@@ -2,7 +2,7 @@
   "expo": {
     "name": "ViP Yemen",
     "slug": "vip-yemen",
-    "version": "6.31.9",
+    "version": "6.32.0",
     "orientation": "default",
     "scheme": "vipyemen",
     "userInterfaceStyle": "dark",
@@ -24,7 +24,7 @@
     },
     "android": {
       "package": "com.vip.yemen",
-      "versionCode": 6310900,
+      "versionCode": 6320000,
       "predictiveBackGestureEnabled": true,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",

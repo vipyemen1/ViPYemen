@@ -107,6 +107,9 @@ jobs:
         run: npm run sources:check
 
       - name: Build web/PWA
+        env:
+          SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: npm run build
 
       - name: Validate store listing
@@ -360,10 +363,54 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  windows:
+    name: Windows desktop · Electron NSIS installer
+    needs: meta
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build Windows installer (Electron + NSIS)
+        shell: bash
+        working-directory: apps/windows-app
+        run: |
+          set -euo pipefail
+          npm install --no-audit --no-fund
+          npm run build
+
+      - name: Collect installer and SHA-256
+        shell: bash
+        env:
+          TAG: ${{ needs.meta.outputs.tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets
+          EXE="$(ls apps/windows-app/dist/*.exe | head -1)"
+          test -n "$EXE"
+          cp "$EXE" "release-assets/vip-yemen-desktop-${TAG}.exe"
+          ( cd release-assets && sha256sum "vip-yemen-desktop-${TAG}.exe" > "vip-yemen-desktop-${TAG}.exe.sha256" )
+          ls -lh release-assets
+          cat "release-assets/vip-yemen-desktop-${TAG}.exe.sha256"
+
+      - name: Upload Windows desktop artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-windows
+          path: release-assets/*
+          if-no-files-found: error
+          retention-days: 7
+
   publish:
     name: Publish GitHub release
-    needs: [meta, web, android, admin]
-    if: always() && needs.web.result == 'success' && needs.android.result == 'success' && needs.admin.result == 'success'
+    needs: [meta, web, android, admin, windows]
+    if: always() && needs.web.result == 'success' && needs.android.result == 'success' && needs.admin.result == 'success' && needs.windows.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -388,6 +435,12 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: release-admin
+          path: release-assets
+
+      - name: Download Windows desktop artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: release-windows
           path: release-assets
 
       - name: List release payload

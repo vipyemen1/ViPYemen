@@ -1,0 +1,55 @@
+name: Build Windows Desktop Installer
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/windows-app/**'
+      - '.github/workflows/build-windows.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-windows-desktop
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    name: Windows · Electron NSIS installer
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install and build Windows installer
+        shell: bash
+        working-directory: apps/windows-app
+        run: |
+          set -euo pipefail
+          npm install --no-audit --no-fund
+          npm run build
+
+      - name: Collect installer and SHA-256
+        shell: bash
+        run: |
+          set -euo pipefail
+          VER="$(node -p "require('./apps/windows-app/package.json').version")"
+          mkdir -p release-assets
+          EXE="$(ls apps/windows-app/dist/*.exe | head -1)"
+          cp "$EXE" "release-assets/vip-yemen-desktop-v${VER}.exe"
+          ( cd release-assets && sha256sum "vip-yemen-desktop-v${VER}.exe" > "vip-yemen-desktop-v${VER}.exe.sha256" )
+          ls -lh release-assets
+          cat "release-assets/vip-yemen-desktop-v${VER}.exe.sha256"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-desktop-installer
+          path: release-assets/*
+          if-no-files-found: error
+          retention-days: 14

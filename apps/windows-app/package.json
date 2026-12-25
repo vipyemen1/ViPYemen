@@ -1,8 +1,27 @@
 {
-  "name": "vipyemen-admin-windows",
-  "version": "1.0.0",
+  "name": "vip-yemen-desktop",
+  "version": "6.32.0",
   "main": "main.js",
+  "description": "ViP Yemen desktop application for the platform and admin panel",
+  "author": "ViP Yemen",
   "scripts": { "build": "electron-builder --win" },
   "dependencies": { "electron": "^30.0.0" },
-  "devDependencies": { "electron-builder": "^24.13.3" }
+  "devDependencies": { "electron-builder": "^24.13.3" },
+  "build": {
+    "appId": "com.vipyemen.desktop",
+    "productName": "ViP Yemen",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "package.json"],
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "ViP Yemen"
+    },
+    "artifactName": "vip-yemen-desktop-${version}.${ext}"
+  }
 }

@@ -3,6 +3,10 @@ name: Auto Update Dependencies (safe)
 on:
   schedule:
     - cron: '0 6 * * 1' # weekly Monday 06:00 UTC
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/auto-update-deps.yml'
   workflow_dispatch:
 
 permissions:
