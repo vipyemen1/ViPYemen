@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-26T02:51:52.903Z",
+  "at": "2026-12-26T03:02:48.696Z",
   "mode": "GUARD_FIX_LIVE_V6401",
   "sql": {
     "executed": true,
@@ -8,45 +8,45 @@
     "error": null
   },
   "test_user": {
-    "id": "d4df6227-40bc-4fa9-b0ab-2c124aab7b52",
-    "email": "guard-test-1798253517268@example.org"
+    "id": "c5f9383c-5ea3-4c2f-9d3c-515f57e8e394",
+    "email": "guard-test-1798254172263@example.org"
   },
-  "promotion_id": "9f2787f9-cd98-4c87-b8c8-7649006a3bbb",
+  "promotion_id": "8c41c31b-215a-48ab-ac1d-e30198246200",
   "attempts": {
     "admin_note": {
-      "status": 200,
-      "ok": true,
-      "blocked": false,
-      "error": "[{\"id\":\"9f2787f9-cd98-4c87-b8c8-7649006a3bbb\",\"user_id\":\"d4df6227-40bc-4fa9-b0ab-2c124aab7b52\",\"title\":\"عرض guard-test — شقة للإيجار في صنعاء\",\"description\":\"عرض تجريبي لاختبار حماية الحقول الإدارية بعد إصلاح guard_user_promotion_update.\",\"images\":[],\"price\":75000,\"currency\":\"YER\",\"city\":\"صنعاء\",\"contact_phone\":\"+967770000002\",\"duration_days\":7,\"category\":\"offers\",\"listing_id\":null,\"status\":\"pending_review\",\"rejection_reason\":null,\"admin_note\":\"محاولة تعديل من المستخدم\",\"reviewed_by\":null,\"revie"
-    },
-    "rejection_reason": {
-      "status": 200,
-      "ok": true,
-      "blocked": false,
-      "error": "[{\"id\":\"9f2787f9-cd98-4c87-b8c8-7649006a3bbb\",\"user_id\":\"d4df6227-40bc-4fa9-b0ab-2c124aab7b52\",\"title\":\"عرض guard-test — شقة للإيجار في صنعاء\",\"description\":\"عرض تجريبي لاختبار حماية الحقول الإدارية بعد إصلاح guard_user_promotion_update.\",\"images\":[],\"price\":75000,\"currency\":\"YER\",\"city\":\"صنعاء\",\"contact_phone\":\"+967770000002\",\"duration_days\":7,\"category\":\"offers\",\"listing_id\":null,\"status\":\"pending_review\",\"rejection_reason\":\"محاولة تعديل من المستخدم\",\"admin_note\":\"محاولة تعديل من المستخدم\",\"re"
-    },
-    "listing_id": {
-      "status": 409,
+      "status": 400,
       "ok": false,
       "blocked": true,
-      "error": "{\"code\":\"23503\",\"details\":\"Key is not present in table \\\"listings\\\".\",\"hint\":null,\"message\":\"insert or update on table \\\"user_promotions\\\" violates foreign key constraint \\\"user_promotions_listing_id_fkey\\\"\"}"
+      "error": "{\"code\":\"P0001\",\"details\":null,\"hint\":null,\"message\":\"حقول غير قابلة للتعديل من المستخدم\"}"
+    },
+    "rejection_reason": {
+      "status": 400,
+      "ok": false,
+      "blocked": true,
+      "error": "{\"code\":\"P0001\",\"details\":null,\"hint\":null,\"message\":\"حقول غير قابلة للتعديل من المستخدم\"}"
+    },
+    "listing_id": {
+      "status": 400,
+      "ok": false,
+      "blocked": true,
+      "error": "{\"code\":\"P0001\",\"details\":null,\"hint\":null,\"message\":\"حقول غير قابلة للتعديل من المستخدم\"}"
     },
     "title_user": {
       "status": 200,
       "ok": true,
-      "error": "[{\"id\":\"9f2787f9-cd98-4c87-b8c8-7649006a3bbb\",\"user_id\":\"d4df6227-40bc-4fa9-b0ab-2c124aab7b52\",\"title\":\"عرض guard-test — شقة للإيجار في صنعاء (عنوان معدّل)\",\"description\":\"عرض تجريبي لاختبار حماية الحقول الإدارية بعد إصلاح guard_user_promotion_update.\",\"images\":[],\"price\":75000,\"currency\":\"YER\",\"city\":\"صنعاء\",\"contact_phone\":\"+967770000002\",\"duration_days\":7,\"category\":\"offers\",\"listing_id\":null,\"status\":\"pending_review\",\"rejection_reason\":\"محاولة تعديل من المستخدم\",\"admin_note\":\"محاولة تعديل من"
+      "error": "[{\"id\":\"8c41c31b-215a-48ab-ac1d-e30198246200\",\"user_id\":\"c5f9383c-5ea3-4c2f-9d3c-515f57e8e394\",\"title\":\"عرض guard-test — شقة للإيجار في صنعاء (عنوان معدّل)\",\"description\":\"عرض تجريبي لاختبار حماية الحقول الإدارية بعد إصلاح guard_user_promotion_update.\",\"images\":[],\"price\":75000,\"currency\":\"YER\",\"city\":\"صنعاء\",\"contact_phone\":\"+967770000002\",\"duration_days\":7,\"category\":\"offers\",\"listing_id\":null,\"status\":\"pending_review\",\"rejection_reason\":null,\"admin_note\":null,\"reviewed_by\":null,\"reviewed_at\":"
     },
     "service_role_admin_fields": {
       "status": 200,
       "ok": true,
-      "error": "[{\"id\":\"9f2787f9-cd98-4c87-b8c8-7649006a3bbb\",\"user_id\":\"d4df6227-40bc-4fa9-b0ab-2c124aab7b52\",\"title\":\"عرض guard-test — شقة للإيجار في صنعاء (عنوان معدّل)\",\"description\":\"عرض تجريبي لاختبار حماية الحقول الإدارية بعد إصلاح guard_user_promotion_update.\",\"images\":[],\"price\":75000,\"currency\":\"YER\",\"city\":\"صنعاء\",\"contact_phone\":\"+967770000002\",\"duration_days\":7,\"category\":\"offers\",\"listing_id\":null,\"status\":\"pending_review\",\"rejection_reason\":\"service_role ok\",\"admin_note\":\"تحديث service_role — gua"
+      "error": "[{\"id\":\"8c41c31b-215a-48ab-ac1d-e30198246200\",\"user_id\":\"c5f9383c-5ea3-4c2f-9d3c-515f57e8e394\",\"title\":\"عرض guard-test — شقة للإيجار في صنعاء (عنوان معدّل)\",\"description\":\"عرض تجريبي لاختبار حماية الحقول الإدارية بعد إصلاح guard_user_promotion_update.\",\"images\":[],\"price\":75000,\"currency\":\"YER\",\"city\":\"صنعاء\",\"contact_phone\":\"+967770000002\",\"duration_days\":7,\"category\":\"offers\",\"listing_id\":null,\"status\":\"pending_review\",\"rejection_reason\":\"service_role ok\",\"admin_note\":\"تحديث service_role — gua"
     }
   },
   "error": null,
   "github_issue": {
     "status": 201,
     "ok": true,
-    "url": "https://github.com/vipyemen1/ViPYemen/issues/67",
+    "url": "https://github.com/vipyemen1/ViPYemen/issues/70",
     "error": null
   }
 }
