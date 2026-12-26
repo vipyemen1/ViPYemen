@@ -37,11 +37,11 @@ jobs:
                 issue_number: pr.number,
                 labels: ['release'],
               });
-              console.log('Added release label.');
+              console.log('Added release label (freebuff branch or VERSION changed).');
             } else if (hasLabel) {
               console.log('PR already has release label.');
             } else {
-              console.log('Skipping label (not a freebuff branch and no version change).');
+              console.log('No version files changed and not a freebuff branch; skipping.');
             }
 
       - name: Enable auto-merge
@@ -49,6 +49,7 @@ jobs:
         with:
           script: |
             const pr = context.payload.pull_request;
+            // Re-fetch PR to get updated labels
             const { data: prData } = await github.rest.pulls.get({
               owner: context.repo.owner,
               repo: context.repo.repo,

@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-26T01:58:28.916Z",
+  "at": "2026-12-26T03:02:51.216Z",
   "gates": [
     {
       "host": "sanaaonline.net",
@@ -306,101 +306,6 @@
             "admin_note": "بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة، أقدم من 30 يوماً (2026-10-25)"
           },
           {
-            "id": "074d37e3-1b92-4d7c-90f8-6f48c4f5277b",
-            "title": "شقة للإيجار مع بلكونة في بيت بوس",
-            "source_url": "https://sakank.com/ar/property/SA-BA56E8",
-            "category": "real_estate",
-            "price": 170000,
-            "currency": "YER",
-            "city": "صنعاء",
-            "image_ok": true,
-            "checks": [
-              {
-                "key": "image",
-                "label": "صورة صالحة واحدة على الأقل",
-                "ok": true,
-                "detail": "صورة موجودة"
-              },
-              {
-                "key": "description",
-                "label": "وصف حقيقي لا يقل عن 40 حرفاً",
-                "ok": true,
-                "detail": "210 حرفاً"
-              },
-              {
-                "key": "title",
-                "label": "عنوان عربي وصفي",
-                "ok": true,
-                "detail": "شقة للإيجار مع بلكونة في بيت بوس"
-              },
-              {
-                "key": "price",
-                "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
-                "ok": true,
-                "detail": "170,000 YER ضمن النطاق (general)"
-              },
-              {
-                "key": "duplicate",
-                "label": "لا تكرار مع منشور قائم",
-                "ok": true,
-                "detail": "لا تكرار"
-              },
-              {
-                "key": "images3",
-                "label": "3 صور حقيقية على الأقل",
-                "ok": true,
-                "detail": "8 صور"
-              },
-              {
-                "key": "district",
-                "label": "المدينة والحي محددان",
-                "ok": true,
-                "detail": "الحي: بيت بوس"
-              },
-              {
-                "key": "propertyType",
-                "label": "نوع العقار محدد",
-                "ok": true,
-                "detail": "شقة"
-              },
-              {
-                "key": "purpose",
-                "label": "الغرض بيع أو إيجار",
-                "ok": true,
-                "detail": "محدد"
-              },
-              {
-                "key": "area",
-                "label": "المساحة بالمتر أو اللبنة",
-                "ok": false,
-                "detail": "المساحة مفقودة"
-              },
-              {
-                "key": "contact",
-                "label": "رقم يمني صحيح أو رابط تواصل المصدر",
-                "ok": true,
-                "detail": "متوفر"
-              },
-              {
-                "key": "description60",
-                "label": "وصف حقيقي ≥60 حرفاً",
-                "ok": true,
-                "detail": "210 حرفاً"
-              },
-              {
-                "key": "fresh30",
-                "label": "تاريخ نشر حديث ≤30 يوماً",
-                "ok": true,
-                "detail": "منشور 2026-12-07"
-              }
-            ],
-            "decision": "held",
-            "reasons": [
-              "المساحة مفقودة"
-            ],
-            "admin_note": "بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة"
-          },
-          {
             "id": "1f374cfa-6282-4df7-8e61-5d9e9316f23d",
             "title": "أرض (للبيع، للاستثمار) أبين - أرض زراعية تجارية للبيع في ابين زنجبار",
             "source_url": "https://sakank.com/ar/property/SA-BE07EE",
@@ -495,6 +400,101 @@
               "أقدم من 30 يوماً (2026-10-22)"
             ],
             "admin_note": "بوابة الجودة v6.36.0 — محجوز: السعر 12,000 SAR خارج النطاق المعقول (35,000–350,000,000 SAR) — فئة general، أقدم من 30 يوماً (2026-10-22)"
+          },
+          {
+            "id": "074d37e3-1b92-4d7c-90f8-6f48c4f5277b",
+            "title": "شقة للإيجار مع بلكونة في بيت بوس",
+            "source_url": "https://sakank.com/ar/property/SA-BA56E8",
+            "category": "real_estate",
+            "price": 170000,
+            "currency": "YER",
+            "city": "صنعاء",
+            "image_ok": true,
+            "checks": [
+              {
+                "key": "image",
+                "label": "صورة صالحة واحدة على الأقل",
+                "ok": true,
+                "detail": "صورة موجودة"
+              },
+              {
+                "key": "description",
+                "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+                "ok": true,
+                "detail": "210 حرفاً"
+              },
+              {
+                "key": "title",
+                "label": "عنوان عربي وصفي",
+                "ok": true,
+                "detail": "شقة للإيجار مع بلكونة في بيت بوس"
+              },
+              {
+                "key": "price",
+                "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+                "ok": true,
+                "detail": "170,000 YER ضمن النطاق (general)"
+              },
+              {
+                "key": "duplicate",
+                "label": "لا تكرار مع منشور قائم",
+                "ok": true,
+                "detail": "لا تكرار"
+              },
+              {
+                "key": "images3",
+                "label": "3 صور حقيقية على الأقل",
+                "ok": true,
+                "detail": "8 صور"
+              },
+              {
+                "key": "district",
+                "label": "المدينة والحي محددان",
+                "ok": true,
+                "detail": "الحي: بيت بوس"
+              },
+              {
+                "key": "propertyType",
+                "label": "نوع العقار محدد",
+                "ok": true,
+                "detail": "شقة"
+              },
+              {
+                "key": "purpose",
+                "label": "الغرض بيع أو إيجار",
+                "ok": true,
+                "detail": "محدد"
+              },
+              {
+                "key": "area",
+                "label": "المساحة بالمتر أو اللبنة",
+                "ok": false,
+                "detail": "المساحة مفقودة"
+              },
+              {
+                "key": "contact",
+                "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+                "ok": true,
+                "detail": "متوفر"
+              },
+              {
+                "key": "description60",
+                "label": "وصف حقيقي ≥60 حرفاً",
+                "ok": true,
+                "detail": "210 حرفاً"
+              },
+              {
+                "key": "fresh30",
+                "label": "تاريخ نشر حديث ≤30 يوماً",
+                "ok": true,
+                "detail": "منشور 2026-12-07"
+              }
+            ],
+            "decision": "held",
+            "reasons": [
+              "المساحة مفقودة"
+            ],
+            "admin_note": "بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة"
           }
         ]
       },
@@ -502,13 +502,26 @@
     }
   ],
   "counts": {
-    "pending_review": 12,
-    "rejected": 185,
+    "pending_review": 18,
+    "rejected": 186,
     "archived": 210,
     "blocked": 6,
-    "active": 59
+    "active": 66
   },
   "active": [
+    {
+      "id": "6f167552-d5d0-4405-b21e-99c4094306cd",
+      "title": "تصنيع افران البيتزا الحديثة",
+      "category": "e_marketing",
+      "price": 14000,
+      "currency": "YER",
+      "city": "صنعاء",
+      "source_url": "https://hrajye.com/116/%D8%AA%D8%B5%D9%86%D9%8A%D8%B9-%D8%A7%D9%81%D8%B1%D8%A7%D9%86-%D8%A7%D9%84%D8%A8%D9%8A%D8%AA%D8%B2%D8%A7-%D8%A7%D9%84%D8%AD%D8%AF%D9%8A%D8%AB%D8%A9",
+      "published_at": "2026-12-20T01:22:53.02+00:00",
+      "telegram_message_id": 227,
+      "telegram_published_at": "2026-12-26T02:53:39.854+00:00",
+      "admin_note": "بوابة الجودة v6.36.0 — اجتاز كل الشروط (نشر تلقائي)"
+    },
     {
       "id": "e9fab91f-241e-4af7-8e3e-90c882701a3b",
       "title": "حبه للبيع 87المديل",
@@ -534,19 +547,6 @@
       "telegram_message_id": 180,
       "telegram_published_at": "2026-12-25T22:27:35.66+00:00",
       "admin_note": "بوابة الجودة v6.33.0 — اجتاز الشروط الخمسة (نشر تلقائي)"
-    },
-    {
-      "id": "3bfc238f-e6fc-4e18-9759-df88d72b5a41",
-      "title": "عمل عن بُعد (أونلاين) في مجال البيع المباشر والمبيعات",
-      "category": "jobs",
-      "price": null,
-      "currency": null,
-      "city": "صنعاء",
-      "source_url": "https://hrajye.com/143/%D8%B9%D9%85%D9%84-%D8%B9%D9%86-%D8%A8%D9%8F%D8%B9%D8%AF-%28%D8%A3%D9%88%D9%86%D9%84%D8%A7%D9%8A%D9%86%29-%D9%81%D9%8A-%D9%85%D8%AC%D8%A7%D9%84-%D8%A7%D9%84%D8%A8%D9%8A%D8%B9-%D8%A7%D9%84%D9%85%D8%A8%D8%A7%D8%B4%D8%B1-%D9%88%D8%A7%D9%84%D9%85%D8%A8%D9%8A%D8%B9%D8%A7%D8%AA",
-      "published_at": "2026-12-20T21:25:11.324+00:00",
-      "telegram_message_id": 179,
-      "telegram_published_at": "2026-12-25T22:27:33.612+00:00",
-      "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)"
     },
     {
       "id": "0c167703-2735-452e-b47f-6c95275e1687",
@@ -575,6 +575,19 @@
       "admin_note": "بوابة الجودة v6.33.0 — اجتاز الشروط الخمسة (نشر تلقائي)"
     },
     {
+      "id": "3bfc238f-e6fc-4e18-9759-df88d72b5a41",
+      "title": "عمل عن بُعد (أونلاين) في مجال البيع المباشر والمبيعات",
+      "category": "jobs",
+      "price": null,
+      "currency": null,
+      "city": "صنعاء",
+      "source_url": "https://hrajye.com/143/%D8%B9%D9%85%D9%84-%D8%B9%D9%86-%D8%A8%D9%8F%D8%B9%D8%AF-%28%D8%A3%D9%88%D9%86%D9%84%D8%A7%D9%8A%D9%86%29-%D9%81%D9%8A-%D9%85%D8%AC%D8%A7%D9%84-%D8%A7%D9%84%D8%A8%D9%8A%D8%B9-%D8%A7%D9%84%D9%85%D8%A8%D8%A7%D8%B4%D8%B1-%D9%88%D8%A7%D9%84%D9%85%D8%A8%D9%8A%D8%B9%D8%A7%D8%AA",
+      "published_at": "2026-12-20T21:25:11.324+00:00",
+      "telegram_message_id": 179,
+      "telegram_published_at": "2026-12-25T22:27:33.612+00:00",
+      "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)"
+    },
+    {
       "id": "b70c224d-3f8b-4990-857a-31ffa32cec5e",
       "title": "منظار ميكروسكوب رقمي بتكبير يصل إلى 1600X- في اليمن",
       "category": "e_marketing",
@@ -588,29 +601,16 @@
       "admin_note": "بوابة الجودة v6.33.0 — اجتاز الشروط الخمسة (نشر تلقائي)"
     },
     {
-      "id": "bd336031-ad53-4312-abcc-baf8e3146d6a",
-      "title": "عمارة للبيع في الخمسين بيت بوس رقم 680",
+      "id": "197060b8-5019-48de-a8eb-5a1f2010f219",
+      "title": "فله للبيع في حدة 7 لبن ونص رقم 683",
       "category": "real_estate",
-      "price": 650000,
+      "price": 320000,
       "currency": "USD",
       "city": "صنعاء",
-      "source_url": "https://www.sanaaonline.net/2026/10/680_0804206754.html",
+      "source_url": "https://www.sanaaonline.net/2026/10/683.html",
       "published_at": "2026-12-20T21:26:00.981+00:00",
-      "telegram_message_id": 187,
-      "telegram_published_at": "2026-12-25T23:08:50.816+00:00",
-      "admin_note": "بوابة الجودة v6.34.1 — اجتاز كل الشروط (نشر تلقائي)"
-    },
-    {
-      "id": "7176f9b3-db80-45ed-8424-3bd166f97c51",
-      "title": "فلة دور حجر مسلح جديد 10 لبن حر معمد للبيع في بيت بوس ب270 ال دولار هاتف طارق الفقية",
-      "category": "real_estate",
-      "price": 270000,
-      "currency": "USD",
-      "city": "صنعاء",
-      "source_url": "https://www.sanaaonline.net/2026/11/10-270-772855446.html",
-      "published_at": "2026-12-20T21:26:00.981+00:00",
-      "telegram_message_id": 198,
-      "telegram_published_at": "2026-12-25T23:09:13.23+00:00",
+      "telegram_message_id": 199,
+      "telegram_published_at": "2026-12-25T23:09:15.585+00:00",
       "admin_note": "بوابة الجودة v6.34.1 — اجتاز كل الشروط (نشر تلقائي)"
     },
     {
@@ -666,6 +666,58 @@
       "admin_note": "بوابة الجودة v6.34.1 — اجتاز كل الشروط (نشر تلقائي)"
     },
     {
+      "id": "f6577e52-8db2-48c3-ab3f-92408e241493",
+      "title": "عمارة عملاقة حي المهندسين بيت بوس طارق الفقية رقم 684",
+      "category": "real_estate",
+      "price": 900000,
+      "currency": "USD",
+      "city": "صنعاء",
+      "source_url": "https://www.sanaaonline.net/2026/10/772855446-684.html",
+      "published_at": "2026-12-20T21:26:00.981+00:00",
+      "telegram_message_id": 194,
+      "telegram_published_at": "2026-12-25T23:09:04.032+00:00",
+      "admin_note": "بوابة الجودة v6.34.1 — اجتاز كل الشروط (نشر تلقائي)"
+    },
+    {
+      "id": "7176f9b3-db80-45ed-8424-3bd166f97c51",
+      "title": "فلة دور حجر مسلح جديد 10 لبن حر معمد للبيع في بيت بوس ب270 ال دولار هاتف طارق الفقية",
+      "category": "real_estate",
+      "price": 270000,
+      "currency": "USD",
+      "city": "صنعاء",
+      "source_url": "https://www.sanaaonline.net/2026/11/10-270-772855446.html",
+      "published_at": "2026-12-20T21:26:00.981+00:00",
+      "telegram_message_id": 198,
+      "telegram_published_at": "2026-12-25T23:09:13.23+00:00",
+      "admin_note": "بوابة الجودة v6.34.1 — اجتاز كل الشروط (نشر تلقائي)"
+    },
+    {
+      "id": "f48c2197-159d-4ee2-b791-37900dcade4a",
+      "title": "فله عملاقة للبيع في الخمسين بيت بوس عرطة حجر شوارع سفلت رقم 694",
+      "category": "real_estate",
+      "price": 550000,
+      "currency": "USD",
+      "city": "صنعاء",
+      "source_url": "https://www.sanaaonline.net/2026/12/694.html",
+      "published_at": "2026-12-20T21:26:00.981+00:00",
+      "telegram_message_id": 192,
+      "telegram_published_at": "2026-12-25T23:09:00.812+00:00",
+      "admin_note": "بوابة الجودة v6.34.1 — اجتاز كل الشروط (نشر تلقائي)"
+    },
+    {
+      "id": "31142f7a-1443-411d-83f3-79b4f73d61a6",
+      "title": "2 فلل قصور مع مسابح للبيع في الاصبحي",
+      "category": "real_estate",
+      "price": 1400000,
+      "currency": "USD",
+      "city": "صنعاء",
+      "source_url": "https://www.sanaaonline.net/2026/11/blog-post.html",
+      "published_at": "2026-12-20T21:26:00.981+00:00",
+      "telegram_message_id": 190,
+      "telegram_published_at": "2026-12-25T23:08:57.322+00:00",
+      "admin_note": "بوابة الجودة v6.34.1 — اجتاز كل الشروط (نشر تلقائي)"
+    },
+    {
       "id": "4e89a0e3-c2c3-4f43-8f1d-81c4f6ea7466",
       "title": "2 فلل مع مسابح للبيع في حدة",
       "category": "real_estate",
@@ -705,55 +757,16 @@
       "admin_note": "بوابة الجودة v6.34.1 — اجتاز كل الشروط (نشر تلقائي)"
     },
     {
-      "id": "f6577e52-8db2-48c3-ab3f-92408e241493",
-      "title": "عمارة عملاقة حي المهندسين بيت بوس طارق الفقية رقم 684",
+      "id": "bd336031-ad53-4312-abcc-baf8e3146d6a",
+      "title": "عمارة للبيع في الخمسين بيت بوس رقم 680",
       "category": "real_estate",
-      "price": 900000,
+      "price": 650000,
       "currency": "USD",
       "city": "صنعاء",
-      "source_url": "https://www.sanaaonline.net/2026/10/772855446-684.html",
+      "source_url": "https://www.sanaaonline.net/2026/10/680_0804206754.html",
       "published_at": "2026-12-20T21:26:00.981+00:00",
-      "telegram_message_id": 194,
-      "telegram_published_at": "2026-12-25T23:09:04.032+00:00",
-      "admin_note": "بوابة الجودة v6.34.1 — اجتاز كل الشروط (نشر تلقائي)"
-    },
-    {
-      "id": "197060b8-5019-48de-a8eb-5a1f2010f219",
-      "title": "فله للبيع في حدة 7 لبن ونص رقم 683",
-      "category": "real_estate",
-      "price": 320000,
-      "currency": "USD",
-      "city": "صنعاء",
-      "source_url": "https://www.sanaaonline.net/2026/10/683.html",
-      "published_at": "2026-12-20T21:26:00.981+00:00",
-      "telegram_message_id": 199,
-      "telegram_published_at": "2026-12-25T23:09:15.585+00:00",
-      "admin_note": "بوابة الجودة v6.34.1 — اجتاز كل الشروط (نشر تلقائي)"
-    },
-    {
-      "id": "f48c2197-159d-4ee2-b791-37900dcade4a",
-      "title": "فله عملاقة للبيع في الخمسين بيت بوس عرطة حجر شوارع سفلت رقم 694",
-      "category": "real_estate",
-      "price": 550000,
-      "currency": "USD",
-      "city": "صنعاء",
-      "source_url": "https://www.sanaaonline.net/2026/12/694.html",
-      "published_at": "2026-12-20T21:26:00.981+00:00",
-      "telegram_message_id": 192,
-      "telegram_published_at": "2026-12-25T23:09:00.812+00:00",
-      "admin_note": "بوابة الجودة v6.34.1 — اجتاز كل الشروط (نشر تلقائي)"
-    },
-    {
-      "id": "31142f7a-1443-411d-83f3-79b4f73d61a6",
-      "title": "2 فلل قصور مع مسابح للبيع في الاصبحي",
-      "category": "real_estate",
-      "price": 1400000,
-      "currency": "USD",
-      "city": "صنعاء",
-      "source_url": "https://www.sanaaonline.net/2026/11/blog-post.html",
-      "published_at": "2026-12-20T21:26:00.981+00:00",
-      "telegram_message_id": 190,
-      "telegram_published_at": "2026-12-25T23:08:57.322+00:00",
+      "telegram_message_id": 187,
+      "telegram_published_at": "2026-12-25T23:08:50.816+00:00",
       "admin_note": "بوابة الجودة v6.34.1 — اجتاز كل الشروط (نشر تلقائي)"
     },
     {
@@ -796,29 +809,16 @@
       "admin_note": "بوابة الجودة v6.36.0 — اجتاز كل الشروط (عقار: معيار الاكتمال الثماني) (نشر تلقائي)"
     },
     {
-      "id": "d539c247-2c49-4f1d-8af3-0a451b2b914a",
-      "title": "فله للبيع في حدة ب 400 الف دولار رقم 696",
+      "id": "bdaeb83a-6ca6-4c59-8d4f-d52175c7619c",
+      "title": "فله 26 لبنه للبيع خلف الجامعة اللبنانية",
       "category": "real_estate",
-      "price": 400000,
+      "price": 1450000,
       "currency": "USD",
       "city": "صنعاء",
-      "source_url": "https://www.sanaaonline.net/2026/12/400-696.html",
+      "source_url": "https://www.sanaaonline.net/2026/09/26.html",
       "published_at": "2026-12-23T21:27:21.417+00:00",
-      "telegram_message_id": 182,
-      "telegram_published_at": "2026-12-25T23:08:36.988+00:00",
-      "admin_note": "بوابة الجودة v6.34.1 — اجتاز كل الشروط (نشر تلقائي)"
-    },
-    {
-      "id": "b9f5e3d2-f71a-49b9-842d-98206c978c67",
-      "title": "قصر ملكي للبيع في حدة المدينة رقم 673",
-      "category": "real_estate",
-      "price": 1000000,
-      "currency": "USD",
-      "city": "صنعاء",
-      "source_url": "https://www.sanaaonline.net/2026/09/blog-post_13.html",
-      "published_at": "2026-12-23T21:27:21.417+00:00",
-      "telegram_message_id": 185,
-      "telegram_published_at": "2026-12-25T23:08:46.372+00:00",
+      "telegram_message_id": 181,
+      "telegram_published_at": "2026-12-25T23:08:33.097+00:00",
       "admin_note": "بوابة الجودة v6.34.1 — اجتاز كل الشروط (نشر تلقائي)"
     },
     {
@@ -835,16 +835,29 @@
       "admin_note": "بوابة الجودة v6.34.1 — اجتاز كل الشروط (نشر تلقائي)"
     },
     {
-      "id": "bdaeb83a-6ca6-4c59-8d4f-d52175c7619c",
-      "title": "فله 26 لبنه للبيع خلف الجامعة اللبنانية",
+      "id": "b9f5e3d2-f71a-49b9-842d-98206c978c67",
+      "title": "قصر ملكي للبيع في حدة المدينة رقم 673",
       "category": "real_estate",
-      "price": 1450000,
+      "price": 1000000,
       "currency": "USD",
       "city": "صنعاء",
-      "source_url": "https://www.sanaaonline.net/2026/09/26.html",
+      "source_url": "https://www.sanaaonline.net/2026/09/blog-post_13.html",
       "published_at": "2026-12-23T21:27:21.417+00:00",
-      "telegram_message_id": 181,
-      "telegram_published_at": "2026-12-25T23:08:33.097+00:00",
+      "telegram_message_id": 185,
+      "telegram_published_at": "2026-12-25T23:08:46.372+00:00",
+      "admin_note": "بوابة الجودة v6.34.1 — اجتاز كل الشروط (نشر تلقائي)"
+    },
+    {
+      "id": "d539c247-2c49-4f1d-8af3-0a451b2b914a",
+      "title": "فله للبيع في حدة ب 400 الف دولار رقم 696",
+      "category": "real_estate",
+      "price": 400000,
+      "currency": "USD",
+      "city": "صنعاء",
+      "source_url": "https://www.sanaaonline.net/2026/12/400-696.html",
+      "published_at": "2026-12-23T21:27:21.417+00:00",
+      "telegram_message_id": 182,
+      "telegram_published_at": "2026-12-25T23:08:36.988+00:00",
       "admin_note": "بوابة الجودة v6.34.1 — اجتاز كل الشروط (نشر تلقائي)"
     },
     {
@@ -926,84 +939,6 @@
       "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)"
     },
     {
-      "id": "1a5a02a1-16f5-45f6-b92b-4656a02133dd",
-      "title": "وظيفة Mental Health Supervisor لدى MSF — عدن, لحج",
-      "category": "jobs",
-      "price": null,
-      "currency": null,
-      "city": "عدن",
-      "source_url": "https://al-yemen.com/jobs/mental-health-supervisor-msf-6151d08e/",
-      "published_at": "2026-12-26T00:59:50.925+00:00",
-      "telegram_message_id": 213,
-      "telegram_published_at": "2026-12-26T01:01:10.621+00:00",
-      "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)"
-    },
-    {
-      "id": "af927466-e46b-42c6-aede-72c2080e7f06",
-      "title": "وظيفة Quality Improvement Focal Point لدى MSF — Hajjah (Abs) | Posted: 24 Dec",
-      "category": "jobs",
-      "price": null,
-      "currency": null,
-      "city": "اليمن",
-      "source_url": "https://yemenhr.com/jobs/quality-improvement-focal-point-msf-hajjah-abs-bacebe9a",
-      "published_at": "2026-12-26T00:59:50.925+00:00",
-      "telegram_message_id": 204,
-      "telegram_published_at": "2026-12-26T01:00:46.831+00:00",
-      "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)"
-    },
-    {
-      "id": "e1aa0217-7f99-46e1-8f6b-07305ed87e6f",
-      "title": "وظيفة MEAL Officer لدى SSFD — Bakil Al Mir District, Hajjah Governorate",
-      "category": "jobs",
-      "price": null,
-      "currency": null,
-      "city": "اليمن",
-      "source_url": "https://yemenhr.com/jobs/meal-officer-ssfd-hajjah-18102652",
-      "published_at": "2026-12-26T00:59:50.925+00:00",
-      "telegram_message_id": 208,
-      "telegram_published_at": "2026-12-26T01:00:58.338+00:00",
-      "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)"
-    },
-    {
-      "id": "d2828528-6d9f-443c-8c07-2ffbb8c4d197",
-      "title": "وظيفة Admin Assistant لدى SSFD — Hajjah City, Hajjah Governorate",
-      "category": "jobs",
-      "price": null,
-      "currency": null,
-      "city": "اليمن",
-      "source_url": "https://yemenhr.com/jobs/admin-assistant-ssfd-hajjah-92669ace",
-      "published_at": "2026-12-26T00:59:50.925+00:00",
-      "telegram_message_id": 210,
-      "telegram_published_at": "2026-12-26T01:01:03.577+00:00",
-      "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)"
-    },
-    {
-      "id": "99169639-1927-4786-aa3b-f225d782e790",
-      "title": "وظيفة Logistics Officer لدى SSFD — Hajjah City, Hajjah Governorate",
-      "category": "jobs",
-      "price": null,
-      "currency": null,
-      "city": "اليمن",
-      "source_url": "https://yemenhr.com/jobs/logistics-officer-ssfd-hajjah-c0686ccc",
-      "published_at": "2026-12-26T00:59:50.925+00:00",
-      "telegram_message_id": 207,
-      "telegram_published_at": "2026-12-26T01:00:55.745+00:00",
-      "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)"
-    },
-    {
-      "id": "947b0ea3-c20c-4c94-83dd-61be338239d8",
-      "title": "وظيفة FSL Officer لدى SSFD — Bakil Al Mir District, Hajjah Governorate",
-      "category": "jobs",
-      "price": null,
-      "currency": null,
-      "city": "اليمن",
-      "source_url": "https://yemenhr.com/jobs/fsl-officer-ssfd-hajjah-9a336531",
-      "published_at": "2026-12-26T00:59:50.925+00:00",
-      "telegram_message_id": 211,
-      "telegram_published_at": "2026-12-26T01:01:05.76+00:00",
-      "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)"
-    },
-    {
       "id": "2791971d-ae5c-4b8b-8418-0e4419ad9835",
       "title": "وظيفة District Coordinator لدى SSFD — Bakil Al Mir District, Hajjah Governorate",
       "category": "jobs",
@@ -1030,16 +965,94 @@
       "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)"
     },
     {
-      "id": "dd49de17-c192-4437-951d-25c2652408b0",
-      "title": "وظيفة WASH Project Engineer لدى SSFD — Bakil Al Mir District, Hajjah Governorate",
+      "id": "947b0ea3-c20c-4c94-83dd-61be338239d8",
+      "title": "وظيفة FSL Officer لدى SSFD — Bakil Al Mir District, Hajjah Governorate",
       "category": "jobs",
       "price": null,
       "currency": null,
       "city": "اليمن",
-      "source_url": "https://yemenhr.com/jobs/wash-project-engineer-ssfd-hajjah-46f46921",
+      "source_url": "https://yemenhr.com/jobs/fsl-officer-ssfd-hajjah-9a336531",
+      "published_at": "2026-12-26T00:59:50.925+00:00",
+      "telegram_message_id": 211,
+      "telegram_published_at": "2026-12-26T01:01:05.76+00:00",
+      "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)"
+    },
+    {
+      "id": "99169639-1927-4786-aa3b-f225d782e790",
+      "title": "وظيفة Logistics Officer لدى SSFD — Hajjah City, Hajjah Governorate",
+      "category": "jobs",
+      "price": null,
+      "currency": null,
+      "city": "اليمن",
+      "source_url": "https://yemenhr.com/jobs/logistics-officer-ssfd-hajjah-c0686ccc",
+      "published_at": "2026-12-26T00:59:50.925+00:00",
+      "telegram_message_id": 207,
+      "telegram_published_at": "2026-12-26T01:00:55.745+00:00",
+      "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)"
+    },
+    {
+      "id": "d2828528-6d9f-443c-8c07-2ffbb8c4d197",
+      "title": "وظيفة Admin Assistant لدى SSFD — Hajjah City, Hajjah Governorate",
+      "category": "jobs",
+      "price": null,
+      "currency": null,
+      "city": "اليمن",
+      "source_url": "https://yemenhr.com/jobs/admin-assistant-ssfd-hajjah-92669ace",
+      "published_at": "2026-12-26T00:59:50.925+00:00",
+      "telegram_message_id": 210,
+      "telegram_published_at": "2026-12-26T01:01:03.577+00:00",
+      "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)"
+    },
+    {
+      "id": "e1aa0217-7f99-46e1-8f6b-07305ed87e6f",
+      "title": "وظيفة MEAL Officer لدى SSFD — Bakil Al Mir District, Hajjah Governorate",
+      "category": "jobs",
+      "price": null,
+      "currency": null,
+      "city": "اليمن",
+      "source_url": "https://yemenhr.com/jobs/meal-officer-ssfd-hajjah-18102652",
+      "published_at": "2026-12-26T00:59:50.925+00:00",
+      "telegram_message_id": 208,
+      "telegram_published_at": "2026-12-26T01:00:58.338+00:00",
+      "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)"
+    },
+    {
+      "id": "af927466-e46b-42c6-aede-72c2080e7f06",
+      "title": "وظيفة Quality Improvement Focal Point لدى MSF — Hajjah (Abs) | Posted: 24 Dec",
+      "category": "jobs",
+      "price": null,
+      "currency": null,
+      "city": "اليمن",
+      "source_url": "https://yemenhr.com/jobs/quality-improvement-focal-point-msf-hajjah-abs-bacebe9a",
+      "published_at": "2026-12-26T00:59:50.925+00:00",
+      "telegram_message_id": 204,
+      "telegram_published_at": "2026-12-26T01:00:46.831+00:00",
+      "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)"
+    },
+    {
+      "id": "1a5a02a1-16f5-45f6-b92b-4656a02133dd",
+      "title": "وظيفة Mental Health Supervisor لدى MSF — عدن, لحج",
+      "category": "jobs",
+      "price": null,
+      "currency": null,
+      "city": "عدن",
+      "source_url": "https://al-yemen.com/jobs/mental-health-supervisor-msf-6151d08e/",
+      "published_at": "2026-12-26T00:59:50.925+00:00",
+      "telegram_message_id": 213,
+      "telegram_published_at": "2026-12-26T01:01:10.621+00:00",
+      "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)"
+    },
+    {
+      "id": "131868a7-0e98-4904-963e-24d63595d958",
+      "title": "وظيفة Senior Communications and Media Officer لدى Oxfam — Aden | Posted: 22 Dec",
+      "category": "jobs",
+      "price": null,
+      "currency": null,
+      "city": "اليمن",
+      "source_url": "https://yemenhr.com/jobs/senior-communications-and-media-officer-oxfam-aden-e6cd7c3d",
       "published_at": "2026-12-26T01:03:14.406+00:00",
-      "telegram_message_id": 216,
-      "telegram_published_at": "2026-12-26T01:04:11.514+00:00",
+      "telegram_message_id": 219,
+      "telegram_published_at": "2026-12-26T01:04:19.361+00:00",
       "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)"
     },
     {
@@ -1095,16 +1108,16 @@
       "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)"
     },
     {
-      "id": "131868a7-0e98-4904-963e-24d63595d958",
-      "title": "وظيفة Senior Communications and Media Officer لدى Oxfam — Aden | Posted: 22 Dec",
+      "id": "dd49de17-c192-4437-951d-25c2652408b0",
+      "title": "وظيفة WASH Project Engineer لدى SSFD — Bakil Al Mir District, Hajjah Governorate",
       "category": "jobs",
       "price": null,
       "currency": null,
       "city": "اليمن",
-      "source_url": "https://yemenhr.com/jobs/senior-communications-and-media-officer-oxfam-aden-e6cd7c3d",
+      "source_url": "https://yemenhr.com/jobs/wash-project-engineer-ssfd-hajjah-46f46921",
       "published_at": "2026-12-26T01:03:14.406+00:00",
-      "telegram_message_id": 219,
-      "telegram_published_at": "2026-12-26T01:04:19.361+00:00",
+      "telegram_message_id": 216,
+      "telegram_published_at": "2026-12-26T01:04:11.514+00:00",
       "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)"
     },
     {
@@ -1275,6 +1288,84 @@
       "telegram_message_id": null,
       "telegram_published_at": null,
       "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)"
+    },
+    {
+      "id": "1a62ce01-ac84-4f18-8186-1dec8aeec256",
+      "title": "أرض عليها بناء شعبي قديم للبيع في موقع حيوي واستراتيجي!",
+      "category": "real_estate",
+      "price": 215000000,
+      "currency": "YER",
+      "city": "صنعاء",
+      "source_url": "https://ye.alaqarya.com/ar/offers/20520",
+      "published_at": "2026-12-26T02:21:21.549+00:00",
+      "telegram_message_id": 226,
+      "telegram_published_at": "2026-12-26T02:22:39.968+00:00",
+      "admin_note": "بوابة الجودة v6.36.0 — اجتاز كل الشروط (عقار: معيار الاكتمال الثماني) (نشر تلقائي)"
+    },
+    {
+      "id": "94f29fa0-2fa3-42ec-af10-3cbfbcf780ce",
+      "title": "فلتين ملكيتين للبيع في صنعاء حده المدينه على شارعين زفلت",
+      "category": "real_estate",
+      "price": 2500000,
+      "currency": "USD",
+      "city": "صنعاء",
+      "source_url": "https://ye.alaqarya.com/ar/offers/20648",
+      "published_at": "2026-12-26T02:22:05.456+00:00",
+      "telegram_message_id": 225,
+      "telegram_published_at": "2026-12-26T02:22:33.427+00:00",
+      "admin_note": "بوابة الجودة v6.36.0 — اجتاز كل الشروط (عقار: معيار الاكتمال الثماني) (نشر تلقائي)"
+    },
+    {
+      "id": "83c725e8-6f3a-4a9d-b34b-65b0c522268e",
+      "title": "وظيفة Humanitarian Hub Assistant لدى Stars Orbit — Aden - Yemen Type of",
+      "category": "jobs",
+      "price": null,
+      "currency": null,
+      "city": "Aden - Yemen Type of",
+      "source_url": "https://yemenhr.com/jobs/humanitarian-hub-assistant-stars-orbit-aden-e6feca94",
+      "published_at": "2026-12-26T02:53:41.748+00:00",
+      "telegram_message_id": 231,
+      "telegram_published_at": "2026-12-26T02:54:31.457+00:00",
+      "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)"
+    },
+    {
+      "id": "590a9d18-9a84-4dbb-9412-f594a1454fd0",
+      "title": "وظيفة Compliance Officer لدى LMMPO — Raymah Health & Nutrition Officer AD",
+      "category": "jobs",
+      "price": null,
+      "currency": null,
+      "city": "Raymah Health & Nutrition Officer AD",
+      "source_url": "https://yemenhr.com/jobs/compliance-officer-lmmpo-sanaa-9101c91d",
+      "published_at": "2026-12-26T02:53:41.748+00:00",
+      "telegram_message_id": 230,
+      "telegram_published_at": "2026-12-26T02:54:29.054+00:00",
+      "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)"
+    },
+    {
+      "id": "e28ba430-ed36-4242-9d68-c85967a30923",
+      "title": "وظيفة WPE Assistant لدى IRC — Lahj BACKGROUND: The International",
+      "category": "jobs",
+      "price": null,
+      "currency": null,
+      "city": "Lahj BACKGROUND: The International",
+      "source_url": "https://yemenhr.com/jobs/wpe-assistant-irc-lahij-5e5ce4f8",
+      "published_at": "2026-12-26T02:53:41.748+00:00",
+      "telegram_message_id": 229,
+      "telegram_published_at": "2026-12-26T02:54:27.07+00:00",
+      "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)"
+    },
+    {
+      "id": "60606974-6d16-4a18-8909-4bf62350c0e7",
+      "title": "وظيفة Food Security Officer لدى ADO — Raymah | Posted: 20 Dec",
+      "category": "jobs",
+      "price": null,
+      "currency": null,
+      "city": "Raymah | Posted: 20 Dec",
+      "source_url": "https://yemenhr.com/jobs/food-security-officer-ado-raymah-6b0bc38f",
+      "published_at": "2026-12-26T02:53:41.748+00:00",
+      "telegram_message_id": 228,
+      "telegram_published_at": "2026-12-26T02:54:12.43+00:00",
+      "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)"
     }
   ],
   "app_config": [
