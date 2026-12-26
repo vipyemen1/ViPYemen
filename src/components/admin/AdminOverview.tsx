@@ -31,7 +31,10 @@ export function AdminOverview({ token, setTab }: { token: string; setTab: (t: Ad
   const stats = useQuery(api.submissions.getAdminStats, { token });
   const pending = useQuery(api.submissions.listAll, { token, status: "pending" });
 
-  if (!stats || !pending) {
+  const safeStats = stats && typeof stats === "object" ? stats : {};
+  const safePending = Array.isArray(pending) ? pending : [];
+
+  if (!stats || !Array.isArray(pending)) {
     return (
       <div className="flex justify-center py-20 text-gold-400">
         <Spinner className="h-8 w-8" />
@@ -42,16 +45,16 @@ export function AdminOverview({ token, setTab }: { token: string; setTab: (t: Ad
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <StatCard label="إجمالي الطلبات" value={stats.total} icon={<Inbox className="h-5 w-5" />} />
-        <StatCard label="بانتظار المراجعة" value={stats.pending} icon={<Users className="h-5 w-5" />} accent="amber" />
-        <StatCard label="منشورة" value={stats.published} icon={<CheckCircle2 className="h-5 w-5" />} accent="emerald" />
-        <StatCard label="تم البيع" value={stats.sold} icon={<BadgeCheck className="h-5 w-5" />} accent="sky" />
-        <StatCard label="مرفوضة" value={stats.rejected} icon={<XCircle className="h-5 w-5" />} accent="rose" />
-        <StatCard label="أرقام موثقة" value={stats.phoneVerified} icon={<BadgeCheck className="h-5 w-5" />} accent="emerald" />
-        <StatCard label="الإعلانات" value={stats.ads} icon={<Megaphone className="h-5 w-5" />} />
-        <StatCard label="العروض" value={stats.offers} icon={<Crown className="h-5 w-5" />} />
-        <StatCard label="العملاء" value={stats.clientsTotal ?? 0} icon={<Users2 className="h-5 w-5" />} accent="violet" />
-        <StatCard label="متابعات مكتملة" value={stats.clientsResolved ?? 0} icon={<UserCheck className="h-5 w-5" />} accent="emerald" />
+        <StatCard label="إجمالي الطلبات" value={safeStats.total ?? 0} icon={<Inbox className="h-5 w-5" />} />
+        <StatCard label="بانتظار المراجعة" value={safeStats.pending ?? 0} icon={<Users className="h-5 w-5" />} accent="amber" />
+        <StatCard label="منشورة" value={safeStats.published ?? 0} icon={<CheckCircle2 className="h-5 w-5" />} accent="emerald" />
+        <StatCard label="تم البيع" value={safeStats.sold ?? 0} icon={<BadgeCheck className="h-5 w-5" />} accent="sky" />
+        <StatCard label="مرفوضة" value={safeStats.rejected ?? 0} icon={<XCircle className="h-5 w-5" />} accent="rose" />
+        <StatCard label="أرقام موثقة" value={safeStats.phoneVerified ?? 0} icon={<BadgeCheck className="h-5 w-5" />} accent="emerald" />
+        <StatCard label="الإعلانات" value={safeStats.ads ?? 0} icon={<Megaphone className="h-5 w-5" />} />
+        <StatCard label="العروض" value={safeStats.offers ?? 0} icon={<Crown className="h-5 w-5" />} />
+        <StatCard label="العملاء" value={safeStats.clientsTotal ?? 0} icon={<Users2 className="h-5 w-5" />} accent="violet" />
+        <StatCard label="متابعات مكتملة" value={safeStats.clientsResolved ?? 0} icon={<UserCheck className="h-5 w-5" />} accent="emerald" />
       </div>
 
       <div className="card-surface flex flex-col gap-4 border-gold-500/30 p-5 lg:flex-row lg:items-center lg:justify-between">
@@ -93,8 +96,9 @@ export function AdminOverview({ token, setTab }: { token: string; setTab: (t: Ad
             {CATEGORIES.map((c, i) => {
               const icons = [Briefcase, Home, ShoppingBag, Code2];
               const Icon = icons[i];
-              const count = stats.byCategory[c.key] ?? 0;
-              const max = Math.max(1, ...Object.values(stats.byCategory).map((v) => Number(v) || 0));
+              const byCat = (safeStats.byCategory && typeof safeStats.byCategory === "object") ? safeStats.byCategory : {};
+              const count = byCat[c.key] ?? 0;
+              const max = Math.max(1, ...Object.values(byCat).map((v) => Number(v) || 0));
               return (
                 <button
                   key={c.key}
@@ -126,10 +130,10 @@ export function AdminOverview({ token, setTab }: { token: string; setTab: (t: Ad
         <div className="card-surface p-5">
           <div className="mb-4 flex items-center justify-between">
             <h3 className="text-sm font-extrabold text-cream">أحدث الطلبات الواردة</h3>
-            <span className="chip !border-amber-500/40 !bg-amber-500/10 !text-amber-300">{pending.length} بانتظار</span>
+            <span className="chip !border-amber-500/40 !bg-amber-500/10 !text-amber-300">{safePending.length} بانتظار</span>
           </div>
           <div className="space-y-2">
-            {pending.slice(0, 8).map((p: any) => {
+            {safePending.slice(0, 8).map((p: any) => {
               const cat = CATEGORIES.find((c) => c.key === p.category);
               return (
                 <button
@@ -145,7 +149,7 @@ export function AdminOverview({ token, setTab }: { token: string; setTab: (t: Ad
                 </button>
               );
             })}
-            {pending.length === 0 && (
+            {safePending.length === 0 && (
               <p className="py-6 text-center text-xs font-semibold text-ink-400">
                 لا توجد طلبات بانتظار المراجعة — ممتاز!
               </p>
@@ -165,7 +169,7 @@ export function AdminOverview({ token, setTab }: { token: string; setTab: (t: Ad
           <div>
             <p className="text-sm font-extrabold text-cream">بيانات العملاء</p>
             <p className="text-xs text-ink-300">
-              {stats.clientsPending ?? 0} بانتظار المتابعة — كشوفات مفصلة وفلترة
+              {safeStats.clientsPending ?? 0} بانتظار المتابعة — كشوفات مفصلة وفلترة
             </p>
           </div>
         </button>
@@ -179,7 +183,7 @@ export function AdminOverview({ token, setTab }: { token: string; setTab: (t: Ad
           <div>
             <p className="text-sm font-extrabold text-cream">رصيد الحسابات</p>
             <p className="text-xs text-ink-300">
-              {stats.financeTotal.toLocaleString("en-US")} ريال
+              {Number(safeStats.financeTotal ?? 0).toLocaleString("en-US")} ريال
             </p>
           </div>
         </button>

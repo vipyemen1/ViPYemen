@@ -485,11 +485,42 @@ async function queryByRef(name: string, args: Any): Promise<any> {
     if (error) throw new Error(error.message); return data || [];
   }
   if (has(name, 'submissions', 'getAdminStats')) {
-    const { data, error } = await c.from('listings').select('status,category').limit(10000);
+    const { data, error } = await c.from('listings').select('status,category,phone_verified').limit(10000);
     if (error) throw new Error(error.message);
-    const out: Any = { total: (data || []).length, by_status: {}, by_category: {} };
-    for (const r of data || []) { out.by_status[r.status] = (out.by_status[r.status] || 0) + 1; out.by_category[r.category] = (out.by_category[r.category] || 0) + 1; }
-    return out;
+    const rows: any[] = data || [];
+    const by_status: Record<string, number> = {};
+    const byCategory: Record<string, number> = {};
+    let phoneVerified = 0;
+    for (const r of rows) {
+      const st = String(r?.status || '');
+      by_status[st] = (by_status[st] || 0) + 1;
+      const cat = String(r?.category || '');
+      byCategory[cat] = (byCategory[cat] || 0) + 1;
+      if (r?.phone_verified) phoneVerified += 1;
+    }
+    const [adsRes, offersRes, clientsRes, returningRes] = await Promise.all([
+      c.from('ads').select('id', { count: 'exact', head: true }).eq('status', 'active'),
+      c.from('offers').select('id', { count: 'exact', head: true }),
+      c.from('profiles').select('id', { count: 'exact', head: true }),
+      c.from('followups').select('id', { count: 'exact', head: true }).in('status', ['converted', 'interested']),
+    ]);
+    const financeTotal = 0;
+    return {
+      total: rows.length,
+      pending: by_status.pending_review || by_status.pending || 0,
+      published: by_status.active || 0,
+      sold: by_status.sold || 0,
+      rejected: by_status.rejected || 0,
+      phoneVerified,
+      ads: adsRes?.count ?? 0,
+      offers: offersRes?.count ?? 0,
+      clientsTotal: clientsRes?.count ?? 0,
+      clientsResolved: returningRes?.count ?? 0,
+      byCategory,
+      by_category: byCategory,
+      by_status,
+      financeTotal,
+    };
   }
   if (has(name, 'settings', 'ensureDefaults')) {
     const { data, error } = await c.from('app_config').select('*').limit(200);

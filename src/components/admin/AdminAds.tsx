@@ -149,13 +149,13 @@ export function AdminAds({ token }: { token: string }) {
                       <p className="mt-1 text-[10px] font-bold text-ink-400">
                         {formatDateTime(ad.startsAt)} ← {formatDateTime(ad.endsAt)} · أُنشئ {formatDateTime(ad.createdAt)}
                       </p>
-                      {(ad.publishedTo?.length > 0 || ad.status === "active") && (
+                      {(Array.isArray(ad?.publishedTo) && ad.publishedTo.length > 0 || ad?.status === "active") && (
                         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                           <span className="text-[10px] font-black text-ink-400">القنوات:</span>
-                          {(ad.publishedTo ?? []).length === 0 ? (
+                                                      {(Array.isArray(ad?.publishedTo) ? ad.publishedTo : []).length === 0 ? (
                             <span className="text-[10px] font-bold text-ink-400">لم تُنشر للقنوات بعد</span>
                           ) : (
-                            (ad.publishedTo as string[]).map((ch) => (
+                            (Array.isArray(ad?.publishedTo) ? ad.publishedTo : []).map((ch) => (
                               <span
                                 key={ch}
                                 className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-black ${

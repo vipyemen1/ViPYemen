@@ -26,7 +26,7 @@ export default function AboutScreen() {
         واتساب المنصة: 967711780999
         {"\n"}البريد: ViPYemen1@outlook.com
         {"\n"}الموقع الرسمي: https://vi-p-yemen.vercel.app
-        {"\n"}الموقع الثاني: https://vi-p-yemen.vercel.app
+        {"\n"}الموقع الثاني: https://vipyemen.onrender.com
       </InfoBlock>
       <Text style={{ color: colors.faint, fontSize: 10, textAlign: "center", lineHeight: 18 }}>
         الإدارة الكاملة متاحة على الويب عبر vi-p-yemen.vercel.app/admin

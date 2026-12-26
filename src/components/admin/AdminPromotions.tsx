@@ -238,7 +238,7 @@ function toCustomerMessage(item: Listing, req: CustomerRequest): string {
     `جهة النشر الرئيسية:\n` +
     `• الاسم: ${item.contact.name}\n` +
     `• النشاط: ${sectionLabel(item.publisher.activity === "offers" ? "offers" : item.publisher.activity)}\n` +
-    `• الهاتف: ${item.contact.phones.join(" / ") || "—"}\n` +
+    `• الهاتف: ${(Array.isArray(item?.contact?.phones) ? item.contact.phones : []).join(" / ") || "—"}\n` +
     (item.contact.email ? `• البريد: ${item.contact.email}\n` : "") +
     (item.contact.address ? `• العنوان: ${item.contact.address}\n` : "") +
     (item.contact.location ? `• المنطقة: ${item.contact.location}\n` : "") +
@@ -285,7 +285,7 @@ export function AdminPromotions({ token }: { readonly token: string }) {
     | undefined;
   const messages = useMemo(
     () =>
-      (allMessages ?? []).filter(
+      (Array.isArray(allMessages) ? allMessages : []).filter(
         (m) => messageFilter === "all" || m.status === messageFilter
       ),
     [allMessages, messageFilter]
@@ -299,7 +299,7 @@ export function AdminPromotions({ token }: { readonly token: string }) {
 
   const grouped = useMemo(() => {
     const out = new Map<string, Listing[]>();
-    for (const item of data?.listings ?? []) {
+    for (const item of (Array.isArray(data?.listings) ? data.listings : [])) {
       const arr = out.get(item.category) ?? [];
       arr.push(item);
       out.set(item.category, arr);
@@ -349,7 +349,7 @@ export function AdminPromotions({ token }: { readonly token: string }) {
     setEditFor(item);
     setForm({
       name: item.contact.name,
-      phones: item.contact.phones.join(", "),
+      phones: (Array.isArray(item?.contact?.phones) ? item.contact.phones : []).join(", "),
       whatsapp: item.contact.whatsapp ?? "",
       email: item.contact.email ?? "",
       address: item.contact.address ?? "",
@@ -727,11 +727,13 @@ export function AdminPromotions({ token }: { readonly token: string }) {
               {items.map((item) => {
                 const open = expanded === item._id;
                 const meta = statusMeta(item.status);
-                const verification = item.verification ?? { state: "pending", attempts: 0, history: [] };
+                const verification = item?.verification && typeof item.verification === "object" ? item.verification : { state: "pending", attempts: 0, history: [] };
+                const verificationHistory = Array.isArray(verification.history) ? verification.history : [];
                 const vm = verifyMeta(verification.state || "pending");
-                const contact = item.contact ?? { name: "غير محددة", phones: [] as string[] };
-                const itemRequests = Array.isArray(item.requests) ? item.requests : [];
-                const primaryPhone = (contact.phones ?? [])[0] ?? "";
+                const contact = item?.contact && typeof item.contact === "object" ? item.contact : { name: "غير محددة", phones: [] as string[] };
+                const contactPhones = Array.isArray(contact.phones) ? contact.phones : [];
+                const itemRequests = Array.isArray(item?.requests) ? item.requests : [];
+                const primaryPhone = (contactPhones)[0] ?? "";
                 return (
                   <div key={item._id} className="rounded-xl border border-ink-700/60 bg-ink-900/60 p-3">
                     <div className="flex flex-wrap items-start justify-between gap-3">
@@ -761,7 +763,7 @@ export function AdminPromotions({ token }: { readonly token: string }) {
                           </span>
                           <span className="flex items-center gap-1" dir="ltr">
                             <Phone className="h-3 w-3 text-gold-400" />
-                            {contact.phones.join(" · ") || "لا رقم في الإعلان الأصلي"}
+                            {contactPhones.join(" · ") || "لا رقم في الإعلان الأصلي"}
                           </span>
                           {contact.whatsapp && (
                             <span className="flex items-center gap-1 text-[#25d366]" dir="ltr">
@@ -848,7 +850,7 @@ export function AdminPromotions({ token }: { readonly token: string }) {
                             copy(
                               [
                                 contact.name,
-                                contact.phones.join(" / "),
+                                contactPhones.join(" / "),
                                 contact.whatsapp ? `واتساب: ${contact.whatsapp}` : "",
                                 contact.email ? `البريد: ${contact.email}` : "",
                                 contact.address ? `العنوان: ${contact.address}` : "",
@@ -946,7 +948,7 @@ export function AdminPromotions({ token }: { readonly token: string }) {
                             <div className="text-[10px] font-black text-gold-300">ملف جهة النشر والتوثيق</div>
                             <p className="mt-1 text-[11px] leading-relaxed text-ink-300">
                               الاسم: <span className="text-cream">{contact.name}</span> · الأرقام:{" "}
-                              <span dir="ltr">{contact.phones.join(" / ") || "—"}</span>
+                              <span dir="ltr">{contactPhones.join(" / ") || "—"}</span>
                               {contact.whatsapp ? ` · واتساب: ${contact.whatsapp}` : ""}
                               {contact.email ? ` · بريد: ${contact.email}` : ""}
                               {contact.address ? ` · عنوان: ${contact.address}` : ""}
@@ -962,11 +964,11 @@ export function AdminPromotions({ token }: { readonly token: string }) {
                           </div>
                           <div className="rounded-lg border border-ink-700/50 bg-ink-950/40 p-2.5">
                             <div className="text-[10px] font-black text-gold-300">سجل التوثيق (الأحدث)</div>
-                            {verification.history.length === 0 ? (
+                            {verificationHistory.length === 0 ? (
                               <p className="mt-1 text-[10px] text-ink-400">لا سجل بعد.</p>
                             ) : (
                               <ul className="mt-1 space-y-0.5 text-[10px] text-ink-300">
-                                {[...verification.history].reverse().map((h, i) => (
+                                {[...verificationHistory].reverse().map((h, i) => (
                                   <li key={`${h.at ?? i}-${i}`}>
                                     • {h.note || h.action || "تحديث"}
                                     {h.by ? ` — ${h.by}` : ""}
