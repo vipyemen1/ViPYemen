@@ -882,26 +882,37 @@ Deno.serve(async (req) => {
     let telegramErrors = 0;
     const TELEGRAM_MAX_PER_RUN = 40;
 
+    // v6.40.0: optional single-host run for a controlled first batch
+    // (e.g. Alaqarya 10 items). It skips lifecycle cleanup and only reads
+    // active sources whose URL matches the requested host.
+    const onlyHost = String(body.source_host || "").trim().toLowerCase().replace(/^www\./, "");
+
     // ---- Lifecycle cleanup first (expire -> archive -> delete) ----
     let cleanup: any = null;
-    try { const r = await sb.rpc("cleanup_listings_lifecycle"); cleanup = r.data; } catch { /* optional */ }
+    if (!onlyHost) {
+      try { const r = await sb.rpc("cleanup_listings_lifecycle"); cleanup = r.data; } catch { /* optional */ }
+    }
 
     const { data: blockRows } = await sb.from("ingest_blocklist").select("keyword");
     const blocklist = (blockRows || []).map((r: any) => String(r.keyword));
 
-    let sourcesRes = await sb.from("ingest_sources")
+    let sourcesQuery: any = sb.from("ingest_sources")
       .select("id,name,url,category,type,is_active,mixed,fail_count,rejected_paths")
       .eq("is_active", true)
-      .lt("fail_count", 3)
+      .lt("fail_count", 3);
+    if (onlyHost) sourcesQuery = sourcesQuery.ilike("url", `%${onlyHost}%`);
+    let sourcesRes = await sourcesQuery
       .order("last_run_at", { ascending: true, nullsFirst: true })
       .order("name", { ascending: true })
       .limit(50);
     // Migration v6.31.1 adds rejected_paths; keep working before it is applied.
     if (sourcesRes.error && /rejected_paths/i.test(String(sourcesRes.error.message || ""))) {
-      sourcesRes = await sb.from("ingest_sources")
+      let legacyQuery: any = sb.from("ingest_sources")
         .select("id,name,url,category,type,is_active,mixed,fail_count")
         .eq("is_active", true)
-        .lt("fail_count", 3)
+        .lt("fail_count", 3);
+      if (onlyHost) legacyQuery = legacyQuery.ilike("url", `%${onlyHost}%`);
+      sourcesRes = await legacyQuery
         .order("last_run_at", { ascending: true, nullsFirst: true })
         .order("name", { ascending: true })
         .limit(50);
@@ -932,6 +943,7 @@ Deno.serve(async (req) => {
       // jobs_sync action (never the generic listing extractor).
       const srcHost = hostOf(String(source.url || ""));
       if (srcHost === "yemenhr.com" || srcHost === "al-yemen.com") continue;
+      if (onlyHost && srcHost !== onlyHost) continue;
       if (results.length >= MAX_SOURCES_PER_RUN || (results.length > 0 && !timeLeft())) break;
       const nowIso = new Date().toISOString();
       const runId = crypto.randomUUID();
@@ -1371,7 +1383,7 @@ Deno.serve(async (req) => {
       });
     } catch { /* run log is best effort */ }
 
-    return json({ ok: true, run_id: crypto.randomUUID(), sources: results.length, totals, cleanup, paused, results });
+    return json({ ok: true, run_id: crypto.randomUUID(), sources: results.length, only_host: onlyHost || null, totals, cleanup, paused, results });
   } catch (e) {
     const msg = String((e as any)?.message || e).slice(0, 500);
     return json({ ok: false, error: "internal_error", detail: msg }, 500);

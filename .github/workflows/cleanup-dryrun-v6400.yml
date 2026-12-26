@@ -1,0 +1,45 @@
+name: Cleanup Full Dry-Run v6.40.0 (read-only, no schedule)
+
+on:
+  push:
+    paths:
+      - scripts/cleanup-dryrun-v6400.mjs
+      - .github/workflows/cleanup-dryrun-v6400.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cleanup-dryrun-v6400
+  cancel-in-progress: false
+
+jobs:
+  dryrun:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - name: Run read-only cleanup measurements (no writes)
+        continue-on-error: true
+        env:
+          SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+        run: node scripts/cleanup-dryrun-v6400.mjs
+      - name: Commit dry-run report
+        if: always()
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add release/v6.40.0/CLEANUP_DRY_RUN.md release/v6.40.0/CLEANUP_DRY_RUN.json || true
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "docs(v6.40.0): full cleanup dry-run report [skip ci]"
+          for i in 1 2 3; do
+            if git pull --rebase origin main && git push origin HEAD:main; then echo "pushed"; exit 0; fi
+            sleep 5
+          done
+          echo "::warning::could not push report after retries"

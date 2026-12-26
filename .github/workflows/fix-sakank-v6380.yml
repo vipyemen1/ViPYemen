@@ -1,8 +1,7 @@
 name: Fix Sakank Extraction and Publish v6.38.0
 on:
-  workflow_run:
-    workflows: ["Deploy Supabase Auto-Ingest Function"]
-    types: [completed]
+  # v6.40.0: removed workflow_run to stop re-running this one-shot fix on every
+  # auto-ingest deploy. Run manually with workflow_dispatch only.
   push:
     paths:
       - scripts/fix-sakank-v6380.mjs

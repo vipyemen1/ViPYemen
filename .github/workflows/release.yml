@@ -3,7 +3,7 @@ name: Build & Release ViP Yemen
 on:
   push:
     tags:
-      - "v*"
+      - "v*.*.*"
     branches: [main]
     paths:
       - 'release/.build-v6303'
@@ -51,6 +51,16 @@ jobs:
             TAG="${{ github.ref_name }}"
           else
             TAG="v$(node -p "require('./package.json').version")"
+          fi
+          # v6.40.0: the golden release v7.x needs explicit owner approval of all
+          # seven criteria; this workflow refuses to build or publish it.
+          if [[ "$TAG" =~ ^v7\. ]]; then
+            echo "::error::Tag $TAG is blocked: v7.0.0 golden release is not authorized. Use a v6.x tag."
+            exit 1
+          fi
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Unsupported tag '$TAG' — expected vMAJOR.MINOR.PATCH[-rc.N]."
+            exit 1
           fi
           VERSION="${TAG#v}"
           CORE="${VERSION%%-*}"
@@ -467,7 +477,10 @@ jobs:
         run: |
           set -euo pipefail
           NOTES="CHANGELOG-${TAG}.md"
-          if [ -f "$NOTES" ]; then
+          if [ -f "docs/PROJECT_REFERENCE.md" ] && [ -f "scripts/release-notes-from-reference.mjs" ]; then
+            TAG="$TAG" node scripts/release-notes-from-reference.mjs > /tmp/release-notes.md
+            printf '\n---\nمبني من commit `%s` — ملاحظات من `docs/PROJECT_REFERENCE.md`.\n' "${GITHUB_SHA::7}" >> /tmp/release-notes.md
+          elif [ -f "$NOTES" ]; then
             cp "$NOTES" /tmp/release-notes.md
             printf '\n---\nمبني من commit `%s`.\n' "${GITHUB_SHA::7}" >> /tmp/release-notes.md
           else
@@ -519,3 +532,22 @@ jobs:
           set -euo pipefail
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false
           echo "✔ published $TAG"
+
+  pages:
+    name: Publish Pages after release
+    needs: [meta, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Dispatch Docs & Pages for this release commit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh workflow run docs-pages.yml --repo "$GITHUB_REPOSITORY" --ref main --field expected_sha="$GITHUB_SHA"
+          echo "✔ dispatched docs-pages.yml for $GITHUB_SHA"

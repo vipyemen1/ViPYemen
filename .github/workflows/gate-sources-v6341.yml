@@ -1,13 +1,12 @@
 name: Apply Fixed Gate to SanaaOnline and Sakank v6.34.1
 
 on:
+  # v6.40.0: removed workflow_run to stop re-running this one-shot gate on every
+  # auto-ingest deploy. Run manually with workflow_dispatch only.
   push:
     paths:
       - scripts/apply-gate-sources-v6341.mjs
       - .github/workflows/gate-sources-v6341.yml
-  workflow_run:
-    workflows: ["Deploy Supabase Auto-Ingest Function"]
-    types: [completed]
   workflow_dispatch:
 
 permissions:
