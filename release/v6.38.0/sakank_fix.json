@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-26T00:49:55.846Z",
+  "at": "2026-12-26T01:00:36.890Z",
   "reprocess": {
     "status": 200,
     "ok": true,
@@ -11,7 +11,7 @@
         "pending": 5,
         "rejected": 0,
         "enriched_currency": 0,
-        "enriched_phone": 5,
+        "enriched_phone": 0,
         "fixed_city": 0,
         "fixed_description": 0,
         "enriched_images": 0,
@@ -116,7 +116,7 @@
         ]
       }
     },
-    "text": "{\"ok\":true,\"reprocess\":{\"checked\":5,\"updated\":5,\"pending\":5,\"rejected\":0,\"enriched_currency\":0,\"enriched_phone\":5,\"fixed_city\":0,\"fixed_description\":0,\"enriched_images\":0,\"errors\":[],\"reasons\":{},\"items\":[{\"id\":\"c89c8174-d074-45c0-9ccf-e5dbff068503\",\"title\":\"شقة عائلية للإيجار غرفتان وصالة شارع هايل\",\"price\":80000,\"currency\":\"YER\",\"currency_source\":\"نص الإعلان\",\"price_source\":\"text\",\"price_conflict\":null,\"phone\":\"+967785666601\",\"city\":\"صنعاء\",\"district\":\"هايل\",\"has_image\":true,\"status\":\"pending_"
+    "text": "{\"ok\":true,\"reprocess\":{\"checked\":5,\"updated\":5,\"pending\":5,\"rejected\":0,\"enriched_currency\":0,\"enriched_phone\":0,\"fixed_city\":0,\"fixed_description\":0,\"enriched_images\":0,\"errors\":[],\"reasons\":{},\"items\":[{\"id\":\"c89c8174-d074-45c0-9ccf-e5dbff068503\",\"title\":\"شقة عائلية للإيجار غرفتان وصالة شارع هايل\",\"price\":80000,\"currency\":\"YER\",\"currency_source\":\"نص الإعلان\",\"price_source\":\"text\",\"price_conflict\":null,\"phone\":\"+967785666601\",\"city\":\"صنعاء\",\"district\":\"هايل\",\"has_image\":true,\"status\":\"pending_"
   },
   "gate": {
     "status": 200,
@@ -617,16 +617,16 @@
     "ok": true,
     "json": {
       "ok": true,
-      "paused": true,
-      "skipped": "auto_publish_paused",
+      "run_id": "b0b7e65c-cdd0-435b-870a-2146ad245f69",
       "claimed": 0,
       "done": 0,
-      "skipped_count": 0,
+      "skipped": 0,
       "retried": 0,
       "failed": 0,
+      "status": "ok",
       "results": []
     },
-    "text": "{\"ok\":true,\"paused\":true,\"skipped\":\"auto_publish_paused\",\"claimed\":0,\"done\":0,\"skipped_count\":0,\"retried\":0,\"failed\":0,\"results\":[]}"
+    "text": "{\"ok\":true,\"run_id\":\"b0b7e65c-cdd0-435b-870a-2146ad245f69\",\"claimed\":0,\"done\":0,\"skipped\":0,\"retried\":0,\"failed\":0,\"status\":\"ok\",\"results\":[]}"
   },
   "rows": [
     {
@@ -3090,8 +3090,8 @@
         "reinstatedAt": "2026-12-26T00:48:12.892Z",
         "reinstatedBy": "v6.31.8_price_recheck",
         "v6319FixedAt": "2026-12-26T00:06:17.751Z",
-        "gateCheckedAt": "2026-12-26T00:50:07.329Z",
-        "reprocessedAt": "2026-12-26T00:50:02.829Z",
+        "gateCheckedAt": "2026-12-26T01:00:47.385Z",
+        "reprocessedAt": "2026-12-26T01:00:43.603Z",
         "currencySource": "بيانات المصدر المنظمة (JSON-LD)",
         "reinstatedNote": "كان صالحاً — الرفض السابق كان بلا سبب كافٍ",
         "reprocessVersion": "v6.31.6",
@@ -3219,8 +3219,8 @@
         "reinstatedAt": "2026-12-26T00:48:12.231Z",
         "reinstatedBy": "v6.31.8_price_recheck",
         "v6319FixedAt": "2026-12-26T00:06:17.528Z",
-        "gateCheckedAt": "2026-12-26T00:50:07.329Z",
-        "reprocessedAt": "2026-12-26T00:50:04.147Z",
+        "gateCheckedAt": "2026-12-26T01:00:47.385Z",
+        "reprocessedAt": "2026-12-26T01:00:44.707Z",
         "currencySource": "بيانات المصدر المنظمة (JSON-LD)",
         "reinstatedNote": "كان صالحاً — الرفض السابق كان بلا سبب كافٍ",
         "reprocessVersion": "v6.31.6",
@@ -3526,8 +3526,8 @@
         "priceSource": "بيانات المصدر المنظمة (JSON-LD)",
         "propertyType": "منزل",
         "v6319FixedAt": "2026-12-26T00:06:20.213Z",
-        "gateCheckedAt": "2026-12-26T00:50:07.329Z",
-        "reprocessedAt": "2026-12-26T00:50:01.890Z",
+        "gateCheckedAt": "2026-12-26T01:00:47.385Z",
+        "reprocessedAt": "2026-12-26T01:00:42.677Z",
         "currencySource": "بيانات المصدر المنظمة (JSON-LD)",
         "reprocessVersion": "v6.31.6",
         "priceReprocessedAt": "2026-12-26T00:48:09.570Z",
@@ -3774,8 +3774,8 @@
         "priceSource": "نص الإعلان",
         "propertyType": "شقة",
         "v6319FixedAt": "2026-12-26T00:06:20.714Z",
-        "gateCheckedAt": "2026-12-26T00:50:07.329Z",
-        "reprocessedAt": "2026-12-26T00:49:59.417Z",
+        "gateCheckedAt": "2026-12-26T01:00:47.385Z",
+        "reprocessedAt": "2026-12-26T01:00:40.622Z",
         "currencySource": "نص الإعلان",
         "reprocessVersion": "v6.31.6",
         "priceReprocessedAt": "2026-12-26T00:48:10.310Z",
@@ -3899,8 +3899,8 @@
         "priceSource": "بيانات المصدر المنظمة (JSON-LD)",
         "propertyType": "شقة",
         "v6319FixedAt": "2026-12-26T00:06:20.400Z",
-        "gateCheckedAt": "2026-12-26T00:50:07.329Z",
-        "reprocessedAt": "2026-12-26T00:49:59.978Z",
+        "gateCheckedAt": "2026-12-26T01:00:47.385Z",
+        "reprocessedAt": "2026-12-26T01:00:42.008Z",
         "currencySource": "بيانات المصدر المنظمة (JSON-LD)",
         "reprocessVersion": "v6.31.6",
         "priceReprocessedAt": "2026-12-26T00:48:08.636Z",
@@ -3927,6 +3927,55 @@
     }
   ],
   "active": [
+    {
+      "id": "e1aa0217-7f99-46e1-8f6b-07305ed87e6f",
+      "title": "وظيفة MEAL Officer لدى SSFD — Bakil Al Mir District, Hajjah Governorate",
+      "status": "active",
+      "telegram_message_id": 208,
+      "image_url": null
+    },
+    {
+      "id": "99169639-1927-4786-aa3b-f225d782e790",
+      "title": "وظيفة Logistics Officer لدى SSFD — Hajjah City, Hajjah Governorate",
+      "status": "active",
+      "telegram_message_id": 207,
+      "image_url": null
+    },
+    {
+      "id": "80c3e5ac-7b33-4fac-8762-2f0e2702ae08",
+      "title": "وظيفة Finance Officer لدى SSFD — Hajjah City, Hajjah Governorate",
+      "status": "active",
+      "telegram_message_id": 206,
+      "image_url": null
+    },
+    {
+      "id": "a4f70f58-be84-4b5c-8354-fd31cb832e93",
+      "title": "مدير مختبرات بيطرية",
+      "status": "active",
+      "telegram_message_id": 205,
+      "image_url": null
+    },
+    {
+      "id": "af927466-e46b-42c6-aede-72c2080e7f06",
+      "title": "وظيفة Quality Improvement Focal Point لدى MSF — Hajjah (Abs) | Posted: 24 Dec",
+      "status": "active",
+      "telegram_message_id": 204,
+      "image_url": null
+    },
+    {
+      "id": "8bd6a50d-f861-4ab4-b022-f46769ad78f5",
+      "title": "مساعد الالتزام والمخاطر ومكافحة الاحتيال",
+      "status": "active",
+      "telegram_message_id": 203,
+      "image_url": null
+    },
+    {
+      "id": "e9fab91f-241e-4af7-8e3e-90c882701a3b",
+      "title": "حبه للبيع 87المديل",
+      "status": "active",
+      "telegram_message_id": 202,
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/e9fab91f-241e-4af7-8e3e-90c882701a3b/65162d53297c1eb7.jpg"
+    },
     {
       "id": "2e5d59f5-a6c3-42e9-bae6-c3018d85f043",
       "title": "بيت للبيع في ذمار 48 مليون",
@@ -4131,11 +4180,32 @@
       "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/604b9253-09f4-4ec2-b9b2-cba7631ce849/35dd6706e6203f75.webp"
     },
     {
-      "id": "e9fab91f-241e-4af7-8e3e-90c882701a3b",
-      "title": "حبه للبيع 87المديل",
+      "id": "2791971d-ae5c-4b8b-8418-0e4419ad9835",
+      "title": "وظيفة District Coordinator لدى SSFD — Bakil Al Mir District, Hajjah Governorate",
       "status": "active",
       "telegram_message_id": null,
-      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/e9fab91f-241e-4af7-8e3e-90c882701a3b/65162d53297c1eb7.jpg"
+      "image_url": null
+    },
+    {
+      "id": "d2828528-6d9f-443c-8c07-2ffbb8c4d197",
+      "title": "وظيفة Admin Assistant لدى SSFD — Hajjah City, Hajjah Governorate",
+      "status": "active",
+      "telegram_message_id": null,
+      "image_url": null
+    },
+    {
+      "id": "947b0ea3-c20c-4c94-83dd-61be338239d8",
+      "title": "وظيفة FSL Officer لدى SSFD — Bakil Al Mir District, Hajjah Governorate",
+      "status": "active",
+      "telegram_message_id": null,
+      "image_url": null
+    },
+    {
+      "id": "1a5a02a1-16f5-45f6-b92b-4656a02133dd",
+      "title": "وظيفة Mental Health Supervisor لدى MSF — عدن, لحج",
+      "status": "active",
+      "telegram_message_id": null,
+      "image_url": null
     }
   ],
   "error": null

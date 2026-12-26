@@ -1,8 +1,8 @@
-# إصلاح سكنك v6.38.0 — 2026-12-26T00:49:55.846Z
+# إصلاح سكنك v6.38.0 — 2026-12-26T01:00:36.890Z
 
-- reprocess: HTTP 200 {"ok":true,"reprocess":{"checked":5,"updated":5,"pending":5,"rejected":0,"enriched_currency":0,"enriched_phone":5,"fixed_city":0,"fixed_description":0,"enriched_images":0,"errors":[],"reasons":{},"items":[{"id":"c89c8174-d074-45c0-9ccf-e5dbff068503","title":"شقة عائلية للإيجار غرفتان وصالة شارع هايل
+- reprocess: HTTP 200 {"ok":true,"reprocess":{"checked":5,"updated":5,"pending":5,"rejected":0,"enriched_currency":0,"enriched_phone":0,"fixed_city":0,"fixed_description":0,"enriched_images":0,"errors":[],"reasons":{},"items":[{"id":"c89c8174-d074-45c0-9ccf-e5dbff068503","title":"شقة عائلية للإيجار غرفتان وصالة شارع هايل
 - gate: HTTP 200 ok=true checked=5 published=0 held=5
-- worker: HTTP 200 {"ok":true,"paused":true,"skipped":"auto_publish_paused","claimed":0,"done":0,"skipped_count":0,"retried":0,"failed":0,"results":[]}
+- worker: HTTP 200 {"ok":true,"run_id":"b0b7e65c-cdd0-435b-870a-2146ad245f69","claimed":0,"done":0,"skipped":0,"retried":0,"failed":0,"status":"ok","results":[]}
 - error: 
 
 ## صفوف سكنك
