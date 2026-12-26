@@ -1,0 +1,91 @@
+name: iOS Build Test (standalone)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  ios:
+    name: iOS · unsigned IPA + simulator build
+    runs-on: macos-14
+    timeout-minutes: 45
+    env:
+      VIP_VERSION_NAME: 6.36.0-rc.11
+      VIP_VERSION_CODE: 6360000
+      NODE_ENV: production
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Select Xcode
+        run: |
+          set -euo pipefail
+          sudo xcode-select -s /Applications/Xcode.app 2>/dev/null || true
+          xcodebuild -version
+
+      - name: Verify and install native dependencies
+        run: |
+          set -euo pipefail
+          test -f native/package-lock.json
+          cd native && npm ci --legacy-peer-deps --no-audit --no-fund --ignore-scripts
+
+      - name: Set native version
+        run: cd native && npm run version:set
+
+      - name: Expo prebuild (iOS)
+        run: |
+          set -euo pipefail
+          cd native
+          npx expo prebuild --platform ios --no-install --clean
+          ls ios/*.xcodeproj
+
+      - name: Install CocoaPods
+        run: |
+          set -euo pipefail
+          cd native/ios
+          if command -v pod >/dev/null 2>&1; then pod --version; else sudo gem install cocoapods; fi
+          pod install --repo-update
+
+      - name: Build simulator app (.app)
+        run: |
+          set -euo pipefail
+          cd native
+          WORKSPACE="$(find ios -maxdepth 1 -name '*.xcworkspace' -type d | head -1)"
+          SCHEME="$(basename "$WORKSPACE" .xcworkspace)"
+          echo "Workspace=$WORKSPACE Scheme=$SCHEME"
+          ls -la ios/*.xcworkspace
+          test -e "$WORKSPACE"
+          echo "WORKSPACE=[$WORKSPACE]"
+          xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -sdk iphonesimulator -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim clean build CODE_SIGNING_ALLOWED=NO
+          APP_PATH="$(find build/sim/Build/Products -name '*.app' -type d | head -1)"
+          test -n "$APP_PATH"
+          echo "APP_PATH=$APP_PATH"
+          mkdir -p "$GITHUB_WORKSPACE/release-assets"
+          ( cd "$(dirname "$APP_PATH")" && zip -qry "$GITHUB_WORKSPACE/release-assets/vip-yemen-ios-simulator-unsigned-not-installable-${VIP_VERSION_NAME}.app.zip" "$(basename "$APP_PATH")" )
+          ls -lh "$GITHUB_WORKSPACE/release-assets"
+
+      - name: Build unsigned device IPA
+        run: |
+          set -euo pipefail
+          cd native
+          WORKSPACE="$(find ios -maxdepth 1 -name '*.xcworkspace' -type d | head -1)"
+          SCHEME="$(basename "$WORKSPACE" .xcworkspace)"
+          echo "Workspace=$WORKSPACE Scheme=$SCHEME"
+          ls -la ios/*.xcworkspace
+          test -e "$WORKSPACE"
+          echo "WORKSPACE=[$WORKSPACE]"
+          xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -sdk iphoneos -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build/device clean build CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" ARCHS=arm64 ONLY_ACTIVE_ARCH=NO
+          APP_PATH="$(find build/device/Build/Products -name '*.app' -type d | head -1)"
+          test -n "$APP_PATH"
+          echo "APP_PATH=$APP_PATH"
+          mkdir -p "$GITHUB_WORKSPACE/release-assets"
+          rm -rf "$GITHUB_WORKSPACE/native/Payload"
+          mkdir -p "$GITHUB_WORKSPACE/native/Payload"
+          cp -R "$APP_PATH" "$GITHUB_WORKSPACE/native/Payload/"
+          ( cd "$GITHUB_WORKSPACE/native" && zip -qry "$GITHUB_WORKSPACE/release-assets/vip-yemen-ios-unsigned-not-installable-${VIP_VERSION_NAME}.ipa" Payload )
+          rm -rf "$GITHUB_WORKSPACE/native/Payload"
+          ls -lh "$GITHUB_WORKSPACE/release-assets"
