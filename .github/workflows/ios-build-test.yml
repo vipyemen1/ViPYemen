@@ -2,6 +2,10 @@ name: iOS Build Test (standalone)
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/ios-build-test.yml' 
 
 jobs:
   ios:
@@ -89,3 +93,4 @@ jobs:
           ( cd "$GITHUB_WORKSPACE/native" && zip -qry "$GITHUB_WORKSPACE/release-assets/vip-yemen-ios-unsigned-not-installable-${VIP_VERSION_NAME}.ipa" Payload )
           rm -rf "$GITHUB_WORKSPACE/native/Payload"
           ls -lh "$GITHUB_WORKSPACE/release-assets"
+# trigger
