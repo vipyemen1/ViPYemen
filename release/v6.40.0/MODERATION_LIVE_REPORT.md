@@ -1,7 +1,7 @@
 # تقرير تنفيذ SQL الرقابة والاختبار الحي — v6.40.0
 
-- التاريخ (UTC): 2026-12-26T02:51:54.289Z
-- الحساب التجريبي: moderation-test-1798253518757@example.org (id: c6266bb5-a0cb-45d3-85e0-cf8c1e1d7ad9) — كلمة المرور عشوائية وغير مخزنة ولا تظهر في أي ملف.
+- التاريخ (UTC): 2026-12-26T03:02:37.195Z
+- الحساب التجريبي: moderation-test-1798254161759@example.org (id: f4b00077-5b43-40f0-b215-6a1a13c1865e) — كلمة المرور عشوائية وغير مخزنة ولا تظهر في أي ملف.
 - دور الحساب بعد الاختبار: user (أُعيد إلى مستخدم عادي).
 
 ## 1) تنفيذ ملف SQL المعتمد
@@ -14,12 +14,12 @@
 | الفحص | النتيجة | التفاصيل |
 |---|---|---|
 | تنفيذ SQL | ✅ PASS | HTTP 201 |
-| إنشاء عرض للمستخدم وحجزه | ✅ PASS | promo_id=db5bd33f-055d-4215-b82f-48e594e1c0fe status=pending_review HTTP 201 |
+| إنشاء عرض للمستخدم وحجزه | ✅ PASS | promo_id=b5ab7082-ddca-437a-bd90-30317bab30cf status=pending_review HTTP 201 |
 | منع المستخدم من تغيير الحالة | ✅ PASS | HTTP 403 — {"code":"42501","details":null,"hint":null,"message":"new row violates row-level security policy for table \"user_promotions\""} |
-| منع المستخدم من تعديل الحقول الإدارية (trigger) | ❌ FAIL | HTTP 200 — [{"id":"db5bd33f-055d-4215-b82f-48e594e1c0fe","user_id":"c6266bb5-a0cb-45d3-85e0-cf8c1e1d7ad9","title":"عرض تجريبي للاختبار — شقة للإيجار في صنعاء","description":"هذا عرض تجريبي أُنشئ آلياً لاختبار رقابة العروض: يُحجز للمراجعة ثم يُعتمد ويُ |
+| منع المستخدم من تعديل الحقول الإدارية (trigger) | ❌ FAIL | HTTP 200 — [{"id":"b5ab7082-ddca-437a-bd90-30317bab30cf","user_id":"f4b00077-5b43-40f0-b215-6a1a13c1865e","title":"عرض تجريبي للاختبار — شقة للإيجار في صنعاء","description":"هذا عرض تجريبي أُنشئ آلياً لاختبار رقابة العروض: يُحجز للمراجعة ثم يُعتمد ويُ |
 | اعتماد الأدمن | ✅ PASS | HTTP 200 status=approved |
 | نشر الأدمن | ✅ PASS | HTTP 200 status=published |
-| حذف يدوي مخالف بسبب | ✅ PASS | listing_id=5ba2d363-90d7-48c8-9323-d1a99e61dced HTTP 200 result=true |
+| حذف يدوي مخالف بسبب | ✅ PASS | listing_id=f2bebeec-0256-4581-ac86-fc76776627a0 HTTP 200 result=true |
 | تسجيل الحذف مرة واحدة | ✅ PASS | عدد صفوف delete_manual=1 |
 | سجل الرقابة غير قابل للتعديل | ✅ PASS | HTTP 400 — {"code":"P0001","details":null,"hint":null,"message":"moderation_audit_log is append-only"} |
 
@@ -27,10 +27,10 @@
 
 | # | الوقت | النوع | entity_id | الإجراء | قبل | بعد | السبب | actor_id | actor_email | التغييرات |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 1 | 2026-12-26T02:52:01.466361+00:00 | promotion | db5bd33f-055d-4215-b82f-48e594e1c0fe | edit | pending_review | pending_review | محاولة | c6266bb5-a0cb-45d3-85e0-cf8c1e1d7ad9 | moderation-test-1798253518757@example.org | {"admin_note":true,"rejection_reason":true} |
-| 2 | 2026-12-26T02:52:02.786773+00:00 | promotion | db5bd33f-055d-4215-b82f-48e594e1c0fe | status_change | pending_review | approved | محاولة | c6266bb5-a0cb-45d3-85e0-cf8c1e1d7ad9 | moderation-test-1798253518757@example.org | {"admin_note":true} |
-| 3 | 2026-12-26T02:52:03.499024+00:00 | promotion | db5bd33f-055d-4215-b82f-48e594e1c0fe | status_change | approved | published | محاولة | c6266bb5-a0cb-45d3-85e0-cf8c1e1d7ad9 | moderation-test-1798253518757@example.org | {"admin_note":true} |
-| 4 | 2026-12-26T02:52:03.983316+00:00 | listing | 5ba2d363-90d7-48c8-9323-d1a99e61dced | delete_manual | pending_review | — | إعلان يدوي مخالف — حذف تجريبي مسجل السبب (v6.40.0) | c6266bb5-a0cb-45d3-85e0-cf8c1e1d7ad9 | moderation-test-1798253518757@example.org | {} |
+| 1 | 2026-12-26T03:02:45.769052+00:00 | promotion | b5ab7082-ddca-437a-bd90-30317bab30cf | edit | pending_review | pending_review | محاولة | f4b00077-5b43-40f0-b215-6a1a13c1865e | moderation-test-1798254161759@example.org | {"admin_note":true,"rejection_reason":true} |
+| 2 | 2026-12-26T03:02:48.012981+00:00 | promotion | b5ab7082-ddca-437a-bd90-30317bab30cf | status_change | pending_review | approved | محاولة | f4b00077-5b43-40f0-b215-6a1a13c1865e | moderation-test-1798254161759@example.org | {"admin_note":true} |
+| 3 | 2026-12-26T03:02:48.28917+00:00 | promotion | b5ab7082-ddca-437a-bd90-30317bab30cf | status_change | approved | published | محاولة | f4b00077-5b43-40f0-b215-6a1a13c1865e | moderation-test-1798254161759@example.org | {"admin_note":true} |
+| 4 | 2026-12-26T03:02:48.803641+00:00 | listing | f2bebeec-0256-4581-ac86-fc76776627a0 | delete_manual | pending_review | — | إعلان يدوي مخالف — حذف تجريبي مسجل السبب (v6.40.0) | f4b00077-5b43-40f0-b215-6a1a13c1865e | moderation-test-1798254161759@example.org | {} |
 
 ## 4) ملاحظات
 
