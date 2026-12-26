@@ -6,17 +6,15 @@ on:
   check_run:
     types: [completed]
 
-permissions:
-  contents: write
-  pull-requests: write
-  checks: read
-
 jobs:
   label-and-enable:
     if: github.event_name == 'pull_request'
     name: Enable auto-merge for release PRs
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
     steps:
       - name: Add release label when needed
         uses: actions/github-script@v7
@@ -80,6 +78,10 @@ jobs:
     name: Merge release PR when CI checks pass
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+      checks: read
     steps:
       - name: Merge if all required CI checks succeeded (Workers Builds ignored)
         uses: actions/github-script@v7
