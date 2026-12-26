@@ -1,0 +1,52 @@
+{
+  "at": "2026-12-26T02:44:37.591Z",
+  "mode": "GUARD_FIX_LIVE_V6401",
+  "sql": {
+    "executed": true,
+    "via": "management_api",
+    "status": 201,
+    "error": null
+  },
+  "test_user": {
+    "id": "cc0c2a34-d91c-4d14-b82d-60d4fda1470e",
+    "email": "guard-test-1798253081825@example.org"
+  },
+  "promotion_id": "b9c35969-bef5-4ec8-a42a-a1d7e6ef4882",
+  "attempts": {
+    "admin_note": {
+      "status": 400,
+      "ok": false,
+      "blocked": true,
+      "error": "{\"code\":\"P0001\",\"details\":null,\"hint\":null,\"message\":\"حقول غير قابلة للتعديل من المستخدم\"}"
+    },
+    "rejection_reason": {
+      "status": 400,
+      "ok": false,
+      "blocked": true,
+      "error": "{\"code\":\"P0001\",\"details\":null,\"hint\":null,\"message\":\"حقول غير قابلة للتعديل من المستخدم\"}"
+    },
+    "listing_id": {
+      "status": 400,
+      "ok": false,
+      "blocked": true,
+      "error": "{\"code\":\"P0001\",\"details\":null,\"hint\":null,\"message\":\"حقول غير قابلة للتعديل من المستخدم\"}"
+    },
+    "title_user": {
+      "status": 200,
+      "ok": true,
+      "error": "[{\"id\":\"b9c35969-bef5-4ec8-a42a-a1d7e6ef4882\",\"user_id\":\"cc0c2a34-d91c-4d14-b82d-60d4fda1470e\",\"title\":\"عرض guard-test — شقة للإيجار في صنعاء (عنوان معدّل)\",\"description\":\"عرض تجريبي لاختبار حماية الحقول الإدارية بعد إصلاح guard_user_promotion_update.\",\"images\":[],\"price\":75000,\"currency\":\"YER\",\"city\":\"صنعاء\",\"contact_phone\":\"+967770000002\",\"duration_days\":7,\"category\":\"offers\",\"listing_id\":null,\"status\":\"pending_review\",\"rejection_reason\":null,\"admin_note\":null,\"reviewed_by\":null,\"reviewed_at\":"
+    },
+    "service_role_admin_fields": {
+      "status": 200,
+      "ok": true,
+      "error": "[{\"id\":\"b9c35969-bef5-4ec8-a42a-a1d7e6ef4882\",\"user_id\":\"cc0c2a34-d91c-4d14-b82d-60d4fda1470e\",\"title\":\"عرض guard-test — شقة للإيجار في صنعاء (عنوان معدّل)\",\"description\":\"عرض تجريبي لاختبار حماية الحقول الإدارية بعد إصلاح guard_user_promotion_update.\",\"images\":[],\"price\":75000,\"currency\":\"YER\",\"city\":\"صنعاء\",\"contact_phone\":\"+967770000002\",\"duration_days\":7,\"category\":\"offers\",\"listing_id\":null,\"status\":\"pending_review\",\"rejection_reason\":\"service_role ok\",\"admin_note\":\"تحديث service_role — gua"
+    }
+  },
+  "error": null,
+  "github_issue": {
+    "status": 201,
+    "ok": true,
+    "url": "https://github.com/vipyemen1/ViPYemen/issues/65",
+    "error": null
+  }
+}
