@@ -635,7 +635,7 @@ jobs:
   publish:
     name: Publish GitHub release
     needs: [meta, web, android, admin, windows]
-    if: always() && needs.web.result == 'success' && needs.android.result == 'success' && needs.admin.result == 'success' && needs.windows.result == 'success' && needs.ios.result == 'success'
+    if: always() && needs.web.result == 'success' && needs.android.result == 'success' && needs.admin.result == 'success' && needs.windows.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
