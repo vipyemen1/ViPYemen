@@ -1,18 +1,17 @@
 # مرجع مشروع ViP Yemen — لا يُعاد نقاش ما فيه إلا بقرار صريح من المالك
 
 ## الحالة المؤكدة
-- الإصدار الحالي: `6.32.0` (package.json + native/app.json + apps/admin-app/app.json، versionCode 6320000). أعمال v6.33.0 منشورة على الويب ضمن نفس الإصدار (لم يُرفع رقم الإصدار).
-- active = 28 (8 حراجية من v6.33.0 + 20 صنعاء أونلاين من v6.34.1) — تقرير v6.34.1: `release/v6.34.1/GATE_SOURCES_REPORT.md`.
-- pending_review: 14 (5 صنعاء أونلاين بلا سعر + 6 سكنك بمعيار العقارات الأشد + 3 حراجية محجوزة). تقرير v6.34.1 2026-12-25T22:38:23Z.
-- rejected: 184، archived: 210، blocked: 6.
-- auto_publish_paused = true، ingest_quarantine_mode = true (لم يُغيَّرا).
+- الإصدار الحالي: `6.32.0` (package.json + native/app.json + apps/admin-app/app.json، versionCode 6320000). أعمال v6.33.0–v6.40.0 منشورة على الويب ضمن نفس الإصدار (لم يُرفع رقم الإصدار).
+- active = 61 بعد v6.40.0 (59 قبل تشغيل العقارية + إعلانان اجتازا المعيار الثماني نُشرا 2026-12-26T02:22Z) — تقرير v6.40.0: `release/v6.40.0/ALAQQARYA_REPORT.md`.
+- pending_review = 20 (12 قبل العقارية + 8 محجوزة من العقارية لنقص الصور: 1 أو 2 بدل 3). rejected: 185، archived: 210، blocked: 6 (لقطة التنظيف 2026-12-26T02:20Z قبل نشر إعلانَي العقارية).
+- auto_publish_paused = false (قرار المالك للإبقاء على النشر الآلي لتليجرام حياً)، ingest_quarantine_mode = true.
 - بوابة الجودة v6.33.0 إلزامية للنشر التلقائي: صورة صالحة + وصف حقيقي ≥40 حرفاً + عنوان عربي وصفي + سعر ضمن نطاق القسم والعملة (أو price=null وcurrency=null مع وصف قوي لوظائف/خدمات) + لا تكرار مع منشور قائم. المجتاز يُنشر، وغيره يبقى pending_review مع سبب الحجز.
 - sitemap.xml الحي: 21 رابطاً (13 قسماً + 8 إعلانات منشورة) — https://vi-p-yemen.vercel.app/sitemap.xml.
 - المصدر النشط الوحيد للجلب: حراجية https://hrajye.com/sitemap_opportunities.xml (لم يتغير).
 - v6.34.1: بوابة الجودة مصلحة — عنوان بلا كلمة عربية يُحجز؛ نطاقات الأسعار حسب القسم الفرعي (خدمات/تصنيع لها نطاق مستقل)؛ معيار العقارات الأشد (8 بنود) طُبّق على سكنك. الإعلانات المنشورة الثمانية لم تُسحب، وميني كوبر بقي منشوراً بقرار المالك.
 - v6.34.0 (فحص فقط): محلل توظيف جاهز ومختبر (29 PASS) لمصادر HR Yemen وباب اليمن ووظائف الأمم المتحدة، ولم يُفعَّل أي مصدر جديد ولم يُدمج المحلل في auto-ingest. تفاصيل المصادر والطريقة والشروط: `release/v6.34.0/SOURCES_POLICY.md`.
-- v6.34.0 تنظيف: سكربت تقرير تجريبي قراءة فقط `scripts/cleanup-dryrun-v6340.mjs` + سير `cleanup-dryrun-v6340.yml`؛ لا حذف ولا أرشفة تنفيذية قبل اعتماد المالك.
-- v6.35.0 (مسودة، ليس إطلاقاً): معايير الإصدار الذهبي v7.0.0 وحالة كل شرط في `release/v6.35.0/GOLDEN_RELEASE_V7_CHECKLIST.md`؛ لم يُعلن v7.0.0. مسودة هجرة العروض والرقابة الصارمة معدّة في `release/v6.32.0/USER_PROMOTIONS_MIGRATION.sql` (needs_edit + سجل رقابة غير قابل للتعديل + الفئات الفعلية + حذف اليدوي فقط) بانتظار موافقة المالك، ولم يُنفَّذ أي SQL.
+- v6.40.0 تنظيف: dry-run كامل قراءة فقط `scripts/cleanup-dryrun-v6400.mjs` + `release/v6.40.0/CLEANUP_DRY_RUN.md` (لا أرشفة ولا حذف ولا جدولة). v6.34.0 هو النسخة الأولى `scripts/cleanup-dryrun-v6340.mjs`.
+- v6.35.0 (ليس إطلاقاً): معايير الإصدار الذهبي v7.0.0 وحالة كل شرط في `release/v6.35.0/GOLDEN_RELEASE_V7_CHECKLIST.md`؛ لم يُعلن v7.0.0. هجرة العروض والرقابة الصارمة في `release/v6.32.0/USER_PROMOTIONS_MIGRATION.sql` **نُفذت** في v6.40.0 بموافقة المالك («معتمد نفّذ») عبر Management API (HTTP 201). اختبار حي: 7 فحوص PASS وفحص واحد FAIL — حماية الحقول الإدارية (`guard_user_promotion_update`) لم تمنع المستخدم بسبب `current_user` داخل security definer؛ مسودة الإصلاح في `release/v6.40.0/GUARD_FIX_DRAFT.sql` بانتظار «معتمد نفّذ».
 - Workflow permissions في GitHub: Read and write + السماح بإنشاء طلبات الدمج (مفعّلة ومحفوظة).
 - سياسة الخصوصية حية: https://vi-p-yemen.vercel.app/privacy
 
@@ -237,4 +236,30 @@
 
 ### 4) حالة مفتاح الإيقاف والوضع العام
 - بعد الاختبار بقي `auto_publish_paused=false` كي يبقى النشر الآلي لتليجرام حياً (قرار المالك). `gate_auto_publish` غير مفعّل، فالجلب العام يضع الجديد في pending_review ولا ينشر تلقائياً إلا عبر إجراءات البوابات المضبوطة.
-- v7.0.0 غير جاهز: العقارية لم تُشغَّل بعد، الرقابة اليدوية SQL بانتظار «معتمد نفّذ»، التنظيف بانتظار الاعتماد، الإصدار الذهبي والتطبيقات تحتاج قرار المالك.
+- v7.0.0 غير جاهز: (أُنجزت العقارية والرقابة والتنظيف وسير الإصدار في v6.40.0؛ يبقى إصلاح guard الرقابة بانتظار الاعتماد، ووسم v6.36.0-rc.1 بانتظار المالك، وبناء الإصدار الذهبي والتطبيقات يحتاج قرار المالك).
+
+## تحديث v6.40.0 — العقارية، تنفيذ SQL الرقابة، التنظيف الكامل، سير الوسم (2026-12-26)
+
+### 1) العقارية (ye.alaqarya.com) — أول تشغيل 10 بمعيار الاكتمال الثماني
+- المصدر سليم لكن sitemap.xml يعيد 16 رابطاً كلها `http://localhost` (غير مسموحة في القائمة البيضاء)، بينما صفحة العرض `/ar/offers` تعيد HTTP 200 و15 رابط عرض وبيانات Nuxt كاملة.
+- أُضيف إجراء `alaqarya_sync` في `auto-ingest` يقرأ صفحة العروض وصفحة كل عرض (`__NUXT_DATA__`)، يستخرج العنوان والوصف والسعر والعملة والمدينة والحي والنوع والغرض والمساحة والتواصل وصور المصدر ويُعيد استضافتها في `listing-images`، ويُدخلها `pending_review` بلا حذف. ثم طُبق `gate_pending` بمعيار `strict_real_estate` (8 بنود).
+- النتيجة: فُحص 10 — نُشر 2 — بقي 8 (سبب الحجز الوحيد: 1 أو 2 صورة بدل 3 صور؛ والصف `0fc3e3e0` أيضاً سعره 50 YER خارج النطاق ووصفه مكرر للعنوان).
+- المنشوران: `94f29fa0-2fa3-42ec-af10-3cbfbcf780ce` (فلتين ملكيتين — حدة، 2,500,000 USD، تليجرام 225: https://t.me/Vipyemen/225) و`1a62ce01-ac84-4f18-8186-1dec8aeec256` (أرض عليها بناء شعبي — الثورة، 215,000,000 YER، تليجرام 226: https://t.me/Vipyemen/226).
+- الروابط الحية (HTTP 200): https://vi-p-yemen.vercel.app/property/94f29fa0-2fa3-42ec-af10-3cbfbcf780ce و https://vi-p-yemen.vercel.app/property/1a62ce01-ac84-4f18-8186-1dec8aeec256 (رابطان فقط لأن 2 فقط اجتازا البوابة؛ البند الثالث ممنوع بكسر المعيار).
+- التقرير الكامل بالجدول: `release/v6.40.0/ALAQQARYA_REPORT.md` و`alaqarya_report.json`. المصدر (de349464) بقي `is_active=false` (لم يُغيّر).
+
+### 2) رقابة العروض — تنفيذ SQL المعتمد والاختبار الحي
+- نُفذ الملف `release/v6.32.0/USER_PROMOTIONS_MIGRATION.sql` كما هو عبر Supabase Management API (HTTP 201) دون تعديل نص المعتمد.
+- اختبار حي بحساب تجريبي عشوائي (كلمة المرور غير مخزنة، وأُعيد الحساب إلى دور user بعده): إنشاء عرض → pending_review (PASS)، منع تغيير الحالة عبر RLS (HTTP 403 PASS)، اعتماد الأدمن (PASS)، النشر (PASS)، حذف إعلان يدوي بسبب (PASS)، تسجيل الحذف مرة واحدة (PASS)، منع تعديل سجل الرقابة (PASS)، **وفحص واحد FAIL**: منع المستخدم من تعديل `admin_note`/`rejection_reason` — عاد HTTP 200 ونجح التعديل.
+- السبب: `guard_user_promotion_update` بفعلها `security definer` تجعل `current_user='postgres'` فتعيد new دائماً قبل الفحوص. التفاصيل الكاملة: `release/v6.40.0/MODERATION_GUARD_FAILURE.md`، والسجل: `release/v6.40.0/MODERATION_LIVE_REPORT.md`.
+- مسودة الإصلاح `release/v6.40.0/GUARD_FIX_DRAFT.sql` (حذف شرط current_user والاكتفاء بـ auth.role()='service_role') بانتظار «معتمد نفّذ» — لم تُنفَّذ.
+
+### 3) التنظيف — قياسات كاملة وdry-run قراءة فقط
+- أُصلح عدّ ingest_logs (استخدام run_at بدل العمود غير الموجود)، وأُصلح عدّ event_warehouse (created_at بالمللي ثانية) وpublic_cache (أجيال قديمة)، وأُضيفت قياسات حجم القاعدة والجداول والتخزين والصور اليتيمة عبر استعلامات SELECT قراءة فقط.
+- النتيجة (لقطة 2026-12-26T02:20Z): active=59، pending_review=12، rejected=185، archived=210، blocked=6؛ مرشحات الأرشفة 0؛ كل عدادات الاحتفاظ 0؛ حجم القاعدة 20 MB؛ التخزين listing-images 421 ملف/72 MB؛ الصور اليتيمة 163 ملف/30 MB؛ أخطاء 0.
+- التقرير: `release/v6.40.0/CLEANUP_DRY_RUN.md` و.json — لم يُنفذ أي أرشفة أو حذف أو جدولة.
+
+### 4) سير الإصدار (وسم v*.*.*)
+- تحديث `.github/workflows/release.yml`: الوسوم `v*.*.*`، منع وسم أي `v7.*` (الإصدار الذهبي يحتاج موافقة صريحة)، ملاحظات الإصدار تُبنى من `docs/PROJECT_REFERENCE.md` عبر `scripts/release-notes-from-reference.mjs`، رفع SHA256SUMS، وإضافة مهمة Pages ترسل `docs-pages.yml` بعد النشر.
+- لم يُدفع وسم من الوكيل (لا صلاحية دفع وسوم). أمر المالك: `git fetch origin main && git tag -a v6.36.0-rc.1 "$(git rev-parse origin/main)" -m "ViP Yemen v6.36.0-rc.1" && git push origin v6.36.0-rc.1`.
+- ملاحظة تشغيلية: تعديل ملفي `gate-sources-v6341.yml` و`fix-sakank-v6380.yml` أطلق تشغيلهما مرة (path push)؛ لم يتغير شيء (نفس نتائج البوابات: sanaaonline ما زال يفشل QUALITY_GATE، وسكنك 5 محجوزة)، وأُزيل trigger `workflow_run` منهما.
