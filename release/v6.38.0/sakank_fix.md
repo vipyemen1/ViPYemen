@@ -1,8 +1,8 @@
-# إصلاح سكنك v6.38.0 — 2026-12-26T02:53:54.199Z
+# إصلاح سكنك v6.38.0 — 2026-12-26T03:04:38.611Z
 
-- reprocess: HTTP 200 {"ok":true,"reprocess":{"checked":5,"updated":5,"pending":5,"rejected":0,"enriched_currency":0,"enriched_phone":5,"fixed_city":0,"fixed_description":0,"enriched_images":0,"errors":[],"reasons":{},"items":[{"id":"c89c8174-d074-45c0-9ccf-e5dbff068503","title":"شقة عائلية للإيجار غرفتان وصالة شارع هايل
+- reprocess: HTTP 200 {"ok":true,"reprocess":{"checked":5,"updated":5,"pending":5,"rejected":0,"enriched_currency":0,"enriched_phone":0,"fixed_city":0,"fixed_description":0,"enriched_images":0,"errors":[],"reasons":{},"items":[{"id":"c89c8174-d074-45c0-9ccf-e5dbff068503","title":"شقة عائلية للإيجار غرفتان وصالة شارع هايل
 - gate: HTTP 200 ok=true checked=5 published=0 held=5
-- worker: HTTP 200 {"ok":true,"run_id":"f94ccad5-99ab-499e-8b44-48337c4e11d2","claimed":1,"done":1,"skipped":0,"retried":0,"failed":0,"status":"ok","results":[{"id":"a2fdaf78-26fc-419d-9879-faca0516aca3","type":"telegram_publish","outcome":"published","listing_id":"60606974-6d16-4a18-8909-4bf62350c0e7","message_id":228}]}
+- worker: HTTP 200 {"ok":true,"run_id":"448852e5-662e-4942-9e74-313740c0a4db","claimed":0,"done":0,"skipped":0,"retried":0,"failed":0,"status":"ok","results":[]}
 - error: 
 
 ## صفوف سكنك
@@ -12,6 +12,6 @@
 | شقة للإيجار مع بلكونة في بيت بوس | pending_review | 170000 | YER | +967785666601 | — | بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة |
 | أرض (للبيع، للاستثمار) أبين - أرض زراعية تجارية للبيع في ابين زنجبار | pending_review | 12000 | SAR | +967785666601 | — | بوابة الجودة v6.36.0 — محجوز: السعر 12,000 SAR خارج النطاق المعقول (35,000–350,000,000 SAR) — فئة general، أقدم من 30 يوماً (2026-10-22) |
 | ارض للبيع من المالك مباشره في ذمار قريب خط الحسينيه | pending_review | 14000000 | YER | +967785666601 | — | بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة، أقدم من 30 يوماً (2026-10-25) |
-| بيت للبيع في ذمار 48 مليون | active | 48000000 | YER | +967785666601 | 201 | بوابة الجودة v6.36.0 — اجتاز كل الشروط (عقار: معيار الاكتمال الثماني) (نشر تلقائي) |
 | شقة عائلية للإيجار غرفتان وصالة شارع هايل | pending_review | 80000 | YER | +967785666601 | — | بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة |
+| بيت للبيع في ذمار 48 مليون | active | 48000000 | YER | +967785666601 | 201 | بوابة الجودة v6.36.0 — اجتاز كل الشروط (عقار: معيار الاكتمال الثماني) (نشر تلقائي) |
 | شقة عائلية للإيجار في شارع هايل الرئيسي | pending_review | 120000 | YER | +967785666601 | — | بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة |
