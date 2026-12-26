@@ -1,14 +1,14 @@
 # تقرير تنظيف تجريبي كامل — v6.40.0 (قراءة فقط)
 
-- التاريخ (UTC): 2026-12-26T02:20:11.922Z
+- التاريخ (UTC): 2026-12-26T02:51:54.819Z
 - الوضع: DRY_RUN_READ_ONLY — لا أرشفة ولا حذف ولا جدولة ولا أي write. كل العمليات قراءة فقط.
-- الحالات: {"active":59,"pending_review":12,"rejected":185,"archived":210,"blocked":6,"expired":0,"sold":0,"hired":0,"vacant":0,"ingest_sources":22,"ingest_logs":169,"publishing_logs":0,"notifications":237,"ads":0,"offers":0,"requests":0}
-- حسب القسم: {"jobs":248,"real_estate":176,"e_marketing":48,"software":0,"offers":0}
+- الحالات: {"active":61,"pending_review":20,"rejected":186,"archived":210,"blocked":6,"expired":0,"sold":0,"hired":0,"vacant":0,"ingest_sources":22,"ingest_logs":170,"publishing_logs":0,"notifications":247,"ads":0,"offers":0,"requests":0}
+- حسب القسم: {"jobs":248,"real_estate":186,"e_marketing":48,"software":0,"offers":0}
 - مرشحات الأرشفة (منتهية/منتهية الصلاحية/بلا تحديث 60 يوماً): 0 — لن تُؤرشف.
 - pending_review أقدم من 30 يوماً: 0
 - مرشحات الاحتفاظ (عدّ فقط، لا حذف): {"ingest_logs_older_30d":0,"ingest_logs_older_90d":0,"publishing_logs_older_90d":0,"archived_listings_older_7d":0,"event_warehouse_older_180d":0,"public_cache_expired":0}
-- حجم قاعدة البيانات: 20 MB (21433491 بايت)
-- التخزين: listing-images: 421 ملف / 72 MB (أقدم من 90 يوماً: 0)
+- حجم قاعدة البيانات: 21 MB (21523603 بايت)
+- التخزين: listing-images: 441 ملف / 77 MB (أقدم من 90 يوماً: 0)
 - الصور اليتيمة في listing-images: 163 ملف / 30 MB
 - أخطاء: لا شيء
 
@@ -39,27 +39,27 @@
 
 | الجدول | الحجم | بايت |
 |---|---|---|
-| listings | 1520 kB | 1556480 |
-| objects | 896 kB | 917504 |
+| listings | 1536 kB | 1572864 |
+| objects | 912 kB | 933888 |
 | admin_audit_logs | 816 kB | 835584 |
 | public_cache | 456 kB | 466944 |
 | event_warehouse | 272 kB | 278528 |
 | users | 248 kB | 253952 |
 | notifications | 216 kB | 221184 |
-| refresh_tokens | 160 kB | 163840 |
 | automation_runs | 160 kB | 163840 |
+| refresh_tokens | 160 kB | 163840 |
 | system_jobs | 136 kB | 139264 |
 | subscription | 128 kB | 131072 |
 | sessions | 128 kB | 131072 |
 | one_time_tokens | 120 kB | 122880 |
+| app_config | 112 kB | 114688 |
 | schema_migrations | 112 kB | 114688 |
-| ingest_logs | 104 kB | 106496 |
 
 ## استخدام التخزين
 
 | bucket | ملفات | بايت | الحجم | أقدم من 90 يوماً |
 |---|---|---|---|---|
-| listing-images | 421 | 76017720 | 72 MB | 0 |
+| listing-images | 441 | 80861647 | 77 MB | 0 |
 
 ## الإعدادات المقروءة
 

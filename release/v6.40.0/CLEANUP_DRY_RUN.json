@@ -1,10 +1,10 @@
 {
   "mode": "DRY_RUN_READ_ONLY",
-  "at": "2026-12-26T02:20:11.922Z",
+  "at": "2026-12-26T02:51:54.819Z",
   "counts": {
-    "active": 59,
-    "pending_review": 12,
-    "rejected": 185,
+    "active": 61,
+    "pending_review": 20,
+    "rejected": 186,
     "archived": 210,
     "blocked": 6,
     "expired": 0,
@@ -12,16 +12,16 @@
     "hired": 0,
     "vacant": 0,
     "ingest_sources": 22,
-    "ingest_logs": 169,
+    "ingest_logs": 170,
     "publishing_logs": 0,
-    "notifications": 237,
+    "notifications": 247,
     "ads": 0,
     "offers": 0,
     "requests": 0
   },
   "counts_by_category": {
     "jobs": 248,
-    "real_estate": 176,
+    "real_estate": 186,
     "e_marketing": 48,
     "software": 0,
     "offers": 0
@@ -64,19 +64,19 @@
     "measured": true,
     "error": null,
     "size": {
-      "db_bytes": 21433491,
-      "db_pretty": "20 MB"
+      "db_bytes": 21523603,
+      "db_pretty": "21 MB"
     },
     "top_tables": [
       {
         "relname": "listings",
-        "bytes": 1556480,
-        "pretty": "1520 kB"
+        "bytes": 1572864,
+        "pretty": "1536 kB"
       },
       {
         "relname": "objects",
-        "bytes": 917504,
-        "pretty": "896 kB"
+        "bytes": 933888,
+        "pretty": "912 kB"
       },
       {
         "relname": "admin_audit_logs",
@@ -104,12 +104,12 @@
         "pretty": "216 kB"
       },
       {
-        "relname": "refresh_tokens",
+        "relname": "automation_runs",
         "bytes": 163840,
         "pretty": "160 kB"
       },
       {
-        "relname": "automation_runs",
+        "relname": "refresh_tokens",
         "bytes": 163840,
         "pretty": "160 kB"
       },
@@ -134,14 +134,14 @@
         "pretty": "120 kB"
       },
       {
-        "relname": "schema_migrations",
+        "relname": "app_config",
         "bytes": 114688,
         "pretty": "112 kB"
       },
       {
-        "relname": "ingest_logs",
-        "bytes": 106496,
-        "pretty": "104 kB"
+        "relname": "schema_migrations",
+        "bytes": 114688,
+        "pretty": "112 kB"
       }
     ]
   },
@@ -151,9 +151,9 @@
     "buckets": [
       {
         "bucket_id": "listing-images",
-        "objects": 421,
-        "bytes": "76017720",
-        "pretty": "72 MB",
+        "objects": 441,
+        "bytes": "80861647",
+        "pretty": "77 MB",
         "older_90d": 0
       }
     ],
