@@ -215,6 +215,12 @@ export function parseYemenHrHtml(html: string, url: string): JobItem | null {
   }
   // Remove trailing governorate noise to keep the city/area readable.
   city = city.replace(/,?\s*(Yemen|اليمن)\s*$/i, "").trim();
+  // v6.39.0: reject noisy navigation text ("Hajjah (14) Jobs in Aden (12)...").
+  if (/jobs in|وظائف في|\(\d+\)/i.test(city) || city.length > 60) city = "";
+  if (!city) {
+    const cityM2 = text.match(/\b(Sanaa|Aden|Taiz|Hodeidah|Hajjah|Ibb|Dhamar|Mukalla|Marib|Saada|Lahj|Abyan|Shabwah|Al Mahrah|Socotra|Amran|Al Jawf|Raymah|Al Dhale'e|Al Bayda|Hadramout)\b[^,.]{0,30}/i);
+    city = cityM2 ? cityM2[0].trim() : "";
+  }
   const dlM = text.match(/(?:Deadline|Application deadline|آخر موعد[^:]*)\s*:?\s*([0-9]{1,2}\s+[A-Za-z]{3,9}\.?,?\s+[0-9]{2,4}|[0-9]{4}-[0-9]{2}-[0-9]{2}|[A-Za-z]{3,9}\s+[0-9]{1,2},?\s+[0-9]{4})/i);
   const deadline = parseDeadline(dlM ? dlM[1] : "");
   const typeM = text.match(/(?:Contract|Job Type|نوع الدوام|Employment Type)\s*:?\s*([^\n]{2,60}?)(?:\s{2,}|Vacancies|Expected start|Application deadline|Duration|$)/i);
