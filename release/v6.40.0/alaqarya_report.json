@@ -1,12 +1,10 @@
 {
-  "at": "2026-12-26T01:58:48.348Z",
+  "at": "2026-12-26T02:20:58.662Z",
   "mode": "ALAQQARYA_FIRST_RUN_V6400",
   "source": {
     "id": "de349464-7e3e-43d9-bdd5-2d8734884e77",
     "name": "العقارية.كوم",
-    "url": "https://ye.alaqarya.com/sitemap.xml",
-    "prev_active": false,
-    "prev_fail_count": 0
+    "url": "https://ye.alaqarya.com/sitemap.xml"
   },
   "source_before": [
     {
@@ -27,13 +25,28 @@
     }
   ],
   "probe": {
-    "url": "https://ye.alaqarya.com/sitemap.xml",
-    "http": 200,
-    "ok": true,
-    "bytes": 4844,
-    "content_type": "application/xml; charset=utf-8",
-    "loc_count": 16,
-    "snippet": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\" xmlns:xhtml=\"http://www.w3.org/1999/xhtml\" xmlns:video=\"http://www.google.com/schemas/sitemap-video/1.1\"><url><loc>http://localhost/ar</loc><xhtml:link rel=\"alternate\" hreflang=\"ar\" href=\"http://localho"
+    "sitemap": {
+      "url": "https://ye.alaqarya.com/sitemap.xml",
+      "http": 200,
+      "ok": true,
+      "bytes": 4844,
+      "content_type": "application/xml; charset=utf-8",
+      "loc_count": 16,
+      "offer_links": 0,
+      "localhost_locs": 16,
+      "snippet": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\" xmlns:xhtml=\"http://www.w3.org/1999/xhtml\" xmlns:video=\"http://www.google.com/schemas/sitemap-video/1.1\"><url><loc>http://localhost/ar</loc><xhtml:link rel=\"alternate\" hreflang=\"ar\" href=\"http://localho"
+    },
+    "offers": {
+      "url": "https://ye.alaqarya.com/ar/offers",
+      "http": 200,
+      "ok": true,
+      "bytes": 251361,
+      "content_type": "text/html;charset=utf-8",
+      "loc_count": 0,
+      "offer_links": 15,
+      "localhost_locs": 0,
+      "snippet": "<!DOCTYPE html><html  lang=\"ar\" dir=\"rtl\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><script type=\"importmap\">{\"imports\":{\"#entry\":\"/_nuxt/HbdwjZVi.js\"}}</script><title>العقارات المعروضة | العقارية</title><link rel=\"preconnect\" href=\"https://fonts"
+    }
   },
   "sync_calls": [
     {
@@ -42,69 +55,194 @@
       "ok": true,
       "json": {
         "ok": true,
-        "run_id": "b7d76944-0869-49fe-9706-bdbca83c0743",
-        "sources": 1,
-        "only_host": "ye.alaqarya.com",
-        "totals": {
-          "fetched": 16,
-          "inserted": 0,
-          "revived": 0,
-          "skipped_duplicate": 0,
-          "skipped_non_listing": 12,
-          "blocked": 0,
-          "pending": 0,
-          "rejected": 0,
+        "alaqarya_sync": {
+          "source": "العقارية.كوم",
+          "source_key": "alaqarya",
+          "list_url": "https://ye.alaqarya.com/ar/offers",
+          "fetched": 15,
+          "inspected": 10,
+          "inserted": 10,
+          "pending": 10,
           "published": 0,
-          "telegram_posted": 0,
-          "telegram_errors": 0
-        },
-        "cleanup": null,
-        "paused": false,
-        "results": [
-          {
-            "source": "العقارية.كوم",
-            "source_id": "de349464-7e3e-43d9-bdd5-2d8734884e77",
-            "feed_url": "https://ye.alaqarya.com/sitemap.xml",
-            "fetched": 16,
-            "inserted": 0,
-            "revived": 0,
-            "published": 0,
-            "pending": 0,
-            "rejected": 0,
-            "skipped_duplicate": 0,
-            "skipped_non_listing": 12,
-            "blocked": 0,
-            "telegram_posted": 0,
-            "telegram_errors": 0,
-            "skip_reasons": {
-              "رابط غير مسموح": 12
+          "skipped_existing": 0,
+          "skipped_duplicate": 0,
+          "held_reasons": {},
+          "items": [
+            {
+              "id": "1a62ce01-ac84-4f18-8186-1dec8aeec256",
+              "offer_id": "20520",
+              "title": "أرض عليها بناء شعبي قديم للبيع في موقع حيوي واستراتيجي!",
+              "source_url": "https://ye.alaqarya.com/ar/offers/20520",
+              "status": "pending_review",
+              "price": 215000000,
+              "currency": "YER",
+              "city": "صنعاء",
+              "district": "الثورة",
+              "propertyType": "أراضٍ/مزارع",
+              "purpose": "للبيع",
+              "area": "191.17 متر مربع",
+              "postedAt": "2026-12-25T11:29:37+03:00",
+              "images": 4,
+              "source_images": 4
             },
-            "reject_reasons": {},
-            "error": null
-          }
-        ]
+            {
+              "id": "922ba9f4-4c0b-46c1-84b7-59534007acee",
+              "offer_id": "20654",
+              "title": "قصران ملكيين للبيع | فخامة لا تقارن في أرقى أحياء صنعاء الاصبحي",
+              "source_url": "https://ye.alaqarya.com/ar/offers/20654",
+              "status": "pending_review",
+              "price": 3000000,
+              "currency": "USD",
+              "city": "صنعاء",
+              "district": "السبعين",
+              "propertyType": "منازل/فلل/قصور",
+              "purpose": "للبيع",
+              "area": "30 لبنة صنعاني",
+              "postedAt": "2026-12-26T02:47:32+03:00",
+              "images": 1,
+              "source_images": 1
+            },
+            {
+              "id": "f262ebb5-bc43-49ff-b7c0-bd00ba19aad5",
+              "offer_id": "20653",
+              "title": "فيلا سكنية جديدة للبيع في صنعاء الجديده ارتل",
+              "source_url": "https://ye.alaqarya.com/ar/offers/20653",
+              "status": "pending_review",
+              "price": 320000,
+              "currency": "USD",
+              "city": "صنعاء",
+              "district": "سنحان وبني بهلول",
+              "propertyType": "منازل/فلل/قصور",
+              "purpose": "للبيع",
+              "area": "9 لبنة صنعاني",
+              "postedAt": "2026-12-26T02:42:42+03:00",
+              "images": 2,
+              "source_images": 2
+            },
+            {
+              "id": "1c2bc953-02e0-401b-868c-f4c7f0901534",
+              "offer_id": "20652",
+              "title": "عمارة سكنية للبيع",
+              "source_url": "https://ye.alaqarya.com/ar/offers/20652",
+              "status": "pending_review",
+              "price": 60000000,
+              "currency": "YER",
+              "city": "صنعاء",
+              "district": "بني الحارث",
+              "propertyType": "عمائر/أبراج",
+              "purpose": "للبيع",
+              "area": "140 متر مربع",
+              "postedAt": "2026-12-25T20:53:38+03:00",
+              "images": 1,
+              "source_images": 1
+            },
+            {
+              "id": "1c70b10e-7cd2-4f9f-8c04-01de2e66cb07",
+              "offer_id": "20651",
+              "title": "عماره استثماريه للبيع",
+              "source_url": "https://ye.alaqarya.com/ar/offers/20651",
+              "status": "pending_review",
+              "price": 1800000,
+              "currency": "USD",
+              "city": "صنعاء",
+              "district": "السبعين",
+              "propertyType": "عمائر/أبراج",
+              "purpose": "للبيع",
+              "area": "12.5 لبنة صنعاني",
+              "postedAt": "2026-12-25T20:17:40+03:00",
+              "images": 2,
+              "source_images": 2
+            },
+            {
+              "id": "7c0734b7-3d0e-420c-9a8a-0fd5ef097692",
+              "offer_id": "20650",
+              "title": "فلتين ملكيتين للبيع",
+              "source_url": "https://ye.alaqarya.com/ar/offers/20650",
+              "status": "pending_review",
+              "price": 2400000,
+              "currency": "USD",
+              "city": "صنعاء",
+              "district": "السبعين",
+              "propertyType": "منازل/فلل/قصور",
+              "purpose": "للبيع",
+              "area": "24 لبنة صنعاني",
+              "postedAt": "2026-12-25T18:05:21+03:00",
+              "images": 2,
+              "source_images": 2
+            },
+            {
+              "id": "e4c515d9-2e00-4bcc-85a6-623491fe88e6",
+              "offer_id": "20649",
+              "title": "فلتين vip للبيع في ارقى احياء العاصمه صنعاء بيت بوس",
+              "source_url": "https://ye.alaqarya.com/ar/offers/20649",
+              "status": "pending_review",
+              "price": 2400000,
+              "currency": "USD",
+              "city": "صنعاء",
+              "district": "السبعين",
+              "propertyType": "منازل/فلل/قصور",
+              "purpose": "للبيع",
+              "area": "24 لبنة صنعاني",
+              "postedAt": "2026-12-25T17:22:12+03:00",
+              "images": 2,
+              "source_images": 2
+            },
+            {
+              "id": "94f29fa0-2fa3-42ec-af10-3cbfbcf780ce",
+              "offer_id": "20648",
+              "title": "فلتين ملكيتين للبيع في صنعاء حده المدينه على شارعين زفلت",
+              "source_url": "https://ye.alaqarya.com/ar/offers/20648",
+              "status": "pending_review",
+              "price": 2500000,
+              "currency": "USD",
+              "city": "صنعاء",
+              "district": "السبعين",
+              "propertyType": "منازل/فلل/قصور",
+              "purpose": "للبيع",
+              "area": "1100 متر مربع",
+              "postedAt": "2026-12-25T06:23:18+03:00",
+              "images": 3,
+              "source_images": 3
+            },
+            {
+              "id": "80a70758-dea5-452c-b04f-37af72535323",
+              "offer_id": "20647",
+              "title": "فيلا قصر ملكي فاخر جديد للبيع في صنعاء بيت بوس",
+              "source_url": "https://ye.alaqarya.com/ar/offers/20647",
+              "status": "pending_review",
+              "price": 1200000,
+              "currency": "USD",
+              "city": "صنعاء",
+              "district": "سنحان وبني بهلول",
+              "propertyType": "منازل/فلل/قصور",
+              "purpose": "للبيع",
+              "area": "400 متر مربع",
+              "postedAt": "2026-12-25T06:10:57+03:00",
+              "images": 2,
+              "source_images": 2
+            },
+            {
+              "id": "0fc3e3e0-5d78-42ec-821a-d32a3177a57e",
+              "offer_id": "20646",
+              "title": "العنوان // اليمن - صنعاء - بعد دارس - قبل جولة مصعب",
+              "source_url": "https://ye.alaqarya.com/ar/offers/20646",
+              "status": "pending_review",
+              "price": 50,
+              "currency": "YER",
+              "city": "صنعاء",
+              "district": "بني الحارث",
+              "propertyType": "منازل/فلل/قصور",
+              "purpose": "للبيع",
+              "area": "2 لبنة صنعاني",
+              "postedAt": "2026-12-24T02:28:00+03:00",
+              "images": 1,
+              "source_images": 1
+            }
+          ],
+          "error": null
+        }
       },
       "text": null
-    }
-  ],
-  "source_after": [
-    {
-      "id": "09dd03b0-43e3-43af-afd9-258d498b222c",
-      "name": "العقارية.كوم",
-      "url": "https://ye.alaqarya.com/ar/offers",
-      "is_active": false,
-      "fail_count": 0,
-      "last_status": null,
-      "last_run_at": null
-    },
-    {
-      "id": "de349464-7e3e-43d9-bdd5-2d8734884e77",
-      "name": "العقارية.كوم",
-      "url": "https://ye.alaqarya.com/sitemap.xml",
-      "is_active": false,
-      "fail_count": 0,
-      "last_status": "ok",
-      "last_run_at": "2026-12-26T01:58:54.956+00:00"
     }
   ],
   "gate": {
@@ -115,10 +253,960 @@
       "gate": {
         "source_host": "ye.alaqarya.com",
         "strict_real_estate": true,
-        "checked": 0,
-        "published": 0,
-        "held": 0,
-        "items": []
+        "checked": 10,
+        "published": 2,
+        "held": 8,
+        "items": [
+          {
+            "id": "0fc3e3e0-5d78-42ec-821a-d32a3177a57e",
+            "title": "العنوان // اليمن - صنعاء - بعد دارس - قبل جولة مصعب",
+            "source_url": "https://ye.alaqarya.com/ar/offers/20646",
+            "category": "real_estate",
+            "price": 50,
+            "currency": "YER",
+            "city": "صنعاء",
+            "image_ok": true,
+            "checks": [
+              {
+                "key": "image",
+                "label": "صورة صالحة واحدة على الأقل",
+                "ok": true,
+                "detail": "صورة موجودة"
+              },
+              {
+                "key": "description",
+                "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+                "ok": false,
+                "detail": "الوصف مكرر للعنوان"
+              },
+              {
+                "key": "title",
+                "label": "عنوان عربي وصفي",
+                "ok": true,
+                "detail": "العنوان // اليمن - صنعاء - بعد دارس - قبل جولة مصعب"
+              },
+              {
+                "key": "price",
+                "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+                "ok": false,
+                "detail": "السعر 50 YER خارج النطاق المعقول (5,000,000–50,000,000,000 YER) — فئة general"
+              },
+              {
+                "key": "duplicate",
+                "label": "لا تكرار مع منشور قائم",
+                "ok": true,
+                "detail": "لا تكرار"
+              },
+              {
+                "key": "images3",
+                "label": "3 صور حقيقية على الأقل",
+                "ok": false,
+                "detail": "صور 1 فقط (المطلوب 3)"
+              },
+              {
+                "key": "district",
+                "label": "المدينة والحي محددان",
+                "ok": true,
+                "detail": "الحي: بني الحارث"
+              },
+              {
+                "key": "propertyType",
+                "label": "نوع العقار محدد",
+                "ok": true,
+                "detail": "منازل/فلل/قصور"
+              },
+              {
+                "key": "purpose",
+                "label": "الغرض بيع أو إيجار",
+                "ok": true,
+                "detail": "محدد"
+              },
+              {
+                "key": "area",
+                "label": "المساحة بالمتر أو اللبنة",
+                "ok": true,
+                "detail": "مذكورة"
+              },
+              {
+                "key": "contact",
+                "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+                "ok": true,
+                "detail": "متوفر"
+              },
+              {
+                "key": "description60",
+                "label": "وصف حقيقي ≥60 حرفاً",
+                "ok": false,
+                "detail": "وصف 494 حرفاً فقط (المطلوب 60)"
+              },
+              {
+                "key": "fresh30",
+                "label": "تاريخ نشر حديث ≤30 يوماً",
+                "ok": true,
+                "detail": "منشور 2026-12-24"
+              }
+            ],
+            "decision": "held",
+            "reasons": [
+              "الوصف مكرر للعنوان",
+              "السعر 50 YER خارج النطاق المعقول (5,000,000–50,000,000,000 YER) — فئة general",
+              "صور 1 فقط (المطلوب 3)",
+              "وصف 494 حرفاً فقط (المطلوب 60)"
+            ],
+            "admin_note": "بوابة الجودة v6.36.0 — محجوز: الوصف مكرر للعنوان، السعر 50 YER خارج النطاق المعقول (5,000,000–50,000,000,000 YER) — فئة general، صور 1 فقط (المطلوب 3)، وصف 494 حرفاً فقط (المطلوب 60)"
+          },
+          {
+            "id": "80a70758-dea5-452c-b04f-37af72535323",
+            "title": "فيلا قصر ملكي فاخر جديد للبيع في صنعاء بيت بوس",
+            "source_url": "https://ye.alaqarya.com/ar/offers/20647",
+            "category": "real_estate",
+            "price": 1200000,
+            "currency": "USD",
+            "city": "صنعاء",
+            "image_ok": true,
+            "checks": [
+              {
+                "key": "image",
+                "label": "صورة صالحة واحدة على الأقل",
+                "ok": true,
+                "detail": "صورة موجودة"
+              },
+              {
+                "key": "description",
+                "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+                "ok": true,
+                "detail": "572 حرفاً"
+              },
+              {
+                "key": "title",
+                "label": "عنوان عربي وصفي",
+                "ok": true,
+                "detail": "فيلا قصر ملكي فاخر جديد للبيع في صنعاء بيت بوس"
+              },
+              {
+                "key": "price",
+                "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+                "ok": true,
+                "detail": "1,200,000 USD ضمن النطاق (general)"
+              },
+              {
+                "key": "duplicate",
+                "label": "لا تكرار مع منشور قائم",
+                "ok": true,
+                "detail": "لا تكرار"
+              },
+              {
+                "key": "images3",
+                "label": "3 صور حقيقية على الأقل",
+                "ok": false,
+                "detail": "صور 2 فقط (المطلوب 3)"
+              },
+              {
+                "key": "district",
+                "label": "المدينة والحي محددان",
+                "ok": true,
+                "detail": "الحي: سنحان وبني بهلول"
+              },
+              {
+                "key": "propertyType",
+                "label": "نوع العقار محدد",
+                "ok": true,
+                "detail": "منازل/فلل/قصور"
+              },
+              {
+                "key": "purpose",
+                "label": "الغرض بيع أو إيجار",
+                "ok": true,
+                "detail": "محدد"
+              },
+              {
+                "key": "area",
+                "label": "المساحة بالمتر أو اللبنة",
+                "ok": true,
+                "detail": "مذكورة"
+              },
+              {
+                "key": "contact",
+                "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+                "ok": true,
+                "detail": "متوفر"
+              },
+              {
+                "key": "description60",
+                "label": "وصف حقيقي ≥60 حرفاً",
+                "ok": true,
+                "detail": "572 حرفاً"
+              },
+              {
+                "key": "fresh30",
+                "label": "تاريخ نشر حديث ≤30 يوماً",
+                "ok": true,
+                "detail": "منشور 2026-12-25"
+              }
+            ],
+            "decision": "held",
+            "reasons": [
+              "صور 2 فقط (المطلوب 3)"
+            ],
+            "admin_note": "بوابة الجودة v6.36.0 — محجوز: صور 2 فقط (المطلوب 3)"
+          },
+          {
+            "id": "94f29fa0-2fa3-42ec-af10-3cbfbcf780ce",
+            "title": "فلتين ملكيتين للبيع في صنعاء حده المدينه على شارعين زفلت",
+            "source_url": "https://ye.alaqarya.com/ar/offers/20648",
+            "category": "real_estate",
+            "price": 2500000,
+            "currency": "USD",
+            "city": "صنعاء",
+            "image_ok": true,
+            "checks": [
+              {
+                "key": "image",
+                "label": "صورة صالحة واحدة على الأقل",
+                "ok": true,
+                "detail": "صورة موجودة"
+              },
+              {
+                "key": "description",
+                "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+                "ok": true,
+                "detail": "229 حرفاً"
+              },
+              {
+                "key": "title",
+                "label": "عنوان عربي وصفي",
+                "ok": true,
+                "detail": "فلتين ملكيتين للبيع في صنعاء حده المدينه على شارعين زفلت"
+              },
+              {
+                "key": "price",
+                "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+                "ok": true,
+                "detail": "2,500,000 USD ضمن النطاق (general)"
+              },
+              {
+                "key": "duplicate",
+                "label": "لا تكرار مع منشور قائم",
+                "ok": true,
+                "detail": "لا تكرار"
+              },
+              {
+                "key": "images3",
+                "label": "3 صور حقيقية على الأقل",
+                "ok": true,
+                "detail": "3 صور"
+              },
+              {
+                "key": "district",
+                "label": "المدينة والحي محددان",
+                "ok": true,
+                "detail": "الحي: السبعين"
+              },
+              {
+                "key": "propertyType",
+                "label": "نوع العقار محدد",
+                "ok": true,
+                "detail": "منازل/فلل/قصور"
+              },
+              {
+                "key": "purpose",
+                "label": "الغرض بيع أو إيجار",
+                "ok": true,
+                "detail": "محدد"
+              },
+              {
+                "key": "area",
+                "label": "المساحة بالمتر أو اللبنة",
+                "ok": true,
+                "detail": "مذكورة"
+              },
+              {
+                "key": "contact",
+                "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+                "ok": true,
+                "detail": "متوفر"
+              },
+              {
+                "key": "description60",
+                "label": "وصف حقيقي ≥60 حرفاً",
+                "ok": true,
+                "detail": "229 حرفاً"
+              },
+              {
+                "key": "fresh30",
+                "label": "تاريخ نشر حديث ≤30 يوماً",
+                "ok": true,
+                "detail": "منشور 2026-12-25"
+              }
+            ],
+            "decision": "published",
+            "reasons": [],
+            "admin_note": "بوابة الجودة v6.36.0 — اجتاز كل الشروط (عقار: معيار الاكتمال الثماني) (نشر تلقائي)"
+          },
+          {
+            "id": "e4c515d9-2e00-4bcc-85a6-623491fe88e6",
+            "title": "فلتين vip للبيع في ارقى احياء العاصمه صنعاء بيت بوس",
+            "source_url": "https://ye.alaqarya.com/ar/offers/20649",
+            "category": "real_estate",
+            "price": 2400000,
+            "currency": "USD",
+            "city": "صنعاء",
+            "image_ok": true,
+            "checks": [
+              {
+                "key": "image",
+                "label": "صورة صالحة واحدة على الأقل",
+                "ok": true,
+                "detail": "صورة موجودة"
+              },
+              {
+                "key": "description",
+                "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+                "ok": true,
+                "detail": "499 حرفاً"
+              },
+              {
+                "key": "title",
+                "label": "عنوان عربي وصفي",
+                "ok": true,
+                "detail": "فلتين vip للبيع في ارقى احياء العاصمه صنعاء بيت بوس"
+              },
+              {
+                "key": "price",
+                "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+                "ok": true,
+                "detail": "2,400,000 USD ضمن النطاق (general)"
+              },
+              {
+                "key": "duplicate",
+                "label": "لا تكرار مع منشور قائم",
+                "ok": true,
+                "detail": "لا تكرار"
+              },
+              {
+                "key": "images3",
+                "label": "3 صور حقيقية على الأقل",
+                "ok": false,
+                "detail": "صور 2 فقط (المطلوب 3)"
+              },
+              {
+                "key": "district",
+                "label": "المدينة والحي محددان",
+                "ok": true,
+                "detail": "الحي: السبعين"
+              },
+              {
+                "key": "propertyType",
+                "label": "نوع العقار محدد",
+                "ok": true,
+                "detail": "منازل/فلل/قصور"
+              },
+              {
+                "key": "purpose",
+                "label": "الغرض بيع أو إيجار",
+                "ok": true,
+                "detail": "محدد"
+              },
+              {
+                "key": "area",
+                "label": "المساحة بالمتر أو اللبنة",
+                "ok": true,
+                "detail": "مذكورة"
+              },
+              {
+                "key": "contact",
+                "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+                "ok": true,
+                "detail": "متوفر"
+              },
+              {
+                "key": "description60",
+                "label": "وصف حقيقي ≥60 حرفاً",
+                "ok": true,
+                "detail": "499 حرفاً"
+              },
+              {
+                "key": "fresh30",
+                "label": "تاريخ نشر حديث ≤30 يوماً",
+                "ok": true,
+                "detail": "منشور 2026-12-25"
+              }
+            ],
+            "decision": "held",
+            "reasons": [
+              "صور 2 فقط (المطلوب 3)"
+            ],
+            "admin_note": "بوابة الجودة v6.36.0 — محجوز: صور 2 فقط (المطلوب 3)"
+          },
+          {
+            "id": "7c0734b7-3d0e-420c-9a8a-0fd5ef097692",
+            "title": "فلتين ملكيتين للبيع",
+            "source_url": "https://ye.alaqarya.com/ar/offers/20650",
+            "category": "real_estate",
+            "price": 2400000,
+            "currency": "USD",
+            "city": "صنعاء",
+            "image_ok": true,
+            "checks": [
+              {
+                "key": "image",
+                "label": "صورة صالحة واحدة على الأقل",
+                "ok": true,
+                "detail": "صورة موجودة"
+              },
+              {
+                "key": "description",
+                "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+                "ok": true,
+                "detail": "399 حرفاً"
+              },
+              {
+                "key": "title",
+                "label": "عنوان عربي وصفي",
+                "ok": true,
+                "detail": "فلتين ملكيتين للبيع"
+              },
+              {
+                "key": "price",
+                "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+                "ok": true,
+                "detail": "2,400,000 USD ضمن النطاق (general)"
+              },
+              {
+                "key": "duplicate",
+                "label": "لا تكرار مع منشور قائم",
+                "ok": true,
+                "detail": "لا تكرار"
+              },
+              {
+                "key": "images3",
+                "label": "3 صور حقيقية على الأقل",
+                "ok": false,
+                "detail": "صور 2 فقط (المطلوب 3)"
+              },
+              {
+                "key": "district",
+                "label": "المدينة والحي محددان",
+                "ok": true,
+                "detail": "الحي: السبعين"
+              },
+              {
+                "key": "propertyType",
+                "label": "نوع العقار محدد",
+                "ok": true,
+                "detail": "منازل/فلل/قصور"
+              },
+              {
+                "key": "purpose",
+                "label": "الغرض بيع أو إيجار",
+                "ok": true,
+                "detail": "محدد"
+              },
+              {
+                "key": "area",
+                "label": "المساحة بالمتر أو اللبنة",
+                "ok": true,
+                "detail": "مذكورة"
+              },
+              {
+                "key": "contact",
+                "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+                "ok": true,
+                "detail": "متوفر"
+              },
+              {
+                "key": "description60",
+                "label": "وصف حقيقي ≥60 حرفاً",
+                "ok": true,
+                "detail": "399 حرفاً"
+              },
+              {
+                "key": "fresh30",
+                "label": "تاريخ نشر حديث ≤30 يوماً",
+                "ok": true,
+                "detail": "منشور 2026-12-25"
+              }
+            ],
+            "decision": "held",
+            "reasons": [
+              "صور 2 فقط (المطلوب 3)"
+            ],
+            "admin_note": "بوابة الجودة v6.36.0 — محجوز: صور 2 فقط (المطلوب 3)"
+          },
+          {
+            "id": "1c70b10e-7cd2-4f9f-8c04-01de2e66cb07",
+            "title": "عماره استثماريه للبيع",
+            "source_url": "https://ye.alaqarya.com/ar/offers/20651",
+            "category": "real_estate",
+            "price": 1800000,
+            "currency": "USD",
+            "city": "صنعاء",
+            "image_ok": true,
+            "checks": [
+              {
+                "key": "image",
+                "label": "صورة صالحة واحدة على الأقل",
+                "ok": true,
+                "detail": "صورة موجودة"
+              },
+              {
+                "key": "description",
+                "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+                "ok": true,
+                "detail": "338 حرفاً"
+              },
+              {
+                "key": "title",
+                "label": "عنوان عربي وصفي",
+                "ok": true,
+                "detail": "عماره استثماريه للبيع"
+              },
+              {
+                "key": "price",
+                "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+                "ok": true,
+                "detail": "1,800,000 USD ضمن النطاق (general)"
+              },
+              {
+                "key": "duplicate",
+                "label": "لا تكرار مع منشور قائم",
+                "ok": true,
+                "detail": "لا تكرار"
+              },
+              {
+                "key": "images3",
+                "label": "3 صور حقيقية على الأقل",
+                "ok": false,
+                "detail": "صور 2 فقط (المطلوب 3)"
+              },
+              {
+                "key": "district",
+                "label": "المدينة والحي محددان",
+                "ok": true,
+                "detail": "الحي: السبعين"
+              },
+              {
+                "key": "propertyType",
+                "label": "نوع العقار محدد",
+                "ok": true,
+                "detail": "عمائر/أبراج"
+              },
+              {
+                "key": "purpose",
+                "label": "الغرض بيع أو إيجار",
+                "ok": true,
+                "detail": "محدد"
+              },
+              {
+                "key": "area",
+                "label": "المساحة بالمتر أو اللبنة",
+                "ok": true,
+                "detail": "مذكورة"
+              },
+              {
+                "key": "contact",
+                "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+                "ok": true,
+                "detail": "متوفر"
+              },
+              {
+                "key": "description60",
+                "label": "وصف حقيقي ≥60 حرفاً",
+                "ok": true,
+                "detail": "338 حرفاً"
+              },
+              {
+                "key": "fresh30",
+                "label": "تاريخ نشر حديث ≤30 يوماً",
+                "ok": true,
+                "detail": "منشور 2026-12-25"
+              }
+            ],
+            "decision": "held",
+            "reasons": [
+              "صور 2 فقط (المطلوب 3)"
+            ],
+            "admin_note": "بوابة الجودة v6.36.0 — محجوز: صور 2 فقط (المطلوب 3)"
+          },
+          {
+            "id": "1c2bc953-02e0-401b-868c-f4c7f0901534",
+            "title": "عمارة سكنية للبيع",
+            "source_url": "https://ye.alaqarya.com/ar/offers/20652",
+            "category": "real_estate",
+            "price": 60000000,
+            "currency": "YER",
+            "city": "صنعاء",
+            "image_ok": true,
+            "checks": [
+              {
+                "key": "image",
+                "label": "صورة صالحة واحدة على الأقل",
+                "ok": true,
+                "detail": "صورة موجودة"
+              },
+              {
+                "key": "description",
+                "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+                "ok": true,
+                "detail": "259 حرفاً"
+              },
+              {
+                "key": "title",
+                "label": "عنوان عربي وصفي",
+                "ok": true,
+                "detail": "عمارة سكنية للبيع"
+              },
+              {
+                "key": "price",
+                "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+                "ok": true,
+                "detail": "60,000,000 YER ضمن النطاق (general)"
+              },
+              {
+                "key": "duplicate",
+                "label": "لا تكرار مع منشور قائم",
+                "ok": true,
+                "detail": "لا تكرار"
+              },
+              {
+                "key": "images3",
+                "label": "3 صور حقيقية على الأقل",
+                "ok": false,
+                "detail": "صور 1 فقط (المطلوب 3)"
+              },
+              {
+                "key": "district",
+                "label": "المدينة والحي محددان",
+                "ok": true,
+                "detail": "الحي: بني الحارث"
+              },
+              {
+                "key": "propertyType",
+                "label": "نوع العقار محدد",
+                "ok": true,
+                "detail": "عمائر/أبراج"
+              },
+              {
+                "key": "purpose",
+                "label": "الغرض بيع أو إيجار",
+                "ok": true,
+                "detail": "محدد"
+              },
+              {
+                "key": "area",
+                "label": "المساحة بالمتر أو اللبنة",
+                "ok": true,
+                "detail": "مذكورة"
+              },
+              {
+                "key": "contact",
+                "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+                "ok": true,
+                "detail": "متوفر"
+              },
+              {
+                "key": "description60",
+                "label": "وصف حقيقي ≥60 حرفاً",
+                "ok": true,
+                "detail": "259 حرفاً"
+              },
+              {
+                "key": "fresh30",
+                "label": "تاريخ نشر حديث ≤30 يوماً",
+                "ok": true,
+                "detail": "منشور 2026-12-25"
+              }
+            ],
+            "decision": "held",
+            "reasons": [
+              "صور 1 فقط (المطلوب 3)"
+            ],
+            "admin_note": "بوابة الجودة v6.36.0 — محجوز: صور 1 فقط (المطلوب 3)"
+          },
+          {
+            "id": "f262ebb5-bc43-49ff-b7c0-bd00ba19aad5",
+            "title": "فيلا سكنية جديدة للبيع في صنعاء الجديده ارتل",
+            "source_url": "https://ye.alaqarya.com/ar/offers/20653",
+            "category": "real_estate",
+            "price": 320000,
+            "currency": "USD",
+            "city": "صنعاء",
+            "image_ok": true,
+            "checks": [
+              {
+                "key": "image",
+                "label": "صورة صالحة واحدة على الأقل",
+                "ok": true,
+                "detail": "صورة موجودة"
+              },
+              {
+                "key": "description",
+                "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+                "ok": true,
+                "detail": "415 حرفاً"
+              },
+              {
+                "key": "title",
+                "label": "عنوان عربي وصفي",
+                "ok": true,
+                "detail": "فيلا سكنية جديدة للبيع في صنعاء الجديده ارتل"
+              },
+              {
+                "key": "price",
+                "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+                "ok": true,
+                "detail": "320,000 USD ضمن النطاق (general)"
+              },
+              {
+                "key": "duplicate",
+                "label": "لا تكرار مع منشور قائم",
+                "ok": true,
+                "detail": "لا تكرار"
+              },
+              {
+                "key": "images3",
+                "label": "3 صور حقيقية على الأقل",
+                "ok": false,
+                "detail": "صور 2 فقط (المطلوب 3)"
+              },
+              {
+                "key": "district",
+                "label": "المدينة والحي محددان",
+                "ok": true,
+                "detail": "الحي: سنحان وبني بهلول"
+              },
+              {
+                "key": "propertyType",
+                "label": "نوع العقار محدد",
+                "ok": true,
+                "detail": "منازل/فلل/قصور"
+              },
+              {
+                "key": "purpose",
+                "label": "الغرض بيع أو إيجار",
+                "ok": true,
+                "detail": "محدد"
+              },
+              {
+                "key": "area",
+                "label": "المساحة بالمتر أو اللبنة",
+                "ok": true,
+                "detail": "مذكورة"
+              },
+              {
+                "key": "contact",
+                "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+                "ok": true,
+                "detail": "متوفر"
+              },
+              {
+                "key": "description60",
+                "label": "وصف حقيقي ≥60 حرفاً",
+                "ok": true,
+                "detail": "415 حرفاً"
+              },
+              {
+                "key": "fresh30",
+                "label": "تاريخ نشر حديث ≤30 يوماً",
+                "ok": true,
+                "detail": "منشور 2026-12-26"
+              }
+            ],
+            "decision": "held",
+            "reasons": [
+              "صور 2 فقط (المطلوب 3)"
+            ],
+            "admin_note": "بوابة الجودة v6.36.0 — محجوز: صور 2 فقط (المطلوب 3)"
+          },
+          {
+            "id": "922ba9f4-4c0b-46c1-84b7-59534007acee",
+            "title": "قصران ملكيين للبيع | فخامة لا تقارن في أرقى أحياء صنعاء الاصبحي",
+            "source_url": "https://ye.alaqarya.com/ar/offers/20654",
+            "category": "real_estate",
+            "price": 3000000,
+            "currency": "USD",
+            "city": "صنعاء",
+            "image_ok": true,
+            "checks": [
+              {
+                "key": "image",
+                "label": "صورة صالحة واحدة على الأقل",
+                "ok": true,
+                "detail": "صورة موجودة"
+              },
+              {
+                "key": "description",
+                "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+                "ok": true,
+                "detail": "595 حرفاً"
+              },
+              {
+                "key": "title",
+                "label": "عنوان عربي وصفي",
+                "ok": true,
+                "detail": "قصران ملكيين للبيع | فخامة لا تقارن في أرقى أحياء صنعاء الاصبحي"
+              },
+              {
+                "key": "price",
+                "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+                "ok": true,
+                "detail": "3,000,000 USD ضمن النطاق (general)"
+              },
+              {
+                "key": "duplicate",
+                "label": "لا تكرار مع منشور قائم",
+                "ok": true,
+                "detail": "لا تكرار"
+              },
+              {
+                "key": "images3",
+                "label": "3 صور حقيقية على الأقل",
+                "ok": false,
+                "detail": "صور 1 فقط (المطلوب 3)"
+              },
+              {
+                "key": "district",
+                "label": "المدينة والحي محددان",
+                "ok": true,
+                "detail": "الحي: السبعين"
+              },
+              {
+                "key": "propertyType",
+                "label": "نوع العقار محدد",
+                "ok": true,
+                "detail": "منازل/فلل/قصور"
+              },
+              {
+                "key": "purpose",
+                "label": "الغرض بيع أو إيجار",
+                "ok": true,
+                "detail": "محدد"
+              },
+              {
+                "key": "area",
+                "label": "المساحة بالمتر أو اللبنة",
+                "ok": true,
+                "detail": "مذكورة"
+              },
+              {
+                "key": "contact",
+                "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+                "ok": true,
+                "detail": "متوفر"
+              },
+              {
+                "key": "description60",
+                "label": "وصف حقيقي ≥60 حرفاً",
+                "ok": true,
+                "detail": "595 حرفاً"
+              },
+              {
+                "key": "fresh30",
+                "label": "تاريخ نشر حديث ≤30 يوماً",
+                "ok": true,
+                "detail": "منشور 2026-12-26"
+              }
+            ],
+            "decision": "held",
+            "reasons": [
+              "صور 1 فقط (المطلوب 3)"
+            ],
+            "admin_note": "بوابة الجودة v6.36.0 — محجوز: صور 1 فقط (المطلوب 3)"
+          },
+          {
+            "id": "1a62ce01-ac84-4f18-8186-1dec8aeec256",
+            "title": "أرض عليها بناء شعبي قديم للبيع في موقع حيوي واستراتيجي!",
+            "source_url": "https://ye.alaqarya.com/ar/offers/20520",
+            "category": "real_estate",
+            "price": 215000000,
+            "currency": "YER",
+            "city": "صنعاء",
+            "image_ok": true,
+            "checks": [
+              {
+                "key": "image",
+                "label": "صورة صالحة واحدة على الأقل",
+                "ok": true,
+                "detail": "صورة موجودة"
+              },
+              {
+                "key": "description",
+                "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+                "ok": true,
+                "detail": "392 حرفاً"
+              },
+              {
+                "key": "title",
+                "label": "عنوان عربي وصفي",
+                "ok": true,
+                "detail": "أرض عليها بناء شعبي قديم للبيع في موقع حيوي واستراتيجي!"
+              },
+              {
+                "key": "price",
+                "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+                "ok": true,
+                "detail": "215,000,000 YER ضمن النطاق (general)"
+              },
+              {
+                "key": "duplicate",
+                "label": "لا تكرار مع منشور قائم",
+                "ok": true,
+                "detail": "لا تكرار"
+              },
+              {
+                "key": "images3",
+                "label": "3 صور حقيقية على الأقل",
+                "ok": true,
+                "detail": "4 صور"
+              },
+              {
+                "key": "district",
+                "label": "المدينة والحي محددان",
+                "ok": true,
+                "detail": "الحي: الثورة"
+              },
+              {
+                "key": "propertyType",
+                "label": "نوع العقار محدد",
+                "ok": true,
+                "detail": "أراضٍ/مزارع"
+              },
+              {
+                "key": "purpose",
+                "label": "الغرض بيع أو إيجار",
+                "ok": true,
+                "detail": "محدد"
+              },
+              {
+                "key": "area",
+                "label": "المساحة بالمتر أو اللبنة",
+                "ok": true,
+                "detail": "مذكورة"
+              },
+              {
+                "key": "contact",
+                "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+                "ok": true,
+                "detail": "متوفر"
+              },
+              {
+                "key": "description60",
+                "label": "وصف حقيقي ≥60 حرفاً",
+                "ok": true,
+                "detail": "392 حرفاً"
+              },
+              {
+                "key": "fresh30",
+                "label": "تاريخ نشر حديث ≤30 يوماً",
+                "ok": true,
+                "detail": "منشور 2026-12-25"
+              }
+            ],
+            "decision": "published",
+            "reasons": [],
+            "admin_note": "بوابة الجودة v6.36.0 — اجتاز كل الشروط (عقار: معيار الاكتمال الثماني) (نشر تلقائي)"
+          }
+        ]
       }
     },
     "text": null
@@ -128,295 +1216,1345 @@
     "ok": true,
     "json": {
       "ok": true,
-      "run_id": "f4260970-0d1b-454f-aae6-b914aef7f83c",
-      "claimed": 8,
-      "done": 0,
-      "skipped": 8,
+      "run_id": "fbf870d9-2fed-47a3-a744-8f1c814c5068",
+      "claimed": 2,
+      "done": 2,
+      "skipped": 0,
       "retried": 0,
       "failed": 0,
       "status": "ok",
       "results": [
         {
-          "id": "4f5e4a22-0e25-4e06-96a9-63ebaa82d9c2",
+          "id": "13679d2f-0d5e-4cef-8864-3383fd007e57",
           "type": "telegram_publish",
-          "outcome": "skipped",
-          "reason": "quality_gate",
-          "missing": [
-            "المدينة"
-          ]
+          "outcome": "published",
+          "listing_id": "94f29fa0-2fa3-42ec-af10-3cbfbcf780ce",
+          "message_id": 225
         },
         {
-          "id": "9f17974c-e2cb-435e-b822-d3da9b36892a",
+          "id": "0032a596-3c97-41b7-ac82-87b057db4a6d",
           "type": "telegram_publish",
-          "outcome": "skipped",
-          "reason": "quality_gate",
-          "missing": [
-            "المدينة"
-          ]
-        },
-        {
-          "id": "8f1ad362-cb25-4543-b7c2-384d9b7351e5",
-          "type": "telegram_publish",
-          "outcome": "skipped",
-          "reason": "quality_gate",
-          "missing": [
-            "المدينة"
-          ]
-        },
-        {
-          "id": "dbbd622d-1c96-4ef9-9eaf-63293ed707a5",
-          "type": "telegram_publish",
-          "outcome": "skipped",
-          "reason": "quality_gate",
-          "missing": [
-            "المدينة"
-          ]
-        },
-        {
-          "id": "05793b94-6067-49a7-b257-768e471dee00",
-          "type": "telegram_publish",
-          "outcome": "skipped",
-          "reason": "quality_gate",
-          "missing": [
-            "المدينة"
-          ]
-        },
-        {
-          "id": "47770f92-a28f-479c-895d-724142eee064",
-          "type": "telegram_publish",
-          "outcome": "skipped",
-          "reason": "quality_gate",
-          "missing": [
-            "المدينة"
-          ]
-        },
-        {
-          "id": "7e82e60a-45cf-4980-b760-ec04c97e29a3",
-          "type": "telegram_publish",
-          "outcome": "skipped",
-          "reason": "quality_gate",
-          "missing": [
-            "المدينة"
-          ]
-        },
-        {
-          "id": "2f8a8e30-a0c2-44e7-82f9-d5933af80640",
-          "type": "telegram_publish",
-          "outcome": "skipped",
-          "reason": "quality_gate",
-          "missing": [
-            "المدينة"
-          ]
+          "outcome": "published",
+          "listing_id": "1a62ce01-ac84-4f18-8186-1dec8aeec256",
+          "message_id": 226
         }
       ]
     },
     "text": null
   },
-  "rows": [],
-  "telegram_jobs": [
+  "rows": [
     {
-      "id": "2f8a8e30-a0c2-44e7-82f9-d5933af80640",
-      "job_type": "telegram_publish",
-      "status": "done",
-      "payload": {
-        "listing_id": "17d0bdb4-4d48-489e-93f8-8576d85aa66d"
+      "id": "0fc3e3e0-5d78-42ec-821a-d32a3177a57e",
+      "title": "العنوان // اليمن - صنعاء - بعد دارس - قبل جولة مصعب",
+      "status": "pending_review",
+      "category": "real_estate",
+      "price": 50,
+      "currency": "YER",
+      "city": "صنعاء",
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/0fc3e3e0-5d78-42ec-821a-d32a3177a57e/a7ef3bc39a3de257.webp",
+      "contact_phone": "+967773554868",
+      "source_name": "العقارية.كوم",
+      "source_url": "https://ye.alaqarya.com/ar/offers/20646",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "بوابة الجودة v6.36.0 — محجوز: الوصف مكرر للعنوان، السعر 50 YER خارج النطاق المعقول (5,000,000–50,000,000,000 YER) — فئة general، صور 1 فقط (المطلوب 3)، وصف 494 حرفاً فقط (المطلوب 60)",
+      "fields": {
+        "area": "2 لبنة صنعاني",
+        "city": "صنعاء",
+        "phone": "+967773554868",
+        "images": [
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/0fc3e3e0-5d78-42ec-821a-d32a3177a57e/a7ef3bc39a3de257.webp"
+        ],
+        "purpose": "للبيع",
+        "currency": "YER",
+        "district": "بني الحارث",
+        "imageUrl": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/0fc3e3e0-5d78-42ec-821a-d32a3177a57e/a7ef3bc39a3de257.webp",
+        "postedAt": "2026-12-24T02:28:00+03:00",
+        "fetchedAt": "2026-12-26T02:22:18.987Z",
+        "sourceUrl": "https://ye.alaqarya.com/ar/offers/20646",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "image",
+            "label": "صورة صالحة واحدة على الأقل",
+            "detail": "صورة موجودة"
+          },
+          {
+            "ok": false,
+            "key": "description",
+            "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+            "detail": "الوصف مكرر للعنوان"
+          },
+          {
+            "ok": true,
+            "key": "title",
+            "label": "عنوان عربي وصفي",
+            "detail": "العنوان // اليمن - صنعاء - بعد دارس - قبل جولة مصعب"
+          },
+          {
+            "ok": false,
+            "key": "price",
+            "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+            "detail": "السعر 50 YER خارج النطاق المعقول (5,000,000–50,000,000,000 YER) — فئة general"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "لا تكرار مع منشور قائم",
+            "detail": "لا تكرار"
+          },
+          {
+            "ok": false,
+            "key": "images3",
+            "label": "3 صور حقيقية على الأقل",
+            "detail": "صور 1 فقط (المطلوب 3)"
+          },
+          {
+            "ok": true,
+            "key": "district",
+            "label": "المدينة والحي محددان",
+            "detail": "الحي: بني الحارث"
+          },
+          {
+            "ok": true,
+            "key": "propertyType",
+            "label": "نوع العقار محدد",
+            "detail": "منازل/فلل/قصور"
+          },
+          {
+            "ok": true,
+            "key": "purpose",
+            "label": "الغرض بيع أو إيجار",
+            "detail": "محدد"
+          },
+          {
+            "ok": true,
+            "key": "area",
+            "label": "المساحة بالمتر أو اللبنة",
+            "detail": "مذكورة"
+          },
+          {
+            "ok": true,
+            "key": "contact",
+            "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+            "detail": "متوفر"
+          },
+          {
+            "ok": false,
+            "key": "description60",
+            "label": "وصف حقيقي ≥60 حرفاً",
+            "detail": "وصف 494 حرفاً فقط (المطلوب 60)"
+          },
+          {
+            "ok": true,
+            "key": "fresh30",
+            "label": "تاريخ نشر حديث ≤30 يوماً",
+            "detail": "منشور 2026-12-24"
+          }
+        ],
+        "sourcePage": "https://ye.alaqarya.com/ar/offers/20646",
+        "gateReasons": [
+          "الوصف مكرر للعنوان",
+          "السعر 50 YER خارج النطاق المعقول (5,000,000–50,000,000,000 YER) — فئة general",
+          "صور 1 فقط (المطلوب 3)",
+          "وصف 494 حرفاً فقط (المطلوب 60)"
+        ],
+        "gateVersion": "v6.34.1",
+        "listingCode": "(20646)",
+        "phoneSource": "صفحة المصدر",
+        "priceSource": "بيانات المصدر (Nuxt)",
+        "propertyType": "منازل/فلل/قصور",
+        "gateCheckedAt": "2026-12-26T02:22:22.133Z",
+        "currencySource": "صفحة المصدر (بيانات Nuxt)",
+        "sourceCategory": "منازل/فلل/قصور",
+        "sourceAttribution": "العقارية.كوم — https://ye.alaqarya.com/ar/offers",
+        "sourceImagesCount": 1
       },
-      "created_at": "2026-12-26T01:36:17.930725+00:00",
-      "updated_at": "2026-12-26T01:59:17.442511+00:00"
+      "created_at": "2026-12-26T02:22:18.987+00:00",
+      "updated_at": "2026-12-26T02:22:23.275982+00:00"
     },
     {
-      "id": "7e82e60a-45cf-4980-b760-ec04c97e29a3",
-      "job_type": "telegram_publish",
-      "status": "done",
-      "payload": {
-        "listing_id": "f244a235-0ccb-4625-b03b-ced34269e9a9"
+      "id": "80a70758-dea5-452c-b04f-37af72535323",
+      "title": "فيلا قصر ملكي فاخر جديد للبيع في صنعاء بيت بوس",
+      "status": "pending_review",
+      "category": "real_estate",
+      "price": 1200000,
+      "currency": "USD",
+      "city": "صنعاء",
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/80a70758-dea5-452c-b04f-37af72535323/ea620ec53a44653d.webp",
+      "contact_phone": "+9677812228",
+      "source_name": "العقارية.كوم",
+      "source_url": "https://ye.alaqarya.com/ar/offers/20647",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "بوابة الجودة v6.36.0 — محجوز: صور 2 فقط (المطلوب 3)",
+      "fields": {
+        "area": "400 متر مربع",
+        "city": "صنعاء",
+        "phone": "+9677812228",
+        "images": [
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/80a70758-dea5-452c-b04f-37af72535323/ea620ec53a44653d.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/80a70758-dea5-452c-b04f-37af72535323/e69c7aa22707bd40.webp"
+        ],
+        "purpose": "للبيع",
+        "currency": "USD",
+        "district": "سنحان وبني بهلول",
+        "imageUrl": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/80a70758-dea5-452c-b04f-37af72535323/ea620ec53a44653d.webp",
+        "postedAt": "2026-12-25T06:10:57+03:00",
+        "fetchedAt": "2026-12-26T02:22:13.704Z",
+        "sourceUrl": "https://ye.alaqarya.com/ar/offers/20647",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "image",
+            "label": "صورة صالحة واحدة على الأقل",
+            "detail": "صورة موجودة"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+            "detail": "572 حرفاً"
+          },
+          {
+            "ok": true,
+            "key": "title",
+            "label": "عنوان عربي وصفي",
+            "detail": "فيلا قصر ملكي فاخر جديد للبيع في صنعاء بيت بوس"
+          },
+          {
+            "ok": true,
+            "key": "price",
+            "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+            "detail": "1,200,000 USD ضمن النطاق (general)"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "لا تكرار مع منشور قائم",
+            "detail": "لا تكرار"
+          },
+          {
+            "ok": false,
+            "key": "images3",
+            "label": "3 صور حقيقية على الأقل",
+            "detail": "صور 2 فقط (المطلوب 3)"
+          },
+          {
+            "ok": true,
+            "key": "district",
+            "label": "المدينة والحي محددان",
+            "detail": "الحي: سنحان وبني بهلول"
+          },
+          {
+            "ok": true,
+            "key": "propertyType",
+            "label": "نوع العقار محدد",
+            "detail": "منازل/فلل/قصور"
+          },
+          {
+            "ok": true,
+            "key": "purpose",
+            "label": "الغرض بيع أو إيجار",
+            "detail": "محدد"
+          },
+          {
+            "ok": true,
+            "key": "area",
+            "label": "المساحة بالمتر أو اللبنة",
+            "detail": "مذكورة"
+          },
+          {
+            "ok": true,
+            "key": "contact",
+            "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+            "detail": "متوفر"
+          },
+          {
+            "ok": true,
+            "key": "description60",
+            "label": "وصف حقيقي ≥60 حرفاً",
+            "detail": "572 حرفاً"
+          },
+          {
+            "ok": true,
+            "key": "fresh30",
+            "label": "تاريخ نشر حديث ≤30 يوماً",
+            "detail": "منشور 2026-12-25"
+          }
+        ],
+        "sourcePage": "https://ye.alaqarya.com/ar/offers/20647",
+        "gateReasons": [
+          "صور 2 فقط (المطلوب 3)"
+        ],
+        "gateVersion": "v6.34.1",
+        "listingCode": "(20647)",
+        "phoneSource": "صفحة المصدر",
+        "priceSource": "بيانات المصدر (Nuxt)",
+        "propertyType": "منازل/فلل/قصور",
+        "gateCheckedAt": "2026-12-26T02:22:22.133Z",
+        "currencySource": "صفحة المصدر (بيانات Nuxt)",
+        "sourceCategory": "منازل/فلل/قصور",
+        "sourceAttribution": "العقارية.كوم — https://ye.alaqarya.com/ar/offers",
+        "sourceImagesCount": 2
       },
-      "created_at": "2026-12-26T01:36:12.905508+00:00",
-      "updated_at": "2026-12-26T01:59:16.015496+00:00"
+      "created_at": "2026-12-26T02:22:13.704+00:00",
+      "updated_at": "2026-12-26T02:22:23.486904+00:00"
     },
     {
-      "id": "47770f92-a28f-479c-895d-724142eee064",
-      "job_type": "telegram_publish",
-      "status": "done",
-      "payload": {
-        "listing_id": "9e15ce49-362a-49ac-8c90-3c0e60d8d1f9"
+      "id": "94f29fa0-2fa3-42ec-af10-3cbfbcf780ce",
+      "title": "فلتين ملكيتين للبيع في صنعاء حده المدينه على شارعين زفلت",
+      "status": "active",
+      "category": "real_estate",
+      "price": 2500000,
+      "currency": "USD",
+      "city": "صنعاء",
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/94f29fa0-2fa3-42ec-af10-3cbfbcf780ce/d57edef052bc6a2b.webp",
+      "contact_phone": "+967781222886",
+      "source_name": "العقارية.كوم",
+      "source_url": "https://ye.alaqarya.com/ar/offers/20648",
+      "telegram_message_id": 225,
+      "telegram_published_at": "2026-12-26T02:22:33.427+00:00",
+      "admin_note": "بوابة الجودة v6.36.0 — اجتاز كل الشروط (عقار: معيار الاكتمال الثماني) (نشر تلقائي)",
+      "fields": {
+        "area": "1100 متر مربع",
+        "city": "صنعاء",
+        "phone": "+967781222886",
+        "images": [
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/94f29fa0-2fa3-42ec-af10-3cbfbcf780ce/d57edef052bc6a2b.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/94f29fa0-2fa3-42ec-af10-3cbfbcf780ce/9117e99ef6b8cd29.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/94f29fa0-2fa3-42ec-af10-3cbfbcf780ce/a081ec44d33fba11.webp"
+        ],
+        "purpose": "للبيع",
+        "currency": "USD",
+        "district": "السبعين",
+        "imageUrl": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/94f29fa0-2fa3-42ec-af10-3cbfbcf780ce/d57edef052bc6a2b.webp",
+        "postedAt": "2026-12-25T06:23:18+03:00",
+        "fetchedAt": "2026-12-26T02:22:05.456Z",
+        "sourceUrl": "https://ye.alaqarya.com/ar/offers/20648",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "image",
+            "label": "صورة صالحة واحدة على الأقل",
+            "detail": "صورة موجودة"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+            "detail": "229 حرفاً"
+          },
+          {
+            "ok": true,
+            "key": "title",
+            "label": "عنوان عربي وصفي",
+            "detail": "فلتين ملكيتين للبيع في صنعاء حده المدينه على شارعين زفلت"
+          },
+          {
+            "ok": true,
+            "key": "price",
+            "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+            "detail": "2,500,000 USD ضمن النطاق (general)"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "لا تكرار مع منشور قائم",
+            "detail": "لا تكرار"
+          },
+          {
+            "ok": true,
+            "key": "images3",
+            "label": "3 صور حقيقية على الأقل",
+            "detail": "3 صور"
+          },
+          {
+            "ok": true,
+            "key": "district",
+            "label": "المدينة والحي محددان",
+            "detail": "الحي: السبعين"
+          },
+          {
+            "ok": true,
+            "key": "propertyType",
+            "label": "نوع العقار محدد",
+            "detail": "منازل/فلل/قصور"
+          },
+          {
+            "ok": true,
+            "key": "purpose",
+            "label": "الغرض بيع أو إيجار",
+            "detail": "محدد"
+          },
+          {
+            "ok": true,
+            "key": "area",
+            "label": "المساحة بالمتر أو اللبنة",
+            "detail": "مذكورة"
+          },
+          {
+            "ok": true,
+            "key": "contact",
+            "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+            "detail": "متوفر"
+          },
+          {
+            "ok": true,
+            "key": "description60",
+            "label": "وصف حقيقي ≥60 حرفاً",
+            "detail": "229 حرفاً"
+          },
+          {
+            "ok": true,
+            "key": "fresh30",
+            "label": "تاريخ نشر حديث ≤30 يوماً",
+            "detail": "منشور 2026-12-25"
+          }
+        ],
+        "sourcePage": "https://ye.alaqarya.com/ar/offers/20648",
+        "gateReasons": [],
+        "gateVersion": "v6.34.1",
+        "listingCode": "(20648)",
+        "phoneSource": "صفحة المصدر",
+        "priceSource": "بيانات المصدر (Nuxt)",
+        "propertyType": "منازل/فلل/قصور",
+        "gateCheckedAt": "2026-12-26T02:22:22.133Z",
+        "currencySource": "صفحة المصدر (بيانات Nuxt)",
+        "sourceCategory": "منازل/فلل/قصور",
+        "sourceAttribution": "العقارية.كوم — https://ye.alaqarya.com/ar/offers",
+        "sourceImagesCount": 3
       },
-      "created_at": "2026-12-26T01:36:08.27267+00:00",
-      "updated_at": "2026-12-26T01:59:14.478626+00:00"
+      "created_at": "2026-12-26T02:22:05.456+00:00",
+      "updated_at": "2026-12-26T02:22:33.841964+00:00"
     },
     {
-      "id": "05793b94-6067-49a7-b257-768e471dee00",
-      "job_type": "telegram_publish",
-      "status": "done",
-      "payload": {
-        "listing_id": "8f76bfc8-64b6-4381-959a-474d9dd0bf25"
+      "id": "e4c515d9-2e00-4bcc-85a6-623491fe88e6",
+      "title": "فلتين vip للبيع في ارقى احياء العاصمه صنعاء بيت بوس",
+      "status": "pending_review",
+      "category": "real_estate",
+      "price": 2400000,
+      "currency": "USD",
+      "city": "صنعاء",
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/e4c515d9-2e00-4bcc-85a6-623491fe88e6/b41ae27104d9fa9b.webp",
+      "contact_phone": "+967777530973",
+      "source_name": "العقارية.كوم",
+      "source_url": "https://ye.alaqarya.com/ar/offers/20649",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "بوابة الجودة v6.36.0 — محجوز: صور 2 فقط (المطلوب 3)",
+      "fields": {
+        "area": "24 لبنة صنعاني",
+        "city": "صنعاء",
+        "phone": "+967777530973",
+        "images": [
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/e4c515d9-2e00-4bcc-85a6-623491fe88e6/b41ae27104d9fa9b.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/e4c515d9-2e00-4bcc-85a6-623491fe88e6/19ddc426a61b11c8.webp"
+        ],
+        "purpose": "للبيع",
+        "currency": "USD",
+        "district": "السبعين",
+        "imageUrl": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/e4c515d9-2e00-4bcc-85a6-623491fe88e6/b41ae27104d9fa9b.webp",
+        "postedAt": "2026-12-25T17:22:12+03:00",
+        "fetchedAt": "2026-12-26T02:21:57.108Z",
+        "sourceUrl": "https://ye.alaqarya.com/ar/offers/20649",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "image",
+            "label": "صورة صالحة واحدة على الأقل",
+            "detail": "صورة موجودة"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+            "detail": "499 حرفاً"
+          },
+          {
+            "ok": true,
+            "key": "title",
+            "label": "عنوان عربي وصفي",
+            "detail": "فلتين vip للبيع في ارقى احياء العاصمه صنعاء بيت بوس"
+          },
+          {
+            "ok": true,
+            "key": "price",
+            "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+            "detail": "2,400,000 USD ضمن النطاق (general)"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "لا تكرار مع منشور قائم",
+            "detail": "لا تكرار"
+          },
+          {
+            "ok": false,
+            "key": "images3",
+            "label": "3 صور حقيقية على الأقل",
+            "detail": "صور 2 فقط (المطلوب 3)"
+          },
+          {
+            "ok": true,
+            "key": "district",
+            "label": "المدينة والحي محددان",
+            "detail": "الحي: السبعين"
+          },
+          {
+            "ok": true,
+            "key": "propertyType",
+            "label": "نوع العقار محدد",
+            "detail": "منازل/فلل/قصور"
+          },
+          {
+            "ok": true,
+            "key": "purpose",
+            "label": "الغرض بيع أو إيجار",
+            "detail": "محدد"
+          },
+          {
+            "ok": true,
+            "key": "area",
+            "label": "المساحة بالمتر أو اللبنة",
+            "detail": "مذكورة"
+          },
+          {
+            "ok": true,
+            "key": "contact",
+            "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+            "detail": "متوفر"
+          },
+          {
+            "ok": true,
+            "key": "description60",
+            "label": "وصف حقيقي ≥60 حرفاً",
+            "detail": "499 حرفاً"
+          },
+          {
+            "ok": true,
+            "key": "fresh30",
+            "label": "تاريخ نشر حديث ≤30 يوماً",
+            "detail": "منشور 2026-12-25"
+          }
+        ],
+        "sourcePage": "https://ye.alaqarya.com/ar/offers/20649",
+        "gateReasons": [
+          "صور 2 فقط (المطلوب 3)"
+        ],
+        "gateVersion": "v6.34.1",
+        "listingCode": "(20649)",
+        "phoneSource": "صفحة المصدر",
+        "priceSource": "بيانات المصدر (Nuxt)",
+        "propertyType": "منازل/فلل/قصور",
+        "gateCheckedAt": "2026-12-26T02:22:22.133Z",
+        "currencySource": "صفحة المصدر (بيانات Nuxt)",
+        "sourceCategory": "منازل/فلل/قصور",
+        "sourceAttribution": "العقارية.كوم — https://ye.alaqarya.com/ar/offers",
+        "sourceImagesCount": 2
       },
-      "created_at": "2026-12-26T01:36:02.928161+00:00",
-      "updated_at": "2026-12-26T01:59:13.490728+00:00"
+      "created_at": "2026-12-26T02:21:57.108+00:00",
+      "updated_at": "2026-12-26T02:22:24.733938+00:00"
     },
     {
-      "id": "dbbd622d-1c96-4ef9-9eaf-63293ed707a5",
-      "job_type": "telegram_publish",
-      "status": "done",
-      "payload": {
-        "listing_id": "b5601e64-20e5-4a5b-ac38-ca2d26a61ea5"
+      "id": "7c0734b7-3d0e-420c-9a8a-0fd5ef097692",
+      "title": "فلتين ملكيتين للبيع",
+      "status": "pending_review",
+      "category": "real_estate",
+      "price": 2400000,
+      "currency": "USD",
+      "city": "صنعاء",
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7c0734b7-3d0e-420c-9a8a-0fd5ef097692/c0639587b6748042.webp",
+      "contact_phone": "+967711876676",
+      "source_name": "العقارية.كوم",
+      "source_url": "https://ye.alaqarya.com/ar/offers/20650",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "بوابة الجودة v6.36.0 — محجوز: صور 2 فقط (المطلوب 3)",
+      "fields": {
+        "area": "24 لبنة صنعاني",
+        "city": "صنعاء",
+        "phone": "+967711876676",
+        "images": [
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7c0734b7-3d0e-420c-9a8a-0fd5ef097692/c0639587b6748042.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7c0734b7-3d0e-420c-9a8a-0fd5ef097692/7028063cb3512990.webp"
+        ],
+        "purpose": "للبيع",
+        "currency": "USD",
+        "district": "السبعين",
+        "imageUrl": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7c0734b7-3d0e-420c-9a8a-0fd5ef097692/c0639587b6748042.webp",
+        "postedAt": "2026-12-25T18:05:21+03:00",
+        "fetchedAt": "2026-12-26T02:21:50.877Z",
+        "sourceUrl": "https://ye.alaqarya.com/ar/offers/20650",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "image",
+            "label": "صورة صالحة واحدة على الأقل",
+            "detail": "صورة موجودة"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+            "detail": "399 حرفاً"
+          },
+          {
+            "ok": true,
+            "key": "title",
+            "label": "عنوان عربي وصفي",
+            "detail": "فلتين ملكيتين للبيع"
+          },
+          {
+            "ok": true,
+            "key": "price",
+            "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+            "detail": "2,400,000 USD ضمن النطاق (general)"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "لا تكرار مع منشور قائم",
+            "detail": "لا تكرار"
+          },
+          {
+            "ok": false,
+            "key": "images3",
+            "label": "3 صور حقيقية على الأقل",
+            "detail": "صور 2 فقط (المطلوب 3)"
+          },
+          {
+            "ok": true,
+            "key": "district",
+            "label": "المدينة والحي محددان",
+            "detail": "الحي: السبعين"
+          },
+          {
+            "ok": true,
+            "key": "propertyType",
+            "label": "نوع العقار محدد",
+            "detail": "منازل/فلل/قصور"
+          },
+          {
+            "ok": true,
+            "key": "purpose",
+            "label": "الغرض بيع أو إيجار",
+            "detail": "محدد"
+          },
+          {
+            "ok": true,
+            "key": "area",
+            "label": "المساحة بالمتر أو اللبنة",
+            "detail": "مذكورة"
+          },
+          {
+            "ok": true,
+            "key": "contact",
+            "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+            "detail": "متوفر"
+          },
+          {
+            "ok": true,
+            "key": "description60",
+            "label": "وصف حقيقي ≥60 حرفاً",
+            "detail": "399 حرفاً"
+          },
+          {
+            "ok": true,
+            "key": "fresh30",
+            "label": "تاريخ نشر حديث ≤30 يوماً",
+            "detail": "منشور 2026-12-25"
+          }
+        ],
+        "sourcePage": "https://ye.alaqarya.com/ar/offers/20650",
+        "gateReasons": [
+          "صور 2 فقط (المطلوب 3)"
+        ],
+        "gateVersion": "v6.34.1",
+        "listingCode": "(20650)",
+        "phoneSource": "صفحة المصدر",
+        "priceSource": "بيانات المصدر (Nuxt)",
+        "propertyType": "منازل/فلل/قصور",
+        "gateCheckedAt": "2026-12-26T02:22:22.133Z",
+        "currencySource": "صفحة المصدر (بيانات Nuxt)",
+        "sourceCategory": "منازل/فلل/قصور",
+        "sourceAttribution": "العقارية.كوم — https://ye.alaqarya.com/ar/offers",
+        "sourceImagesCount": 2
       },
-      "created_at": "2026-12-26T01:23:39.373106+00:00",
-      "updated_at": "2026-12-26T01:59:12.040754+00:00"
+      "created_at": "2026-12-26T02:21:50.877+00:00",
+      "updated_at": "2026-12-26T02:22:24.946941+00:00"
     },
     {
-      "id": "8f1ad362-cb25-4543-b7c2-384d9b7351e5",
-      "job_type": "telegram_publish",
-      "status": "done",
-      "payload": {
-        "listing_id": "58840004-eb61-4e73-885d-671dd580b5e5"
+      "id": "1c70b10e-7cd2-4f9f-8c04-01de2e66cb07",
+      "title": "عماره استثماريه للبيع",
+      "status": "pending_review",
+      "category": "real_estate",
+      "price": 1800000,
+      "currency": "USD",
+      "city": "صنعاء",
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/1c70b10e-7cd2-4f9f-8c04-01de2e66cb07/c6f6e92eedb133e8.webp",
+      "contact_phone": "+967777530973",
+      "source_name": "العقارية.كوم",
+      "source_url": "https://ye.alaqarya.com/ar/offers/20651",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "بوابة الجودة v6.36.0 — محجوز: صور 2 فقط (المطلوب 3)",
+      "fields": {
+        "area": "12.5 لبنة صنعاني",
+        "city": "صنعاء",
+        "phone": "+967777530973",
+        "images": [
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/1c70b10e-7cd2-4f9f-8c04-01de2e66cb07/c6f6e92eedb133e8.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/1c70b10e-7cd2-4f9f-8c04-01de2e66cb07/d525ec314a374db6.webp"
+        ],
+        "purpose": "للبيع",
+        "currency": "USD",
+        "district": "السبعين",
+        "imageUrl": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/1c70b10e-7cd2-4f9f-8c04-01de2e66cb07/c6f6e92eedb133e8.webp",
+        "postedAt": "2026-12-25T20:17:40+03:00",
+        "fetchedAt": "2026-12-26T02:21:44.392Z",
+        "sourceUrl": "https://ye.alaqarya.com/ar/offers/20651",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "image",
+            "label": "صورة صالحة واحدة على الأقل",
+            "detail": "صورة موجودة"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+            "detail": "338 حرفاً"
+          },
+          {
+            "ok": true,
+            "key": "title",
+            "label": "عنوان عربي وصفي",
+            "detail": "عماره استثماريه للبيع"
+          },
+          {
+            "ok": true,
+            "key": "price",
+            "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+            "detail": "1,800,000 USD ضمن النطاق (general)"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "لا تكرار مع منشور قائم",
+            "detail": "لا تكرار"
+          },
+          {
+            "ok": false,
+            "key": "images3",
+            "label": "3 صور حقيقية على الأقل",
+            "detail": "صور 2 فقط (المطلوب 3)"
+          },
+          {
+            "ok": true,
+            "key": "district",
+            "label": "المدينة والحي محددان",
+            "detail": "الحي: السبعين"
+          },
+          {
+            "ok": true,
+            "key": "propertyType",
+            "label": "نوع العقار محدد",
+            "detail": "عمائر/أبراج"
+          },
+          {
+            "ok": true,
+            "key": "purpose",
+            "label": "الغرض بيع أو إيجار",
+            "detail": "محدد"
+          },
+          {
+            "ok": true,
+            "key": "area",
+            "label": "المساحة بالمتر أو اللبنة",
+            "detail": "مذكورة"
+          },
+          {
+            "ok": true,
+            "key": "contact",
+            "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+            "detail": "متوفر"
+          },
+          {
+            "ok": true,
+            "key": "description60",
+            "label": "وصف حقيقي ≥60 حرفاً",
+            "detail": "338 حرفاً"
+          },
+          {
+            "ok": true,
+            "key": "fresh30",
+            "label": "تاريخ نشر حديث ≤30 يوماً",
+            "detail": "منشور 2026-12-25"
+          }
+        ],
+        "sourcePage": "https://ye.alaqarya.com/ar/offers/20651",
+        "gateReasons": [
+          "صور 2 فقط (المطلوب 3)"
+        ],
+        "gateVersion": "v6.34.1",
+        "listingCode": "(20651)",
+        "phoneSource": "صفحة المصدر",
+        "priceSource": "بيانات المصدر (Nuxt)",
+        "propertyType": "عمائر/أبراج",
+        "gateCheckedAt": "2026-12-26T02:22:22.133Z",
+        "currencySource": "صفحة المصدر (بيانات Nuxt)",
+        "sourceCategory": "عمائر/أبراج",
+        "sourceAttribution": "العقارية.كوم — https://ye.alaqarya.com/ar/offers",
+        "sourceImagesCount": 2
       },
-      "created_at": "2026-12-26T01:23:31.277638+00:00",
-      "updated_at": "2026-12-26T01:59:11.017001+00:00"
+      "created_at": "2026-12-26T02:21:44.392+00:00",
+      "updated_at": "2026-12-26T02:22:25.446209+00:00"
     },
     {
-      "id": "9f17974c-e2cb-435e-b822-d3da9b36892a",
-      "job_type": "telegram_publish",
-      "status": "done",
-      "payload": {
-        "listing_id": "4c8a6b49-231a-4b9b-8182-d8fad20bab2c"
+      "id": "1c2bc953-02e0-401b-868c-f4c7f0901534",
+      "title": "عمارة سكنية للبيع",
+      "status": "pending_review",
+      "category": "real_estate",
+      "price": 60000000,
+      "currency": "YER",
+      "city": "صنعاء",
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/1c2bc953-02e0-401b-868c-f4c7f0901534/62d5360be3065990.webp",
+      "contact_phone": "+967777075544",
+      "source_name": "العقارية.كوم",
+      "source_url": "https://ye.alaqarya.com/ar/offers/20652",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "بوابة الجودة v6.36.0 — محجوز: صور 1 فقط (المطلوب 3)",
+      "fields": {
+        "area": "140 متر مربع",
+        "city": "صنعاء",
+        "phone": "+967777075544",
+        "images": [
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/1c2bc953-02e0-401b-868c-f4c7f0901534/62d5360be3065990.webp"
+        ],
+        "purpose": "للبيع",
+        "currency": "YER",
+        "district": "بني الحارث",
+        "imageUrl": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/1c2bc953-02e0-401b-868c-f4c7f0901534/62d5360be3065990.webp",
+        "postedAt": "2026-12-25T20:53:38+03:00",
+        "fetchedAt": "2026-12-26T02:21:37.110Z",
+        "sourceUrl": "https://ye.alaqarya.com/ar/offers/20652",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "image",
+            "label": "صورة صالحة واحدة على الأقل",
+            "detail": "صورة موجودة"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+            "detail": "259 حرفاً"
+          },
+          {
+            "ok": true,
+            "key": "title",
+            "label": "عنوان عربي وصفي",
+            "detail": "عمارة سكنية للبيع"
+          },
+          {
+            "ok": true,
+            "key": "price",
+            "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+            "detail": "60,000,000 YER ضمن النطاق (general)"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "لا تكرار مع منشور قائم",
+            "detail": "لا تكرار"
+          },
+          {
+            "ok": false,
+            "key": "images3",
+            "label": "3 صور حقيقية على الأقل",
+            "detail": "صور 1 فقط (المطلوب 3)"
+          },
+          {
+            "ok": true,
+            "key": "district",
+            "label": "المدينة والحي محددان",
+            "detail": "الحي: بني الحارث"
+          },
+          {
+            "ok": true,
+            "key": "propertyType",
+            "label": "نوع العقار محدد",
+            "detail": "عمائر/أبراج"
+          },
+          {
+            "ok": true,
+            "key": "purpose",
+            "label": "الغرض بيع أو إيجار",
+            "detail": "محدد"
+          },
+          {
+            "ok": true,
+            "key": "area",
+            "label": "المساحة بالمتر أو اللبنة",
+            "detail": "مذكورة"
+          },
+          {
+            "ok": true,
+            "key": "contact",
+            "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+            "detail": "متوفر"
+          },
+          {
+            "ok": true,
+            "key": "description60",
+            "label": "وصف حقيقي ≥60 حرفاً",
+            "detail": "259 حرفاً"
+          },
+          {
+            "ok": true,
+            "key": "fresh30",
+            "label": "تاريخ نشر حديث ≤30 يوماً",
+            "detail": "منشور 2026-12-25"
+          }
+        ],
+        "sourcePage": "https://ye.alaqarya.com/ar/offers/20652",
+        "gateReasons": [
+          "صور 1 فقط (المطلوب 3)"
+        ],
+        "gateVersion": "v6.34.1",
+        "listingCode": "(20652)",
+        "phoneSource": "صفحة المصدر",
+        "priceSource": "بيانات المصدر (Nuxt)",
+        "propertyType": "عمائر/أبراج",
+        "gateCheckedAt": "2026-12-26T02:22:22.133Z",
+        "currencySource": "صفحة المصدر (بيانات Nuxt)",
+        "sourceCategory": "عمائر/أبراج",
+        "sourceAttribution": "العقارية.كوم — https://ye.alaqarya.com/ar/offers",
+        "sourceImagesCount": 1
       },
-      "created_at": "2026-12-26T01:23:26.691258+00:00",
-      "updated_at": "2026-12-26T01:59:10.023835+00:00"
+      "created_at": "2026-12-26T02:21:37.11+00:00",
+      "updated_at": "2026-12-26T02:22:25.945091+00:00"
     },
     {
-      "id": "4f5e4a22-0e25-4e06-96a9-63ebaa82d9c2",
-      "job_type": "telegram_publish",
-      "status": "done",
-      "payload": {
-        "listing_id": "40157bef-54ad-4dcf-a39b-43fecdb7e150"
+      "id": "f262ebb5-bc43-49ff-b7c0-bd00ba19aad5",
+      "title": "فيلا سكنية جديدة للبيع في صنعاء الجديده ارتل",
+      "status": "pending_review",
+      "category": "real_estate",
+      "price": 320000,
+      "currency": "USD",
+      "city": "صنعاء",
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/f262ebb5-bc43-49ff-b7c0-bd00ba19aad5/47554fe99975fd29.webp",
+      "contact_phone": "+967781222886",
+      "source_name": "العقارية.كوم",
+      "source_url": "https://ye.alaqarya.com/ar/offers/20653",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "بوابة الجودة v6.36.0 — محجوز: صور 2 فقط (المطلوب 3)",
+      "fields": {
+        "area": "9 لبنة صنعاني",
+        "city": "صنعاء",
+        "phone": "+967781222886",
+        "images": [
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/f262ebb5-bc43-49ff-b7c0-bd00ba19aad5/47554fe99975fd29.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/f262ebb5-bc43-49ff-b7c0-bd00ba19aad5/ba55a7b488a20590.webp"
+        ],
+        "purpose": "للبيع",
+        "currency": "USD",
+        "district": "سنحان وبني بهلول",
+        "imageUrl": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/f262ebb5-bc43-49ff-b7c0-bd00ba19aad5/47554fe99975fd29.webp",
+        "postedAt": "2026-12-26T02:42:42+03:00",
+        "fetchedAt": "2026-12-26T02:21:32.559Z",
+        "sourceUrl": "https://ye.alaqarya.com/ar/offers/20653",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "image",
+            "label": "صورة صالحة واحدة على الأقل",
+            "detail": "صورة موجودة"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+            "detail": "415 حرفاً"
+          },
+          {
+            "ok": true,
+            "key": "title",
+            "label": "عنوان عربي وصفي",
+            "detail": "فيلا سكنية جديدة للبيع في صنعاء الجديده ارتل"
+          },
+          {
+            "ok": true,
+            "key": "price",
+            "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+            "detail": "320,000 USD ضمن النطاق (general)"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "لا تكرار مع منشور قائم",
+            "detail": "لا تكرار"
+          },
+          {
+            "ok": false,
+            "key": "images3",
+            "label": "3 صور حقيقية على الأقل",
+            "detail": "صور 2 فقط (المطلوب 3)"
+          },
+          {
+            "ok": true,
+            "key": "district",
+            "label": "المدينة والحي محددان",
+            "detail": "الحي: سنحان وبني بهلول"
+          },
+          {
+            "ok": true,
+            "key": "propertyType",
+            "label": "نوع العقار محدد",
+            "detail": "منازل/فلل/قصور"
+          },
+          {
+            "ok": true,
+            "key": "purpose",
+            "label": "الغرض بيع أو إيجار",
+            "detail": "محدد"
+          },
+          {
+            "ok": true,
+            "key": "area",
+            "label": "المساحة بالمتر أو اللبنة",
+            "detail": "مذكورة"
+          },
+          {
+            "ok": true,
+            "key": "contact",
+            "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+            "detail": "متوفر"
+          },
+          {
+            "ok": true,
+            "key": "description60",
+            "label": "وصف حقيقي ≥60 حرفاً",
+            "detail": "415 حرفاً"
+          },
+          {
+            "ok": true,
+            "key": "fresh30",
+            "label": "تاريخ نشر حديث ≤30 يوماً",
+            "detail": "منشور 2026-12-26"
+          }
+        ],
+        "sourcePage": "https://ye.alaqarya.com/ar/offers/20653",
+        "gateReasons": [
+          "صور 2 فقط (المطلوب 3)"
+        ],
+        "gateVersion": "v6.34.1",
+        "listingCode": "(20653)",
+        "phoneSource": "صفحة المصدر",
+        "priceSource": "بيانات المصدر (Nuxt)",
+        "propertyType": "منازل/فلل/قصور",
+        "gateCheckedAt": "2026-12-26T02:22:22.133Z",
+        "currencySource": "صفحة المصدر (بيانات Nuxt)",
+        "sourceCategory": "منازل/فلل/قصور",
+        "sourceAttribution": "العقارية.كوم — https://ye.alaqarya.com/ar/offers",
+        "sourceImagesCount": 2
       },
-      "created_at": "2026-12-26T01:23:22.391066+00:00",
-      "updated_at": "2026-12-26T01:59:08.998718+00:00"
+      "created_at": "2026-12-26T02:21:32.559+00:00",
+      "updated_at": "2026-12-26T02:22:26.157112+00:00"
     },
     {
-      "id": "4ec5f3b3-7a98-4044-a1f8-0d85afccaae9",
-      "job_type": "telegram_publish",
-      "status": "done",
-      "payload": {
-        "listing_id": "1221483a-174b-40f5-a88f-b402b4957b78"
+      "id": "922ba9f4-4c0b-46c1-84b7-59534007acee",
+      "title": "قصران ملكيين للبيع | فخامة لا تقارن في أرقى أحياء صنعاء الاصبحي",
+      "status": "pending_review",
+      "category": "real_estate",
+      "price": 3000000,
+      "currency": "USD",
+      "city": "صنعاء",
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/922ba9f4-4c0b-46c1-84b7-59534007acee/7075cb7c4b48c830.webp",
+      "contact_phone": "+967781222885",
+      "source_name": "العقارية.كوم",
+      "source_url": "https://ye.alaqarya.com/ar/offers/20654",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "بوابة الجودة v6.36.0 — محجوز: صور 1 فقط (المطلوب 3)",
+      "fields": {
+        "area": "30 لبنة صنعاني",
+        "city": "صنعاء",
+        "phone": "+967781222885",
+        "images": [
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/922ba9f4-4c0b-46c1-84b7-59534007acee/7075cb7c4b48c830.webp"
+        ],
+        "purpose": "للبيع",
+        "currency": "USD",
+        "district": "السبعين",
+        "imageUrl": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/922ba9f4-4c0b-46c1-84b7-59534007acee/7075cb7c4b48c830.webp",
+        "postedAt": "2026-12-26T02:47:32+03:00",
+        "fetchedAt": "2026-12-26T02:21:25.436Z",
+        "sourceUrl": "https://ye.alaqarya.com/ar/offers/20654",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "image",
+            "label": "صورة صالحة واحدة على الأقل",
+            "detail": "صورة موجودة"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+            "detail": "595 حرفاً"
+          },
+          {
+            "ok": true,
+            "key": "title",
+            "label": "عنوان عربي وصفي",
+            "detail": "قصران ملكيين للبيع | فخامة لا تقارن في أرقى أحياء صنعاء الاصبحي"
+          },
+          {
+            "ok": true,
+            "key": "price",
+            "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+            "detail": "3,000,000 USD ضمن النطاق (general)"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "لا تكرار مع منشور قائم",
+            "detail": "لا تكرار"
+          },
+          {
+            "ok": false,
+            "key": "images3",
+            "label": "3 صور حقيقية على الأقل",
+            "detail": "صور 1 فقط (المطلوب 3)"
+          },
+          {
+            "ok": true,
+            "key": "district",
+            "label": "المدينة والحي محددان",
+            "detail": "الحي: السبعين"
+          },
+          {
+            "ok": true,
+            "key": "propertyType",
+            "label": "نوع العقار محدد",
+            "detail": "منازل/فلل/قصور"
+          },
+          {
+            "ok": true,
+            "key": "purpose",
+            "label": "الغرض بيع أو إيجار",
+            "detail": "محدد"
+          },
+          {
+            "ok": true,
+            "key": "area",
+            "label": "المساحة بالمتر أو اللبنة",
+            "detail": "مذكورة"
+          },
+          {
+            "ok": true,
+            "key": "contact",
+            "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+            "detail": "متوفر"
+          },
+          {
+            "ok": true,
+            "key": "description60",
+            "label": "وصف حقيقي ≥60 حرفاً",
+            "detail": "595 حرفاً"
+          },
+          {
+            "ok": true,
+            "key": "fresh30",
+            "label": "تاريخ نشر حديث ≤30 يوماً",
+            "detail": "منشور 2026-12-26"
+          }
+        ],
+        "sourcePage": "https://ye.alaqarya.com/ar/offers/20654",
+        "gateReasons": [
+          "صور 1 فقط (المطلوب 3)"
+        ],
+        "gateVersion": "v6.34.1",
+        "listingCode": "(20654)",
+        "phoneSource": "صفحة المصدر",
+        "priceSource": "بيانات المصدر (Nuxt)",
+        "propertyType": "منازل/فلل/قصور",
+        "gateCheckedAt": "2026-12-26T02:22:22.133Z",
+        "currencySource": "صفحة المصدر (بيانات Nuxt)",
+        "sourceCategory": "منازل/فلل/قصور",
+        "sourceAttribution": "العقارية.كوم — https://ye.alaqarya.com/ar/offers",
+        "sourceImagesCount": 1
       },
-      "created_at": "2026-12-26T01:09:53.131162+00:00",
-      "updated_at": "2026-12-26T01:10:17.003241+00:00"
+      "created_at": "2026-12-26T02:21:25.436+00:00",
+      "updated_at": "2026-12-26T02:22:26.381235+00:00"
     },
     {
-      "id": "16573c65-7fe0-484b-a21e-5f03128fa07e",
-      "job_type": "telegram_publish",
-      "status": "done",
-      "payload": {
-        "listing_id": "5fa63779-b4ca-434d-a18e-51af3dae2643"
+      "id": "1a62ce01-ac84-4f18-8186-1dec8aeec256",
+      "title": "أرض عليها بناء شعبي قديم للبيع في موقع حيوي واستراتيجي!",
+      "status": "active",
+      "category": "real_estate",
+      "price": 215000000,
+      "currency": "YER",
+      "city": "صنعاء",
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/1a62ce01-ac84-4f18-8186-1dec8aeec256/91a193f564fcd414.webp",
+      "contact_phone": "+9671684901",
+      "source_name": "العقارية.كوم",
+      "source_url": "https://ye.alaqarya.com/ar/offers/20520",
+      "telegram_message_id": 226,
+      "telegram_published_at": "2026-12-26T02:22:39.968+00:00",
+      "admin_note": "بوابة الجودة v6.36.0 — اجتاز كل الشروط (عقار: معيار الاكتمال الثماني) (نشر تلقائي)",
+      "fields": {
+        "area": "191.17 متر مربع",
+        "city": "صنعاء",
+        "phone": "+9671684901",
+        "images": [
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/1a62ce01-ac84-4f18-8186-1dec8aeec256/91a193f564fcd414.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/1a62ce01-ac84-4f18-8186-1dec8aeec256/883f3f385c4dc1ef.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/1a62ce01-ac84-4f18-8186-1dec8aeec256/6d9755721ccdac0c.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/1a62ce01-ac84-4f18-8186-1dec8aeec256/3693d0df4b228e50.webp"
+        ],
+        "purpose": "للبيع",
+        "currency": "YER",
+        "district": "الثورة",
+        "imageUrl": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/1a62ce01-ac84-4f18-8186-1dec8aeec256/91a193f564fcd414.webp",
+        "postedAt": "2026-12-25T11:29:37+03:00",
+        "fetchedAt": "2026-12-26T02:21:21.549Z",
+        "sourceUrl": "https://ye.alaqarya.com/ar/offers/20520",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "image",
+            "label": "صورة صالحة واحدة على الأقل",
+            "detail": "صورة موجودة"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+            "detail": "392 حرفاً"
+          },
+          {
+            "ok": true,
+            "key": "title",
+            "label": "عنوان عربي وصفي",
+            "detail": "أرض عليها بناء شعبي قديم للبيع في موقع حيوي واستراتيجي!"
+          },
+          {
+            "ok": true,
+            "key": "price",
+            "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+            "detail": "215,000,000 YER ضمن النطاق (general)"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "لا تكرار مع منشور قائم",
+            "detail": "لا تكرار"
+          },
+          {
+            "ok": true,
+            "key": "images3",
+            "label": "3 صور حقيقية على الأقل",
+            "detail": "4 صور"
+          },
+          {
+            "ok": true,
+            "key": "district",
+            "label": "المدينة والحي محددان",
+            "detail": "الحي: الثورة"
+          },
+          {
+            "ok": true,
+            "key": "propertyType",
+            "label": "نوع العقار محدد",
+            "detail": "أراضٍ/مزارع"
+          },
+          {
+            "ok": true,
+            "key": "purpose",
+            "label": "الغرض بيع أو إيجار",
+            "detail": "محدد"
+          },
+          {
+            "ok": true,
+            "key": "area",
+            "label": "المساحة بالمتر أو اللبنة",
+            "detail": "مذكورة"
+          },
+          {
+            "ok": true,
+            "key": "contact",
+            "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+            "detail": "متوفر"
+          },
+          {
+            "ok": true,
+            "key": "description60",
+            "label": "وصف حقيقي ≥60 حرفاً",
+            "detail": "392 حرفاً"
+          },
+          {
+            "ok": true,
+            "key": "fresh30",
+            "label": "تاريخ نشر حديث ≤30 يوماً",
+            "detail": "منشور 2026-12-25"
+          }
+        ],
+        "sourcePage": "https://ye.alaqarya.com/ar/offers/20520",
+        "gateReasons": [],
+        "gateVersion": "v6.34.1",
+        "listingCode": "(20520)",
+        "phoneSource": "صفحة المصدر",
+        "priceSource": "بيانات المصدر (Nuxt)",
+        "propertyType": "أراضٍ/مزارع",
+        "gateCheckedAt": "2026-12-26T02:22:22.133Z",
+        "currencySource": "صفحة المصدر (بيانات Nuxt)",
+        "sourceCategory": "أراضٍ/مزارع",
+        "sourceAttribution": "العقارية.كوم — https://ye.alaqarya.com/ar/offers",
+        "sourceImagesCount": 4
       },
-      "created_at": "2026-12-26T01:09:48.610984+00:00",
-      "updated_at": "2026-12-26T01:10:13.288006+00:00"
-    },
-    {
-      "id": "eb915d36-8860-4203-89c3-f4f647a349af",
-      "job_type": "telegram_publish",
-      "status": "done",
-      "payload": {
-        "listing_id": "539b1690-0495-46d3-b819-a188ee891fd8"
-      },
-      "created_at": "2026-12-26T01:09:44.071964+00:00",
-      "updated_at": "2026-12-26T01:10:10.226706+00:00"
-    },
-    {
-      "id": "7f323fca-ec0f-4c86-bd7f-6c43ecf85d21",
-      "job_type": "telegram_publish",
-      "status": "done",
-      "payload": {
-        "listing_id": "53bda0dd-0cc4-4106-b443-b9da7cf05c3a"
-      },
-      "created_at": "2026-12-26T01:09:39.546237+00:00",
-      "updated_at": "2026-12-26T01:10:07.677127+00:00"
-    },
-    {
-      "id": "4d9845d6-7d28-48fa-b1bb-64b4573707c1",
-      "job_type": "telegram_publish",
-      "status": "done",
-      "payload": {
-        "listing_id": "223af9f2-8911-4421-9583-6295185187e6"
-      },
-      "created_at": "2026-12-26T01:09:31.061337+00:00",
-      "updated_at": "2026-12-26T01:10:05.147713+00:00"
-    },
-    {
-      "id": "7864bf2c-bbab-4910-9603-6a11584e4ee8",
-      "job_type": "telegram_publish",
-      "status": "done",
-      "payload": {
-        "listing_id": "131868a7-0e98-4904-963e-24d63595d958"
-      },
-      "created_at": "2026-12-26T01:03:51.050425+00:00",
-      "updated_at": "2026-12-26T01:04:20.508226+00:00"
-    },
-    {
-      "id": "c27afeb5-836a-4e84-af5b-f953d2f5e3ec",
-      "job_type": "telegram_publish",
-      "status": "done",
-      "payload": {
-        "listing_id": "7ade585a-e830-4478-9dba-a7e89e271669"
-      },
-      "created_at": "2026-12-26T01:03:46.925582+00:00",
-      "updated_at": "2026-12-26T01:04:17.916607+00:00"
-    },
-    {
-      "id": "33b348a5-ef78-4795-b466-5b53696f8d20",
-      "job_type": "telegram_publish",
-      "status": "done",
-      "payload": {
-        "listing_id": "f64b2e68-d653-4577-89d4-bf374609bdee"
-      },
-      "created_at": "2026-12-26T01:03:39.289635+00:00",
-      "updated_at": "2026-12-26T01:04:15.394907+00:00"
-    },
-    {
-      "id": "a4822fc3-f179-4953-9c2f-4a4a3f53211e",
-      "job_type": "telegram_publish",
-      "status": "done",
-      "payload": {
-        "listing_id": "dd49de17-c192-4437-951d-25c2652408b0"
-      },
-      "created_at": "2026-12-26T01:03:35.151999+00:00",
-      "updated_at": "2026-12-26T01:04:12.907221+00:00"
-    },
-    {
-      "id": "44a18f4c-ad5c-4d9b-81af-6a692a87e6b6",
-      "job_type": "telegram_publish",
-      "status": "done",
-      "payload": {
-        "listing_id": "2bd3b487-7c46-4b86-af66-4c58605be052"
-      },
-      "created_at": "2026-12-26T01:03:31.017856+00:00",
-      "updated_at": "2026-12-26T01:04:10.382651+00:00"
-    },
-    {
-      "id": "3e719f26-a33a-48f2-b1d6-530cb67d6625",
-      "job_type": "telegram_publish",
-      "status": "done",
-      "payload": {
-        "listing_id": "333ad01a-b291-49ac-bf76-efb781127325"
-      },
-      "created_at": "2026-12-26T01:03:26.277797+00:00",
-      "updated_at": "2026-12-26T01:04:06.449409+00:00"
-    },
-    {
-      "id": "4c19936c-1439-4ea5-8d48-4ba83ce48edd",
-      "job_type": "telegram_publish",
-      "status": "done",
-      "payload": {
-        "listing_id": "1a5a02a1-16f5-45f6-b92b-4656a02133dd"
-      },
-      "created_at": "2026-12-26T01:00:39.46021+00:00",
-      "updated_at": "2026-12-26T01:01:11.6761+00:00"
+      "created_at": "2026-12-26T02:21:21.549+00:00",
+      "updated_at": "2026-12-26T02:22:40.075672+00:00"
     }
   ],
-  "live_checks": [],
+  "live_checks": [
+    {
+      "id": "94f29fa0-2fa3-42ec-af10-3cbfbcf780ce",
+      "url": "https://vi-p-yemen.vercel.app/property/94f29fa0-2fa3-42ec-af10-3cbfbcf780ce",
+      "http": 200,
+      "ok": true,
+      "bytes": 8750,
+      "has_root": true
+    },
+    {
+      "id": "1a62ce01-ac84-4f18-8186-1dec8aeec256",
+      "url": "https://vi-p-yemen.vercel.app/property/1a62ce01-ac84-4f18-8186-1dec8aeec256",
+      "http": 200,
+      "ok": true,
+      "bytes": 8750,
+      "has_root": true
+    }
+  ],
   "ingest_logs": [
+    {
+      "run_at": "2026-12-26T02:21:03.829+00:00",
+      "source_id": "de349464-7e3e-43d9-bdd5-2d8734884e77",
+      "fetched": 15,
+      "inserted": 10,
+      "pending": 10,
+      "published": 0,
+      "rejected": 0,
+      "blocked": 0,
+      "skipped_duplicate": 0,
+      "telegram_posted": 0,
+      "error": null
+    },
     {
       "run_at": "2026-12-26T01:58:54.956+00:00",
       "source_id": "de349464-7e3e-43d9-bdd5-2d8734884e77",
@@ -498,5 +2636,25 @@
   ],
   "error": null,
   "errors": [],
-  "inserted_total": 0
+  "inserted_total": 10,
+  "source_after": [
+    {
+      "id": "09dd03b0-43e3-43af-afd9-258d498b222c",
+      "name": "العقارية.كوم",
+      "url": "https://ye.alaqarya.com/ar/offers",
+      "is_active": false,
+      "fail_count": 0,
+      "last_status": null,
+      "last_run_at": null
+    },
+    {
+      "id": "de349464-7e3e-43d9-bdd5-2d8734884e77",
+      "name": "العقارية.كوم",
+      "url": "https://ye.alaqarya.com/sitemap.xml",
+      "is_active": false,
+      "fail_count": 0,
+      "last_status": "alaqarya_parser_v6.40.0",
+      "last_run_at": "2026-12-26T02:21:03.829+00:00"
+    }
+  ]
 }
