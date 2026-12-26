@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-26T00:49:52.141Z",
+  "at": "2026-12-26T00:58:49.075Z",
   "gates": [
     {
       "host": "sanaaonline.net",
@@ -92,8 +92,8 @@
               {
                 "key": "contact",
                 "label": "رقم يمني صحيح أو رابط تواصل المصدر",
-                "ok": false,
-                "detail": "التواصل مفقود أو غير صحيح"
+                "ok": true,
+                "detail": "متوفر"
               },
               {
                 "key": "description60",
@@ -110,10 +110,9 @@
             ],
             "decision": "held",
             "reasons": [
-              "المساحة مفقودة",
-              "التواصل مفقود أو غير صحيح"
+              "المساحة مفقودة"
             ],
-            "admin_note": "بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة، التواصل مفقود أو غير صحيح"
+            "admin_note": "بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة"
           },
           {
             "id": "7ac2459a-107f-4ebd-ab72-a88cfeb8552c",
@@ -188,8 +187,8 @@
               {
                 "key": "contact",
                 "label": "رقم يمني صحيح أو رابط تواصل المصدر",
-                "ok": false,
-                "detail": "التواصل مفقود أو غير صحيح"
+                "ok": true,
+                "detail": "متوفر"
               },
               {
                 "key": "description60",
@@ -206,10 +205,9 @@
             ],
             "decision": "held",
             "reasons": [
-              "المساحة مفقودة",
-              "التواصل مفقود أو غير صحيح"
+              "المساحة مفقودة"
             ],
-            "admin_note": "بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة، التواصل مفقود أو غير صحيح"
+            "admin_note": "بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة"
           },
           {
             "id": "22244ae4-3416-49bc-9cc7-6cdbe60982ff",
@@ -284,8 +282,8 @@
               {
                 "key": "contact",
                 "label": "رقم يمني صحيح أو رابط تواصل المصدر",
-                "ok": false,
-                "detail": "التواصل مفقود أو غير صحيح"
+                "ok": true,
+                "detail": "متوفر"
               },
               {
                 "key": "description60",
@@ -303,10 +301,9 @@
             "decision": "held",
             "reasons": [
               "المساحة مفقودة",
-              "التواصل مفقود أو غير صحيح",
               "أقدم من 30 يوماً (2026-10-25)"
             ],
-            "admin_note": "بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة، التواصل مفقود أو غير صحيح، أقدم من 30 يوماً (2026-10-25)"
+            "admin_note": "بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة، أقدم من 30 يوماً (2026-10-25)"
           },
           {
             "id": "074d37e3-1b92-4d7c-90f8-6f48c4f5277b",
@@ -381,8 +378,8 @@
               {
                 "key": "contact",
                 "label": "رقم يمني صحيح أو رابط تواصل المصدر",
-                "ok": false,
-                "detail": "التواصل مفقود أو غير صحيح"
+                "ok": true,
+                "detail": "متوفر"
               },
               {
                 "key": "description60",
@@ -399,10 +396,9 @@
             ],
             "decision": "held",
             "reasons": [
-              "المساحة مفقودة",
-              "التواصل مفقود أو غير صحيح"
+              "المساحة مفقودة"
             ],
-            "admin_note": "بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة، التواصل مفقود أو غير صحيح"
+            "admin_note": "بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة"
           },
           {
             "id": "1f374cfa-6282-4df7-8e61-5d9e9316f23d",
@@ -477,8 +473,8 @@
               {
                 "key": "contact",
                 "label": "رقم يمني صحيح أو رابط تواصل المصدر",
-                "ok": false,
-                "detail": "التواصل مفقود أو غير صحيح"
+                "ok": true,
+                "detail": "متوفر"
               },
               {
                 "key": "description60",
@@ -496,10 +492,9 @@
             "decision": "held",
             "reasons": [
               "السعر 12,000 SAR خارج النطاق المعقول (35,000–350,000,000 SAR) — فئة general",
-              "التواصل مفقود أو غير صحيح",
               "أقدم من 30 يوماً (2026-10-22)"
             ],
-            "admin_note": "بوابة الجودة v6.36.0 — محجوز: السعر 12,000 SAR خارج النطاق المعقول (35,000–350,000,000 SAR) — فئة general، التواصل مفقود أو غير صحيح، أقدم من 30 يوماً (2026-10-22)"
+            "admin_note": "بوابة الجودة v6.36.0 — محجوز: السعر 12,000 SAR خارج النطاق المعقول (35,000–350,000,000 SAR) — فئة general، أقدم من 30 يوماً (2026-10-22)"
           }
         ]
       },
@@ -511,7 +506,7 @@
     "rejected": 186,
     "archived": 210,
     "blocked": 6,
-    "active": 30
+    "active": 31
   },
   "active": [
     {
@@ -523,8 +518,8 @@
       "city": "صنعاء",
       "source_url": "https://hrajye.com/112/%D8%AD%D8%A8%D9%87-%D9%84%D9%84%D8%A8%D9%8A%D8%B9-87%D8%A7%D9%84%D9%85%D8%AF%D9%8A%D9%84",
       "published_at": "2026-12-20T01:22:54.331+00:00",
-      "telegram_message_id": null,
-      "telegram_published_at": null,
+      "telegram_message_id": 202,
+      "telegram_published_at": "2026-12-26T00:51:38.347+00:00",
       "admin_note": "بوابة الجودة v6.36.0 — اجتاز كل الشروط (نشر تلقائي)"
     },
     {
@@ -593,16 +588,29 @@
       "admin_note": "بوابة الجودة v6.33.0 — اجتاز الشروط الخمسة (نشر تلقائي)"
     },
     {
-      "id": "197060b8-5019-48de-a8eb-5a1f2010f219",
-      "title": "فله للبيع في حدة 7 لبن ونص رقم 683",
+      "id": "f48c2197-159d-4ee2-b791-37900dcade4a",
+      "title": "فله عملاقة للبيع في الخمسين بيت بوس عرطة حجر شوارع سفلت رقم 694",
       "category": "real_estate",
-      "price": 320000,
+      "price": 550000,
       "currency": "USD",
       "city": "صنعاء",
-      "source_url": "https://www.sanaaonline.net/2026/10/683.html",
+      "source_url": "https://www.sanaaonline.net/2026/12/694.html",
       "published_at": "2026-12-20T21:26:00.981+00:00",
-      "telegram_message_id": 199,
-      "telegram_published_at": "2026-12-25T23:09:15.585+00:00",
+      "telegram_message_id": 192,
+      "telegram_published_at": "2026-12-25T23:09:00.812+00:00",
+      "admin_note": "بوابة الجودة v6.34.1 — اجتاز كل الشروط (نشر تلقائي)"
+    },
+    {
+      "id": "bd336031-ad53-4312-abcc-baf8e3146d6a",
+      "title": "عمارة للبيع في الخمسين بيت بوس رقم 680",
+      "category": "real_estate",
+      "price": 650000,
+      "currency": "USD",
+      "city": "صنعاء",
+      "source_url": "https://www.sanaaonline.net/2026/10/680_0804206754.html",
+      "published_at": "2026-12-20T21:26:00.981+00:00",
+      "telegram_message_id": 187,
+      "telegram_published_at": "2026-12-25T23:08:50.816+00:00",
       "admin_note": "بوابة الجودة v6.34.1 — اجتاز كل الشروط (نشر تلقائي)"
     },
     {
@@ -658,16 +666,16 @@
       "admin_note": "بوابة الجودة v6.34.1 — اجتاز كل الشروط (نشر تلقائي)"
     },
     {
-      "id": "f48c2197-159d-4ee2-b791-37900dcade4a",
-      "title": "فله عملاقة للبيع في الخمسين بيت بوس عرطة حجر شوارع سفلت رقم 694",
+      "id": "197060b8-5019-48de-a8eb-5a1f2010f219",
+      "title": "فله للبيع في حدة 7 لبن ونص رقم 683",
       "category": "real_estate",
-      "price": 550000,
+      "price": 320000,
       "currency": "USD",
       "city": "صنعاء",
-      "source_url": "https://www.sanaaonline.net/2026/12/694.html",
+      "source_url": "https://www.sanaaonline.net/2026/10/683.html",
       "published_at": "2026-12-20T21:26:00.981+00:00",
-      "telegram_message_id": 192,
-      "telegram_published_at": "2026-12-25T23:09:00.812+00:00",
+      "telegram_message_id": 199,
+      "telegram_published_at": "2026-12-25T23:09:15.585+00:00",
       "admin_note": "بوابة الجودة v6.34.1 — اجتاز كل الشروط (نشر تلقائي)"
     },
     {
@@ -749,19 +757,6 @@
       "admin_note": "بوابة الجودة v6.34.1 — اجتاز كل الشروط (نشر تلقائي)"
     },
     {
-      "id": "bd336031-ad53-4312-abcc-baf8e3146d6a",
-      "title": "عمارة للبيع في الخمسين بيت بوس رقم 680",
-      "category": "real_estate",
-      "price": 650000,
-      "currency": "USD",
-      "city": "صنعاء",
-      "source_url": "https://www.sanaaonline.net/2026/10/680_0804206754.html",
-      "published_at": "2026-12-20T21:26:00.981+00:00",
-      "telegram_message_id": 187,
-      "telegram_published_at": "2026-12-25T23:08:50.816+00:00",
-      "admin_note": "بوابة الجودة v6.34.1 — اجتاز كل الشروط (نشر تلقائي)"
-    },
-    {
       "id": "592f3fef-fdb6-4a3c-9533-4ddb524a29f7",
       "title": "فله 9 لبن ونص للبيع بيت بوس شوارع سفلت طارق الفقية",
       "category": "real_estate",
@@ -827,16 +822,16 @@
       "admin_note": "بوابة الجودة v6.34.1 — اجتاز كل الشروط (نشر تلقائي)"
     },
     {
-      "id": "bdaeb83a-6ca6-4c59-8d4f-d52175c7619c",
-      "title": "فله 26 لبنه للبيع خلف الجامعة اللبنانية",
+      "id": "b9f5e3d2-f71a-49b9-842d-98206c978c67",
+      "title": "قصر ملكي للبيع في حدة المدينة رقم 673",
       "category": "real_estate",
-      "price": 1450000,
+      "price": 1000000,
       "currency": "USD",
       "city": "صنعاء",
-      "source_url": "https://www.sanaaonline.net/2026/09/26.html",
+      "source_url": "https://www.sanaaonline.net/2026/09/blog-post_13.html",
       "published_at": "2026-12-23T21:27:21.417+00:00",
-      "telegram_message_id": 181,
-      "telegram_published_at": "2026-12-25T23:08:33.097+00:00",
+      "telegram_message_id": 185,
+      "telegram_published_at": "2026-12-25T23:08:46.372+00:00",
       "admin_note": "بوابة الجودة v6.34.1 — اجتاز كل الشروط (نشر تلقائي)"
     },
     {
@@ -853,16 +848,16 @@
       "admin_note": "بوابة الجودة v6.34.1 — اجتاز كل الشروط (نشر تلقائي)"
     },
     {
-      "id": "b9f5e3d2-f71a-49b9-842d-98206c978c67",
-      "title": "قصر ملكي للبيع في حدة المدينة رقم 673",
+      "id": "bdaeb83a-6ca6-4c59-8d4f-d52175c7619c",
+      "title": "فله 26 لبنه للبيع خلف الجامعة اللبنانية",
       "category": "real_estate",
-      "price": 1000000,
+      "price": 1450000,
       "currency": "USD",
       "city": "صنعاء",
-      "source_url": "https://www.sanaaonline.net/2026/09/blog-post_13.html",
+      "source_url": "https://www.sanaaonline.net/2026/09/26.html",
       "published_at": "2026-12-23T21:27:21.417+00:00",
-      "telegram_message_id": 185,
-      "telegram_published_at": "2026-12-25T23:08:46.372+00:00",
+      "telegram_message_id": 181,
+      "telegram_published_at": "2026-12-25T23:08:33.097+00:00",
       "admin_note": "بوابة الجودة v6.34.1 — اجتاز كل الشروط (نشر تلقائي)"
     },
     {
@@ -903,6 +898,19 @@
       "telegram_message_id": 173,
       "telegram_published_at": "2026-12-25T22:27:16.891+00:00",
       "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)"
+    },
+    {
+      "id": "8bd6a50d-f861-4ab4-b022-f46769ad78f5",
+      "title": "مساعد الالتزام والمخاطر ومكافحة الاحتيال",
+      "category": "jobs",
+      "price": null,
+      "currency": null,
+      "city": "عدن",
+      "source_url": "https://al-yemen.com/jobs/%D9%85%D8%B3%D8%A7%D8%B9%D8%AF-%D8%A7%D9%84%D8%A7%D9%84%D8%AA%D8%B2%D8%A7%D9%85-%D9%88%D8%A7%D9%84%D9%85%D8%AE%D8%A7%D8%B7%D8%B1-%D9%88%D9%85%D9%83%D8%A7%D9%81%D8%AD%D8%A9-%D8%A7%D9%84%D8%A7%D8%AD%D8%AA%D9%8A%D8%A7%D9%84-one-cash-1ed969ea/",
+      "published_at": "2026-12-26T00:51:41.334+00:00",
+      "telegram_message_id": 203,
+      "telegram_published_at": "2026-12-26T00:52:31.024+00:00",
+      "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)"
     }
   ],
   "app_config": [
@@ -922,7 +930,7 @@
           "b4f84132-4ad3-4e3f-b630-1b0f632a9876",
           "481c979f-80bd-4ce4-b68e-503b4f3ae1f4"
         ],
-        "auto_publish_paused": true,
+        "auto_publish_paused": false,
         "ingest_quarantine_mode": true
       }
     }
