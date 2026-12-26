@@ -22,6 +22,7 @@ const out = {
   promotion_id: null,
   attempts: {},
   error: null,
+  github_issue: null,
 };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -165,5 +166,23 @@ for (const k of ['admin_note','rejection_reason','listing_id','title_user','serv
 if (out.error) md += `\n- خطأ عام: \`${esc(out.error).slice(0, 1500)}\`\n`;
 md += `\n- لم يُخزَّن أي سر أو كلمة مرور.\n`;
 writeFileSync('release/v6.40.0/GUARD_FIX_LIVE_REPORT.md', md);
-console.log('done', { sql: out.sql.executed, attempts: out.attempts, error: out.error });
+console.log('done', { sql: out.sql.executed, attempts: out.attempts, error: out.error, cwd: process.cwd() });
+
+// Publish the report as a GitHub issue so it is readable even if git push fails.
+const GH_TOKEN = String(process.env.GITHUB_TOKEN || '').trim();
+if (GH_TOKEN) {
+  try {
+    const ir = await fetch('https://api.github.com/repos/vipyemen1/ViPYemen/issues', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${GH_TOKEN}`, 'Content-Type': 'application/json', 'User-Agent': 'guard-fix-live' },
+      body: JSON.stringify({ title: `Guard fix live report v6.40.1 (run ${process.env.GITHUB_RUN_NUMBER || 'local'})`, body: md.slice(0, 60000) }),
+    });
+    const it = await ir.text();
+    let ij = null; try { ij = JSON.parse(it); } catch {}
+    out.github_issue = { status: ir.status, ok: ir.ok, url: ij?.html_url || null, error: ir.ok ? null : it.slice(0, 500) };
+    writeFileSync('release/v6.40.0/GUARD_FIX_LIVE_REPORT.json', JSON.stringify(out, null, 2));
+  } catch (e) {
+    out.github_issue = { status: null, ok: false, url: null, error: String(e?.message || e) };
+  }
+}
 "}
