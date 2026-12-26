@@ -9,6 +9,10 @@ on:
       - 'release/.build-v6303'
   workflow_dispatch:
     inputs:
+      version:
+        description: Version to release (e.g. 6.36.0-rc.2). Creates the tag if missing.
+        required: false
+        type: string
       expected_sha:
         description: Commit SHA previously verified by main CI
         required: false
@@ -29,6 +33,8 @@ jobs:
     name: Resolve release version
     if: ${{ github.event_name != 'push' || github.actor != 'github-actions[bot]' }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     outputs:
       tag: ${{ steps.meta.outputs.tag }}
       version: ${{ steps.meta.outputs.version }}
@@ -36,21 +42,71 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve tag from input or context
+        id: resolve
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$INPUT_VERSION" ]]; then
+            TAG="v${INPUT_VERSION#v}"
+          elif [[ "${{ github.ref_type }}" == "tag" ]]; then
+            TAG="${{ github.ref_name }}"
+          else
+            TAG="v$(node -p "require('./package.json').version")"
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "Resolved tag: $TAG"
+
+      - name: Block v7 and existing tags
+        env:
+          TAG: ${{ steps.resolve.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if [[ "$TAG" =~ ^v7\. ]]; then
+            echo "::error::Tag $TAG is blocked: v7.0.0 golden release is not authorized. Use a v6.x tag."
+            exit 1
+          fi
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Unsupported tag '$TAG' — expected vMAJOR.MINOR.PATCH[-rc.N]."
+            exit 1
+          fi
+          # Prevent re-releasing an existing tag.
+          if git ls-remote --tags origin "$TAG" | grep -q "$TAG"; then
+            echo "::error::Tag $TAG already exists on origin. Refusing to re-release."
+            exit 1
+          fi
+          echo "Tag $TAG is new. Proceeding."
+
+      - name: Create tag if missing
+        env:
+          TAG: ${{ steps.resolve.outputs.tag }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          if git rev-parse "$TAG" >/dev/null 2>&1; then
+            echo "Tag $TAG already exists locally."
+          else
+            git tag -a "$TAG" "$GITHUB_SHA" -m "ViP Yemen $TAG"
+            git push origin "$TAG"
+            echo "Created and pushed tag $TAG."
+          fi
 
       - name: Compute tag, version and Android versionCode
         id: meta
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
+          TAG: ${{ steps.resolve.outputs.tag }}
         run: |
           set -euo pipefail
           if [[ -n "$EXPECTED_SHA" && ( ! "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ || "$GITHUB_SHA" != "$EXPECTED_SHA" ) ]]; then
             echo "::error::This workflow ref does not match the commit verified by CI."
             exit 1
-          fi
-          if [[ "${{ github.ref_type }}" == "tag" ]]; then
-            TAG="${{ github.ref_name }}"
-          else
-            TAG="v$(node -p "require('./package.json').version")"
           fi
           # v6.40.0: the golden release v7.x needs explicit owner approval of all
           # seven criteria; this workflow refuses to build or publish it.
