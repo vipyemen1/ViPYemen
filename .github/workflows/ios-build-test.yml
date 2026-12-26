@@ -55,6 +55,15 @@ jobs:
           set -euo pipefail
           test -f native/package-lock.json
           cd native && npm ci --legacy-peer-deps --no-audit --no-fund --ignore-scripts
+          # Unified strict-concurrency patch for all Expo SPM packages (single commit, no incremental patching).
+          # Keep swift-tools-version 6.2 (do NOT lower it). Only change the Swift language mode
+          # from 6 (strict concurrency enforced) to 5, and drop the two concurrency-enabling
+          # upcoming features that keep strict checks active even under Swift 5.
+          find node_modules -name 'Package.swift' -exec sed -i '' 's#swiftLanguageModes: \[\.v6\]#swiftLanguageModes: [.v5]#g' {} +
+          find node_modules -name 'Package.swift' -exec sed -i '' '/\.enableUpcomingFeature("NonisolatedNonsendingByDefault"),/d' {} +
+          find node_modules -name 'Package.swift' -exec sed -i '' '/\.enableUpcomingFeature("InferIsolatedConformances"),/d' {} +
+          echo "=== remaining .v6 language modes ==="; (grep -rl 'swiftLanguageModes: \[.v6\]' node_modules || echo 'none')
+          echo "=== remaining concurrency upcoming features ==="; (grep -rl 'NonisolatedNonsendingByDefault\|InferIsolatedConformances' node_modules --include=Package.swift || echo 'none')
 
       - name: Set native version
         run: cd native && npm run version:set
@@ -96,7 +105,7 @@ jobs:
       - name: Capture failure summary
         if: failure() && steps.simbuild.outcome == 'failure'
         run: |
-          ERRORS=$(grep -E "error:|BUILD FAILED" "$GITHUB_WORKSPACE/build.log" -A 3 2>/dev/null | head -60 || true)
+          ERRORS=$(grep -E "error:|BUILD FAILED|PhaseScriptExecution" "$GITHUB_WORKSPACE/build.log" -A 4 2>/dev/null | head -80 || true)
           if [ -z "$ERRORS" ]; then ERRORS="(no matching error lines found)"; fi
           {
             echo "## Xcode diagnosis"
