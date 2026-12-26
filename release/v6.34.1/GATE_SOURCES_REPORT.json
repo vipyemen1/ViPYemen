@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-26T01:08:18.214Z",
+  "at": "2026-12-26T01:58:28.916Z",
   "gates": [
     {
       "host": "sanaaonline.net",
@@ -502,11 +502,11 @@
     }
   ],
   "counts": {
-    "pending_review": 11,
-    "rejected": 186,
+    "pending_review": 12,
+    "rejected": 185,
     "archived": 210,
     "blocked": 6,
-    "active": 46
+    "active": 59
   },
   "active": [
     {
@@ -536,32 +536,6 @@
       "admin_note": "بوابة الجودة v6.33.0 — اجتاز الشروط الخمسة (نشر تلقائي)"
     },
     {
-      "id": "71d9f365-dcd5-40e3-a1a4-1a6369f4f514",
-      "title": "مجلس ضغط للبيع",
-      "category": "e_marketing",
-      "price": 300000,
-      "currency": "YER",
-      "city": "صنعاء",
-      "source_url": "https://hrajye.com/120/%D9%85%D8%AC%D9%84%D8%B3-%D8%B6%D8%BA%D8%B7-%D9%84%D9%84%D8%A8%D9%8A%D8%B9",
-      "published_at": "2026-12-20T21:25:11.324+00:00",
-      "telegram_message_id": 178,
-      "telegram_published_at": "2026-12-25T22:27:31.652+00:00",
-      "admin_note": "بوابة الجودة v6.33.0 — اجتاز الشروط الخمسة (نشر تلقائي)"
-    },
-    {
-      "id": "b70c224d-3f8b-4990-857a-31ffa32cec5e",
-      "title": "منظار ميكروسكوب رقمي بتكبير يصل إلى 1600X- في اليمن",
-      "category": "e_marketing",
-      "price": 9900,
-      "currency": "YER",
-      "city": "صنعاء",
-      "source_url": "https://hrajye.com/127/%D9%85%D9%86%D8%B8%D8%A7%D8%B1-%D9%85%D9%8A%D9%83%D8%B1%D9%88%D8%B3%D9%83%D9%88%D8%A8-%D8%B1%D9%82%D9%85%D9%8A-%D8%A8%D8%AA%D9%83%D8%A8%D9%8A%D8%B1-%D9%8A%D8%B5%D9%84-%D8%A5%D9%84%D9%89-1600X--%D9%81%D9%8A-%D8%A7%D9%84%D9%8A%D9%85%D9%86",
-      "published_at": "2026-12-20T21:25:11.324+00:00",
-      "telegram_message_id": 176,
-      "telegram_published_at": "2026-12-25T22:27:27.156+00:00",
-      "admin_note": "بوابة الجودة v6.33.0 — اجتاز الشروط الخمسة (نشر تلقائي)"
-    },
-    {
       "id": "3bfc238f-e6fc-4e18-9759-df88d72b5a41",
       "title": "عمل عن بُعد (أونلاين) في مجال البيع المباشر والمبيعات",
       "category": "jobs",
@@ -585,6 +559,32 @@
       "published_at": "2026-12-20T21:25:11.324+00:00",
       "telegram_message_id": 177,
       "telegram_published_at": "2026-12-25T22:27:29.581+00:00",
+      "admin_note": "بوابة الجودة v6.33.0 — اجتاز الشروط الخمسة (نشر تلقائي)"
+    },
+    {
+      "id": "71d9f365-dcd5-40e3-a1a4-1a6369f4f514",
+      "title": "مجلس ضغط للبيع",
+      "category": "e_marketing",
+      "price": 300000,
+      "currency": "YER",
+      "city": "صنعاء",
+      "source_url": "https://hrajye.com/120/%D9%85%D8%AC%D9%84%D8%B3-%D8%B6%D8%BA%D8%B7-%D9%84%D9%84%D8%A8%D9%8A%D8%B9",
+      "published_at": "2026-12-20T21:25:11.324+00:00",
+      "telegram_message_id": 178,
+      "telegram_published_at": "2026-12-25T22:27:31.652+00:00",
+      "admin_note": "بوابة الجودة v6.33.0 — اجتاز الشروط الخمسة (نشر تلقائي)"
+    },
+    {
+      "id": "b70c224d-3f8b-4990-857a-31ffa32cec5e",
+      "title": "منظار ميكروسكوب رقمي بتكبير يصل إلى 1600X- في اليمن",
+      "category": "e_marketing",
+      "price": 9900,
+      "currency": "YER",
+      "city": "صنعاء",
+      "source_url": "https://hrajye.com/127/%D9%85%D9%86%D8%B8%D8%A7%D8%B1-%D9%85%D9%8A%D9%83%D8%B1%D9%88%D8%B3%D9%83%D9%88%D8%A8-%D8%B1%D9%82%D9%85%D9%8A-%D8%A8%D8%AA%D9%83%D8%A8%D9%8A%D8%B1-%D9%8A%D8%B5%D9%84-%D8%A5%D9%84%D9%89-1600X--%D9%81%D9%8A-%D8%A7%D9%84%D9%8A%D9%85%D9%86",
+      "published_at": "2026-12-20T21:25:11.324+00:00",
+      "telegram_message_id": 176,
+      "telegram_published_at": "2026-12-25T22:27:27.156+00:00",
       "admin_note": "بوابة الجودة v6.33.0 — اجتاز الشروط الخمسة (نشر تلقائي)"
     },
     {
@@ -666,6 +666,32 @@
       "admin_note": "بوابة الجودة v6.34.1 — اجتاز كل الشروط (نشر تلقائي)"
     },
     {
+      "id": "4e89a0e3-c2c3-4f43-8f1d-81c4f6ea7466",
+      "title": "2 فلل مع مسابح للبيع في حدة",
+      "category": "real_estate",
+      "price": 1400000,
+      "currency": "USD",
+      "city": "صنعاء",
+      "source_url": "https://www.sanaaonline.net/2026/11/blog-post_14.html",
+      "published_at": "2026-12-20T21:26:00.981+00:00",
+      "telegram_message_id": 191,
+      "telegram_published_at": "2026-12-25T23:08:59.265+00:00",
+      "admin_note": "بوابة الجودة v6.34.1 — اجتاز كل الشروط (نشر تلقائي)"
+    },
+    {
+      "id": "08f9d968-0565-4ff9-aae9-c21574968481",
+      "title": "فله قصر ملكي للبيع في حدة",
+      "category": "real_estate",
+      "price": 1600000,
+      "currency": "USD",
+      "city": "صنعاء",
+      "source_url": "https://www.sanaaonline.net/2026/10/blog-post.html",
+      "published_at": "2026-12-20T21:26:00.981+00:00",
+      "telegram_message_id": 189,
+      "telegram_published_at": "2026-12-25T23:08:54.932+00:00",
+      "admin_note": "بوابة الجودة v6.34.1 — اجتاز كل الشروط (نشر تلقائي)"
+    },
+    {
       "id": "430fb80a-fe35-407e-86d4-91649a214575",
       "title": "عمارة 5 طوابق للبيع في حي المهندسين بيت بوس",
       "category": "real_estate",
@@ -689,19 +715,6 @@
       "published_at": "2026-12-20T21:26:00.981+00:00",
       "telegram_message_id": 194,
       "telegram_published_at": "2026-12-25T23:09:04.032+00:00",
-      "admin_note": "بوابة الجودة v6.34.1 — اجتاز كل الشروط (نشر تلقائي)"
-    },
-    {
-      "id": "08f9d968-0565-4ff9-aae9-c21574968481",
-      "title": "فله قصر ملكي للبيع في حدة",
-      "category": "real_estate",
-      "price": 1600000,
-      "currency": "USD",
-      "city": "صنعاء",
-      "source_url": "https://www.sanaaonline.net/2026/10/blog-post.html",
-      "published_at": "2026-12-20T21:26:00.981+00:00",
-      "telegram_message_id": 189,
-      "telegram_published_at": "2026-12-25T23:08:54.932+00:00",
       "admin_note": "بوابة الجودة v6.34.1 — اجتاز كل الشروط (نشر تلقائي)"
     },
     {
@@ -744,19 +757,6 @@
       "admin_note": "بوابة الجودة v6.34.1 — اجتاز كل الشروط (نشر تلقائي)"
     },
     {
-      "id": "4e89a0e3-c2c3-4f43-8f1d-81c4f6ea7466",
-      "title": "2 فلل مع مسابح للبيع في حدة",
-      "category": "real_estate",
-      "price": 1400000,
-      "currency": "USD",
-      "city": "صنعاء",
-      "source_url": "https://www.sanaaonline.net/2026/11/blog-post_14.html",
-      "published_at": "2026-12-20T21:26:00.981+00:00",
-      "telegram_message_id": 191,
-      "telegram_published_at": "2026-12-25T23:08:59.265+00:00",
-      "admin_note": "بوابة الجودة v6.34.1 — اجتاز كل الشروط (نشر تلقائي)"
-    },
-    {
       "id": "592f3fef-fdb6-4a3c-9533-4ddb524a29f7",
       "title": "فله 9 لبن ونص للبيع بيت بوس شوارع سفلت طارق الفقية",
       "category": "real_estate",
@@ -796,6 +796,19 @@
       "admin_note": "بوابة الجودة v6.36.0 — اجتاز كل الشروط (عقار: معيار الاكتمال الثماني) (نشر تلقائي)"
     },
     {
+      "id": "d539c247-2c49-4f1d-8af3-0a451b2b914a",
+      "title": "فله للبيع في حدة ب 400 الف دولار رقم 696",
+      "category": "real_estate",
+      "price": 400000,
+      "currency": "USD",
+      "city": "صنعاء",
+      "source_url": "https://www.sanaaonline.net/2026/12/400-696.html",
+      "published_at": "2026-12-23T21:27:21.417+00:00",
+      "telegram_message_id": 182,
+      "telegram_published_at": "2026-12-25T23:08:36.988+00:00",
+      "admin_note": "بوابة الجودة v6.34.1 — اجتاز كل الشروط (نشر تلقائي)"
+    },
+    {
       "id": "b9f5e3d2-f71a-49b9-842d-98206c978c67",
       "title": "قصر ملكي للبيع في حدة المدينة رقم 673",
       "category": "real_estate",
@@ -809,29 +822,16 @@
       "admin_note": "بوابة الجودة v6.34.1 — اجتاز كل الشروط (نشر تلقائي)"
     },
     {
-      "id": "44b57120-140d-4f2d-9b73-a96968650fd3",
-      "title": "عمارة للبيع في حدة ب450 الف دولار وقابل للتخفيض",
+      "id": "204ea8b6-ae06-4006-a40a-229ef5c2855e",
+      "title": "فلة 11 لبنه للبيع في حي الوزير خلف الجامعة اللبنانية رقم 674 للطلب هاتف طارق الفقية",
       "category": "real_estate",
-      "price": 450000,
+      "price": 670000,
       "currency": "USD",
       "city": "صنعاء",
-      "source_url": "https://www.sanaaonline.net/2026/09/450.html",
+      "source_url": "https://www.sanaaonline.net/2026/09/11-674-772855446.html",
       "published_at": "2026-12-23T21:27:21.417+00:00",
-      "telegram_message_id": 183,
-      "telegram_published_at": "2026-12-25T23:08:40.259+00:00",
-      "admin_note": "بوابة الجودة v6.34.1 — اجتاز كل الشروط (نشر تلقائي)"
-    },
-    {
-      "id": "d539c247-2c49-4f1d-8af3-0a451b2b914a",
-      "title": "فله للبيع في حدة ب 400 الف دولار رقم 696",
-      "category": "real_estate",
-      "price": 400000,
-      "currency": "USD",
-      "city": "صنعاء",
-      "source_url": "https://www.sanaaonline.net/2026/12/400-696.html",
-      "published_at": "2026-12-23T21:27:21.417+00:00",
-      "telegram_message_id": 182,
-      "telegram_published_at": "2026-12-25T23:08:36.988+00:00",
+      "telegram_message_id": 184,
+      "telegram_published_at": "2026-12-25T23:08:43.538+00:00",
       "admin_note": "بوابة الجودة v6.34.1 — اجتاز كل الشروط (نشر تلقائي)"
     },
     {
@@ -848,16 +848,16 @@
       "admin_note": "بوابة الجودة v6.34.1 — اجتاز كل الشروط (نشر تلقائي)"
     },
     {
-      "id": "204ea8b6-ae06-4006-a40a-229ef5c2855e",
-      "title": "فلة 11 لبنه للبيع في حي الوزير خلف الجامعة اللبنانية رقم 674 للطلب هاتف طارق الفقية",
+      "id": "44b57120-140d-4f2d-9b73-a96968650fd3",
+      "title": "عمارة للبيع في حدة ب450 الف دولار وقابل للتخفيض",
       "category": "real_estate",
-      "price": 670000,
+      "price": 450000,
       "currency": "USD",
       "city": "صنعاء",
-      "source_url": "https://www.sanaaonline.net/2026/09/11-674-772855446.html",
+      "source_url": "https://www.sanaaonline.net/2026/09/450.html",
       "published_at": "2026-12-23T21:27:21.417+00:00",
-      "telegram_message_id": 184,
-      "telegram_published_at": "2026-12-25T23:08:43.538+00:00",
+      "telegram_message_id": 183,
+      "telegram_published_at": "2026-12-25T23:08:40.259+00:00",
       "admin_note": "بوابة الجودة v6.34.1 — اجتاز كل الشروط (نشر تلقائي)"
     },
     {
@@ -910,33 +910,46 @@
       "published_at": "2026-12-26T00:51:41.334+00:00",
       "telegram_message_id": 203,
       "telegram_published_at": "2026-12-26T00:52:31.024+00:00",
-      "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)"
+      "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)"
     },
     {
-      "id": "d2828528-6d9f-443c-8c07-2ffbb8c4d197",
-      "title": "وظيفة Admin Assistant لدى SSFD — Hajjah City, Hajjah Governorate",
+      "id": "80c3e5ac-7b33-4fac-8762-2f0e2702ae08",
+      "title": "وظيفة Finance Officer لدى SSFD — Hajjah City, Hajjah Governorate",
       "category": "jobs",
       "price": null,
       "currency": null,
-      "city": "Hajjah City, Hajjah Governorate",
-      "source_url": "https://yemenhr.com/jobs/admin-assistant-ssfd-hajjah-92669ace",
+      "city": "اليمن",
+      "source_url": "https://yemenhr.com/jobs/finance-officer-ssfd-hajjah-ef0c9a25",
       "published_at": "2026-12-26T00:59:50.925+00:00",
-      "telegram_message_id": 210,
-      "telegram_published_at": "2026-12-26T01:01:03.577+00:00",
-      "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)"
+      "telegram_message_id": 206,
+      "telegram_published_at": "2026-12-26T01:00:53.156+00:00",
+      "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)"
     },
     {
-      "id": "947b0ea3-c20c-4c94-83dd-61be338239d8",
-      "title": "وظيفة FSL Officer لدى SSFD — Bakil Al Mir District, Hajjah Governorate",
+      "id": "1a5a02a1-16f5-45f6-b92b-4656a02133dd",
+      "title": "وظيفة Mental Health Supervisor لدى MSF — عدن, لحج",
       "category": "jobs",
       "price": null,
       "currency": null,
-      "city": "Bakil Al Mir District, Hajjah Governorate",
-      "source_url": "https://yemenhr.com/jobs/fsl-officer-ssfd-hajjah-9a336531",
+      "city": "عدن",
+      "source_url": "https://al-yemen.com/jobs/mental-health-supervisor-msf-6151d08e/",
       "published_at": "2026-12-26T00:59:50.925+00:00",
-      "telegram_message_id": 211,
-      "telegram_published_at": "2026-12-26T01:01:05.76+00:00",
-      "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)"
+      "telegram_message_id": 213,
+      "telegram_published_at": "2026-12-26T01:01:10.621+00:00",
+      "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)"
+    },
+    {
+      "id": "af927466-e46b-42c6-aede-72c2080e7f06",
+      "title": "وظيفة Quality Improvement Focal Point لدى MSF — Hajjah (Abs) | Posted: 24 Dec",
+      "category": "jobs",
+      "price": null,
+      "currency": null,
+      "city": "اليمن",
+      "source_url": "https://yemenhr.com/jobs/quality-improvement-focal-point-msf-hajjah-abs-bacebe9a",
+      "published_at": "2026-12-26T00:59:50.925+00:00",
+      "telegram_message_id": 204,
+      "telegram_published_at": "2026-12-26T01:00:46.831+00:00",
+      "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)"
     },
     {
       "id": "e1aa0217-7f99-46e1-8f6b-07305ed87e6f",
@@ -944,12 +957,25 @@
       "category": "jobs",
       "price": null,
       "currency": null,
-      "city": "Bakil Al Mir District, Hajjah Governorate",
+      "city": "اليمن",
       "source_url": "https://yemenhr.com/jobs/meal-officer-ssfd-hajjah-18102652",
       "published_at": "2026-12-26T00:59:50.925+00:00",
       "telegram_message_id": 208,
       "telegram_published_at": "2026-12-26T01:00:58.338+00:00",
-      "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)"
+      "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)"
+    },
+    {
+      "id": "d2828528-6d9f-443c-8c07-2ffbb8c4d197",
+      "title": "وظيفة Admin Assistant لدى SSFD — Hajjah City, Hajjah Governorate",
+      "category": "jobs",
+      "price": null,
+      "currency": null,
+      "city": "اليمن",
+      "source_url": "https://yemenhr.com/jobs/admin-assistant-ssfd-hajjah-92669ace",
+      "published_at": "2026-12-26T00:59:50.925+00:00",
+      "telegram_message_id": 210,
+      "telegram_published_at": "2026-12-26T01:01:03.577+00:00",
+      "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)"
     },
     {
       "id": "99169639-1927-4786-aa3b-f225d782e790",
@@ -957,12 +983,38 @@
       "category": "jobs",
       "price": null,
       "currency": null,
-      "city": "Hajjah City, Hajjah Governorate",
+      "city": "اليمن",
       "source_url": "https://yemenhr.com/jobs/logistics-officer-ssfd-hajjah-c0686ccc",
       "published_at": "2026-12-26T00:59:50.925+00:00",
       "telegram_message_id": 207,
       "telegram_published_at": "2026-12-26T01:00:55.745+00:00",
-      "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)"
+      "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)"
+    },
+    {
+      "id": "947b0ea3-c20c-4c94-83dd-61be338239d8",
+      "title": "وظيفة FSL Officer لدى SSFD — Bakil Al Mir District, Hajjah Governorate",
+      "category": "jobs",
+      "price": null,
+      "currency": null,
+      "city": "اليمن",
+      "source_url": "https://yemenhr.com/jobs/fsl-officer-ssfd-hajjah-9a336531",
+      "published_at": "2026-12-26T00:59:50.925+00:00",
+      "telegram_message_id": 211,
+      "telegram_published_at": "2026-12-26T01:01:05.76+00:00",
+      "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)"
+    },
+    {
+      "id": "2791971d-ae5c-4b8b-8418-0e4419ad9835",
+      "title": "وظيفة District Coordinator لدى SSFD — Bakil Al Mir District, Hajjah Governorate",
+      "category": "jobs",
+      "price": null,
+      "currency": null,
+      "city": "اليمن",
+      "source_url": "https://yemenhr.com/jobs/district-coordinator-ssfd-hajjah-d8a99067",
+      "published_at": "2026-12-26T00:59:50.925+00:00",
+      "telegram_message_id": 212,
+      "telegram_published_at": "2026-12-26T01:01:08.029+00:00",
+      "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)"
     },
     {
       "id": "31e7275d-f15e-435a-945f-b6b2405a2480",
@@ -975,111 +1027,7 @@
       "published_at": "2026-12-26T00:59:50.925+00:00",
       "telegram_message_id": 209,
       "telegram_published_at": "2026-12-26T01:01:00.953+00:00",
-      "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)"
-    },
-    {
-      "id": "af927466-e46b-42c6-aede-72c2080e7f06",
-      "title": "وظيفة Quality Improvement Focal Point لدى MSF — Hajjah (Abs) | Posted: 24 Dec",
-      "category": "jobs",
-      "price": null,
-      "currency": null,
-      "city": "Hajjah (Abs) | Posted: 24 Dec",
-      "source_url": "https://yemenhr.com/jobs/quality-improvement-focal-point-msf-hajjah-abs-bacebe9a",
-      "published_at": "2026-12-26T00:59:50.925+00:00",
-      "telegram_message_id": 204,
-      "telegram_published_at": "2026-12-26T01:00:46.831+00:00",
-      "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)"
-    },
-    {
-      "id": "80c3e5ac-7b33-4fac-8762-2f0e2702ae08",
-      "title": "وظيفة Finance Officer لدى SSFD — Hajjah City, Hajjah Governorate",
-      "category": "jobs",
-      "price": null,
-      "currency": null,
-      "city": "Hajjah City, Hajjah Governorate",
-      "source_url": "https://yemenhr.com/jobs/finance-officer-ssfd-hajjah-ef0c9a25",
-      "published_at": "2026-12-26T00:59:50.925+00:00",
-      "telegram_message_id": 206,
-      "telegram_published_at": "2026-12-26T01:00:53.156+00:00",
-      "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)"
-    },
-    {
-      "id": "2791971d-ae5c-4b8b-8418-0e4419ad9835",
-      "title": "وظيفة District Coordinator لدى SSFD — Bakil Al Mir District, Hajjah Governorate",
-      "category": "jobs",
-      "price": null,
-      "currency": null,
-      "city": "Bakil Al Mir District, Hajjah Governorate",
-      "source_url": "https://yemenhr.com/jobs/district-coordinator-ssfd-hajjah-d8a99067",
-      "published_at": "2026-12-26T00:59:50.925+00:00",
-      "telegram_message_id": 212,
-      "telegram_published_at": "2026-12-26T01:01:08.029+00:00",
-      "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)"
-    },
-    {
-      "id": "1a5a02a1-16f5-45f6-b92b-4656a02133dd",
-      "title": "وظيفة Mental Health Supervisor لدى MSF — عدن, لحج",
-      "category": "jobs",
-      "price": null,
-      "currency": null,
-      "city": "عدن, لحج",
-      "source_url": "https://al-yemen.com/jobs/mental-health-supervisor-msf-6151d08e/",
-      "published_at": "2026-12-26T00:59:50.925+00:00",
-      "telegram_message_id": 213,
-      "telegram_published_at": "2026-12-26T01:01:10.621+00:00",
-      "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)"
-    },
-    {
-      "id": "f64b2e68-d653-4577-89d4-bf374609bdee",
-      "title": "وظيفة Project Manager لدى Al-Twasul — Marib Governorate, Yemen; regular field travel and occasional travel to Aden",
-      "category": "jobs",
-      "price": null,
-      "currency": null,
-      "city": "Marib Governorate, Yemen; regular field travel and occasional travel to Aden",
-      "source_url": "https://yemenhr.com/jobs/project-manager-al-twasul-marib-02859383",
-      "published_at": "2026-12-26T01:03:14.406+00:00",
-      "telegram_message_id": 217,
-      "telegram_published_at": "2026-12-26T01:04:14.01+00:00",
-      "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)"
-    },
-    {
-      "id": "2bd3b487-7c46-4b86-af66-4c58605be052",
-      "title": "وظيفة WASH Assistant لدى SSFD — Bakil Al Mir District, Hajjah Governorate",
-      "category": "jobs",
-      "price": null,
-      "currency": null,
-      "city": "Bakil Al Mir District, Hajjah Governorate",
-      "source_url": "https://yemenhr.com/jobs/wash-assistant-ssfd-hajjah-201426e9",
-      "published_at": "2026-12-26T01:03:14.406+00:00",
-      "telegram_message_id": 215,
-      "telegram_published_at": "2026-12-26T01:04:08.144+00:00",
-      "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)"
-    },
-    {
-      "id": "131868a7-0e98-4904-963e-24d63595d958",
-      "title": "وظيفة Senior Communications and Media Officer لدى Oxfam — Aden | Posted: 22 Dec",
-      "category": "jobs",
-      "price": null,
-      "currency": null,
-      "city": "Aden | Posted: 22 Dec",
-      "source_url": "https://yemenhr.com/jobs/senior-communications-and-media-officer-oxfam-aden-e6cd7c3d",
-      "published_at": "2026-12-26T01:03:14.406+00:00",
-      "telegram_message_id": 219,
-      "telegram_published_at": "2026-12-26T01:04:19.361+00:00",
-      "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)"
-    },
-    {
-      "id": "7ade585a-e830-4478-9dba-a7e89e271669",
-      "title": "مراجع حسابات",
-      "category": "jobs",
-      "price": null,
-      "currency": null,
-      "city": "sanaa-9b64e579 --> Close Track Your",
-      "source_url": "https://yemenhr.com/jobs/mragaa-hsabat-confidential-sanaa-9b64e579",
-      "published_at": "2026-12-26T01:03:14.406+00:00",
-      "telegram_message_id": 218,
-      "telegram_published_at": "2026-12-26T01:04:16.54+00:00",
-      "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)"
+      "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)"
     },
     {
       "id": "dd49de17-c192-4437-951d-25c2652408b0",
@@ -1087,12 +1035,38 @@
       "category": "jobs",
       "price": null,
       "currency": null,
-      "city": "Bakil Al Mir District, Hajjah Governorate",
+      "city": "اليمن",
       "source_url": "https://yemenhr.com/jobs/wash-project-engineer-ssfd-hajjah-46f46921",
       "published_at": "2026-12-26T01:03:14.406+00:00",
       "telegram_message_id": 216,
       "telegram_published_at": "2026-12-26T01:04:11.514+00:00",
-      "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)"
+      "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)"
+    },
+    {
+      "id": "2bd3b487-7c46-4b86-af66-4c58605be052",
+      "title": "وظيفة WASH Assistant لدى SSFD — Bakil Al Mir District, Hajjah Governorate",
+      "category": "jobs",
+      "price": null,
+      "currency": null,
+      "city": "اليمن",
+      "source_url": "https://yemenhr.com/jobs/wash-assistant-ssfd-hajjah-201426e9",
+      "published_at": "2026-12-26T01:03:14.406+00:00",
+      "telegram_message_id": 215,
+      "telegram_published_at": "2026-12-26T01:04:08.144+00:00",
+      "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)"
+    },
+    {
+      "id": "7ade585a-e830-4478-9dba-a7e89e271669",
+      "title": "مراجع حسابات",
+      "category": "jobs",
+      "price": null,
+      "currency": null,
+      "city": "اليمن",
+      "source_url": "https://yemenhr.com/jobs/mragaa-hsabat-confidential-sanaa-9b64e579",
+      "published_at": "2026-12-26T01:03:14.406+00:00",
+      "telegram_message_id": 218,
+      "telegram_published_at": "2026-12-26T01:04:16.54+00:00",
+      "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)"
     },
     {
       "id": "333ad01a-b291-49ac-bf76-efb781127325",
@@ -1100,12 +1074,207 @@
       "category": "jobs",
       "price": null,
       "currency": null,
-      "city": "Bakil Al Mir District, Hajjah Governorate",
+      "city": "اليمن",
       "source_url": "https://yemenhr.com/jobs/project-manager-ssfd-hajjah-ac876587",
       "published_at": "2026-12-26T01:03:14.406+00:00",
       "telegram_message_id": 214,
       "telegram_published_at": "2026-12-26T01:04:05.061+00:00",
-      "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)"
+      "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)"
+    },
+    {
+      "id": "f64b2e68-d653-4577-89d4-bf374609bdee",
+      "title": "وظيفة Project Manager لدى Al-Twasul — Marib Governorate, Yemen; regular field travel and occasional travel to Aden",
+      "category": "jobs",
+      "price": null,
+      "currency": null,
+      "city": "اليمن",
+      "source_url": "https://yemenhr.com/jobs/project-manager-al-twasul-marib-02859383",
+      "published_at": "2026-12-26T01:03:14.406+00:00",
+      "telegram_message_id": 217,
+      "telegram_published_at": "2026-12-26T01:04:14.01+00:00",
+      "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)"
+    },
+    {
+      "id": "131868a7-0e98-4904-963e-24d63595d958",
+      "title": "وظيفة Senior Communications and Media Officer لدى Oxfam — Aden | Posted: 22 Dec",
+      "category": "jobs",
+      "price": null,
+      "currency": null,
+      "city": "اليمن",
+      "source_url": "https://yemenhr.com/jobs/senior-communications-and-media-officer-oxfam-aden-e6cd7c3d",
+      "published_at": "2026-12-26T01:03:14.406+00:00",
+      "telegram_message_id": 219,
+      "telegram_published_at": "2026-12-26T01:04:19.361+00:00",
+      "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)"
+    },
+    {
+      "id": "223af9f2-8911-4421-9583-6295185187e6",
+      "title": "وظيفة Ortho-prosthetist لدى ICRC — sanaa-8b956c89 --> Close Track Your",
+      "category": "jobs",
+      "price": null,
+      "currency": null,
+      "city": "اليمن",
+      "source_url": "https://yemenhr.com/jobs/ortho-prosthetist-icrc-sanaa-8b956c89",
+      "published_at": "2026-12-26T01:09:11.252+00:00",
+      "telegram_message_id": 220,
+      "telegram_published_at": "2026-12-26T01:10:03.271+00:00",
+      "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)"
+    },
+    {
+      "id": "5fa63779-b4ca-434d-a18e-51af3dae2643",
+      "title": "وظيفة Field Protection Project Assistant لدى NAHR — Hajjah | Posted: 22 Dec",
+      "category": "jobs",
+      "price": null,
+      "currency": null,
+      "city": "اليمن",
+      "source_url": "https://yemenhr.com/jobs/field-protection-project-assistant-nahr-hajjah-62c7a7e5",
+      "published_at": "2026-12-26T01:09:11.252+00:00",
+      "telegram_message_id": 223,
+      "telegram_published_at": "2026-12-26T01:10:11.318+00:00",
+      "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)"
+    },
+    {
+      "id": "1221483a-174b-40f5-a88f-b402b4957b78",
+      "title": "وظيفة Health Officer لدى SSFD — Hajjah | Posted: 22 Dec",
+      "category": "jobs",
+      "price": null,
+      "currency": null,
+      "city": "اليمن",
+      "source_url": "https://yemenhr.com/jobs/health-officer-ssfd-hajjah-c7ba473a",
+      "published_at": "2026-12-26T01:09:11.252+00:00",
+      "telegram_message_id": 224,
+      "telegram_published_at": "2026-12-26T01:10:15.232+00:00",
+      "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)"
+    },
+    {
+      "id": "53bda0dd-0cc4-4106-b443-b9da7cf05c3a",
+      "title": "وظيفة Field Protection Project Coordinator لدى NAHR — Hajjah | Posted: 22 Dec",
+      "category": "jobs",
+      "price": null,
+      "currency": null,
+      "city": "اليمن",
+      "source_url": "https://yemenhr.com/jobs/field-protection-project-coordinator-nahr-hajjah-d20121b7",
+      "published_at": "2026-12-26T01:09:11.252+00:00",
+      "telegram_message_id": 221,
+      "telegram_published_at": "2026-12-26T01:10:06.277+00:00",
+      "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)"
+    },
+    {
+      "id": "539b1690-0495-46d3-b819-a188ee891fd8",
+      "title": "وظيفة Field FSL Project Assistant لدى NAHR — Hajjah | Posted: 22 Dec",
+      "category": "jobs",
+      "price": null,
+      "currency": null,
+      "city": "اليمن",
+      "source_url": "https://yemenhr.com/jobs/field-fsl-project-assistant-nahr-hajjah-a8da3fb1",
+      "published_at": "2026-12-26T01:09:11.252+00:00",
+      "telegram_message_id": 222,
+      "telegram_published_at": "2026-12-26T01:10:08.787+00:00",
+      "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)"
+    },
+    {
+      "id": "4c8a6b49-231a-4b9b-8182-d8fad20bab2c",
+      "title": "وظيفة Project Manager لدى All Girls Foundation — Raymah &ndash; Al Ja&rsquo;Fariyyah",
+      "category": "jobs",
+      "price": null,
+      "currency": null,
+      "city": "اليمن",
+      "source_url": "https://yemenhr.com/jobs/project-manager-all-girls-foundation-raymah-d71ed4cd",
+      "published_at": "2026-12-26T01:23:00.677+00:00",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)"
+    },
+    {
+      "id": "b5601e64-20e5-4a5b-ac38-ca2d26a61ea5",
+      "title": "وظيفة Finance Officer – Budgeting and Reporting لدى Action for Humanity — Aden | Posted: 21 Dec",
+      "category": "jobs",
+      "price": null,
+      "currency": null,
+      "city": "اليمن",
+      "source_url": "https://yemenhr.com/jobs/finance-officer-budgeting-and-reporting-action-for-humanity-aden-5f554a6d",
+      "published_at": "2026-12-26T01:23:00.677+00:00",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)"
+    },
+    {
+      "id": "40157bef-54ad-4dcf-a39b-43fecdb7e150",
+      "title": "وظيفة MEAL Officer لدى All Girls Foundation — Raymah &ndash; Al Ja&rsquo;Fariyyah",
+      "category": "jobs",
+      "price": null,
+      "currency": null,
+      "city": "اليمن",
+      "source_url": "https://yemenhr.com/jobs/meal-officer-all-girls-foundation-raymah-eb1d5173",
+      "published_at": "2026-12-26T01:23:00.677+00:00",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)"
+    },
+    {
+      "id": "58840004-eb61-4e73-885d-671dd580b5e5",
+      "title": "وظيفة Logistics Officer لدى All Girls Foundation — Raymah &ndash; Al Ja&rsquo;Fariyyah",
+      "category": "jobs",
+      "price": null,
+      "currency": null,
+      "city": "اليمن",
+      "source_url": "https://yemenhr.com/jobs/logistics-officer-all-girls-foundation-raymah-0c134feb",
+      "published_at": "2026-12-26T01:23:00.677+00:00",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)"
+    },
+    {
+      "id": "9e15ce49-362a-49ac-8c90-3c0e60d8d1f9",
+      "title": "وظيفة Project Assistant لدى Amideast — Aden | Posted: 21 Dec",
+      "category": "jobs",
+      "price": null,
+      "currency": null,
+      "city": "اليمن",
+      "source_url": "https://yemenhr.com/jobs/project-assistant-amideast-aden-7b23b609",
+      "published_at": "2026-12-26T01:35:34.485+00:00",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)"
+    },
+    {
+      "id": "8f76bfc8-64b6-4381-959a-474d9dd0bf25",
+      "title": "وظيفة Physiotherapy Specialist لدى IRVD — Yemen &ndash; Seiyun",
+      "category": "jobs",
+      "price": null,
+      "currency": null,
+      "city": "اليمن",
+      "source_url": "https://yemenhr.com/jobs/physiotherapy-specialist-irvd-sayoun-87d89703",
+      "published_at": "2026-12-26T01:35:34.485+00:00",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)"
+    },
+    {
+      "id": "f244a235-0ccb-4625-b03b-ced34269e9a9",
+      "title": "وظيفة Information Management Officer لدى Concern — Aden | Posted: 20 Dec",
+      "category": "jobs",
+      "price": null,
+      "currency": null,
+      "city": "اليمن",
+      "source_url": "https://yemenhr.com/jobs/information-management-officer-concern-aden-5623116a",
+      "published_at": "2026-12-26T01:35:34.485+00:00",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)"
+    },
+    {
+      "id": "17d0bdb4-4d48-489e-93f8-8576d85aa66d",
+      "title": "وظيفة Health & Nutrition Officer لدى ADO — Raymah | Posted: 20 Dec",
+      "category": "jobs",
+      "price": null,
+      "currency": null,
+      "city": "اليمن",
+      "source_url": "https://yemenhr.com/jobs/health-nutrition-officer-ado-raymah-c07f0b06",
+      "published_at": "2026-12-26T01:35:34.485+00:00",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)"
     }
   ],
   "app_config": [
