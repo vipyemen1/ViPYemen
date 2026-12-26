@@ -1,13 +1,13 @@
 # تقرير تنظيف تجريبي كامل — v6.40.0 (قراءة فقط)
 
-- التاريخ (UTC): 2026-12-26T02:51:54.819Z
+- التاريخ (UTC): 2026-12-26T03:02:36.980Z
 - الوضع: DRY_RUN_READ_ONLY — لا أرشفة ولا حذف ولا جدولة ولا أي write. كل العمليات قراءة فقط.
-- الحالات: {"active":61,"pending_review":20,"rejected":186,"archived":210,"blocked":6,"expired":0,"sold":0,"hired":0,"vacant":0,"ingest_sources":22,"ingest_logs":170,"publishing_logs":0,"notifications":247,"ads":0,"offers":0,"requests":0}
-- حسب القسم: {"jobs":248,"real_estate":186,"e_marketing":48,"software":0,"offers":0}
+- الحالات: {"active":66,"pending_review":18,"rejected":186,"archived":210,"blocked":6,"expired":0,"sold":0,"hired":0,"vacant":0,"ingest_sources":22,"ingest_logs":172,"publishing_logs":0,"notifications":251,"ads":0,"offers":0,"requests":0}
+- حسب القسم: {"jobs":252,"real_estate":186,"e_marketing":48,"software":0,"offers":0}
 - مرشحات الأرشفة (منتهية/منتهية الصلاحية/بلا تحديث 60 يوماً): 0 — لن تُؤرشف.
 - pending_review أقدم من 30 يوماً: 0
 - مرشحات الاحتفاظ (عدّ فقط، لا حذف): {"ingest_logs_older_30d":0,"ingest_logs_older_90d":0,"publishing_logs_older_90d":0,"archived_listings_older_7d":0,"event_warehouse_older_180d":0,"public_cache_expired":0}
-- حجم قاعدة البيانات: 21 MB (21523603 بايت)
+- حجم قاعدة البيانات: 21 MB (21654675 بايت)
 - التخزين: listing-images: 441 ملف / 77 MB (أقدم من 90 يوماً: 0)
 - الصور اليتيمة في listing-images: 163 ملف / 30 MB
 - أخطاء: لا شيء
@@ -39,14 +39,14 @@
 
 | الجدول | الحجم | بايت |
 |---|---|---|
-| listings | 1536 kB | 1572864 |
+| listings | 1624 kB | 1662976 |
 | objects | 912 kB | 933888 |
-| admin_audit_logs | 816 kB | 835584 |
+| admin_audit_logs | 824 kB | 843776 |
 | public_cache | 456 kB | 466944 |
 | event_warehouse | 272 kB | 278528 |
 | users | 248 kB | 253952 |
 | notifications | 216 kB | 221184 |
-| automation_runs | 160 kB | 163840 |
+| automation_runs | 168 kB | 172032 |
 | refresh_tokens | 160 kB | 163840 |
 | system_jobs | 136 kB | 139264 |
 | subscription | 128 kB | 131072 |

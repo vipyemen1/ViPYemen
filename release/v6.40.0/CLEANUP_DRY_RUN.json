@@ -1,9 +1,9 @@
 {
   "mode": "DRY_RUN_READ_ONLY",
-  "at": "2026-12-26T02:51:54.819Z",
+  "at": "2026-12-26T03:02:36.980Z",
   "counts": {
-    "active": 61,
-    "pending_review": 20,
+    "active": 66,
+    "pending_review": 18,
     "rejected": 186,
     "archived": 210,
     "blocked": 6,
@@ -12,15 +12,15 @@
     "hired": 0,
     "vacant": 0,
     "ingest_sources": 22,
-    "ingest_logs": 170,
+    "ingest_logs": 172,
     "publishing_logs": 0,
-    "notifications": 247,
+    "notifications": 251,
     "ads": 0,
     "offers": 0,
     "requests": 0
   },
   "counts_by_category": {
-    "jobs": 248,
+    "jobs": 252,
     "real_estate": 186,
     "e_marketing": 48,
     "software": 0,
@@ -64,14 +64,14 @@
     "measured": true,
     "error": null,
     "size": {
-      "db_bytes": 21523603,
+      "db_bytes": 21654675,
       "db_pretty": "21 MB"
     },
     "top_tables": [
       {
         "relname": "listings",
-        "bytes": 1572864,
-        "pretty": "1536 kB"
+        "bytes": 1662976,
+        "pretty": "1624 kB"
       },
       {
         "relname": "objects",
@@ -80,8 +80,8 @@
       },
       {
         "relname": "admin_audit_logs",
-        "bytes": 835584,
-        "pretty": "816 kB"
+        "bytes": 843776,
+        "pretty": "824 kB"
       },
       {
         "relname": "public_cache",
@@ -105,8 +105,8 @@
       },
       {
         "relname": "automation_runs",
-        "bytes": 163840,
-        "pretty": "160 kB"
+        "bytes": 172032,
+        "pretty": "168 kB"
       },
       {
         "relname": "refresh_tokens",
