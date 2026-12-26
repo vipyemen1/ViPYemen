@@ -71,7 +71,7 @@ export const PLATFORM_EMAIL = "ViPYemen1@outlook.com";
 // The two official public sites. SITE_URL is the primary (Vercel);
 // RENDER_SITE_URL is the always-on secondary mirror.
 export const SITE_URL = "https://vi-p-yemen.vercel.app";
-export const RENDER_SITE_URL = "https://vi-p-yemen.vercel.app";
+export const RENDER_SITE_URL = "https://vipyemen.onrender.com";
 export const APK_PURE_URL = "https://apkpure.com/vipyemen/com.vip.yemen/download";
 // Store links only (no GitHub). Update these when official store listings are live.
 export const APKPURE_APP_URL = "https://apkpure.net/p/com.vip.yemen";
