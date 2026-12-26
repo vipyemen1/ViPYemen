@@ -11,7 +11,7 @@
 - v6.34.1: بوابة الجودة مصلحة — عنوان بلا كلمة عربية يُحجز؛ نطاقات الأسعار حسب القسم الفرعي (خدمات/تصنيع لها نطاق مستقل)؛ معيار العقارات الأشد (8 بنود) طُبّق على سكنك. الإعلانات المنشورة الثمانية لم تُسحب، وميني كوبر بقي منشوراً بقرار المالك.
 - v6.34.0 (فحص فقط): محلل توظيف جاهز ومختبر (29 PASS) لمصادر HR Yemen وباب اليمن ووظائف الأمم المتحدة، ولم يُفعَّل أي مصدر جديد ولم يُدمج المحلل في auto-ingest. تفاصيل المصادر والطريقة والشروط: `release/v6.34.0/SOURCES_POLICY.md`.
 - v6.40.0 تنظيف: dry-run كامل قراءة فقط `scripts/cleanup-dryrun-v6400.mjs` + `release/v6.40.0/CLEANUP_DRY_RUN.md` (لا أرشفة ولا حذف ولا جدولة). v6.34.0 هو النسخة الأولى `scripts/cleanup-dryrun-v6340.mjs`.
-- v6.35.0 (ليس إطلاقاً): معايير الإصدار الذهبي v7.0.0 وحالة كل شرط في `release/v6.35.0/GOLDEN_RELEASE_V7_CHECKLIST.md`؛ لم يُعلن v7.0.0. هجرة العروض والرقابة الصارمة في `release/v6.32.0/USER_PROMOTIONS_MIGRATION.sql` **نُفذت** في v6.40.0 بموافقة المالك («معتمد نفّذ») عبر Management API (HTTP 201). اختبار حي: 7 فحوص PASS وفحص واحد FAIL — حماية الحقول الإدارية (`guard_user_promotion_update`) لم تمنع المستخدم بسبب `current_user` داخل security definer؛ مسودة الإصلاح في `release/v6.40.0/GUARD_FIX_DRAFT.sql` بانتظار «معتمد نفّذ».
+- v6.35.0 (ليس إطلاقاً): معايير الإصدار الذهبي v7.0.0 وحالة كل شرط في `release/v6.35.0/GOLDEN_RELEASE_V7_CHECKLIST.md`؛ لم يُعلن v7.0.0. هجرة العروض والرقابة الصارمة في `release/v6.32.0/USER_PROMOTIONS_MIGRATION.sql` **نُفذت** في v6.40.0 بموافقة المالك («معتمد نفّذ») عبر Management API (HTTP 201). اختبار حي: 7 فحوص PASS وفحص واحد FAIL (v6.40.0) — حماية الحقول الإدارية (`guard_user_promotion_update`) لم تمنع المستخدم بسبب `current_user` داخل security definer. ثم «معتمد نفّذ» في v6.40.1: نُفّذ `release/v6.40.0/GUARD_FIX_DRAFT.sql` كما هو (HTTP 201) وأُعيد الاختبار live: 5/5 PASS — user admin fields HTTP 400 (3)، title HTTP 200، service_role HTTP 200. التقرير: `release/v6.40.0/GUARD_FIX_LIVE_REPORT.md` (GitHub Issue #66).
 - Workflow permissions في GitHub: Read and write + السماح بإنشاء طلبات الدمج (مفعّلة ومحفوظة).
 - سياسة الخصوصية حية: https://vi-p-yemen.vercel.app/privacy
 
@@ -210,7 +210,7 @@
 - تكرار: كشف التكرار القريب (نفس الهاتف + فرق سعر ≤5% + تشابه عنوان ≥0.65 ووصف ≥0.7 أو احتواء عنوان) مطبق في sync وgate_pending وautomation-worker وtelegram-admin، والمكرر يُحجز pending_review بملاحظة duplicate_suspect/تشابه. تقرير الـ28 النشطة القديمة: زوج مكرر واحد فقط (4e89a0e3 و31142f7a بسعر 1.4M). لا حذف.
 - صيغة تليجرام: sendPhoto بالصورة أولاً، سعر بفواصل، وصف مقتطف ينتهي بـ«…» دون قطع وسط كلمة، زر رئيسي لصفحة الإعلان على المنصة وزر ثانوي للمصدر. منشور سكنك الجديد 201: https://t.me/Vipyemen/201 ، صفحته https://vi-p-yemen.vercel.app/property/2e5d59f5-a6c3-42e9-bae6-c3018d85f043 (HTTP 200 وفيها JSON-LD).
 - الخمسة المحجوزة من صنعاء تبقى pending_review؛ بوابة القاعدة لم تُضعف (QUALITY_GATE ما زال يمنع نشر عقار بلا سعر).
-- مسودة SQL: استثناء service_role من guard_user_promotion_update، وتحويل FK سجل النشر من cascade إلى restrict. لم تُنفذ.
+- SQL: استثناء service_role من guard_user_promotion_update (نُفّذ في v6.40.1، HTTP 201)؛ تحويل FK سجل النشر من cascade إلى restrict (لم يُنفذ).
 
 ## تحديث v6.39.0 — التوظيف: تحقيق التوقف، الدمج، أول تشغيل حي (2026-12-26)
 
@@ -252,7 +252,7 @@
 - نُفذ الملف `release/v6.32.0/USER_PROMOTIONS_MIGRATION.sql` كما هو عبر Supabase Management API (HTTP 201) دون تعديل نص المعتمد.
 - اختبار حي بحساب تجريبي عشوائي (كلمة المرور غير مخزنة، وأُعيد الحساب إلى دور user بعده): إنشاء عرض → pending_review (PASS)، منع تغيير الحالة عبر RLS (HTTP 403 PASS)، اعتماد الأدمن (PASS)، النشر (PASS)، حذف إعلان يدوي بسبب (PASS)، تسجيل الحذف مرة واحدة (PASS)، منع تعديل سجل الرقابة (PASS)، **وفحص واحد FAIL**: منع المستخدم من تعديل `admin_note`/`rejection_reason` — عاد HTTP 200 ونجح التعديل.
 - السبب: `guard_user_promotion_update` بفعلها `security definer` تجعل `current_user='postgres'` فتعيد new دائماً قبل الفحوص. التفاصيل الكاملة: `release/v6.40.0/MODERATION_GUARD_FAILURE.md`، والسجل: `release/v6.40.0/MODERATION_LIVE_REPORT.md`.
-- مسودة الإصلاح `release/v6.40.0/GUARD_FIX_DRAFT.sql` (حذف شرط current_user والاكتفاء بـ auth.role()='service_role') بانتظار «معتمد نفّذ» — لم تُنفَّذ.
+- إصلاح `release/v6.40.0/GUARD_FIX_DRAFT.sql` نُفّذ («معتمد نفّذ») في v6.40.1 (HTTP 201): حذف شرط `current_user` والاكتفاء بـ `auth.role()='service_role'`. اختبار live: admin_note/rejection_reason/listing_id → HTTP 400 (مرفوض)، title → HTTP 200، service_role → HTTP 200. التقرير: `release/v6.40.0/GUARD_FIX_LIVE_REPORT.md` (GitHub Issue #66).
 
 ### 3) التنظيف — قياسات كاملة وdry-run قراءة فقط
 - أُصلح عدّ ingest_logs (استخدام run_at بدل العمود غير الموجود)، وأُصلح عدّ event_warehouse (created_at بالمللي ثانية) وpublic_cache (أجيال قديمة)، وأُضيفت قياسات حجم القاعدة والجداول والتخزين والصور اليتيمة عبر استعلامات SELECT قراءة فقط.
