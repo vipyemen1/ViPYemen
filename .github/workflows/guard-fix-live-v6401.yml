@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 concurrency:
   group: guard-fix-live-v6401
@@ -38,10 +39,24 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add release/v6.40.0/GUARD_FIX_LIVE_REPORT.md release/v6.40.0/GUARD_FIX_LIVE_REPORT.json || true
-          if git diff --cached --quiet; then echo "no change"; exit 0; fi
-          git commit -m "docs(v6.40.1): guard fix live test report [skip ci]"
-          for i in 1 2 3; do
-            if git pull --rebase origin main && git push origin HEAD:main; then echo "pushed"; exit 0; fi
-            sleep 5
-          done
-          echo "::warning::could not push report after retries"
+          echo "git status after add:"; git status --short
+          if git diff --cached --quiet; then echo "no staged changes"; else
+            git commit -m "docs(v6.40.1): guard fix live test report [skip ci]"
+            for i in 1 2 3; do
+              if git pull --rebase origin main && git push origin HEAD:main; then echo "pushed"; exit 0; fi
+              sleep 5
+            done
+            echo "::warning::could not push report after retries"
+          fi
+      - name: Publish report as issue (fallback)
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -f release/v6.40.0/GUARD_FIX_LIVE_REPORT.md ]; then
+            gh issue create --title "Guard fix live report v6.40.1 (run ${{ github.run_number }})" --body-file release/v6.40.0/GUARD_FIX_LIVE_REPORT.md || true
+          else
+            echo "report file missing"; ls -la release/v6.40.0 || true
+          fi
+
+# rerun 1798252773
