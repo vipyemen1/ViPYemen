@@ -5,7 +5,7 @@ on:
   push:
     branches: [main]
     paths:
-      - '.github/workflows/ios-build-test.yml' 
+      - '.github/workflows/ios-build-test.yml'
 
 jobs:
   ios:
@@ -55,6 +55,7 @@ jobs:
           pod install --repo-update
 
       - name: Build simulator app (.app)
+        id: simbuild
         run: |
           set -euo pipefail
           cd native
@@ -64,7 +65,8 @@ jobs:
           ls -la ios/*.xcworkspace
           test -e "$WORKSPACE"
           echo "WORKSPACE=[$WORKSPACE]"
-          xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -sdk iphonesimulator -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim clean build CODE_SIGNING_ALLOWED=NO
+          mkdir -p "$GITHUB_WORKSPACE"
+          xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -sdk iphonesimulator -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim clean build CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
           APP_PATH="$(find build/sim/Build/Products -name '*.app' -type d | head -1)"
           test -n "$APP_PATH"
           echo "APP_PATH=$APP_PATH"
@@ -72,7 +74,38 @@ jobs:
           ( cd "$(dirname "$APP_PATH")" && zip -qry "$GITHUB_WORKSPACE/release-assets/vip-yemen-ios-simulator-unsigned-not-installable-${VIP_VERSION_NAME}.app.zip" "$(basename "$APP_PATH")" )
           ls -lh "$GITHUB_WORKSPACE/release-assets"
 
+      - name: Capture failure summary
+        if: failure() && steps.simbuild.outcome == 'failure'
+        run: |
+          ERRORS=$(grep -E "error:|BUILD FAILED" "$GITHUB_WORKSPACE/build.log" -A 3 2>/dev/null | head -60 || true)
+          if [ -z "$ERRORS" ]; then ERRORS="(no matching error lines found)"; fi
+          {
+            echo "## iOS build failure (first error lines)"
+            echo '```'
+            echo "$ERRORS"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "$ERRORS" > "$GITHUB_WORKSPACE/error_lines.txt"
+          cat "$GITHUB_WORKSPACE/error_lines.txt"
+
+      - name: Upload build log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-build-log
+          path: ${{ github.workspace }}/build.log
+          if-no-files-found: ignore
+
+      - name: Create issue with error lines
+        if: failure() && steps.simbuild.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ERRORS=$(cat "$GITHUB_WORKSPACE/error_lines.txt")
+          gh issue create --title "iOS build error" --body-file "$GITHUB_WORKSPACE/error_lines.txt" || true
+
       - name: Build unsigned device IPA
+        if: success()
         run: |
           set -euo pipefail
           cd native
@@ -93,5 +126,3 @@ jobs:
           ( cd "$GITHUB_WORKSPACE/native" && zip -qry "$GITHUB_WORKSPACE/release-assets/vip-yemen-ios-unsigned-not-installable-${VIP_VERSION_NAME}.ipa" Payload )
           rm -rf "$GITHUB_WORKSPACE/native/Payload"
           ls -lh "$GITHUB_WORKSPACE/release-assets"
-# trigger
-# trigger2
