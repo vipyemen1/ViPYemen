@@ -86,6 +86,7 @@ jobs:
       contents: write
       pull-requests: write
       checks: read
+      actions: write
     steps:
       - name: Poll CI checks and merge
         uses: actions/github-script@v7
@@ -110,7 +111,6 @@ jobs:
                 return runs.length > 0 && runs.every(r => r.conclusion === 'success');
               });
               if (allPassed) {
-                // ensure release label
                 const hasRelease = (prData.labels || []).some(l => l.name === 'release');
                 if (!hasRelease) {
                   await github.rest.issues.addLabels({
@@ -135,6 +135,20 @@ jobs:
             }
             if (!merged) console.log('Did not merge within polling window.');
 
+      - name: Trigger release workflow after merge
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          # Read version from the merged commit on main
+          VERSION=$(git show origin/main:VERSION 2>/dev/null | tr -d '[:space:]' || true)
+          if [ -z "$VERSION" ]; then
+            VERSION=$(node -p "require('./package.json').version")
+          fi
+          echo "Triggering release for version $VERSION"
+          gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref main -f version="$VERSION" || echo "Trigger failed (may already be running)."
+
   merge-when-ci-ready:
     if: github.event_name == 'check_run' && github.event.check_run.conclusion == 'success'
     name: Merge release PR when CI checks pass
@@ -144,6 +158,7 @@ jobs:
       contents: write
       pull-requests: write
       checks: read
+      actions: write
     steps:
       - name: Merge if all required CI checks succeeded (Workers Builds ignored)
         uses: actions/github-script@v7
