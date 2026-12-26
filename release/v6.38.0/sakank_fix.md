@@ -1,8 +1,8 @@
-# إصلاح سكنك v6.38.0 — 2026-12-26T00:21:43.383Z
+# إصلاح سكنك v6.38.0 — 2026-12-26T00:49:55.846Z
 
-- reprocess: HTTP 200 {"ok":true,"reprocess":{"checked":6,"updated":6,"pending":6,"rejected":0,"enriched_currency":0,"enriched_phone":6,"fixed_city":0,"fixed_description":0,"enriched_images":0,"errors":[],"reasons":{},"items":[{"id":"2e5d59f5-a6c3-42e9-bae6-c3018d85f043","title":"بيت للبيع في ذمار 48 مليون","price":48000
-- gate: HTTP 200 ok=true checked=6 published=1 held=5
-- worker: HTTP 200 {"ok":true,"run_id":"e4d9e496-9223-4a7d-bbc0-603202f78e41","claimed":1,"done":1,"skipped":0,"retried":0,"failed":0,"status":"ok","results":[{"id":"d1e9c6ec-135e-4ea2-8afc-de90a2212822","type":"telegram_publish","outcome":"published","listing_id":"2e5d59f5-a6c3-42e9-bae6-c3018d85f043","message_id":201}]}
+- reprocess: HTTP 200 {"ok":true,"reprocess":{"checked":5,"updated":5,"pending":5,"rejected":0,"enriched_currency":0,"enriched_phone":5,"fixed_city":0,"fixed_description":0,"enriched_images":0,"errors":[],"reasons":{},"items":[{"id":"c89c8174-d074-45c0-9ccf-e5dbff068503","title":"شقة عائلية للإيجار غرفتان وصالة شارع هايل
+- gate: HTTP 200 ok=true checked=5 published=0 held=5
+- worker: HTTP 200 {"ok":true,"paused":true,"skipped":"auto_publish_paused","claimed":0,"done":0,"skipped_count":0,"retried":0,"failed":0,"results":[]}
 - error: 
 
 ## صفوف سكنك
