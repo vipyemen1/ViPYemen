@@ -1,5 +1,8 @@
 name: Fix Sakank Extraction and Publish v6.38.0
 on:
+  workflow_run:
+    workflows: ["Deploy Supabase Auto-Ingest Function"]
+    types: [completed]
   push:
     paths:
       - scripts/fix-sakank-v6380.mjs
@@ -9,6 +12,7 @@ permissions:
   contents: write
 jobs:
   fix:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
