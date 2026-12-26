@@ -28,12 +28,14 @@ jobs:
       - name: Diagnose Xcode
         run: |
           set +e
-          echo "=== xcodebuild -version (default) ==="
-          xcodebuild -version
-          echo "=== ls /Applications | grep -i xcode ==="
-          ls /Applications | grep -i xcode
-          echo "=== swift --version (default) ==="
-          swift --version
+          {
+            echo "=== xcodebuild -version (default) ==="
+            xcodebuild -version
+            echo "=== ls /Applications | grep -i xcode ==="
+            ls /Applications | grep -i xcode
+            echo "=== swift --version (default) ==="
+            swift --version
+          } | tee "$GITHUB_WORKSPACE/xcode_diag.txt"
 
       - name: Select Xcode
         run: |
@@ -44,9 +46,9 @@ jobs:
           echo "Selected: $LATEST"
           sudo xcode-select -s "$LATEST"
           export DEVELOPER_DIR="$LATEST/Contents/Developer"
-          echo "DEVELOPER_DIR=$DEVELOPER_DIR"
-          xcodebuild -version
-          swift --version
+          echo "DEVELOPER_DIR=$DEVELOPER_DIR" | tee -a "$GITHUB_WORKSPACE/xcode_diag.txt"
+          xcodebuild -version | tee -a "$GITHUB_WORKSPACE/xcode_diag.txt"
+          swift --version | tee -a "$GITHUB_WORKSPACE/xcode_diag.txt"
 
       - name: Verify and install native dependencies
         run: |
@@ -97,12 +99,25 @@ jobs:
           ERRORS=$(grep -E "error:|BUILD FAILED" "$GITHUB_WORKSPACE/build.log" -A 3 2>/dev/null | head -60 || true)
           if [ -z "$ERRORS" ]; then ERRORS="(no matching error lines found)"; fi
           {
+            echo "## Xcode diagnosis"
+            echo '```'
+            cat "$GITHUB_WORKSPACE/xcode_diag.txt" 2>/dev/null || echo '(no diag)'
+            echo '```'
             echo "## iOS build failure (first error lines)"
             echo '```'
             echo "$ERRORS"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-          echo "$ERRORS" > "$GITHUB_WORKSPACE/error_lines.txt"
+          {
+            echo "## Xcode diagnosis"
+            echo '```'
+            cat "$GITHUB_WORKSPACE/xcode_diag.txt" 2>/dev/null || echo '(no diag)'
+            echo '```'
+            echo "## iOS build failure (first error lines)"
+            echo '```'
+            echo "$ERRORS"
+            echo '```'
+          } > "$GITHUB_WORKSPACE/error_lines.txt"
           cat "$GITHUB_WORKSPACE/error_lines.txt"
 
       - name: Upload build log
