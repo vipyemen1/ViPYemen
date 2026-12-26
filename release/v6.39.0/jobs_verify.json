@@ -1,11 +1,373 @@
 {
-  "at": "2026-12-26T02:51:52.821Z",
+  "at": "2026-12-26T03:02:38.896Z",
   "held": {
     "status": 200,
     "ok": true,
     "text": "[]"
   },
   "listings": [
+    {
+      "id": "60606974-6d16-4a18-8909-4bf62350c0e7",
+      "title": "وظيفة Food Security Officer لدى ADO — Raymah | Posted: 20 Dec",
+      "status": "active",
+      "city": "Raymah | Posted: 20 Dec",
+      "source_name": "HR Yemen",
+      "source_url": "https://yemenhr.com/jobs/food-security-officer-ado-raymah-6b0bc38f",
+      "telegram_message_id": 228,
+      "telegram_published_at": "2026-12-26T02:54:12.43+00:00",
+      "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)",
+      "fields": {
+        "company": "ADO",
+        "applyUrl": "https://yemenhr.com/jobs/food-security-officer-ado-raymah-6b0bc38f",
+        "deadline": "2026-12-29",
+        "jobTitle": "Food Security Officer",
+        "workType": "",
+        "dedupeKey": "food security officer|ado",
+        "fetchedAt": "2026-12-26T02:53:41.748Z",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "title",
+            "label": "title",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "organization",
+            "label": "organization",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "city",
+            "label": "city",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "applyUrl",
+            "label": "applyUrl",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "deadline",
+            "label": "deadline",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "description",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "duplicate",
+            "detail": "ok"
+          }
+        ],
+        "profession": "Food Security Officer",
+        "sourcePage": "https://yemenhr.com/jobs/food-security-officer-ado-raymah-6b0bc38f",
+        "gateReasons": [],
+        "gateVersion": "v6.39.0",
+        "gateCheckedAt": "2026-12-26T02:53:41.748Z",
+        "sourceAttribution": "HR Yemen — https://yemenhr.com/jobs"
+      },
+      "created_at": "2026-12-26T02:53:41.748+00:00"
+    },
+    {
+      "id": "83c725e8-6f3a-4a9d-b34b-65b0c522268e",
+      "title": "وظيفة Humanitarian Hub Assistant لدى Stars Orbit — Aden - Yemen Type of",
+      "status": "active",
+      "city": "Aden - Yemen Type of",
+      "source_name": "HR Yemen",
+      "source_url": "https://yemenhr.com/jobs/humanitarian-hub-assistant-stars-orbit-aden-e6feca94",
+      "telegram_message_id": 231,
+      "telegram_published_at": "2026-12-26T02:54:31.457+00:00",
+      "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)",
+      "fields": {
+        "company": "Stars Orbit",
+        "applyUrl": "https://yemenhr.com/jobs/humanitarian-hub-assistant-stars-orbit-aden-e6feca94",
+        "deadline": "2026-12-27",
+        "jobTitle": "Humanitarian Hub Assistant",
+        "workType": "",
+        "dedupeKey": "humanitarian hub assistant|stars orbit",
+        "fetchedAt": "2026-12-26T02:53:41.748Z",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "title",
+            "label": "title",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "organization",
+            "label": "organization",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "city",
+            "label": "city",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "applyUrl",
+            "label": "applyUrl",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "deadline",
+            "label": "deadline",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "description",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "duplicate",
+            "detail": "ok"
+          }
+        ],
+        "profession": "Humanitarian Hub Assistant",
+        "sourcePage": "https://yemenhr.com/jobs/humanitarian-hub-assistant-stars-orbit-aden-e6feca94",
+        "gateReasons": [],
+        "gateVersion": "v6.39.0",
+        "gateCheckedAt": "2026-12-26T02:53:41.748Z",
+        "sourceAttribution": "HR Yemen — https://yemenhr.com/jobs"
+      },
+      "created_at": "2026-12-26T02:53:41.748+00:00"
+    },
+    {
+      "id": "e28ba430-ed36-4242-9d68-c85967a30923",
+      "title": "وظيفة WPE Assistant لدى IRC — Lahj BACKGROUND: The International",
+      "status": "active",
+      "city": "Lahj BACKGROUND: The International",
+      "source_name": "HR Yemen",
+      "source_url": "https://yemenhr.com/jobs/wpe-assistant-irc-lahij-5e5ce4f8",
+      "telegram_message_id": 229,
+      "telegram_published_at": "2026-12-26T02:54:27.07+00:00",
+      "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)",
+      "fields": {
+        "company": "IRC",
+        "applyUrl": "https://yemenhr.com/jobs/wpe-assistant-irc-lahij-5e5ce4f8",
+        "deadline": "2027-01-03",
+        "jobTitle": "WPE Assistant",
+        "workType": "",
+        "dedupeKey": "wpe assistant|irc",
+        "fetchedAt": "2026-12-26T02:53:41.748Z",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "title",
+            "label": "title",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "organization",
+            "label": "organization",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "city",
+            "label": "city",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "applyUrl",
+            "label": "applyUrl",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "deadline",
+            "label": "deadline",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "description",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "duplicate",
+            "detail": "ok"
+          }
+        ],
+        "profession": "WPE Assistant",
+        "sourcePage": "https://yemenhr.com/jobs/wpe-assistant-irc-lahij-5e5ce4f8",
+        "gateReasons": [],
+        "gateVersion": "v6.39.0",
+        "gateCheckedAt": "2026-12-26T02:53:41.748Z",
+        "sourceAttribution": "HR Yemen — https://yemenhr.com/jobs"
+      },
+      "created_at": "2026-12-26T02:53:41.748+00:00"
+    },
+    {
+      "id": "590a9d18-9a84-4dbb-9412-f594a1454fd0",
+      "title": "وظيفة Compliance Officer لدى LMMPO — Raymah Health & Nutrition Officer AD",
+      "status": "active",
+      "city": "Raymah Health & Nutrition Officer AD",
+      "source_name": "HR Yemen",
+      "source_url": "https://yemenhr.com/jobs/compliance-officer-lmmpo-sanaa-9101c91d",
+      "telegram_message_id": 230,
+      "telegram_published_at": "2026-12-26T02:54:29.054+00:00",
+      "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)",
+      "fields": {
+        "company": "LMMPO",
+        "applyUrl": "https://yemenhr.com/jobs/compliance-officer-lmmpo-sanaa-9101c91d",
+        "deadline": "2026-12-30",
+        "jobTitle": "Compliance Officer",
+        "workType": "",
+        "dedupeKey": "compliance officer|lmmpo",
+        "fetchedAt": "2026-12-26T02:53:41.748Z",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "title",
+            "label": "title",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "organization",
+            "label": "organization",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "city",
+            "label": "city",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "applyUrl",
+            "label": "applyUrl",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "deadline",
+            "label": "deadline",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "description",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "duplicate",
+            "detail": "ok"
+          }
+        ],
+        "profession": "Compliance Officer",
+        "sourcePage": "https://yemenhr.com/jobs/compliance-officer-lmmpo-sanaa-9101c91d",
+        "gateReasons": [],
+        "gateVersion": "v6.39.0",
+        "gateCheckedAt": "2026-12-26T02:53:41.748Z",
+        "sourceAttribution": "HR Yemen — https://yemenhr.com/jobs"
+      },
+      "created_at": "2026-12-26T02:53:41.748+00:00"
+    },
+    {
+      "id": "17d0bdb4-4d48-489e-93f8-8576d85aa66d",
+      "title": "وظيفة Health & Nutrition Officer لدى ADO — Raymah | Posted: 20 Dec",
+      "status": "active",
+      "city": "اليمن",
+      "source_name": "HR Yemen",
+      "source_url": "https://yemenhr.com/jobs/health-nutrition-officer-ado-raymah-c07f0b06",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)",
+      "fields": {
+        "images": [
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/17d0bdb4-4d48-489e-93f8-8576d85aa66d/227298c92a441943.jpg"
+        ],
+        "company": "ADO",
+        "applyUrl": "https://yemenhr.com/jobs/health-nutrition-officer-ado-raymah-c07f0b06",
+        "deadline": "2026-12-29",
+        "imageUrl": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/17d0bdb4-4d48-489e-93f8-8576d85aa66d/227298c92a441943.jpg",
+        "jobTitle": "Health & Nutrition Officer",
+        "workType": "",
+        "dedupeKey": "health & nutrition officer|ado",
+        "fetchedAt": "2026-12-26T01:35:34.485Z",
+        "priceNote": "السعر غير مذكور في الإعلان",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "title",
+            "label": "title",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "organization",
+            "label": "organization",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "city",
+            "label": "city",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "applyUrl",
+            "label": "applyUrl",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "deadline",
+            "label": "deadline",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "description",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "duplicate",
+            "detail": "ok"
+          }
+        ],
+        "profession": "Health & Nutrition Officer",
+        "sourcePage": "https://yemenhr.com/jobs/health-nutrition-officer-ado-raymah-c07f0b06",
+        "gateReasons": [],
+        "gateVersion": "v6.39.0",
+        "priceSource": "غير محدد",
+        "gateCheckedAt": "2026-12-26T01:35:34.485Z",
+        "currencySource": "غير محدد — لا سعر في نص الإعلان",
+        "sourceAttribution": "HR Yemen — https://yemenhr.com/jobs"
+      },
+      "created_at": "2026-12-26T01:35:34.485+00:00"
+    },
     {
       "id": "9e15ce49-362a-49ac-8c90-3c0e60d8d1f9",
       "title": "وظيفة Project Assistant لدى Amideast — Aden | Posted: 21 Dec",
@@ -153,84 +515,6 @@
         ],
         "profession": "Information Management Officer",
         "sourcePage": "https://yemenhr.com/jobs/information-management-officer-concern-aden-5623116a",
-        "gateReasons": [],
-        "gateVersion": "v6.39.0",
-        "priceSource": "غير محدد",
-        "gateCheckedAt": "2026-12-26T01:35:34.485Z",
-        "currencySource": "غير محدد — لا سعر في نص الإعلان",
-        "sourceAttribution": "HR Yemen — https://yemenhr.com/jobs"
-      },
-      "created_at": "2026-12-26T01:35:34.485+00:00"
-    },
-    {
-      "id": "17d0bdb4-4d48-489e-93f8-8576d85aa66d",
-      "title": "وظيفة Health & Nutrition Officer لدى ADO — Raymah | Posted: 20 Dec",
-      "status": "active",
-      "city": "اليمن",
-      "source_name": "HR Yemen",
-      "source_url": "https://yemenhr.com/jobs/health-nutrition-officer-ado-raymah-c07f0b06",
-      "telegram_message_id": null,
-      "telegram_published_at": null,
-      "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)",
-      "fields": {
-        "images": [
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/17d0bdb4-4d48-489e-93f8-8576d85aa66d/227298c92a441943.jpg"
-        ],
-        "company": "ADO",
-        "applyUrl": "https://yemenhr.com/jobs/health-nutrition-officer-ado-raymah-c07f0b06",
-        "deadline": "2026-12-29",
-        "imageUrl": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/17d0bdb4-4d48-489e-93f8-8576d85aa66d/227298c92a441943.jpg",
-        "jobTitle": "Health & Nutrition Officer",
-        "workType": "",
-        "dedupeKey": "health & nutrition officer|ado",
-        "fetchedAt": "2026-12-26T01:35:34.485Z",
-        "priceNote": "السعر غير مذكور في الإعلان",
-        "gateChecks": [
-          {
-            "ok": true,
-            "key": "title",
-            "label": "title",
-            "detail": "ok"
-          },
-          {
-            "ok": true,
-            "key": "organization",
-            "label": "organization",
-            "detail": "ok"
-          },
-          {
-            "ok": true,
-            "key": "city",
-            "label": "city",
-            "detail": "ok"
-          },
-          {
-            "ok": true,
-            "key": "applyUrl",
-            "label": "applyUrl",
-            "detail": "ok"
-          },
-          {
-            "ok": true,
-            "key": "deadline",
-            "label": "deadline",
-            "detail": "ok"
-          },
-          {
-            "ok": true,
-            "key": "description",
-            "label": "description",
-            "detail": "ok"
-          },
-          {
-            "ok": true,
-            "key": "duplicate",
-            "label": "duplicate",
-            "detail": "ok"
-          }
-        ],
-        "profession": "Health & Nutrition Officer",
-        "sourcePage": "https://yemenhr.com/jobs/health-nutrition-officer-ado-raymah-c07f0b06",
         "gateReasons": [],
         "gateVersion": "v6.39.0",
         "priceSource": "غير محدد",
@@ -1023,84 +1307,6 @@
       "created_at": "2026-12-26T01:09:11.252+00:00"
     },
     {
-      "id": "f64b2e68-d653-4577-89d4-bf374609bdee",
-      "title": "وظيفة Project Manager لدى Al-Twasul — Marib Governorate, Yemen; regular field travel and occasional travel to Aden",
-      "status": "active",
-      "city": "اليمن",
-      "source_name": "HR Yemen",
-      "source_url": "https://yemenhr.com/jobs/project-manager-al-twasul-marib-02859383",
-      "telegram_message_id": 217,
-      "telegram_published_at": "2026-12-26T01:04:14.01+00:00",
-      "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)",
-      "fields": {
-        "images": [
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/f64b2e68-d653-4577-89d4-bf374609bdee/227298c92a441943.jpg"
-        ],
-        "company": "Al-Twasul",
-        "applyUrl": "https://yemenhr.com/jobs/project-manager-al-twasul-marib-02859383",
-        "deadline": "2027-01-02",
-        "imageUrl": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/f64b2e68-d653-4577-89d4-bf374609bdee/227298c92a441943.jpg",
-        "jobTitle": "Project Manager",
-        "workType": "Type: Fixed-Term (Full-Time) Anticipated",
-        "dedupeKey": "project manager|al twasul",
-        "fetchedAt": "2026-12-26T01:03:14.406Z",
-        "priceNote": "السعر غير مذكور في الإعلان",
-        "gateChecks": [
-          {
-            "ok": true,
-            "key": "title",
-            "label": "title",
-            "detail": "ok"
-          },
-          {
-            "ok": true,
-            "key": "organization",
-            "label": "organization",
-            "detail": "ok"
-          },
-          {
-            "ok": true,
-            "key": "city",
-            "label": "city",
-            "detail": "ok"
-          },
-          {
-            "ok": true,
-            "key": "applyUrl",
-            "label": "applyUrl",
-            "detail": "ok"
-          },
-          {
-            "ok": true,
-            "key": "deadline",
-            "label": "deadline",
-            "detail": "ok"
-          },
-          {
-            "ok": true,
-            "key": "description",
-            "label": "description",
-            "detail": "ok"
-          },
-          {
-            "ok": true,
-            "key": "duplicate",
-            "label": "duplicate",
-            "detail": "ok"
-          }
-        ],
-        "profession": "Project Manager",
-        "sourcePage": "https://yemenhr.com/jobs/project-manager-al-twasul-marib-02859383",
-        "gateReasons": [],
-        "gateVersion": "v6.39.0",
-        "priceSource": "غير محدد",
-        "gateCheckedAt": "2026-12-26T01:03:14.406Z",
-        "currencySource": "غير محدد — لا سعر في نص الإعلان",
-        "sourceAttribution": "HR Yemen — https://yemenhr.com/jobs"
-      },
-      "created_at": "2026-12-26T01:03:14.406+00:00"
-    },
-    {
       "id": "131868a7-0e98-4904-963e-24d63595d958",
       "title": "وظيفة Senior Communications and Media Officer لدى Oxfam — Aden | Posted: 22 Dec",
       "status": "active",
@@ -1247,6 +1453,84 @@
         ],
         "profession": "WASH Project Engineer",
         "sourcePage": "https://yemenhr.com/jobs/wash-project-engineer-ssfd-hajjah-46f46921",
+        "gateReasons": [],
+        "gateVersion": "v6.39.0",
+        "priceSource": "غير محدد",
+        "gateCheckedAt": "2026-12-26T01:03:14.406Z",
+        "currencySource": "غير محدد — لا سعر في نص الإعلان",
+        "sourceAttribution": "HR Yemen — https://yemenhr.com/jobs"
+      },
+      "created_at": "2026-12-26T01:03:14.406+00:00"
+    },
+    {
+      "id": "f64b2e68-d653-4577-89d4-bf374609bdee",
+      "title": "وظيفة Project Manager لدى Al-Twasul — Marib Governorate, Yemen; regular field travel and occasional travel to Aden",
+      "status": "active",
+      "city": "اليمن",
+      "source_name": "HR Yemen",
+      "source_url": "https://yemenhr.com/jobs/project-manager-al-twasul-marib-02859383",
+      "telegram_message_id": 217,
+      "telegram_published_at": "2026-12-26T01:04:14.01+00:00",
+      "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)",
+      "fields": {
+        "images": [
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/f64b2e68-d653-4577-89d4-bf374609bdee/227298c92a441943.jpg"
+        ],
+        "company": "Al-Twasul",
+        "applyUrl": "https://yemenhr.com/jobs/project-manager-al-twasul-marib-02859383",
+        "deadline": "2027-01-02",
+        "imageUrl": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/f64b2e68-d653-4577-89d4-bf374609bdee/227298c92a441943.jpg",
+        "jobTitle": "Project Manager",
+        "workType": "Type: Fixed-Term (Full-Time) Anticipated",
+        "dedupeKey": "project manager|al twasul",
+        "fetchedAt": "2026-12-26T01:03:14.406Z",
+        "priceNote": "السعر غير مذكور في الإعلان",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "title",
+            "label": "title",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "organization",
+            "label": "organization",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "city",
+            "label": "city",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "applyUrl",
+            "label": "applyUrl",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "deadline",
+            "label": "deadline",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "description",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "duplicate",
+            "detail": "ok"
+          }
+        ],
+        "profession": "Project Manager",
+        "sourcePage": "https://yemenhr.com/jobs/project-manager-al-twasul-marib-02859383",
         "gateReasons": [],
         "gateVersion": "v6.39.0",
         "priceSource": "غير محدد",
@@ -1512,7 +1796,7 @@
         "workType": "",
         "dedupeKey": "مدير مختبرات بيطريه|confidential",
         "fetchedAt": "2026-12-26T00:59:50.925Z",
-        "priceNote": "السعر غير مذكور في الإعلان",
+        "priceNote": "السعر غير مذكور في نص الإعلان",
         "gateChecks": [
           {
             "ok": true,
@@ -1562,8 +1846,8 @@
         "gateReasons": [],
         "gateVersion": "v6.39.0",
         "priceSource": "غير محدد",
+        "v6319FixedAt": "2026-12-26T02:52:11.046Z",
         "gateCheckedAt": "2026-12-26T00:59:50.925Z",
-        "currencySource": "غير محدد — لا سعر في نص الإعلان",
         "sourceAttribution": "HR Yemen — https://yemenhr.com/jobs"
       },
       "created_at": "2026-12-26T00:59:50.925+00:00"
@@ -2354,6 +2638,17 @@
   ],
   "logs": [
     {
+      "run_at": "2026-12-26T02:53:41.748+00:00",
+      "source_id": "348981ee-30aa-4ea7-b0e9-702161e25253",
+      "fetched": 1826,
+      "inserted": 0,
+      "pending": 0,
+      "published": 0,
+      "skipped_duplicate": 13,
+      "telegram_posted": 0,
+      "error": null
+    },
+    {
       "run_at": "2026-12-26T01:35:34.485+00:00",
       "source_id": "255a1459-2f93-40d3-a8f1-a129f8cbdbad",
       "fetched": 1826,
@@ -2451,29 +2746,9 @@
       "skipped_duplicate": 7,
       "telegram_posted": 0,
       "error": null
-    },
-    {
-      "run_at": "2026-12-23T20:31:10.865+00:00",
-      "source_id": "255a1459-2f93-40d3-a8f1-a129f8cbdbad",
-      "fetched": 11,
-      "inserted": 0,
-      "pending": 0,
-      "published": 0,
-      "skipped_duplicate": 7,
-      "telegram_posted": 0,
-      "error": null
     }
   ],
   "sources": [
-    {
-      "id": "348981ee-30aa-4ea7-b0e9-702161e25253",
-      "name": "باب اليمن",
-      "url": "https://al-yemen.com/",
-      "is_active": true,
-      "last_status": "jobs_parser_v6.39.0",
-      "last_run_at": "2026-12-26T01:23:00.677+00:00",
-      "feed_items": 1826
-    },
     {
       "id": "255a1459-2f93-40d3-a8f1-a129f8cbdbad",
       "name": "باب اليمن",
@@ -2481,6 +2756,15 @@
       "is_active": true,
       "last_status": "jobs_parser_v6.39.0",
       "last_run_at": "2026-12-26T01:35:34.485+00:00",
+      "feed_items": 1826
+    },
+    {
+      "id": "348981ee-30aa-4ea7-b0e9-702161e25253",
+      "name": "باب اليمن",
+      "url": "https://al-yemen.com/",
+      "is_active": true,
+      "last_status": "jobs_parser_v6.39.0",
+      "last_run_at": "2026-12-26T02:53:41.748+00:00",
       "feed_items": 1826
     }
   ],
