@@ -493,6 +493,16 @@ jobs:
         with:
           node-version: 22
 
+      - name: Diagnose Xcode
+        run: |
+          set +e
+          echo "=== xcodebuild -version (default) ==="
+          xcodebuild -version
+          echo "=== ls /Applications | grep -i xcode ==="
+          ls /Applications | grep -i xcode
+          echo "=== swift --version (default) ==="
+          swift --version
+
       - name: Select Xcode
         run: |
           set -euo pipefail
@@ -501,6 +511,8 @@ jobs:
           LATEST=$(ls -d /Applications/Xcode*.app 2>/dev/null | sort -V | tail -1)
           echo "Selected: $LATEST"
           sudo xcode-select -s "$LATEST"
+          export DEVELOPER_DIR="$LATEST/Contents/Developer"
+          echo "DEVELOPER_DIR=$DEVELOPER_DIR"
           xcodebuild -version
           swift --version
 
@@ -509,8 +521,7 @@ jobs:
           set -euo pipefail
           test -f native/package-lock.json
           cd native && npm ci --legacy-peer-deps --no-audit --no-fund --ignore-scripts
-          find node_modules -name 'Package.swift' -exec sed -i '' 's#swiftLanguageModes: \[\.v6\]#swiftLanguageModes: [.v5]#g' {} +
-          grep -rl 'swiftLanguageModes: \[.v6\]' node_modules || echo 'no v6 left'
+
 
       - name: Set native version
         run: cd native && npm run version:set
@@ -539,7 +550,7 @@ jobs:
           ls -la ios/*.xcworkspace
           test -e "$WORKSPACE"
           echo "WORKSPACE=[$WORKSPACE]"
-                     xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -sdk iphonesimulator -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim clean build CODE_SIGNING_ALLOWED=NO SWIFT_STRICT_CONCURRENCY=minimal
+                     xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -sdk iphonesimulator -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim clean build CODE_SIGNING_ALLOWED=NO
           APP_PATH="$(find build/sim/Build/Products -name '*.app' -type d | head -1)"
           test -n "$APP_PATH"
           echo "APP_PATH=$APP_PATH"
@@ -557,7 +568,7 @@ jobs:
           ls -la ios/*.xcworkspace
           test -e "$WORKSPACE"
           echo "WORKSPACE=[$WORKSPACE]"
-                     xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -sdk iphoneos -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build/device clean build CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" ARCHS=arm64 ONLY_ACTIVE_ARCH=NO SWIFT_STRICT_CONCURRENCY=minimal
+                     xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -sdk iphoneos -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build/device clean build CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" ARCHS=arm64 ONLY_ACTIVE_ARCH=NO
           APP_PATH="$(find build/device/Build/Products -name '*.app' -type d | head -1)"
           test -n "$APP_PATH"
           echo "APP_PATH=$APP_PATH"
