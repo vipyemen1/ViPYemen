@@ -367,3 +367,29 @@ git push origin v6.36.0-rc.2
 ### 5) حالة
 - التغييرات committed محلياً (commit سيُنشأ). PR #69 مفتوح للدمج.
 - v7.0.0 غير جاهز (0/7 شروط). لا وسم v7.0.0.
+
+## تحديث v6.36.0-rc.12 — غياب artifact اختياري لا يُسقط النشر (2026-12-26)
+
+### 1) سبب فشل run #282 (rc.12)
+- **Publish:** فشل عند خطوة `Download iOS artifacts` لأن artifact `release-ios` غير موجود (فشل job iOS).
+- **iOS:** فشل exit code 65 في خطوة `Build simulator app (.app)` بعد 2m34s. سجل الـ run غير متاح للقراءة العامة (`Must have admin rights to Repository`)، ولم يكن محفوظاً كـ artifact — لذلك صار حفظ السجل إلزامياً في كل تشغيل.
+
+### 2) إصلاح publish (بنيوي)
+- `release.yml` → job `publish`: تنزيل كل artifact في خطوة منفصلة؛ خطوتا `Download iOS artifacts` و`Download iOS build status` عليهما `continue-on-error: true`.
+- خطوة `Verify release payload before publishing`: تعرض قائمة الملفات الواصلة فعلاً؛ إن غاب iOS تضبط `has_ios=false` وتقرأ سبب الفشل من artifact `ios-status`.
+- `publish` لا يفشل إلا إن غابت المنصات الأساسية (web/android/admin/windows — `needs` و`if` كما هي). غياب iOS لا يُسقطه.
+- عند غياب iOS تُضاف في ملاحظات الإصدار فقرة `### ملاحظة iOS` صريحة: iOS فشل في هذا الإصدار + السبب (نوع الفشل وأول سطر خطأ).
+
+### 3) حفظ سجل xcodebuild دائماً + تحليل الفشل
+- سكربت جديد `.github/scripts/analyze-ios-build.sh`: يستخرج سطور `error:` الحقيقية (بلا تحذيرات) من **نهاية** سجل xcodebuild، ويصنّف الفشل: `compile` / `link` / `codegen/script-phase` / `signing` / `unknown`، ويكتب `ios-status/status.txt` و`first-errors.txt`.
+- `release.yml` و`ios-build-test.yml`: `xcodebuild` يُمرَّر عبر `tee` إلى `xcodebuild-sim.log` و`xcodebuild-device.log` (وكذلك `cocoapods.log` و`prebuild.log`)، وتُرفع artifacts `ios-build-logs` و`ios-status` **دائماً** (`if: always()`) حتى عند الفشل.
+- `ios-build-test.yml`: عند الفشل يُنشأ Issue يحمل أول خطأ حقيقي + تصنيفه + رابط الـ run.
+
+### 4) التحقق من patch Swift v5 الموحّد (لا افتراض)
+- خطوة تثبيت اعتماديات iOS تعدّ الملفات المعدّلة وتطبع `Swift language-mode patch: modified N Package.swift file(s)` وأسماء الملفات.
+- تفشل الخطوة إن كان العدد 0 أو بقي أي `Package.swift` يعلن `swiftLanguageModes: [.v6]`.
+- يبقى `swift-tools-version 6.2` كما هو (ممنوع خفضه) ويُمنع `macos-13` و`v7.0.0`.
+
+### 5) قاعدة قبل الإصدار
+- يُشغَّل `ios-build-test` وحده أولاً؛ لا يُطلق إصدار كامل حتى ينجح — ثم إصدار جديد (rc.13) ولا إعادة تشغيل لـ run فاشل.
+- `auto-merge-release.yml`: وسم `release` يُضاف فقط عند تغيير ملفات الإصدار، ولا يُشغَّل release إن كان الوسم موجوداً أصلاً.

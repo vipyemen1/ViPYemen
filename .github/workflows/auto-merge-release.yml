@@ -26,8 +26,6 @@ jobs:
         with:
           script: |
             const pr = context.payload.pull_request;
-            const branch = pr.head.ref || '';
-            const fromFreebuff = branch.startsWith('freebuff/');
             const { data: files } = await github.rest.pulls.listFiles({
               owner: context.repo.owner,
               repo: context.repo.repo,
@@ -36,14 +34,15 @@ jobs:
             const versionFiles = ['VERSION', 'package.json', 'native/app.json', 'apps/admin-app/app.json', 'apps/windows-app/package.json'];
             const touchesVersion = files.some(f => versionFiles.includes(f.filename));
             const hasLabel = pr.labels.some(l => l.name === 'release');
-            if ((fromFreebuff || touchesVersion) && !hasLabel) {
+            // Only PRs that bump the version get the release label (and so trigger a release).
+            if (touchesVersion && !hasLabel) {
               await github.rest.issues.addLabels({
                 owner: context.repo.owner,
                 repo: context.repo.repo,
                 issue_number: pr.number,
                 labels: ['release'],
               });
-              console.log('Added release label (freebuff branch or VERSION changed).');
+              console.log('Added release label (version files changed).');
             } else if (hasLabel) {
               console.log('PR already has release label.');
             } else {
@@ -113,10 +112,17 @@ jobs:
               if (allPassed) {
                 const hasRelease = (prData.labels || []).some(l => l.name === 'release');
                 if (!hasRelease) {
-                  await github.rest.issues.addLabels({
-                    owner: context.repo.owner, repo: context.repo.repo,
-                    issue_number: prNumber, labels: ['release'],
+                  const { data: prFiles } = await github.rest.pulls.listFiles({
+                    owner: context.repo.owner, repo: context.repo.repo, pull_number: prNumber,
                   });
+                  const versionFiles = ['VERSION', 'package.json', 'native/app.json', 'apps/admin-app/app.json', 'apps/windows-app/package.json'];
+                  const touchesVersion = (prFiles || []).some(f => versionFiles.includes(f.filename));
+                  if (touchesVersion) {
+                    await github.rest.issues.addLabels({
+                      owner: context.repo.owner, repo: context.repo.repo,
+                      issue_number: prNumber, labels: ['release'],
+                    });
+                  }
                 }
                 try {
                   await github.rest.pulls.merge({
@@ -146,6 +152,10 @@ jobs:
           if [ -z "$VERSION" ]; then
             echo "::error::Could not read VERSION from main."
             exit 1
+          fi
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$VERSION" >/dev/null 2>&1; then
+            echo "Tag v$VERSION already exists. Not triggering a release."
+            exit 0
           fi
           echo "Triggering release for version $VERSION"
           gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref main -f version="$VERSION"
