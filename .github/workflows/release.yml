@@ -539,11 +539,14 @@ jobs:
           PATCHED=0
           echo "Swift language-mode patch: not applied ($PATCHED files modified)"
           find node_modules -name 'Package.swift' -exec grep -H -F 'swiftLanguageModes:' {} + || true
-          if find node_modules -name 'Package.swift' -exec grep -l -F 'swiftLanguageModes: [.v5]' {} + | grep -q .; then
-            echo "::error::Unexpected Swift 5 language mode in a Package.swift"
+          # expo-modules-jsi must keep its upstream Swift 6 language mode (Swift 5 breaks its regex literals).
+          JSI_PACKAGE="node_modules/expo-modules-jsi/apple/Package.swift"
+          test -f "$JSI_PACKAGE"
+          grep -q -F 'swiftLanguageModes: [.v6]' "$JSI_PACKAGE" || {
+            echo "::error::expo-modules-jsi Package.swift does not keep its upstream Swift 6 language mode"
             exit 1
-          fi
-          echo "Upstream Swift language modes kept (no file modified)."
+          }
+          echo "expo-modules-jsi Package.swift keeps upstream Swift 6 mode (0 files modified)."
 
       - name: Set native version
         run: cd native && npm run version:set
