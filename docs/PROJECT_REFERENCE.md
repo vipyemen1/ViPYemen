@@ -263,3 +263,44 @@
 - تحديث `.github/workflows/release.yml`: الوسوم `v*.*.*`، منع وسم أي `v7.*` (الإصدار الذهبي يحتاج موافقة صريحة)، ملاحظات الإصدار تُبنى من `docs/PROJECT_REFERENCE.md` عبر `scripts/release-notes-from-reference.mjs`، رفع SHA256SUMS، وإضافة مهمة Pages ترسل `docs-pages.yml` بعد النشر.
 - لم يُدفع وسم من الوكيل (لا صلاحية دفع وسوم). أمر المالك: `git fetch origin main && git tag -a v6.36.0-rc.1 "$(git rev-parse origin/main)" -m "ViP Yemen v6.36.0-rc.1" && git push origin v6.36.0-rc.1`.
 - ملاحظة تشغيلية: تعديل ملفي `gate-sources-v6341.yml` و`fix-sakank-v6380.yml` أطلق تشغيلهما مرة (path push)؛ لم يتغير شيء (نفس نتائج البوابات: sanaaonline ما زال يفشل QUALITY_GATE، وسكنك 5 محجوزة)، وأُزيل trigger `workflow_run` منهما.
+
+## تحديث v6.36.0-rc.2 — حزمة إصدار موقّعة وموثّقة (2026-12-26)
+
+### 1) الحزمة
+- مجلد التوثيق: `release/v6.36.0-rc.2/` (RELEASE_PACKAGE.md، RELEASE_NOTES.md، INSTALL_GUIDE.md، SIGNING_FINGERPRINT.md، PRIVACY_TERMS_LINKS.md، STORE_LISTING_AR_EN.md، FILE_TABLE.md، CHECKSUMS.txt، DELIVERY_CHECKLIST.md، REQUIRED_FROM_OWNER.md، BLOCKERS.md).
+- الإصدار: `6.36.0-rc.2` (core 6.36.0، versionCode 6360000). وسم `v6.36.0-rc.2`. لا وسم `v7.0.0`.
+- بصمة توقيع واحدة (Android APK + AAB): `FDAE0D2593F79646DD077C2352D1682CBE9FCC3D27172A6D8EF9153EA765F48B` (SHA-256).
+- الأنظمة: Android (APK direct + AAB Play) + Windows (NSIS installer) + Web/PWA. iOS محظور (لا حساب Apple Developer).
+- لا إنشاء مفتاح توقيع ولا تخزين كلمات سر من الوكيل.
+
+### 2) ما هو جاهز في المستودع
+- Expo/EAS: `native/` (مستخدم) و `apps/admin-app/` (أدمن) — bundle IDs `com.vip.yemen` / `com.vipyemen.admin`.
+- Windows Electron: `apps/windows-app/` — appId `com.vipyemen.desktop`.
+- صور المتجر: `store-graphics/` (icon-512، feature-graphic-1024x500، 4 لقطات).
+- سياسة الخصوصية وشروط الاستخدام: `PRIVACY-POLICY.md`، `TERMS.md`، روابط حية على Vercel.
+- سير الإصدار: `.github/workflows/release.yml` (web + android + admin + windows + publish + pages).
+
+### 3) ما يحتاجه المالك
+- GitHub Secrets: `VIP_KEYSTORE_BASE64`، `STOREPASSWORD`، `KEYPASSWORD`، `KEYALIAS` (قائمة كاملة: `REQUIRED_FROM_OWNER.md`).
+- حساب Expo (اختياري، لبناءات EAS).
+- حساب Apple Developer + شهادة توزيع + provisioning profile (لـ iOS).
+- شهادة توقيع Windows (اختياري، لتوقيع المثبت).
+
+### 4) محظورات
+- iOS: لا حساب Apple Developer، لا شهادة، لا provisioning profile. لا IPA مرفق. التفاصيل: `BLOCKERS.md`.
+- Windows portable: غير مُعدّ (يحتاج target `portable` في electron-builder). راجع `INSTALL_GUIDE.md`.
+- Windows unsigned: SmartScreen تحذير (مقبول).
+- لا v7.0.0: الإصدار الذهبي يبقى محظوراً (قرار المالك).
+
+### 5) أمر المالك لدفع الوسم
+```
+git fetch origin main
+git tag -a v6.36.0-rc.2 "$(git rev-parse origin/main)" -m "ViP Yemen v6.36.0-rc.2"
+git push origin v6.36.0-rc.2
+```
+ثم مراقبة سير `release.yml`. كل الملفات (APK/AAB/EXE/ZIP) وأحجامها وبصماتها تُملأ by CI في GitHub Release.
+
+### 6) حالة الحالة المؤكدة (محدّثة 2026-12-26)
+- الإصدار الحالي في الملفات: `6.32.0` (package.json + native/app.json + apps/admin-app/app.json، versionCode 6320000). أعمال v6.33.0–v6.40.1 منشورة على الويب ضمن نفس الإصدار (لم يُرفع رقم الإصدار في الملفات؛ CI يشتقه من الوسم).
+- حزمة v6.36.0-rc.2 جاهزة للتوثيق والهيكل؛ البناء الفعلي happens in CI on tag push.
+- v7.0.0 غير جاهز (0/7 شروط).
