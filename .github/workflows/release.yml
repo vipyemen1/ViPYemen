@@ -521,12 +521,31 @@ jobs:
           set -euo pipefail
           test -f native/package-lock.json
           cd native && npm ci --legacy-peer-deps --no-audit --no-fund --ignore-scripts
-          # Unified strict-concurrency patch for all Expo SPM packages (single commit).
-          find node_modules -name 'Package.swift' -exec sed -i '' 's#swiftLanguageModes: \[\.v6\]#swiftLanguageModes: [.v5]#g' {} +
-          find node_modules -name 'Package.swift' -exec sed -i '' '/\.enableUpcomingFeature("NonisolatedNonsendingByDefault"),/d' {} +
-          find node_modules -name 'Package.swift' -exec sed -i '' '/\.enableUpcomingFeature("InferIsolatedConformances"),/d' {} +
-          (grep -rl 'swiftLanguageModes: \[.v6\]' node_modules && echo 'WARN: .v6 remaining') || echo 'no .v6 left'
-
+          # Unified strict-concurrency patch for all Expo SPM packages (one change, no incremental patching).
+          # Keep swift-tools-version 6.2 (do NOT lower it). Only change the Swift language mode from 6
+          # (strict concurrency enforced) to 5, and drop the two upcoming features that keep strict
+          # concurrency checks active even under Swift 5.
+          PATCHED=0
+          while IFS= read -r -d '' f; do
+            if grep -q -F 'swiftLanguageModes: [.v6]' "$f" || grep -q -F 'NonisolatedNonsendingByDefault' "$f" || grep -q -F 'InferIsolatedConformances' "$f"; then
+              sed -i '' -e 's#swiftLanguageModes: \[\.v6\]#swiftLanguageModes: [.v5]#g' \
+                -e '/\.enableUpcomingFeature("NonisolatedNonsendingByDefault"),/d' \
+                -e '/\.enableUpcomingFeature("InferIsolatedConformances"),/d' "$f"
+              PATCHED=$((PATCHED + 1))
+              echo "patched: ${f#node_modules/}"
+            fi
+          done < <(find node_modules -name 'Package.swift' -print0)
+          echo "Swift language-mode patch: modified $PATCHED Package.swift file(s)"
+          if [ "$PATCHED" -lt 1 ]; then
+            echo "::error::Unified Swift language-mode patch matched 0 Package.swift files"
+            exit 1
+          fi
+          REMAIN="$(find node_modules -name 'Package.swift' -exec grep -l -F 'swiftLanguageModes: [.v6]' {} + 2>/dev/null || true)"
+          if [ -n "$REMAIN" ]; then
+            echo "::error::Swift 6 language mode still declared in: $REMAIN"
+            exit 1
+          fi
+          echo "Swift language-mode patch verified: 0 files keep .v6 mode"
 
       - name: Set native version
         run: cd native && npm run version:set
@@ -543,7 +562,7 @@ jobs:
           set -euo pipefail
           cd native/ios
           if command -v pod >/dev/null 2>&1; then pod --version; else sudo gem install cocoapods; fi
-          pod install --repo-update
+          pod install --repo-update 2>&1 | tee "$GITHUB_WORKSPACE/cocoapods.log"
 
       - name: Build simulator app (.app)
         run: |
@@ -555,7 +574,7 @@ jobs:
           ls -la ios/*.xcworkspace
           test -e "$WORKSPACE"
           echo "WORKSPACE=[$WORKSPACE]"
-                     xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -sdk iphonesimulator -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim clean build CODE_SIGNING_ALLOWED=NO
+          xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -sdk iphonesimulator -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim clean build CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$GITHUB_WORKSPACE/xcodebuild-sim.log"
           APP_PATH="$(find build/sim/Build/Products -name '*.app' -type d | head -1)"
           test -n "$APP_PATH"
           echo "APP_PATH=$APP_PATH"
@@ -573,7 +592,7 @@ jobs:
           ls -la ios/*.xcworkspace
           test -e "$WORKSPACE"
           echo "WORKSPACE=[$WORKSPACE]"
-                     xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -sdk iphoneos -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build/device clean build CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" ARCHS=arm64 ONLY_ACTIVE_ARCH=NO
+          xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -sdk iphoneos -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build/device clean build CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" ARCHS=arm64 ONLY_ACTIVE_ARCH=NO 2>&1 | tee "$GITHUB_WORKSPACE/xcodebuild-device.log"
           APP_PATH="$(find build/device/Build/Products -name '*.app' -type d | head -1)"
           test -n "$APP_PATH"
           echo "APP_PATH=$APP_PATH"
@@ -632,6 +651,40 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Analyze iOS build result
+        if: always()
+        run: |
+          bash .github/scripts/analyze-ios-build.sh "$GITHUB_WORKSPACE/ios-status" \
+            "$GITHUB_WORKSPACE/xcodebuild-sim.log" \
+            "$GITHUB_WORKSPACE/xcodebuild-device.log" \
+            "$GITHUB_WORKSPACE/cocoapods.log"
+          {
+            echo "## iOS build analysis"
+            cat "$GITHUB_WORKSPACE/ios-status/status.txt" 2>/dev/null || true
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload iOS build status
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-status
+          path: ios-status/*
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload xcodebuild logs (always)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-build-logs
+          path: |
+            xcodebuild-sim.log
+            xcodebuild-device.log
+            cocoapods.log
+            ios-status/*
+          if-no-files-found: ignore
+          retention-days: 7
+
   publish:
     name: Publish GitHub release
     needs: [meta, web, android, admin, windows]
@@ -668,17 +721,55 @@ jobs:
           name: release-windows
           path: release-assets
 
-      - name: Download iOS artifacts
+      - name: Download iOS artifacts (optional)
+        id: dl_ios
+        continue-on-error: true
         uses: actions/download-artifact@v4
         with:
           name: release-ios
           path: release-assets
 
-      - name: List release payload
+      - name: Download iOS build status (optional)
+        id: dl_ios_status
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: ios-status
+          path: ios-status
+
+      - name: Verify release payload before publishing
+        id: verify
         run: |
           set -euo pipefail
+          echo "=== Received artifacts ==="
           ls -lh release-assets
-          test -n "$(find release-assets -maxdepth 1 -type f -print -quit)" || { echo "::error::No release files produced"; exit 1; }
+          find release-assets -maxdepth 1 -type f -printf '%f\n' | sort
+          shopt -s nullglob
+          files=(release-assets/*)
+          test ${#files[@]} -gt 0 || { echo "::error::No release files arrived"; exit 1; }
+          if ls release-assets/vip-yemen-ios-* >/dev/null 2>&1; then
+            echo "iOS artifacts: present (${#files[@]} files total)"
+            echo "has_ios=true" >> "$GITHUB_OUTPUT"
+            echo "ios_reason=present" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::iOS artifacts did not arrive. Publishing the other platforms with an explicit note."
+            REASON="iOS build failed in this release; no iOS artifact was produced."
+            if [ -f ios-status/status.txt ]; then
+              CAT="$(grep -m1 '^category: ' ios-status/status.txt | sed 's/^category: //' || true)"
+              ERR="$(grep -m1 '^first_error: ' ios-status/status.txt | sed 's/^first_error: //' || true)"
+              REASON="iOS build failed (${CAT:-unknown}): ${ERR:-see ios-build-logs artifact}"
+            fi
+            REASON="$(printf '%s' "$REASON" | tr '\n' ' ' | tr -d '"')"
+            echo "has_ios=false" >> "$GITHUB_OUTPUT"
+            echo "ios_reason=$REASON" >> "$GITHUB_OUTPUT"
+            echo "::warning::$REASON"
+          fi
+          {
+            echo "## Release payload"
+            echo '```'
+            find release-assets -maxdepth 1 -type f -printf '%f %s bytes\n' | sort
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Build SHA256SUMS.txt
         run: |
@@ -694,6 +785,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ needs.meta.outputs.tag }}
+          HAS_IOS: ${{ steps.verify.outputs.has_ios }}
+          IOS_REASON: ${{ steps.verify.outputs.ios_reason }}
         run: |
           set -euo pipefail
           NOTES="CHANGELOG-${TAG}.md"
@@ -711,6 +804,13 @@ jobs:
 
           تم فحص ملفات lock واستخدام npm ci لتثبيت الإصدارات المقفلة.
           EOF
+          fi
+          if [ "${HAS_IOS:-false}" != "true" ]; then
+            {
+              printf '\n---\n### ملاحظة iOS\n\n'
+              printf 'لم يُرفق بناء iOS في هذا الإصدار (فشل بناء iOS).\n\n'
+              printf '**السبب:** `%s`\n' "${IOS_REASON:-iOS build failed; no iOS artifact was produced}"
+            } >> /tmp/release-notes.md
           fi
           STATE="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft' 2>/dev/null || echo absent)"
           if [ "$STATE" = "absent" ]; then
