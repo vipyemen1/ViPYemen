@@ -1,0 +1,47 @@
+name: Guard Fix Execute + Live Test v6.40.1
+
+on:
+  push:
+    paths:
+      - scripts/guard-fix-live-v6401.mjs
+      - release/v6.40.0/GUARD_FIX_DRAFT.sql
+      - .github/workflows/guard-fix-live-v6401.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: guard-fix-live-v6401
+  cancel-in-progress: false
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - name: Execute approved guard fix and run live test
+        continue-on-error: true
+        env:
+          SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY || secrets.SUPABASE_ANON_KEY }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+        run: node scripts/guard-fix-live-v6401.mjs
+      - name: Commit report
+        if: always()
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add release/v6.40.0/GUARD_FIX_LIVE_REPORT.md release/v6.40.0/GUARD_FIX_LIVE_REPORT.json || true
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "docs(v6.40.1): guard fix live test report [skip ci]"
+          for i in 1 2 3; do
+            if git pull --rebase origin main && git push origin HEAD:main; then echo "pushed"; exit 0; fi
+            sleep 5
+          done
+          echo "::warning::could not push report after retries"
