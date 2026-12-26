@@ -474,10 +474,131 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  ios:
+    name: iOS · unsigned IPA + simulator build
+    needs: meta
+    runs-on: macos-latest
+    timeout-minutes: 45
+    env:
+      VIP_VERSION_NAME: ${{ needs.meta.outputs.version }}
+      VIP_VERSION_CODE: ${{ needs.meta.outputs.code }}
+      NODE_ENV: production
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Select Xcode
+        run: |
+          set -euo pipefail
+          sudo xcode-select -s /Applications/Xcode.app 2>/dev/null || true
+          xcodebuild -version
+
+      - name: Verify and install native dependencies
+        run: |
+          set -euo pipefail
+          test -f native/package-lock.json
+          cd native && npm ci --legacy-peer-deps --no-audit --no-fund --ignore-scripts
+
+      - name: Set native version
+        run: cd native && npm run version:set
+
+      - name: Expo prebuild (iOS)
+        run: |
+          set -euo pipefail
+          cd native
+          npx expo prebuild --platform ios --no-install --clean
+          ls ios/*.xcworkspace
+
+      - name: Build simulator app (.app)
+        run: |
+          set -euo pipefail
+          cd native
+          WORKSPACE="$(ls ios/*.xcworkspace | head -1)"
+          SCHEME="$(basename "$WORKSPACE" .xcworkspace)"
+          echo "Workspace=$WORKSPACE Scheme=$SCHEME"
+          xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -sdk iphonesimulator -configuration Release -derivedDataPath build/sim clean build CODE_SIGNING_ALLOWED=NO
+          APP_PATH="$(find build/sim -name '*.app' -type d | head -1)"
+          test -n "$APP_PATH"
+          echo "APP_PATH=$APP_PATH"
+          mkdir -p "$GITHUB_WORKSPACE/release-assets"
+          ( cd "$(dirname "$APP_PATH")" && zip -qry "$GITHUB_WORKSPACE/release-assets/vip-yemen-ios-simulator-unsigned-not-installable-${VIP_VERSION_NAME}.app.zip" "$(basename "$APP_PATH")" )
+          ls -lh "$GITHUB_WORKSPACE/release-assets"
+
+      - name: Build unsigned device IPA
+        run: |
+          set -euo pipefail
+          cd native
+          WORKSPACE="$(ls ios/*.xcworkspace | head -1)"
+          SCHEME="$(basename "$WORKSPACE" .xcworkspace)"
+          echo "Workspace=$WORKSPACE Scheme=$SCHEME"
+          xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -sdk iphoneos -configuration Release -derivedDataPath build/device clean build CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" ARCHS=arm64 ONLY_ACTIVE_ARCH=NO
+          APP_PATH="$(find build/device -name '*.app' -type d | head -1)"
+          test -n "$APP_PATH"
+          echo "APP_PATH=$APP_PATH"
+          mkdir -p "$GITHUB_WORKSPACE/release-assets"
+          rm -rf "$GITHUB_WORKSPACE/native/Payload"
+          mkdir -p "$GITHUB_WORKSPACE/native/Payload"
+          cp -R "$APP_PATH" "$GITHUB_WORKSPACE/native/Payload/"
+          ( cd "$GITHUB_WORKSPACE/native" && zip -qry "$GITHUB_WORKSPACE/release-assets/vip-yemen-ios-unsigned-not-installable-${VIP_VERSION_NAME}.ipa" Payload )
+          rm -rf "$GITHUB_WORKSPACE/native/Payload"
+          ls -lh "$GITHUB_WORKSPACE/release-assets"
+
+      - name: Write iOS build documentation
+        env:
+          TAG: ${{ needs.meta.outputs.tag }}
+        run: |
+          set -euo pipefail
+          cat > "$GITHUB_WORKSPACE/release-assets/ios-build-info-${VIP_VERSION_NAME}.md" <<'EOF'
+          # iOS Build — Unsigned (not installable)
+
+          Built on a macOS runner with `CODE_SIGNING_ALLOWED=NO` (no Apple Developer account).
+
+          Files:
+          - `vip-yemen-ios-unsigned-not-installable-<version>.ipa` — unsigned device IPA. Not installable on any device.
+          - `vip-yemen-ios-simulator-unsigned-not-installable-<version>.app.zip` — simulator build. Runs only in the iOS Simulator.
+
+          ## Why unsigned
+          No Apple Developer account / signing certificate is available in CI.
+
+          ## What is needed to sign and publish (when an Apple Developer account is created)
+          Store these as GitHub Secrets (Settings → Secrets and variables → Actions):
+          - `IOS_DISTRIBUTION_CERT_BASE64` — base64 of the .p12 distribution certificate
+          - `IOS_DISTRIBUTION_CERT_PASSWORD` — password for the .p12
+          - `IOS_PROVISIONING_PROFILE_BASE64` — base64 of the .mobileprovision (App Store or Ad Hoc)
+          - `APPLE_TEAM_ID` — 10-character team ID
+          - (optional) `APPLE_ID` and `APP_SPECIFIC_PASSWORD` for App Store upload via fastlane/altool
+
+          ## Convert unsigned → signed without code changes
+          1. Import the distribution certificate into a keychain on a macOS runner.
+          2. Install the provisioning profile.
+          3. Re-run the iOS build step with `CODE_SIGNING_ALLOWED=YES`,
+             `CODE_SIGN_IDENTITY="iPhone Distribution: <Team>"`, and
+             `PROVISIONING_PROFILE_SPECIFIER="<profile name>"`, then export an IPA via
+             `xcodebuild -exportArchive` with an ExportOptions.plist (method: app-store or ad-hoc).
+          4. Upload the signed IPA to App Store Connect (fastlane deliver / xcrun altool / Transporter).
+
+          No source code changes are required: the same Expo prebuild + xcodebuild pipeline is used;
+          only signing flags and secrets change.
+          EOF
+          ls -lh "$GITHUB_WORKSPACE/release-assets"
+
+      - name: Upload iOS artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-ios
+          path: release-assets/*
+          if-no-files-found: error
+          retention-days: 7
+
   publish:
     name: Publish GitHub release
-    needs: [meta, web, android, admin, windows]
-    if: always() && needs.web.result == 'success' && needs.android.result == 'success' && needs.admin.result == 'success' && needs.windows.result == 'success'
+    needs: [meta, web, android, admin, windows, ios]
+    if: always() && needs.web.result == 'success' && needs.android.result == 'success' && needs.admin.result == 'success' && needs.windows.result == 'success' && needs.ios.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -508,6 +629,12 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: release-windows
+          path: release-assets
+
+      - name: Download iOS artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: release-ios
           path: release-assets
 
       - name: List release payload

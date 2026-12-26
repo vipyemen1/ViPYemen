@@ -338,6 +338,32 @@ git push origin v6.36.0-rc.2
 ### 4) رابط الإصدار (بعد التشغيل)
 `https://github.com/vipyemen1/ViPYemen/releases/tag/v6.36.0-rc.2`
 
+## تحديث v6.36.0-rc.x — بناء iOS غير موقّع (دائم في كل إصدار) (2026-12-26)
+
+### 1) التغييرات
+- `.github/workflows/release.yml`: أُضيف job `ios` (runner `macos-latest`) يبني مشروع Expo/iOS بدون توقيع (`CODE_SIGNING_ALLOWED=NO`):
+  - `xcodebuild -sdk iphonesimulator` → `vip-yemen-ios-simulator-unsigned-not-installable-<version>.app.zip`
+  - `xcodebuild -sdk iphoneos` → `vip-yemen-ios-unsigned-not-installable-<version>.ipa`
+  - `ios-build-info-<version>.md` (توثيق داخل الحزمة).
+- job `publish` أصبح يعتمد على `ios` (`needs: [..., ios]`) وشرط `needs.ios.result == 'success'` → إذا فشل بناء iOS يفشل الإصدار كله (لا إصدار ناقص).
+- تُرفع ملفات iOS مع بقية ملفات الإصدار (web/android/admin/windows/ios).
+
+### 2) ما ينقص للتوقيع والنشر (عند إنشاء حساب Apple Developer)
+أسرار GitHub (Settings → Secrets and variables → Actions):
+- `IOS_DISTRIBUTION_CERT_BASE64` — base64 شهادة .p12
+- `IOS_DISTRIBUTION_CERT_PASSWORD` — كلمة مرور .p12
+- `IOS_PROVISIONING_PROFILE_BASE64` — base64 ملف .mobileprovision
+- `APPLE_TEAM_ID` — معرّف الفريق (10 أحرف)
+- (اختياري) `APPLE_ID` + `APP_SPECIFIC_PASSWORD` لرفع App Store عبر fastlane/altool
+
+### 3) التحويل من غير موقّع إلى موقّع دون تغيير الكود
+1. استيراد شهادة التوزيع إلى keychain على runner macOS.
+2. تثبيت provisioning profile.
+3. إعادة تشغيل خطوة iOS مع `CODE_SIGNING_ALLOWED=YES`، `CODE_SIGN_IDENTITY="iPhone Distribution: <Team>"`، `PROVISIONING_PROFILE_SPECIFIER="<profile>"`، ثم تصدير IPA عبر `xcodebuild -exportArchive` (ExportOptions.plist: method app-store/ad-hoc).
+4. رفع IPA الموقّع إلى App Store Connect (fastlane deliver / xcrun altool / Transporter).
+
+لا تغيير في الكود: نفس pipeline (Expo prebuild + xcodebuild)، только флаги التوقيع والأسرار.
+
 ### 5) حالة
 - التغييرات committed محلياً (commit سيُنشأ). PR #69 مفتوح للدمج.
 - v7.0.0 غير جاهز (0/7 شروط). لا وسم v7.0.0.
