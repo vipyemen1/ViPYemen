@@ -398,8 +398,10 @@ async function reprocessListings(sb: any, limit = 100, pendingOnly = true, force
       }
       if (currency && !existingFields.currency) stats.enriched_currency++;
 
-      let phone = extractYemeniPhone(`${r.title || ""} ${title} ${desc} ${page?.adText || ""} ${page?.phone || ""}`);
-      let phoneSource = phone ? "نص العنوان/الوصف" : "";
+      // v6.38.0: sakank wa.me phone from page HTML wins over the template blocklist.
+      const sakankPagePhone = sourceHost(sourceUrl) === "sakank.com" && /^\+?9677\d{8}$/.test(String(page?.phone || "").replace(/\s/g, "")) ? String(page?.phone) : "";
+      let phone = sakankPagePhone || extractYemeniPhone(`${r.title || ""} ${title} ${desc} ${page?.adText || ""} ${page?.phone || ""}`);
+      let phoneSource = phone ? (sakankPagePhone ? "صفحة المصدر (wa.me)" : "نص العنوان/الوصف") : "";
       if (!phone) {
         const oldPhone = String(existingFields.phone || r.contact_phone || "");
         const p = extractPhones(oldPhone)[0];
@@ -932,7 +934,8 @@ Deno.serve(async (req) => {
           const propertyType = page?.propertyType || detectPropertyType(adExtractText) || "";
           const area = page?.area || detectArea(`${adExtractText} ${desc} ${page?.adText || ""}`) || "";
           const purpose = page?.purpose || detectPurpose(adExtractText) || "";
-          const extractedPhone = extractYemeniPhone(`${item.title || ""} ${rawTitle0} ${desc} ${page?.phone || ""} ${page?.adText || ""}`);
+          const sakankPagePhone = sourceHost(sourceUrl) === "sakank.com" && /^\+?9677\d{8}$/.test(String(page?.phone || "").replace(/\s/g, "")) ? String(page?.phone) : "";
+          const extractedPhone = sakankPagePhone || extractYemeniPhone(`${item.title || ""} ${rawTitle0} ${desc} ${page?.phone || ""} ${page?.adText || ""}`);
           const phones = extractedPhone ? [extractedPhone.replace(/\D/g, "")] : (page?.phone ? [String(page.phone).replace(/\D/g, "")] : extractPhones(`${rawTitle} ${desc}`));
           const contactPhone = extractedPhone || (phones[0] ? `+${phones[0]}` : null);
           const fields: Record<string, any> = {};
