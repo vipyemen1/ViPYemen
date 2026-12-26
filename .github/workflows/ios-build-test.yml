@@ -41,6 +41,8 @@ jobs:
           set -euo pipefail
           test -f native/package-lock.json
           cd native && npm ci --legacy-peer-deps --no-audit --no-fund --ignore-scripts
+          find node_modules -name 'Package.swift' -exec sed -i '' 's#// swift-tools-version: 6\.2#// swift-tools-version: 5.9#g' {} +
+          grep -rl 'swift-tools-version: 6.2' node_modules || echo 'no 6.2 left'
 
       - name: Set native version
         run: cd native && npm run version:set
