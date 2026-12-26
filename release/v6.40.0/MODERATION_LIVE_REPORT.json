@@ -1,0 +1,151 @@
+{
+  "at": "2026-12-26T01:58:11.767Z",
+  "mode": "MODERATION_LIVE_V6400",
+  "sql": {
+    "executed": true,
+    "via": "management_api",
+    "status": 201,
+    "error": null,
+    "fallback_statements": null
+  },
+  "test_user": {
+    "id": "cd26a48c-89d9-4934-a040-107e2054130e",
+    "email": "moderation-test-1798250295736@example.org",
+    "role_created": "authenticated"
+  },
+  "steps": {
+    "profile_init": {
+      "status": 200,
+      "role": "user"
+    },
+    "signin_user": {
+      "status": 200,
+      "ok": true,
+      "error": null
+    },
+    "create_promotion": {
+      "status": 201,
+      "ok": true,
+      "promotion_id": "4e7de01c-3830-47ec-90bf-ee842068c783",
+      "row_status": "pending_review",
+      "user_id": "cd26a48c-89d9-4934-a040-107e2054130e",
+      "error": null
+    },
+    "user_cannot_edit_admin_fields": {
+      "status": 403,
+      "ok": false,
+      "blocked": false,
+      "error": "{\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"new row violates row-level security policy for table \\\"user_promotions\\\"\"}"
+    },
+    "promote_test_admin": {
+      "status": 200,
+      "role": "admin"
+    },
+    "signin_admin": {
+      "status": 200,
+      "ok": true,
+      "error": null
+    },
+    "admin_approve": {
+      "status": 200,
+      "ok": true,
+      "row_status": "approved",
+      "error": null
+    },
+    "admin_publish": {
+      "status": 200,
+      "ok": true,
+      "row_status": "published",
+      "published_at": "2026-12-26T01:58:19.911+00:00",
+      "error": null
+    },
+    "create_manual_listing": {
+      "status": 201,
+      "ok": true,
+      "listing_id": "e4c2cade-13a7-4b77-8b55-e8e4d7b3b719",
+      "error": null
+    },
+    "manual_delete": {
+      "status": 200,
+      "ok": true,
+      "result": true,
+      "error": null
+    },
+    "revoke_test_admin": {
+      "status": 200,
+      "role": "user"
+    }
+  },
+  "audit_log": [
+    {
+      "id": 1,
+      "entity_type": "promotion",
+      "entity_id": "4e7de01c-3830-47ec-90bf-ee842068c783",
+      "actor_id": "cd26a48c-89d9-4934-a040-107e2054130e",
+      "actor_email": null,
+      "action": "status_change",
+      "status_before": "pending_review",
+      "status_after": "approved",
+      "reason": "اعتماد اختبار الرقابة v6.40.0",
+      "changes": {
+        "admin_note": true
+      },
+      "created_at": "2026-12-26T01:58:19.788711+00:00"
+    },
+    {
+      "id": 2,
+      "entity_type": "promotion",
+      "entity_id": "4e7de01c-3830-47ec-90bf-ee842068c783",
+      "actor_id": "cd26a48c-89d9-4934-a040-107e2054130e",
+      "actor_email": null,
+      "action": "status_change",
+      "status_before": "approved",
+      "status_after": "published",
+      "reason": "نشر اختبار الرقابة v6.40.0",
+      "changes": {
+        "admin_note": true
+      },
+      "created_at": "2026-12-26T01:58:20.321232+00:00"
+    },
+    {
+      "id": 3,
+      "entity_type": "listing",
+      "entity_id": "e4c2cade-13a7-4b77-8b55-e8e4d7b3b719",
+      "actor_id": "cd26a48c-89d9-4934-a040-107e2054130e",
+      "actor_email": null,
+      "action": "delete_manual",
+      "status_before": "pending_review",
+      "status_after": null,
+      "reason": "إعلان يدوي مخالف — حذف تجريبي مسجل السبب (v6.40.0)",
+      "changes": {},
+      "created_at": "2026-12-26T01:58:21.04664+00:00"
+    }
+  ],
+  "evidence": {
+    "listing_after_delete": [],
+    "listing_deleted": true,
+    "delete_manual_rows_for_listing": 1,
+    "actors": [
+      {
+        "id": "cd26a48c-89d9-4934-a040-107e2054130e",
+        "email": "moderation-test-1798250295736@example.org",
+        "role": "admin"
+      }
+    ],
+    "append_only_blocks_update": {
+      "status": 400,
+      "ok": false,
+      "error": "{\"code\":\"P0001\",\"details\":null,\"hint\":null,\"message\":\"moderation_audit_log is append-only\"}"
+    }
+  },
+  "error": null,
+  "summary": {
+    "sql_executed": true,
+    "promotion_created_held": true,
+    "user_blocked_from_admin_fields": false,
+    "admin_approved": true,
+    "admin_published": true,
+    "manual_deleted": true,
+    "delete_logged_once": true
+  }
+}
