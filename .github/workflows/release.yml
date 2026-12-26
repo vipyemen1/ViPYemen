@@ -528,7 +528,9 @@ jobs:
           WORKSPACE="$(ls ios/*.xcworkspace | head -1)"
           SCHEME="$(basename "$WORKSPACE" .xcworkspace)"
           echo "Workspace=$WORKSPACE Scheme=$SCHEME"
-          xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -sdk iphonesimulator -configuration Release -derivedDataPath build/sim clean build CODE_SIGNING_ALLOWED=NO
+          ls -la ios/*.xcworkspace
+          test -f "$WORKSPACE"
+          xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -sdk iphonesimulator -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim clean build CODE_SIGNING_ALLOWED=NO
           APP_PATH="$(find build/sim/Build/Products -name '*.app' -type d | head -1)"
           test -n "$APP_PATH"
           echo "APP_PATH=$APP_PATH"
@@ -543,7 +545,9 @@ jobs:
           WORKSPACE="$(ls ios/*.xcworkspace | head -1)"
           SCHEME="$(basename "$WORKSPACE" .xcworkspace)"
           echo "Workspace=$WORKSPACE Scheme=$SCHEME"
-          xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -sdk iphoneos -configuration Release -derivedDataPath build/device clean build CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" ARCHS=arm64 ONLY_ACTIVE_ARCH=NO
+          ls -la ios/*.xcworkspace
+          test -f "$WORKSPACE"
+          xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -sdk iphoneos -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build/device clean build CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" ARCHS=arm64 ONLY_ACTIVE_ARCH=NO
           APP_PATH="$(find build/device/Build/Products -name '*.app' -type d | head -1)"
           test -n "$APP_PATH"
           echo "APP_PATH=$APP_PATH"
