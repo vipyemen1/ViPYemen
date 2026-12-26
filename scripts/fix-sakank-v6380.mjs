@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs'; // v6.38.0 live recheck
 const BASE = (process.env.SUPABASE_URL || 'https://yubjinfqrrikxpcuwdum.supabase.co').replace(/\/$/, '');
 const KEY = String(process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
 if (!KEY) { console.error('missing key'); process.exit(1); }
