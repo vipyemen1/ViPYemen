@@ -143,20 +143,20 @@ export function AdminOffers({ token }: { token: string }) {
                   </div>
                   <p className="mt-1 line-clamp-2 text-xs text-ink-300">{offer.description}</p>
                   <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] font-bold">
-                    {offer.offerPrice !== undefined && <span className="text-gold-300">{offer.offerPrice.toLocaleString("en-US")} ريال</span>}
+                    {offer?.offerPrice !== undefined && <span className="text-gold-300">{Number(offer.offerPrice).toLocaleString("en-US")} ريال</span>}
                     {offer.discountPercent !== undefined && <span className="text-rose-300">خصم {offer.discountPercent}%</span>}
                     {offer.videoUrl && (
                       <span className="flex items-center gap-1 text-sky-300"><PlayCircle className="h-3.5 w-3.5" /> فيديو</span>
                     )}
                     <span className="text-ink-400">{formatDateTime(offer.createdAt)}</span>
                   </div>
-                  {(offer.publishedTo?.length > 0 || offer.status === "published") && (
+                  {(Array.isArray(offer?.publishedTo) && offer.publishedTo.length > 0 || offer?.status === "published") && (
                     <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                       <span className="text-[10px] font-black text-ink-400">القنوات:</span>
-                      {(offer.publishedTo ?? []).length === 0 ? (
+                      {(Array.isArray(offer?.publishedTo) ? offer.publishedTo : []).length === 0 ? (
                         <span className="text-[10px] font-bold text-ink-400">لم يُنشر للقنوات بعد</span>
                       ) : (
-                        (offer.publishedTo as string[]).map((ch) => (
+                        (Array.isArray(offer?.publishedTo) ? offer.publishedTo : []).map((ch) => (
                           <span
                             key={ch}
                             className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-black ${
