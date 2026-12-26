@@ -512,7 +512,7 @@ jobs:
           set -euo pipefail
           cd native
           npx expo prebuild --platform ios --no-install --clean
-          ls ios/*.xcworkspace
+          ls ios/*.xcodeproj
 
       - name: Install CocoaPods
         run: |
