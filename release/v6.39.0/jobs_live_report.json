@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-26T00:59:38.829Z",
+  "at": "2026-12-26T01:03:02.014Z",
   "pauseTest": {
     "before": false,
     "pausedWorker": {
@@ -36,7 +36,7 @@
       "status": 200,
       "json": {
         "ok": true,
-        "run_id": "db96ed01-4be8-4906-ba25-9fafc20215e6",
+        "run_id": "0f3d6a78-1f07-426c-8f3d-c2bda27b487d",
         "claimed": 0,
         "done": 0,
         "skipped": 0,
@@ -46,8 +46,8 @@
         "results": []
       }
     },
-    "activeBefore": 31,
-    "activeAfterResume": 31,
+    "activeBefore": 41,
+    "activeAfterResume": 41,
     "ok": true
   },
   "jobsSync": {
@@ -60,100 +60,78 @@
           "source": "HR Yemen",
           "source_key": "yemenhr",
           "fetched": 50,
-          "inserted": 8,
+          "inserted": 6,
           "pending": 0,
-          "published": 8,
-          "telegram_queued": 8,
-          "skipped_duplicate": 2,
+          "published": 6,
+          "telegram_queued": 6,
+          "skipped_duplicate": 12,
           "held_reasons": {
-            "غير ذات صلة باليمن": 1,
-            "duplicate": 1
+            "duplicate": 11,
+            "غير ذات صلة باليمن": 1
           },
           "items": [
             {
-              "id": "af927466-e46b-42c6-aede-72c2080e7f06",
-              "title": "Quality Improvement Focal Point",
-              "organization": "MSF",
-              "city": "Hajjah (Abs) | Posted: 24 Dec",
+              "id": "333ad01a-b291-49ac-bf76-efb781127325",
+              "title": "Project Manager",
+              "organization": "SSFD",
+              "city": "Bakil Al Mir District, Hajjah Governorate",
               "deadline": "2027-01-02",
-              "applyUrl": "https://yemenhr.com/jobs/quality-improvement-focal-point-msf-hajjah-abs-bacebe9a",
+              "applyUrl": "https://yemenhr.com/jobs/project-manager-ssfd-hajjah-ac876587",
               "status": "active",
               "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)",
               "reasons": []
             },
             {
-              "id": "a4f70f58-be84-4b5c-8354-fd31cb832e93",
-              "title": "مدير مختبرات بيطرية",
+              "id": "2bd3b487-7c46-4b86-af66-4c58605be052",
+              "title": "WASH Assistant",
+              "organization": "SSFD",
+              "city": "Bakil Al Mir District, Hajjah Governorate",
+              "deadline": "2027-01-02",
+              "applyUrl": "https://yemenhr.com/jobs/wash-assistant-ssfd-hajjah-201426e9",
+              "status": "active",
+              "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)",
+              "reasons": []
+            },
+            {
+              "id": "dd49de17-c192-4437-951d-25c2652408b0",
+              "title": "WASH Project Engineer",
+              "organization": "SSFD",
+              "city": "Bakil Al Mir District, Hajjah Governorate",
+              "deadline": "2027-01-02",
+              "applyUrl": "https://yemenhr.com/jobs/wash-project-engineer-ssfd-hajjah-46f46921",
+              "status": "active",
+              "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)",
+              "reasons": []
+            },
+            {
+              "id": "f64b2e68-d653-4577-89d4-bf374609bdee",
+              "title": "Project Manager",
+              "organization": "Al-Twasul",
+              "city": "Marib Governorate, Yemen; regular field travel and occasional travel to Aden",
+              "deadline": "2027-01-02",
+              "applyUrl": "https://yemenhr.com/jobs/project-manager-al-twasul-marib-02859383",
+              "status": "active",
+              "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)",
+              "reasons": []
+            },
+            {
+              "id": "7ade585a-e830-4478-9dba-a7e89e271669",
+              "title": "مراجع حسابات",
               "organization": "Confidential",
-              "city": "Hajjah (14) Jobs in Aden (12) Jobs i",
+              "city": "sanaa-9b64e579 --> Close Track Your",
+              "deadline": "2027-01-20",
+              "applyUrl": "https://yemenhr.com/jobs/mragaa-hsabat-confidential-sanaa-9b64e579",
+              "status": "active",
+              "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)",
+              "reasons": []
+            },
+            {
+              "id": "131868a7-0e98-4904-963e-24d63595d958",
+              "title": "Senior Communications and Media Officer",
+              "organization": "Oxfam",
+              "city": "Aden | Posted: 22 Dec",
               "deadline": "2027-01-05",
-              "applyUrl": "https://yemenhr.com/jobs/mdyr-mkhtbrat-bytry-confidential-saudi-arabia-22e57a1d",
-              "status": "active",
-              "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)",
-              "reasons": []
-            },
-            {
-              "id": "d2828528-6d9f-443c-8c07-2ffbb8c4d197",
-              "title": "Admin Assistant",
-              "organization": "SSFD",
-              "city": "Hajjah City, Hajjah Governorate",
-              "deadline": "2027-01-02",
-              "applyUrl": "https://yemenhr.com/jobs/admin-assistant-ssfd-hajjah-92669ace",
-              "status": "active",
-              "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)",
-              "reasons": []
-            },
-            {
-              "id": "2791971d-ae5c-4b8b-8418-0e4419ad9835",
-              "title": "District Coordinator",
-              "organization": "SSFD",
-              "city": "Bakil Al Mir District, Hajjah Governorate",
-              "deadline": "2027-01-02",
-              "applyUrl": "https://yemenhr.com/jobs/district-coordinator-ssfd-hajjah-d8a99067",
-              "status": "active",
-              "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)",
-              "reasons": []
-            },
-            {
-              "id": "80c3e5ac-7b33-4fac-8762-2f0e2702ae08",
-              "title": "Finance Officer",
-              "organization": "SSFD",
-              "city": "Hajjah City, Hajjah Governorate",
-              "deadline": "2027-01-02",
-              "applyUrl": "https://yemenhr.com/jobs/finance-officer-ssfd-hajjah-ef0c9a25",
-              "status": "active",
-              "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)",
-              "reasons": []
-            },
-            {
-              "id": "947b0ea3-c20c-4c94-83dd-61be338239d8",
-              "title": "FSL Officer",
-              "organization": "SSFD",
-              "city": "Bakil Al Mir District, Hajjah Governorate",
-              "deadline": "2027-01-02",
-              "applyUrl": "https://yemenhr.com/jobs/fsl-officer-ssfd-hajjah-9a336531",
-              "status": "active",
-              "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)",
-              "reasons": []
-            },
-            {
-              "id": "99169639-1927-4786-aa3b-f225d782e790",
-              "title": "Logistics Officer",
-              "organization": "SSFD",
-              "city": "Hajjah City, Hajjah Governorate",
-              "deadline": "2027-01-02",
-              "applyUrl": "https://yemenhr.com/jobs/logistics-officer-ssfd-hajjah-c0686ccc",
-              "status": "active",
-              "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)",
-              "reasons": []
-            },
-            {
-              "id": "e1aa0217-7f99-46e1-8f6b-07305ed87e6f",
-              "title": "MEAL Officer",
-              "organization": "SSFD",
-              "city": "Bakil Al Mir District, Hajjah Governorate",
-              "deadline": "2027-01-02",
-              "applyUrl": "https://yemenhr.com/jobs/meal-officer-ssfd-hajjah-18102652",
+              "applyUrl": "https://yemenhr.com/jobs/senior-communications-and-media-officer-oxfam-aden-e6cd7c3d",
               "status": "active",
               "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)",
               "reasons": []
@@ -165,141 +143,81 @@
           "source": "باب اليمن",
           "source_key": "al-yemen",
           "fetched": 1826,
-          "inserted": 2,
+          "inserted": 0,
           "pending": 0,
-          "published": 2,
-          "telegram_queued": 2,
-          "skipped_duplicate": 9,
+          "published": 0,
+          "telegram_queued": 0,
+          "skipped_duplicate": 13,
           "held_reasons": {
-            "duplicate": 9
+            "duplicate": 13
           },
-          "items": [
-            {
-              "id": "31e7275d-f15e-435a-945f-b6b2405a2480",
-              "title": "Operations Officer",
-              "organization": "INSO",
-              "city": "عدن",
-              "deadline": "2026-12-30",
-              "applyUrl": "https://yemenhr.com/jobs/operations-officer-inso-aden-87638a10",
-              "status": "active",
-              "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)",
-              "reasons": []
-            },
-            {
-              "id": "1a5a02a1-16f5-45f6-b92b-4656a02133dd",
-              "title": "Mental Health Supervisor",
-              "organization": "MSF",
-              "city": "عدن, لحج",
-              "deadline": "2026-12-28",
-              "applyUrl": "https://yemenhr.com/jobs/mental-health-supervisor-msf-aden-6151d08e",
-              "status": "active",
-              "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)",
-              "reasons": []
-            }
-          ],
+          "items": [],
           "error": null
         }
       ]
     },
-    "text": "{\"ok\":true,\"jobs_sync\":[{\"source\":\"HR Yemen\",\"source_key\":\"yemenhr\",\"fetched\":50,\"inserted\":8,\"pending\":0,\"published\":8,\"telegram_queued\":8,\"skipped_duplicate\":2,\"held_reasons\":{\"غير ذات صلة باليمن\":1,\"duplicate\":1},\"items\":[{\"id\":\"af927466-e46b-42c6-aede-72c2080e7f06\",\"title\":\"Quality Improvement Focal Point\",\"organization\":\"MSF\",\"city\":\"Hajjah (Abs) | Posted: 24 Dec\",\"deadline\":\"2027-01-02\",\"applyUrl\":\"https://yemenhr.com/jobs/quality-improvement-focal-point-msf-hajjah-abs-bacebe9a\",\"status\":\"active\",\"admin_note\":\"بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)\",\"reasons\":[]},{\"id\":\"a4f70f"
+    "text": "{\"ok\":true,\"jobs_sync\":[{\"source\":\"HR Yemen\",\"source_key\":\"yemenhr\",\"fetched\":50,\"inserted\":6,\"pending\":0,\"published\":6,\"telegram_queued\":6,\"skipped_duplicate\":12,\"held_reasons\":{\"duplicate\":11,\"غير ذات صلة باليمن\":1},\"items\":[{\"id\":\"333ad01a-b291-49ac-bf76-efb781127325\",\"title\":\"Project Manager\",\"organization\":\"SSFD\",\"city\":\"Bakil Al Mir District, Hajjah Governorate\",\"deadline\":\"2027-01-02\",\"applyUrl\":\"https://yemenhr.com/jobs/project-manager-ssfd-hajjah-ac876587\",\"status\":\"active\",\"admin_note\":\"بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)\",\"reasons\":[]},{\"id\":\"2bd3b487-7c46-4b86-af66-4c"
   },
   "worker": {
     "status": 200,
     "ok": true,
     "json": {
       "ok": true,
-      "run_id": "2c2308ac-8bda-4fe6-880b-25bed593fdc7",
-      "claimed": 10,
-      "done": 10,
+      "run_id": "56ddf0f2-218e-4228-8cd2-b143fa51c58e",
+      "claimed": 6,
+      "done": 6,
       "skipped": 0,
       "retried": 0,
       "failed": 0,
       "status": "ok",
       "results": [
         {
-          "id": "e7c0a678-7c37-430d-8f46-83c40cd9de96",
+          "id": "3e719f26-a33a-48f2-b1d6-530cb67d6625",
           "type": "telegram_publish",
           "outcome": "published",
-          "listing_id": "af927466-e46b-42c6-aede-72c2080e7f06",
-          "message_id": 204
+          "listing_id": "333ad01a-b291-49ac-bf76-efb781127325",
+          "message_id": 214
         },
         {
-          "id": "cc56611f-0989-4a22-ab91-3a4fa863a7af",
+          "id": "44a18f4c-ad5c-4d9b-81af-6a692a87e6b6",
           "type": "telegram_publish",
           "outcome": "published",
-          "listing_id": "a4f70f58-be84-4b5c-8354-fd31cb832e93",
-          "message_id": 205
+          "listing_id": "2bd3b487-7c46-4b86-af66-4c58605be052",
+          "message_id": 215
         },
         {
-          "id": "d962548f-b189-47b8-88a5-e51400673522",
+          "id": "a4822fc3-f179-4953-9c2f-4a4a3f53211e",
           "type": "telegram_publish",
           "outcome": "published",
-          "listing_id": "80c3e5ac-7b33-4fac-8762-2f0e2702ae08",
-          "message_id": 206
+          "listing_id": "dd49de17-c192-4437-951d-25c2652408b0",
+          "message_id": 216
         },
         {
-          "id": "8cd0d419-ca69-4ab3-bff2-f79c8bf97668",
+          "id": "33b348a5-ef78-4795-b466-5b53696f8d20",
           "type": "telegram_publish",
           "outcome": "published",
-          "listing_id": "99169639-1927-4786-aa3b-f225d782e790",
-          "message_id": 207
+          "listing_id": "f64b2e68-d653-4577-89d4-bf374609bdee",
+          "message_id": 217
         },
         {
-          "id": "a072e82a-7842-4938-a591-0268df8b66e3",
+          "id": "c27afeb5-836a-4e84-af5b-f953d2f5e3ec",
           "type": "telegram_publish",
           "outcome": "published",
-          "listing_id": "e1aa0217-7f99-46e1-8f6b-07305ed87e6f",
-          "message_id": 208
+          "listing_id": "7ade585a-e830-4478-9dba-a7e89e271669",
+          "message_id": 218
         },
         {
-          "id": "94deba35-d2b1-47a0-b7d0-c0d5de208ecb",
+          "id": "7864bf2c-bbab-4910-9603-6a11584e4ee8",
           "type": "telegram_publish",
           "outcome": "published",
-          "listing_id": "31e7275d-f15e-435a-945f-b6b2405a2480",
-          "message_id": 209
-        },
-        {
-          "id": "3376a245-99aa-4ca1-8e67-10bee0f566d5",
-          "type": "telegram_publish",
-          "outcome": "published",
-          "listing_id": "d2828528-6d9f-443c-8c07-2ffbb8c4d197",
-          "message_id": 210
-        },
-        {
-          "id": "7b8834fa-9b84-4ac7-b178-6f1d58444a6c",
-          "type": "telegram_publish",
-          "outcome": "published",
-          "listing_id": "947b0ea3-c20c-4c94-83dd-61be338239d8",
-          "message_id": 211
-        },
-        {
-          "id": "d55aa977-71f1-4e3a-9581-3465ba854f14",
-          "type": "telegram_publish",
-          "outcome": "published",
-          "listing_id": "2791971d-ae5c-4b8b-8418-0e4419ad9835",
-          "message_id": 212
-        },
-        {
-          "id": "4c19936c-1439-4ea5-8d48-4ba83ce48edd",
-          "type": "telegram_publish",
-          "outcome": "published",
-          "listing_id": "1a5a02a1-16f5-45f6-b92b-4656a02133dd",
-          "message_id": 213
+          "listing_id": "131868a7-0e98-4904-963e-24d63595d958",
+          "message_id": 219
         }
       ]
     },
-    "text": "{\"ok\":true,\"run_id\":\"2c2308ac-8bda-4fe6-880b-25bed593fdc7\",\"claimed\":10,\"done\":10,\"skipped\":0,\"retried\":0,\"failed\":0,\"status\":\"ok\",\"results\":[{\"id\":\"e7c0a678-7c37-430d-8f46-83c40cd9de96\",\"type\":\"telegram_publish\",\"outcome\":\"published\",\"listing_id\":\"af927466-e46b-42c6-aede-72c2080e7f06\",\"message_id\":204},{\"id\":\"cc56611f-0989-4a22-ab91-3a4fa863a7af\",\"type\":\"telegram_publish\",\"outcome\":\"published\",\"listing_id\":\"a4f70f58-be84-4b5c-8354-fd31cb832e93\",\"message_id\":205},{\"id\":\"d962548f-b189-47b8-88a5-e51400673522\",\"type\":\"telegram_publish\",\"outcome\":\"published\",\"listing_id\":\"80c3e5ac-7b33-4fac-8762-2"
+    "text": "{\"ok\":true,\"run_id\":\"56ddf0f2-218e-4228-8cd2-b143fa51c58e\",\"claimed\":6,\"done\":6,\"skipped\":0,\"retried\":0,\"failed\":0,\"status\":\"ok\",\"results\":[{\"id\":\"3e719f26-a33a-48f2-b1d6-530cb67d6625\",\"type\":\"telegram_publish\",\"outcome\":\"published\",\"listing_id\":\"333ad01a-b291-49ac-bf76-efb781127325\",\"message_id\":214},{\"id\":\"44a18f4c-ad5c-4d9b-81af-6a692a87e6b6\",\"type\":\"telegram_publish\",\"outcome\":\"published\",\"listing_id\":\"2bd3b487-7c46-4b86-af66-4c58605be052\",\"message_id\":215},{\"id\":\"a4822fc3-f179-4953-9c2f-4a4a3f53211e\",\"type\":\"telegram_publish\",\"outcome\":\"published\",\"listing_id\":\"dd49de17-c192-4437-951d-25c"
   },
   "sources": [
-    {
-      "id": "348981ee-30aa-4ea7-b0e9-702161e25253",
-      "name": "باب اليمن",
-      "url": "https://al-yemen.com/",
-      "is_active": true,
-      "last_status": "ok_with_errors",
-      "last_run_at": "2026-12-26T00:54:26.84+00:00",
-      "feed_items": 1826
-    },
     {
       "id": "255a1459-2f93-40d3-a8f1-a129f8cbdbad",
       "name": "باب اليمن",
@@ -310,25 +228,45 @@
       "feed_items": 1826
     },
     {
+      "id": "348981ee-30aa-4ea7-b0e9-702161e25253",
+      "name": "باب اليمن",
+      "url": "https://al-yemen.com/",
+      "is_active": true,
+      "last_status": "jobs_parser_v6.39.0",
+      "last_run_at": "2026-12-26T01:03:14.406+00:00",
+      "feed_items": 1826
+    },
+    {
       "id": "3e126adc-4d24-4a11-8c01-ba0cc7d689b0",
       "name": "Yemen HR",
       "url": "https://yemenhr.com/",
       "is_active": true,
       "last_status": "jobs_parser_v6.39.0",
-      "last_run_at": "2026-12-26T00:59:50.925+00:00",
+      "last_run_at": "2026-12-26T01:03:14.406+00:00",
       "feed_items": 50
     }
   ],
   "logs": [
     {
-      "run_at": "2026-12-26T00:59:50.925+00:00",
+      "run_at": "2026-12-26T01:03:14.406+00:00",
+      "source_id": "348981ee-30aa-4ea7-b0e9-702161e25253",
+      "fetched": 1826,
+      "inserted": 0,
+      "pending": 0,
+      "published": 0,
+      "skipped_duplicate": 13,
+      "telegram_posted": 0,
+      "error": null
+    },
+    {
+      "run_at": "2026-12-26T01:03:14.406+00:00",
       "source_id": "3e126adc-4d24-4a11-8c01-ba0cc7d689b0",
       "fetched": 50,
-      "inserted": 8,
+      "inserted": 6,
       "pending": 0,
-      "published": 8,
-      "skipped_duplicate": 2,
-      "telegram_posted": 8,
+      "published": 6,
+      "skipped_duplicate": 12,
+      "telegram_posted": 6,
       "error": null
     },
     {
@@ -340,6 +278,17 @@
       "published": 2,
       "skipped_duplicate": 9,
       "telegram_posted": 2,
+      "error": null
+    },
+    {
+      "run_at": "2026-12-26T00:59:50.925+00:00",
+      "source_id": "3e126adc-4d24-4a11-8c01-ba0cc7d689b0",
+      "fetched": 50,
+      "inserted": 8,
+      "pending": 0,
+      "published": 8,
+      "skipped_duplicate": 2,
+      "telegram_posted": 8,
       "error": null
     },
     {
@@ -399,28 +348,6 @@
     },
     {
       "run_at": "2026-12-23T20:38:30.687+00:00",
-      "source_id": "255a1459-2f93-40d3-a8f1-a129f8cbdbad",
-      "fetched": 11,
-      "inserted": 0,
-      "pending": 0,
-      "published": 0,
-      "skipped_duplicate": 7,
-      "telegram_posted": 0,
-      "error": null
-    },
-    {
-      "run_at": "2026-12-23T20:31:10.865+00:00",
-      "source_id": "255a1459-2f93-40d3-a8f1-a129f8cbdbad",
-      "fetched": 11,
-      "inserted": 0,
-      "pending": 0,
-      "published": 0,
-      "skipped_duplicate": 7,
-      "telegram_posted": 0,
-      "error": null
-    },
-    {
-      "run_at": "2026-12-23T20:21:58.129+00:00",
       "source_id": "255a1459-2f93-40d3-a8f1-a129f8cbdbad",
       "fetched": 11,
       "inserted": 0,
