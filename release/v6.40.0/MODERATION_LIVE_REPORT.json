@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-26T01:58:11.767Z",
+  "at": "2026-12-26T02:20:31.337Z",
   "mode": "MODERATION_LIVE_V6400",
   "sql": {
     "executed": true,
@@ -9,8 +9,8 @@
     "fallback_statements": null
   },
   "test_user": {
-    "id": "cd26a48c-89d9-4934-a040-107e2054130e",
-    "email": "moderation-test-1798250295736@example.org",
+    "id": "7bda22ca-d44f-44c1-884f-8b11bc78cae5",
+    "email": "moderation-test-1798251635155@example.org",
     "role_created": "authenticated"
   },
   "steps": {
@@ -26,16 +26,22 @@
     "create_promotion": {
       "status": 201,
       "ok": true,
-      "promotion_id": "4e7de01c-3830-47ec-90bf-ee842068c783",
+      "promotion_id": "6a5f979a-5830-4573-b4f8-951d5d54f621",
       "row_status": "pending_review",
-      "user_id": "cd26a48c-89d9-4934-a040-107e2054130e",
+      "user_id": "7bda22ca-d44f-44c1-884f-8b11bc78cae5",
       "error": null
     },
-    "user_cannot_edit_admin_fields": {
+    "user_cannot_change_status": {
       "status": 403,
       "ok": false,
-      "blocked": false,
+      "blocked": true,
       "error": "{\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"new row violates row-level security policy for table \\\"user_promotions\\\"\"}"
+    },
+    "user_cannot_edit_admin_fields": {
+      "status": 200,
+      "ok": true,
+      "blocked": false,
+      "error": "[{\"id\":\"6a5f979a-5830-4573-b4f8-951d5d54f621\",\"user_id\":\"7bda22ca-d44f-44c1-884f-8b11bc78cae5\",\"title\":\"عرض تجريبي للاختبار — شقة للإيجار في صنعاء\",\"description\":\"هذا عرض تجريبي أُنشئ آلياً لاختبار رقابة العروض: يُحجز للمراجعة ثم يُعتمد ويُنشر، ولا يمكن للمستخدم تعديل الحقول الإدارية.\",\"images\":[],\"price\":75000,\"currency\":\"YER\",\"city\":\"صنعاء\",\"contact_phone\":\"+967770000001\",\"duration_days\":7,\"category\":\"offers\",\"listing_id\":null,\"status\":\"pending_review\",\"rejection_reason\":\"محاولة\",\"admin_note\":\"محاولة تعديل من المستخدم\",\"reviewed_by\":null,\"reviewed_at\":null,\"published_at\":null,\"expires_at\":null,\"created_at\":\"2026-12-26T02:20:37.900317+00:00\",\"updated_at\":\"2026-12-26T02:20:38.847328+00:00\"}]"
     },
     "promote_test_admin": {
       "status": 200,
@@ -56,13 +62,13 @@
       "status": 200,
       "ok": true,
       "row_status": "published",
-      "published_at": "2026-12-26T01:58:19.911+00:00",
+      "published_at": "2026-12-26T02:20:40.468+00:00",
       "error": null
     },
     "create_manual_listing": {
       "status": 201,
       "ok": true,
-      "listing_id": "e4c2cade-13a7-4b77-8b55-e8e4d7b3b719",
+      "listing_id": "0359d8f0-ab16-4664-8fa8-1226aa46ebce",
       "error": null
     },
     "manual_delete": {
@@ -78,47 +84,63 @@
   },
   "audit_log": [
     {
-      "id": 1,
+      "id": 4,
       "entity_type": "promotion",
-      "entity_id": "4e7de01c-3830-47ec-90bf-ee842068c783",
-      "actor_id": "cd26a48c-89d9-4934-a040-107e2054130e",
+      "entity_id": "6a5f979a-5830-4573-b4f8-951d5d54f621",
+      "actor_id": "7bda22ca-d44f-44c1-884f-8b11bc78cae5",
+      "actor_email": null,
+      "action": "edit",
+      "status_before": "pending_review",
+      "status_after": "pending_review",
+      "reason": "محاولة",
+      "changes": {
+        "admin_note": true,
+        "rejection_reason": true
+      },
+      "created_at": "2026-12-26T02:20:38.847328+00:00"
+    },
+    {
+      "id": 5,
+      "entity_type": "promotion",
+      "entity_id": "6a5f979a-5830-4573-b4f8-951d5d54f621",
+      "actor_id": "7bda22ca-d44f-44c1-884f-8b11bc78cae5",
       "actor_email": null,
       "action": "status_change",
       "status_before": "pending_review",
       "status_after": "approved",
-      "reason": "اعتماد اختبار الرقابة v6.40.0",
+      "reason": "محاولة",
       "changes": {
         "admin_note": true
       },
-      "created_at": "2026-12-26T01:58:19.788711+00:00"
+      "created_at": "2026-12-26T02:20:40.357517+00:00"
     },
     {
-      "id": 2,
+      "id": 6,
       "entity_type": "promotion",
-      "entity_id": "4e7de01c-3830-47ec-90bf-ee842068c783",
-      "actor_id": "cd26a48c-89d9-4934-a040-107e2054130e",
+      "entity_id": "6a5f979a-5830-4573-b4f8-951d5d54f621",
+      "actor_id": "7bda22ca-d44f-44c1-884f-8b11bc78cae5",
       "actor_email": null,
       "action": "status_change",
       "status_before": "approved",
       "status_after": "published",
-      "reason": "نشر اختبار الرقابة v6.40.0",
+      "reason": "محاولة",
       "changes": {
         "admin_note": true
       },
-      "created_at": "2026-12-26T01:58:20.321232+00:00"
+      "created_at": "2026-12-26T02:20:40.835697+00:00"
     },
     {
-      "id": 3,
+      "id": 7,
       "entity_type": "listing",
-      "entity_id": "e4c2cade-13a7-4b77-8b55-e8e4d7b3b719",
-      "actor_id": "cd26a48c-89d9-4934-a040-107e2054130e",
+      "entity_id": "0359d8f0-ab16-4664-8fa8-1226aa46ebce",
+      "actor_id": "7bda22ca-d44f-44c1-884f-8b11bc78cae5",
       "actor_email": null,
       "action": "delete_manual",
       "status_before": "pending_review",
       "status_after": null,
       "reason": "إعلان يدوي مخالف — حذف تجريبي مسجل السبب (v6.40.0)",
       "changes": {},
-      "created_at": "2026-12-26T01:58:21.04664+00:00"
+      "created_at": "2026-12-26T02:20:41.49051+00:00"
     }
   ],
   "evidence": {
@@ -127,8 +149,8 @@
     "delete_manual_rows_for_listing": 1,
     "actors": [
       {
-        "id": "cd26a48c-89d9-4934-a040-107e2054130e",
-        "email": "moderation-test-1798250295736@example.org",
+        "id": "7bda22ca-d44f-44c1-884f-8b11bc78cae5",
+        "email": "moderation-test-1798251635155@example.org",
         "role": "admin"
       }
     ],
@@ -142,6 +164,7 @@
   "summary": {
     "sql_executed": true,
     "promotion_created_held": true,
+    "user_blocked_from_status_change": true,
     "user_blocked_from_admin_fields": false,
     "admin_approved": true,
     "admin_published": true,
