@@ -1344,6 +1344,175 @@ Deno.serve(async (req) => {
       }
     }
 
+    // v6.40.0: dedicated Alaqarya parser. Its sitemap.xml contains only
+    // http://localhost URLs (broken), while /ar/offers is server-rendered with
+    // full Nuxt data. This action reads the offers page, takes up to `limit`
+    // new offers, stores them as pending_review; the strict 8-item gate is
+    // applied separately by gate_pending. Never deletes anything.
+    if (action === "alaqarya_sync") {
+      const startedIso = new Date().toISOString();
+      const started = Date.now();
+      const limit = Math.min(Math.max(Number(body.limit) || 10, 1), 20);
+      const listUrl = "https://ye.alaqarya.com/ar/offers";
+      const stats: any = {
+        source: "العقارية.كوم", source_key: "alaqarya", list_url: listUrl,
+        fetched: 0, inspected: 0, inserted: 0, pending: 0, published: 0,
+        skipped_existing: 0, skipped_duplicate: 0, held_reasons: {} as Record<string, number>,
+        items: [] as any[], error: null as string | null,
+      };
+      const bump = (k: string) => { stats.held_reasons[k] = (stats.held_reasons[k] || 0) + 1; };
+      const resolveNuxt = (data: any[], idx: any, depth = 0): any => {
+        if (depth > 12) return null;
+        if (typeof idx !== "number" || !Number.isInteger(idx) || idx < 0 || idx >= data.length) return idx;
+        const v = data[idx];
+        if (v === null || typeof v !== "object") return v;
+        if (Array.isArray(v)) return v.map((x: any) => resolveNuxt(data, x, depth + 1));
+        const o: Record<string, any> = {};
+        for (const [k, x] of Object.entries(v)) o[k] = resolveNuxt(data, x, depth + 1);
+        return o;
+      };
+      const nuxtJson = (html: string): any[] | null => {
+        const m = html.match(/<script[^>]*id="__NUXT_DATA__"[^>]*>([\s\S]*?)<\/script>/i);
+        if (!m) return null;
+        try { const d = JSON.parse(m[1]); return Array.isArray(d) ? d : null; } catch { return null; }
+      };
+      try {
+        const { data: srcRows } = await sb.from("ingest_sources").select("id,name,url").ilike("url", "%alaqarya.com%").limit(10);
+        const source = (srcRows || []).find((s: any) => /sitemap\.xml/i.test(String(s.url || ""))) || (srcRows || [])[0] || null;
+
+        const listRes = await fetchText(listUrl);
+        if (!listRes.ok || !listRes.text) throw new Error(`list_http_${listRes.status || "error"}`);
+        const ids: string[] = [...new Set(Array.from(listRes.text.matchAll(/\/ar\/offers\/(\d+)/g)).map((m: any) => String(m[1])))];
+        stats.fetched = ids.length;
+
+        // createdAt map from the offers list cards (Nuxt payload).
+        const createdMap = new Map<string, string>();
+        const listData = nuxtJson(listRes.text);
+        if (listData) {
+          for (let i = 0; i < listData.length; i++) {
+            const v: any = listData[i];
+            if (v && typeof v === "object" && !Array.isArray(v) && "id" in v && "createdAt" in v) {
+              const r = resolveNuxt(listData, i);
+              if (r && r.id != null && r.createdAt) createdMap.set(String(r.id), String(r.createdAt));
+            }
+          }
+        }
+
+        const { data: existingRows } = await sb.from("listings").select("source_url").ilike("source_url", "%alaqarya.com%").limit(2000);
+        const existing = new Set<string>((existingRows || []).map((r: any) => String(r.source_url || "").toLowerCase()));
+
+        for (const oid of ids) {
+          if (stats.inserted >= limit || Date.now() - started > 85000) break;
+          const url = `https://ye.alaqarya.com/ar/offers/${oid}`;
+          if (existing.has(url.toLowerCase())) { stats.skipped_existing++; continue; }
+          stats.inspected++;
+          const pr = await fetchText(url);
+          if (!pr.ok || !pr.text) { bump(`page_http_${pr.status || "error"}`); continue; }
+          const data = nuxtJson(pr.text);
+          if (!data) { bump("no_nuxt_data"); continue; }
+          let off: any = null;
+          for (let i = 0; i < data.length; i++) {
+            const v: any = data[i];
+            if (v && typeof v === "object" && !Array.isArray(v) && "richText" in v && "title" in v && "price" in v) {
+              const r = resolveNuxt(data, i);
+              if (r && r.title) { off = r; break; }
+            }
+          }
+          if (!off) { bump("offer_object_not_found"); continue; }
+
+          const rawTitle = xCleanTitle(String(off.title || "")).replace(/[_]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 120);
+          const cleanDesc = xStripHtml(String(off.richText || ""))
+            .replace(/https?:\/\/\S+/gi, " ")
+            .replace(/[*#_`>]+/g, " ")
+            .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, " ")
+            .replace(/\s+/g, " ").trim().slice(0, 1200);
+          const priceNum = Number(String(off.price ?? "").replace(/[^0-9.]/g, ""));
+          const price = Number.isFinite(priceNum) && priceNum > 0 ? priceNum : null;
+          const curRaw = String(off.currency || "");
+          const currency = price === null ? null : (/دولار|USD/i.test(curRaw) ? "USD" : /سعودي|SAR/i.test(curRaw) ? "SAR" : /يمني|ريال|YER/i.test(curRaw) ? "YER" : null);
+          const locParts = String(off.location || "").split(/\s*-\s*/).map((s: string) => s.trim()).filter(Boolean);
+          let city = locParts[0] || xDetectCity(`${rawTitle} ${cleanDesc}`);
+          let district = locParts[1] || detectDistrict(`${rawTitle} ${cleanDesc}`) || "";
+          if (/^(اليمن|الجمهورية اليمنية)$/.test(city) && locParts[1]) { city = locParts[1]; district = locParts[2] || district; }
+          const propertyType = String(off.category || off.estateTypeName || "").trim();
+          const purpose = String(off.offerType || "").trim();
+          const area = String(off.area || [off.landArea, off.areaUnit].filter(Boolean).join(" ") || "").trim();
+          const phoneDigits = String(off.phone || "").replace(/\D/g, "");
+          const contactPhone = phoneDigits ? (phoneDigits.startsWith("967") ? `+${phoneDigits}` : `+967${phoneDigits.replace(/^0/, "")}`) : null;
+          let postedAt = createdMap.get(oid) || "";
+          if (!postedAt) {
+            const added = String(off.stats?.addedAt || "");
+            const m = added.match(/قبل\s+(\d+)\s+(دقيقة|دقائق|ساعة|ساعات|يوم|أيام)/);
+            if (m) {
+              const n = Number(m[1]);
+              const unit = /دقيق/.test(m[2]) ? 60000 : /ساع/.test(m[2]) ? 3600000 : 86400000;
+              postedAt = new Date(Date.now() - n * unit).toISOString();
+            }
+          }
+          const id = crypto.randomUUID();
+          const imgUrls: string[] = [];
+          const addImg = (u: any) => { if (typeof u === "string" && /^https?:\/\//i.test(u) && !imgUrls.includes(u)) imgUrls.push(u); };
+          addImg(off.mainImage);
+          if (Array.isArray(off.images)) off.images.forEach(addImg);
+          const rehosted = imgUrls.length ? await rehostImages(sb, id, imgUrls, 8) : { stored: [], failed: [] };
+          const nowIso = new Date().toISOString();
+          const fields: Record<string, any> = {
+            propertyType, purpose, area, district, city,
+            sourceCategory: propertyType, sourcePage: url, sourceUrl: url,
+            sourceAttribution: "العقارية.كوم — https://ye.alaqarya.com/ar/offers",
+            listingCode: String(off.listingCode || ""), fetchedAt: nowIso,
+            imageUrl: rehosted.stored[0] || null, images: rehosted.stored,
+            sourceImagesCount: imgUrls.length,
+            currencySource: "صفحة المصدر (بيانات Nuxt)", priceSource: "بيانات المصدر (Nuxt)",
+          };
+          if (currency) fields.currency = currency;
+          if (contactPhone) { fields.phone = contactPhone; fields.phoneSource = "صفحة المصدر"; }
+          if (postedAt) fields.postedAt = postedAt;
+          const dedupe = await sha256Hex(url);
+          const row: any = {
+            id, source_id: source?.id || null, source_url: url, source_name: "العقارية.كوم",
+            dedupe_key: dedupe, origin: "auto_ingest", status: "pending_review", category: "real_estate",
+            title: rawTitle, description: cleanDesc || null, price, currency, city: city || null,
+            image_url: rehosted.stored[0] || null, fields, contact_name: null,
+            contact_phone: contactPhone, contact_whatsapp: contactPhone, phone_verified: false, quality_override: false,
+            admin_note: "بوابة العقارية v6.40.0 — بانتظار تطبيق معيار الاكتمال الثماني",
+            expires_at: null, platform_visible_days: 45, published_at: nowIso, created_at: nowIso, updated_at: nowIso,
+          };
+          const ins = await sb.from("listings").insert(row);
+          if (ins.error) {
+            const msg = String(ins.error.message || "");
+            if (msg.toLowerCase().includes("duplicate") || ins.error.code === "23505") { stats.skipped_duplicate++; continue; }
+            stats.error = (`insert_error: ${msg}`).slice(0, 300);
+            bump("insert_error");
+            continue;
+          }
+          existing.add(url.toLowerCase());
+          stats.inserted++; stats.pending++;
+          stats.items.push({ id, offer_id: oid, title: rawTitle, source_url: url, status: "pending_review", price, currency, city, district, propertyType, purpose, area, postedAt, images: rehosted.stored.length, source_images: imgUrls.length });
+        }
+
+        await sb.from("ingest_sources").update({
+          last_run_at: startedIso, last_checked_at: startedIso, last_status: stats.error ? "ok_with_errors" : "alaqarya_parser_v6.40.0", http_status: 200, feed_items: stats.fetched,
+        }).eq("id", source?.id || "00000000-0000-0000-0000-000000000000");
+        await insertIngestLog(sb, {
+          source_id: source?.id || null, run_id: crypto.randomUUID(), run_at: startedIso,
+          fetched: stats.fetched, inserted: stats.inserted, skipped_duplicate: stats.skipped_existing + stats.skipped_duplicate,
+          pending: stats.pending, rejected: 0, published: 0, blocked: 0, telegram_posted: 0, error: stats.error,
+          reject_reasons: stats.held_reasons,
+        });
+        try {
+          await sb.rpc("record_automation_run", {
+            p_run_type: "alaqarya_sync", p_status: stats.error ? "warning" : "ok",
+            p_summary: { fetched: stats.fetched, inspected: stats.inspected, inserted: stats.inserted, pending: stats.pending, skipped_existing: stats.skipped_existing },
+            p_error: stats.error, p_started_at: startedIso,
+          });
+        } catch { /* run log is best effort */ }
+        return json({ ok: true, alaqarya_sync: stats });
+      } catch (e) {
+        return json({ ok: false, error: String((e as any)?.message || e).slice(0, 500), alaqarya_sync: stats }, 500);
+      }
+    }
+
     if (action === "backfill") {
       const startedAt = new Date().toISOString();
       const limit = Math.min(Math.max(Number(body.limit) || 30, 1), 100);
@@ -1426,26 +1595,37 @@ Deno.serve(async (req) => {
     let telegramErrors = 0;
     const TELEGRAM_MAX_PER_RUN = 40;
 
+    // v6.40.0: optional single-host run for a controlled first batch
+    // (e.g. Alaqarya 10 items). It skips lifecycle cleanup and only reads
+    // active sources whose URL matches the requested host.
+    const onlyHost = String(body.source_host || "").trim().toLowerCase().replace(/^www\./, "");
+
     // ---- Lifecycle cleanup first (expire -> archive -> delete) ----
     let cleanup: any = null;
-    try { const r = await sb.rpc("cleanup_listings_lifecycle"); cleanup = r.data; } catch { /* optional */ }
+    if (!onlyHost) {
+      try { const r = await sb.rpc("cleanup_listings_lifecycle"); cleanup = r.data; } catch { /* optional */ }
+    }
 
     const { data: blockRows } = await sb.from("ingest_blocklist").select("keyword");
     const blocklist = (blockRows || []).map((r: any) => String(r.keyword));
 
-    let sourcesRes = await sb.from("ingest_sources")
+    let sourcesQuery: any = sb.from("ingest_sources")
       .select("id,name,url,category,type,is_active,mixed,fail_count,rejected_paths")
       .eq("is_active", true)
-      .lt("fail_count", 3)
+      .lt("fail_count", 3);
+    if (onlyHost) sourcesQuery = sourcesQuery.ilike("url", `%${onlyHost}%`);
+    let sourcesRes = await sourcesQuery
       .order("last_run_at", { ascending: true, nullsFirst: true })
       .order("name", { ascending: true })
       .limit(50);
     // Migration v6.31.1 adds rejected_paths; keep working before it is applied.
     if (sourcesRes.error && /rejected_paths/i.test(String(sourcesRes.error.message || ""))) {
-      sourcesRes = await sb.from("ingest_sources")
+      let legacyQuery: any = sb.from("ingest_sources")
         .select("id,name,url,category,type,is_active,mixed,fail_count")
         .eq("is_active", true)
-        .lt("fail_count", 3)
+        .lt("fail_count", 3);
+      if (onlyHost) legacyQuery = legacyQuery.ilike("url", `%${onlyHost}%`);
+      sourcesRes = await legacyQuery
         .order("last_run_at", { ascending: true, nullsFirst: true })
         .order("name", { ascending: true })
         .limit(50);
@@ -1476,6 +1656,7 @@ Deno.serve(async (req) => {
       // jobs_sync action (never the generic listing extractor).
       const srcHost = hostOf(String(source.url || ""));
       if (srcHost === "yemenhr.com" || srcHost === "al-yemen.com") continue;
+      if (onlyHost && srcHost !== onlyHost) continue;
       if (results.length >= MAX_SOURCES_PER_RUN || (results.length > 0 && !timeLeft())) break;
       const nowIso = new Date().toISOString();
       const runId = crypto.randomUUID();
@@ -1915,7 +2096,7 @@ Deno.serve(async (req) => {
       });
     } catch { /* run log is best effort */ }
 
-    return json({ ok: true, run_id: crypto.randomUUID(), sources: results.length, totals, cleanup, paused, results });
+    return json({ ok: true, run_id: crypto.randomUUID(), sources: results.length, only_host: onlyHost || null, totals, cleanup, paused, results });
   } catch (e) {
     const msg = String((e as any)?.message || e).slice(0, 500);
     return json({ ok: false, error: "internal_error", detail: msg }, 500);
