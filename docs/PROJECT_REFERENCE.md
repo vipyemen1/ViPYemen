@@ -385,10 +385,15 @@ git push origin v6.36.0-rc.2
 - `release.yml` و`ios-build-test.yml`: `xcodebuild` يُمرَّر عبر `tee` إلى `xcodebuild-sim.log` و`xcodebuild-device.log` (وكذلك `cocoapods.log` و`prebuild.log`)، وتُرفع artifacts `ios-build-logs` و`ios-status` **دائماً** (`if: always()`) حتى عند الفشل.
 - `ios-build-test.yml`: عند الفشل يُنشأ Issue يحمل أول خطأ حقيقي + تصنيفه + رابط الـ run.
 
-### 4) التحقق من patch Swift v5 الموحّد (لا افتراض)
-- خطوة تثبيت اعتماديات iOS تعدّ الملفات المعدّلة وتطبع `Swift language-mode patch: modified N Package.swift file(s)` وأسماء الملفات.
-- تفشل الخطوة إن كان العدد 0 أو بقي أي `Package.swift` يعلن `swiftLanguageModes: [.v6]`.
+### 4) التحقق من عدم ترقيع Package.swift (لا افتراض)
+- أُلغي patch Swift v5 الموحّد: أثبت run #10 لـ `ios-build-test` (run 52023110243) أن خفض لغة Swift إلى v5 يكسر `expo-modules-jsi` نفسه: `JavaScriptRuntime.swift:439:51: error: '$' is not a valid digit in integer literal` (صيغة regex `/.../` غير مفعّلة في Swift 5) + خطأ عزل `@JavaScriptActor` في `JavaScriptPromise.swift:59`.
+- خطوة تثبيت الاعتماديات تطبع `Swift language-mode patch: not applied (0 files modified)` وتسرد `swiftLanguageModes:` من كل `Package.swift`، وتفشل إن ظهر أي `.v5`.
 - يبقى `swift-tools-version 6.2` كما هو (ممنوع خفضه) ويُمنع `macos-13` و`v7.0.0`.
+
+### 4-ب) السبب الجذري لخطأ iOS واختيار Xcode (2026-12-26)
+- السبب الجذري خارجي: `expo-modules-jsi` 58.0.24 لا يُترجم على Xcode 26.2+ (Swift 6.2.3+) بسبب `JavaScriptObject.swift:946: error: sending 'slot' risks causing data races` — issue `expo/expo#52754`، والإصلاح الرسمي مدموج في `expo/expo#54073` ولم يُنشر بعد في أي إصدار من expo-modules-jsi (ولا في 59.0.4).
+- القرار: لا ترقيع لحزم Expo. يُختار أحدث Xcode **أقل من 26.2** يدعم `swift-tools-version 6.2` (أي `Xcode_26.1.x` ثم `Xcode_26.0.x`) في `release.yml` و`ios-build-test.yml`. إن لم يتوفر أي منهما تفشل الخطوة برسالة صريحة.
+- إن أصدرت Expo إصداراً يحوي #54073 يمكن العودة إلى اختيار أحدث Xcode.
 
 ### 5) قاعدة قبل الإصدار
 - يُشغَّل `ios-build-test` وحده أولاً؛ لا يُطلق إصدار كامل حتى ينجح — ثم إصدار جديد (rc.13) ولا إعادة تشغيل لـ run فاشل.
