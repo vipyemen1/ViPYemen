@@ -13,7 +13,7 @@ jobs:
     runs-on: macos-15-intel
     timeout-minutes: 45
     env:
-      VIP_VERSION_NAME: 6.36.0-rc.11
+      VIP_VERSION_NAME: 6.36.0-rc.12
       VIP_VERSION_CODE: 6360000
       NODE_ENV: production
     steps:

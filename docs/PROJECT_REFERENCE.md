@@ -341,11 +341,11 @@ git push origin v6.36.0-rc.2
 ## تحديث v6.36.0-rc.x — بناء iOS غير موقّع (دائم في كل إصدار) (2026-12-26)
 
 ### 1) التغييرات
-- `.github/workflows/release.yml`: أُضيف job `ios` (runner `macos-latest`) يبني مشروع Expo/iOS بدون توقيع (`CODE_SIGNING_ALLOWED=NO`):
+- `.github/workflows/release.yml`: أُضيف job `ios` (runner `macos-15-intel` — macOS 15 Intel، Xcode 26.3؛ **لا يُستخدم `macos-13` أبداً**، لا على هذا job ولا على أي job iOS) يبني مشروع Expo/iOS بدون توقيع (`CODE_SIGNING_ALLOWED=NO`):
   - `xcodebuild -sdk iphonesimulator` → `vip-yemen-ios-simulator-unsigned-not-installable-<version>.app.zip`
   - `xcodebuild -sdk iphoneos` → `vip-yemen-ios-unsigned-not-installable-<version>.ipa`
   - `ios-build-info-<version>.md` (توثيق داخل الحزمة).
-- job `publish` أصبح يعتمد على `ios` (`needs: [..., ios]`) وشرط `needs.ios.result == 'success'` → إذا فشل بناء iOS يفشل الإصدار كله (لا إصدار ناقص).
+- job `publish` **لا** يعتمد على `ios` (`needs: [meta, web, android, admin, windows]`) ولا يشترط `needs.ios.result` → iOS غير مُعطِّل (continue-on-error: true): إذا فشل بناء iOS يُكمل الإصدار ببقية الملفات، وتُضاف ملفات iOS لاحقاً. ملفات iOS تُحمَّل opportunistically (if-no-files-found: warn).
 - تُرفع ملفات iOS مع بقية ملفات الإصدار (web/android/admin/windows/ios).
 
 ### 2) ما ينقص للتوقيع والنشر (عند إنشاء حساب Apple Developer)
