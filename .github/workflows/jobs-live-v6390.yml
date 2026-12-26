@@ -1,0 +1,46 @@
+name: Jobs Live v6.39.0 (unified pause test + HR Yemen + Bab Al Yemen)
+
+on:
+  push:
+    paths:
+      - scripts/jobs-live-v6390.mjs
+      - .github/workflows/jobs-live-v6390.yml
+  workflow_run:
+    workflows: ["Deploy Supabase Auto-Ingest Function", "Deploy Supabase Automation Worker"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: jobs-live-v6390
+  cancel-in-progress: false
+
+jobs:
+  live:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - name: Wait for functions deploy
+        run: sleep 90
+      - name: Run live pause test and jobs sync
+        continue-on-error: true
+        env:
+          SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/jobs-live-v6390.mjs
+      - name: Commit report
+        if: always()
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add release/v6.39.0/JOBS_LIVE_REPORT.md release/v6.39.0/jobs_live_report.json || true
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "docs(v6.39.0): live jobs sync report [skip ci]"
+          git pull --rebase origin main || true
+          git push origin HEAD:main

@@ -135,6 +135,17 @@ Deno.serve(async (req) => {
       return json({ ok: true, counts });
     }
 
+    // v6.39.0: auto_publish_paused is the single pause key for both
+    // automation-worker and auto-ingest. Paused = no job is claimed.
+    let autoPublishPaused = true;
+    try {
+      const { data: ac } = await sb.from("app_config").select("value").eq("key", "automation_control").maybeSingle();
+      autoPublishPaused = ac?.value?.auto_publish_paused !== false;
+    } catch { autoPublishPaused = true; }
+    if (action === "run" && autoPublishPaused) {
+      return json({ ok: true, paused: true, skipped: "auto_publish_paused", claimed: 0, done: 0, skipped_count: 0, retried: 0, failed: 0, results: [] });
+    }
+
     const workerName = String(body.worker || "automation-worker").slice(0, 60);
     const limit = Math.min(Math.max(Number(body.limit) || 10, 1), 50);
     const { data: jobs, error: claimErr } = await sb.rpc("claim_system_jobs", { p_limit: limit, p_worker: workerName });

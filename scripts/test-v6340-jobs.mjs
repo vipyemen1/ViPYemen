@@ -77,7 +77,11 @@ ok('محلل التوظيف: جهة مفقودة تُحجز', noOrg.ok === false
 const noDeadline = J.jobPublishGate({ ...op, deadline: null }, { now: NOW });
 ok('محلل التوظيف: آخر موعد مفقود يُحجز', noDeadline.ok === false && noDeadline.missing.includes('آخر موعد للتقديم مفقود'), JSON.stringify(noDeadline.missing));
 const enJob = J.jobPublishGate({ ...op, deadline: '2027-01-10' }, { now: NOW });
-ok('بوابة الجودة المشتركة: عنوان غير عربي يبقى pending_review بسبب مسجل', enJob.ok === false && enJob.publish.reasons.some((x) => /العنوان/.test(x)), JSON.stringify(enJob.publish.reasons));
+ok('بوابة الوظائف v6.39.0: وظيفة كاملة بعنوان إنجليزي بلا سعر وصورة تُقبل', enJob.ok === true, JSON.stringify(enJob.publish.reasons));
+const enPrice = J.jobPublishGate({ ...op, deadline: '2027-01-10', description: 'a'.repeat(50) }, { now: NOW });
+ok('بوابة الوظائف v6.39.0: لا تشترط سعراً ولا صورة', enPrice.ok === true && !enPrice.publish.reasons.some((x) => /صورة|سعر/.test(x)), JSON.stringify(enPrice.publish.reasons));
+const listUrls = J.parseYemenHrList('<a href="/jobs/operations-officer-inso-aden-87638a10">x</a><a href="https://yemenhr.com/jobs/operations-officer-inso-aden-87638a10">y</a><a href="/jobs/jobtypes">z</a>');
+ok('HR Yemen: قائمة الوظائف تستخرج روابط فريدة فقط', listUrls.length === 1 && listUrls[0] === 'https://yemenhr.com/jobs/operations-officer-inso-aden-87638a10', JSON.stringify(listUrls));
 
 // ── 7) Unified Telegram message ────────────────────────────────────────────
 const msg = J.buildJobTelegramMessage({ ...op, deadline: '2027-01-10' }, 'https://vi-p-yemen.vercel.app/job/00000000-0000-0000-0000-000000000000');

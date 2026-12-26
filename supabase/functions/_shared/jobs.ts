@@ -173,6 +173,27 @@ export function parseBabYemenLlms(text: string): JobItem[] {
   return out;
 }
 
+/** HR Yemen public job list page: unique job URLs in page order. */
+export function parseYemenHrList(html: string, base = "https://yemenhr.com/jobs"): string[] {
+  const h = str(html);
+  const out: string[] = [];
+  const seen = new Set<string>();
+  const re = /href=["']([^"']*\/jobs\/[a-z0-9][a-z0-9\-]*-[0-9a-f]{8})\/?["']/gi;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(h))) {
+    let u = m[1].replace(/&amp;/g, "&");
+    if (u.startsWith("/")) u = "https://yemenhr.com" + u;
+    if (!/^https:\/\/yemenhr\.com\/jobs\/[^/?#]+\/?$/i.test(u)) continue;
+    u = u.replace(/\/$/, "");
+    if (u === "https://yemenhr.com/jobs") continue;
+    if (u.endsWith("/jobs")) continue;
+    if (seen.has(u)) continue;
+    seen.add(u);
+    out.push(u);
+  }
+  return out;
+}
+
 /** HR Yemen job page (server HTML). URL looks like https://yemenhr.com/jobs/<slug>-<hash>. */
 export function parseYemenHrHtml(html: string, url: string): JobItem | null {
   const h = str(html);
@@ -266,30 +287,34 @@ export function jobMissing(job: JobItem, now = new Date()): string[] {
   return missing;
 }
 
-/** Same quality gate as all other sources + mandatory job fields. Expired jobs are archived. */
+/**
+ * Dedicated job gate (v6.39.0): no price and no image required. Requires title,
+ * organization, city, deadline (not expired), apply URL, short summary (40+
+ * chars) and no duplicate. Title may be English; summary is Arabic for publish.
+ */
 export function jobPublishGate(job: JobItem, opts?: { duplicatePublished?: boolean; duplicateAcrossSources?: boolean; now?: Date }): JobGateResult {
   const now = opts?.now || new Date();
   const expired = isJobExpired(job.deadline, now);
   const missing = jobMissing(job, now);
-  const publish = publishGate(
-    {
-      title: job.title,
-      description: job.description,
-      category: "jobs",
-      price: null,
-      currency: null,
-      city: job.city,
-      fields: { jobTitle: job.title, company: job.organization, workType: job.workType, deadline: job.deadline, applyUrl: job.applyUrl },
-      duplicatePublished: Boolean(opts?.duplicatePublished || opts?.duplicateAcrossSources),
-    },
-    { duplicatePublished: Boolean(opts?.duplicatePublished || opts?.duplicateAcrossSources) },
-  );
-  const extraReasons = missing.filter((m) => !(expired && m === "انتهى آخر موعد للتقديم"));
-  // The shared gate's image check does not apply to jobs; drop it for jobs.
-  const gateReasons = publish.reasons.filter((r) => !/صورة/.test(r));
-  const gateOk = publish.checks.filter((c) => c.key !== "image").every((c) => c.ok);
-  const reasons = [...new Set([...extraReasons, ...gateReasons])];
-  return { ok: reasons.length === 0 && gateOk && !expired, missing, publish, expired, dedupeKey: jobDedupeKey(job) };
+  const dup = Boolean(opts?.duplicatePublished || opts?.duplicateAcrossSources);
+  const desc = str(job.description).trim();
+  const checks: Array<{ key: string; ok: boolean; reason?: string }> = [
+    { key: "title", ok: str(job.title).trim().length >= 2, reason: "المسمى الوظيفي مفقود" },
+    { key: "organization", ok: str(job.organization).trim().length >= 2, reason: "الجهة مفقودة" },
+    { key: "city", ok: !GENERIC_CITIES.has(normalizeAr(job.city)), reason: "المدينة مفقودة" },
+    { key: "applyUrl", ok: /^https?:\/\//i.test(str(job.applyUrl)), reason: "رابط التقديم مفقود" },
+    { key: "deadline", ok: Boolean(job.deadline) && !expired, reason: !job.deadline ? "آخر موعد للتقديم مفقود" : "انتهى آخر موعد للتقديم" },
+    { key: "description", ok: desc.length >= 40, reason: "الوصف أقصر من 40 حرفاً" },
+    { key: "duplicate", ok: !dup, reason: "مكرر لمنشور قائم" },
+  ];
+  const gateReasons = checks.filter((c) => !c.ok && c.reason).map((c) => c.reason!);
+  const reasons = [...new Set([...gateReasons, ...missing])];
+  const publish = {
+    ok: reasons.length === 0 && !expired,
+    checks: checks.map((c) => ({ key: c.key, label: c.key, ok: c.ok, detail: c.ok ? "ok" : c.reason })),
+    reasons,
+  } as unknown as PublishGateResult;
+  return { ok: reasons.length === 0 && !expired, missing, publish, expired, dedupeKey: jobDedupeKey(job) };
 }
 
 /** Unified Telegram post for a published, gate-passing job. */

@@ -21,6 +21,35 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - name: Jobs sync (HR Yemen + Bab Al Yemen)
+        env:
+          SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          INGEST_SECRET: ${{ secrets.INGEST_SECRET }}
+        run: |
+          set -euo pipefail
+          trim() { printf '%s' "${1:-}" | tr -d '\r\n' | sed -E "s/^[[:space:]\"']+//; s/[[:space:]\"']+$//"; }
+          SUPABASE_URL="${SUPABASE_URL:-https://yubjinfqrrikxpcuwdum.supabase.co}"
+          URL="${SUPABASE_URL%/}/functions/v1/auto-ingest"
+          SERVICE_KEY="$(trim "${SUPABASE_SERVICE_ROLE_KEY:-}")"
+          INGEST="$(trim "${INGEST_SECRET:-}")"
+          ANON="$(trim "${SUPABASE_ANON_KEY:-}")"
+          if [ -z "$SERVICE_KEY" ] && [ -z "$INGEST" ]; then
+            echo "SKIP: no automation secrets configured."
+            exit 0
+          fi
+          BODY='{"action":"jobs_sync","limit":10}'
+          if [ -n "$SERVICE_KEY" ]; then
+            HTTP=$(curl -s -o /tmp/jobs.json -w "%{http_code}" -X POST "$URL" -H "Authorization: Bearer $SERVICE_KEY" -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" -d "$BODY") || true
+          else
+            HTTP=$(curl -s -o /tmp/jobs.json -w "%{http_code}" -X POST "$URL" -H "x-ingest-secret: $INGEST" ${ANON:+-H "apikey: $ANON"} -H "Content-Type: application/json" -d "$BODY") || true
+          fi
+          echo "jobs_sync HTTP=$HTTP"
+          head -c 1200 /tmp/jobs.json || true
+          echo
+          if [ "$HTTP" != "200" ] || ! grep -q '"ok":true' /tmp/jobs.json; then
+            echo "::warning::jobs_sync did not return ok:true (HTTP $HTTP)"
+          fi
       - name: Invoke auto-ingest Edge Function
         env:
           SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
