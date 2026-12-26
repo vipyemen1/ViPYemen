@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-26T00:11:53.655Z",
+  "at": "2026-12-26T00:47:58.208Z",
   "target": [
     {
       "id": "592f3fef-fdb6-4a3c-9533-4ddb524a29f7",
@@ -1631,6 +1631,139 @@
   ],
   "tg20": [
     {
+      "id": "2e5d59f5-a6c3-42e9-bae6-c3018d85f043",
+      "title": "بيت للبيع في ذمار 48 مليون",
+      "description": "🏰 بيت شخصية فاخرة للبيع - تشطيب راقي وموقع استثنائي🏰 ! 🔑 🏡 تفاصيل العقار المميز: 📌 الموقع: ذمار - بعد جولة صوال (قريب من مطعم فاميلي) 📐 المساحة: لبنتين حُر 🛣️ الشارع: على شارع بعرض 14 مترًا 🚗 🧱 البناء: حجر أبيض - عمل شخصي قمة في القوة والروعة 👍 🏢 التقسيم والتصميم الداخلي: 🚪 مدخل الضيوف (مستقل): مجلس واسع 🛋️ غرفة إضافية 🛏️ حمام + صالة استقبال 🚿 🚪 مدخل العوائل (مستقل): 3 غرف نوم واسعة 🛏️🛏️🛏️ 2 حمامات 🛁🛁 صالة 🛋️ 🏗️ الملحقات والمميزات: بيت درج مجهز ومكتمل",
+      "status": "active",
+      "category": "real_estate",
+      "price": 48000000,
+      "currency": "YER",
+      "city": "ذمار",
+      "contact_phone": "+967785666601",
+      "source_id": "051c85f8-cbc1-407c-9b55-ec6104c609f0",
+      "source_name": "سكنك",
+      "source_url": "https://sakank.com/ar/property/SA-5FC947",
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/8fb67d78de372589.jpg",
+      "fields": {
+        "area": "2 لبنة",
+        "phone": "+967785666601",
+        "images": [
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/8fb67d78de372589.jpg",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/d8f07407c3ee4c69.jpg",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/7a4dc82936add426.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/9c42b0c4031ac35b.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/160c4fd3c327aca6.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/d2e88b417b0cd5e6.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/bc4d7857da88a3c2.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/85aeda1ae4b827d8.webp"
+        ],
+        "purpose": "sale",
+        "currency": "YER",
+        "district": "شارع بعرض",
+        "imageUrl": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/8fb67d78de372589.jpg",
+        "postedAt": "2026-12-16T06:06:26.103Z",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "image",
+            "label": "صورة صالحة واحدة على الأقل",
+            "detail": "صورة موجودة"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+            "detail": "478 حرفاً"
+          },
+          {
+            "ok": true,
+            "key": "title",
+            "label": "عنوان عربي وصفي",
+            "detail": "بيت للبيع في ذمار 48 مليون"
+          },
+          {
+            "ok": true,
+            "key": "price",
+            "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+            "detail": "48,000,000 YER ضمن النطاق (general)"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "لا تكرار مع منشور قائم",
+            "detail": "لا تكرار"
+          },
+          {
+            "ok": true,
+            "key": "images3",
+            "label": "3 صور حقيقية على الأقل",
+            "detail": "8 صور"
+          },
+          {
+            "ok": true,
+            "key": "district",
+            "label": "المدينة والحي محددان",
+            "detail": "الحي: شارع بعرض"
+          },
+          {
+            "ok": true,
+            "key": "propertyType",
+            "label": "نوع العقار محدد",
+            "detail": "منزل"
+          },
+          {
+            "ok": true,
+            "key": "purpose",
+            "label": "الغرض بيع أو إيجار",
+            "detail": "محدد"
+          },
+          {
+            "ok": true,
+            "key": "area",
+            "label": "المساحة بالمتر أو اللبنة",
+            "detail": "مذكورة"
+          },
+          {
+            "ok": true,
+            "key": "contact",
+            "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+            "detail": "متوفر"
+          },
+          {
+            "ok": true,
+            "key": "description60",
+            "label": "وصف حقيقي ≥60 حرفاً",
+            "detail": "478 حرفاً"
+          },
+          {
+            "ok": true,
+            "key": "fresh30",
+            "label": "تاريخ نشر حديث ≤30 يوماً",
+            "detail": "منشور 2026-12-16"
+          }
+        ],
+        "gateReasons": [],
+        "gateVersion": "v6.34.1",
+        "phoneSource": "صفحة المصدر (wa.me)",
+        "priceSource": "نص الإعلان",
+        "propertyType": "منزل",
+        "v6319FixedAt": "2026-12-26T00:06:19.707Z",
+        "gateCheckedAt": "2026-12-26T00:21:56.225Z",
+        "reprocessedAt": "2026-12-26T00:21:47.583Z",
+        "currencySource": "قاعدة موثقة: أسعار sakank.com بالريال اليمني",
+        "reprocessVersion": "v6.31.6",
+        "priceReprocessedAt": "2026-12-25T18:21:04.593Z",
+        "priceReprocessVersion": "v6.31.8"
+      },
+      "published_at": "2026-12-23T20:41:29.725+00:00",
+      "created_at": "2026-12-23T20:41:29.725+00:00",
+      "telegram_message_id": 201,
+      "telegram_published_at": "2026-12-26T00:22:11.823+00:00",
+      "admin_note": "بوابة الجودة v6.36.0 — اجتاز كل الشروط (عقار: معيار الاكتمال الثماني) (نشر تلقائي)",
+      "origin": "auto_ingest",
+      "dedupe_key": "0d7f23e8803b93e8d6ba909e61ca0292951a25cc905a23dc0c9e53fc0389ba1c"
+    },
+    {
       "id": "592f3fef-fdb6-4a3c-9533-4ddb524a29f7",
       "title": "فله 9 لبن ونص للبيع بيت بوس شوارع سفلت طارق الفقية",
       "description": "فله للبيع في بيت بوس حي راقي شوارع سفلت –صنعاء هاتف 772855446 طارق الفقية ​مواصفات الفلة: ​المساحة: 9 لبن ونص حر معمد في السجل العقاري ​الموقع: بيت بوس – شوارع مسفلتة. ​الواجهة: 15 متر فاصل4 شارع سفلت حي راقي كله فلل . ​التصميم والتكوين: ​الدور الارضي حوش واسع. دور ارضي. لاثنين أدوار تشطيب سوبر لوكس. ​عدد الشقق ٣ شقق الشقق كبيرالدور الارضي الشقق الصغار كل شقة مجلس للرجال مع حمام + 3 غرف داخلية + صالة عائلية + مطبخ + 3 حمامات السعر 520 الف دولار قابل للتفاوض والتخفيض للمشتري الصادق والجاد ​التواصل والاستفسار: ​: طارق الفقية : 772855446 ​لمشاهدة المزيد من العقارات والتفاصيل الحصرية، تفضلوا بزيارة موقع صنعاء أونلاين: https://www.sanaaonline.net #فلل_للبيع_في_صنعاء #حدة #صنعاء_أونلاين #فلة_للبيع #قصر_للبيع #فيلا_عرطة #طارق_الفقيه #عقارات_اليمن #قصر_بمسبح #قاعة_مناسبات #قصر_للبيع #حدة #صنعاء_أونلاين #قصر_بمسبح #قصور_اليمن #اكبر_قصر #طارق_الفقيه#فلل_للبيع_في_صنعاء #فلل_للبيع_في_حدة #قصر_للبيع_في_صنعاء #قصر_للبيع_في_حدة",
@@ -3175,87 +3308,6 @@
       "admin_note": "بوابة الجودة v6.34.1 — اجتاز كل الشروط (نشر تلقائي)",
       "origin": "auto_ingest",
       "dedupe_key": "71df32971f3abd2aa95a0374ad94b472d283239092145173ca0218132ba91af3"
-    },
-    {
-      "id": "bdaeb83a-6ca6-4c59-8d4f-d52175c7619c",
-      "title": "فله 26 لبنه للبيع خلف الجامعة اللبنانية",
-      "description": "​🏰 قصر ملكي للبيع | رقم العرض: 677 ​تغطية شاملة لأرقى العقارات والقصور في صنعاء! شاهد تفاصيل هذا القصر الفاخر من الداخل والخارج، والمصمم بأعلى معايير الفخامة والجمال. ​📍 الموقع: صنعاء - خلف الجامعة اللبنانية 📞 للتواصل والحرص على الحجز: 772855446 👤 : طارق الفقيه ​📌 مميزات العقار: المساحة : 26 لبنه حر ومعمد في السجل العقاري 1154.4 متر مربع الفله مكونة من ٣ دور وبدروم • تصميم معماري فريد وفاخر. • تشطيبات سوبر لوكس ذات جودة عالية. • موقع مميز وقريب من كافة الخدمات. ​🔔 لا تنسَ الاشتراك في القناة وتفعيل زر الجرس (🔔) ليصلك كل جديد من أحدث العروض العقارية والقصور والفلل في صنعاء! ​💬 للاستفسارات والمعاينة: السعر المبدئي 1 مليون و450 الف دولار قابل للتفاوض والتخفيض والمشتري الجاد والصادق يتصل ليحصل على اقل سعر مغري وعرطة تواصل معنا عبر الاتصال المباشر على الرقم: 772855446 ​#صنعاء #عقارات_صنعاء #قصر_للبيع #فلل_صنعاء #طارق_الفقيه #صنعاء_اونلاين #عقارات_اليمن #الجامعة_اللبنانية #عقار_للبيع",
-      "status": "active",
-      "category": "real_estate",
-      "price": 1450000,
-      "currency": "USD",
-      "city": "صنعاء",
-      "contact_phone": "+967772855446",
-      "source_id": "b4f84132-4ad3-4e3f-b630-1b0f632a9876",
-      "source_name": "صنعاء اونلاين",
-      "source_url": "https://www.sanaaonline.net/2026/09/26.html",
-      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/bdaeb83a-6ca6-4c59-8d4f-d52175c7619c/44a860d6b9cf45b3.jpg",
-      "fields": {
-        "area": "26 لبنة",
-        "phone": "+967772855446",
-        "images": [
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/bdaeb83a-6ca6-4c59-8d4f-d52175c7619c/44a860d6b9cf45b3.jpg",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/bdaeb83a-6ca6-4c59-8d4f-d52175c7619c/b7d7ab6a4d43dda4.jpg",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/bdaeb83a-6ca6-4c59-8d4f-d52175c7619c/c7ecde09a6e87911.jpg",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/bdaeb83a-6ca6-4c59-8d4f-d52175c7619c/b4ab8cd1e3e9922a.jpg",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/bdaeb83a-6ca6-4c59-8d4f-d52175c7619c/bc9639a2886230f6.png"
-        ],
-        "purpose": "sale",
-        "currency": "USD",
-        "district": "الجامعة اللبنانية",
-        "imageUrl": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/bdaeb83a-6ca6-4c59-8d4f-d52175c7619c/44a860d6b9cf45b3.jpg",
-        "gateChecks": [
-          {
-            "ok": true,
-            "key": "image",
-            "label": "صورة صالحة واحدة على الأقل",
-            "detail": "صورة موجودة"
-          },
-          {
-            "ok": true,
-            "key": "description",
-            "label": "وصف حقيقي لا يقل عن 40 حرفاً",
-            "detail": "897 حرفاً"
-          },
-          {
-            "ok": true,
-            "key": "title",
-            "label": "عنوان عربي وصفي",
-            "detail": "فله 26 لبنه للبيع خلف الجامعة اللبنانية"
-          },
-          {
-            "ok": true,
-            "key": "price",
-            "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
-            "detail": "1,450,000 USD ضمن النطاق (general)"
-          },
-          {
-            "ok": true,
-            "key": "duplicate",
-            "label": "لا تكرار مع منشور قائم",
-            "detail": "لا تكرار"
-          }
-        ],
-        "gateReasons": [],
-        "gateVersion": "v6.34.1",
-        "phoneSource": "نص العنوان/الوصف",
-        "priceSource": "نص الإعلان",
-        "propertyType": "شقة",
-        "v6319FixedAt": "2026-12-25T18:52:29.691Z",
-        "gateCheckedAt": "2026-12-25T22:38:00.271Z",
-        "reprocessedAt": "2026-12-24T01:52:28.060Z",
-        "currencySource": "نص الإعلان",
-        "reprocessVersion": "v6.31.6",
-        "priceReprocessedAt": "2026-12-25T18:21:08.021Z",
-        "priceReprocessVersion": "v6.31.8"
-      },
-      "published_at": "2026-12-23T21:27:21.417+00:00",
-      "created_at": "2026-12-23T21:27:21.417+00:00",
-      "telegram_message_id": 181,
-      "telegram_published_at": "2026-12-25T23:08:33.097+00:00",
-      "admin_note": "بوابة الجودة v6.34.1 — اجتاز كل الشروط (نشر تلقائي)",
-      "origin": "auto_ingest",
-      "dedupe_key": "729b558a9031fdb792f15aa22a17ed87eda2eef0190478c80591ebbecf16c60b"
     }
   ],
   "sources": [
@@ -5244,31 +5296,37 @@
     {
       "key": "telegram_health",
       "value": {
+        "title": "Vipyemen",
+        "bot_status": "administrator",
         "channel_id": "-1004412018825",
-        "checked_at": "2026-12-25T23:09:17.775Z",
+        "checked_at": "2026-12-26T00:29:22.429Z",
         "last_check": {
-          "at": "2026-12-25T23:09:17.775Z",
+          "at": "2026-12-26T00:29:22.429Z",
           "ok": true,
-          "title": "فله 9 لبن ونص للبيع بيت بوس شوارع سفلت طارق الفقية",
-          "method": "telegram_publish",
+          "title": "Vipyemen",
+          "method": "getChannelHealth",
+          "is_admin": true,
+          "bot_status": "administrator",
           "channel_id": "-1004412018825",
           "channel_ids": [
             "-1004412018825"
           ],
+          "bot_username": "vipyemen_bot",
           "channel_source": "env:TELEGRAM_CHANNEL_ID",
           "channel_env_var": "TELEGRAM_CHANNEL_ID"
         },
         "last_error": null,
-        "updated_at": "2026-12-25T23:09:18.453Z",
+        "updated_at": "2026-12-26T00:29:22.688Z",
         "channel_ids": [
           "-1004412018825"
         ],
+        "bot_is_admin": true,
         "last_success": {
-          "at": "2026-12-25T23:09:17.775Z",
-          "title": "فله 9 لبن ونص للبيع بيت بوس شوارع سفلت طارق الفقية",
+          "at": "2026-12-26T00:22:12.521Z",
+          "title": "بيت للبيع في ذمار 48 مليون",
           "chat_id": "-1004412018825",
-          "listing_id": "592f3fef-fdb6-4a3c-9533-4ddb524a29f7",
-          "message_id": 200
+          "listing_id": "2e5d59f5-a6c3-42e9-bae6-c3018d85f043",
+          "message_id": 201
         },
         "channel_source": "env:TELEGRAM_CHANNEL_ID",
         "channel_env_var": "TELEGRAM_CHANNEL_ID",
@@ -5283,7 +5341,7 @@
       }
     }
   ],
-  "active_count": 28,
+  "active_count": 29,
   "duplicate_pairs": [
     {
       "a": "4e89a0e3-c2c3-4f43-8f1d-81c4f6ea7466",

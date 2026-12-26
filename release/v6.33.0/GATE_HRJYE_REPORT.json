@@ -1,10 +1,11 @@
 {
-  "at": "2026-12-25T22:37:26.200Z",
+  "at": "2026-12-26T00:48:08.728Z",
   "gate": {
     "source_host": "hrajye.com",
-    "checked": 3,
-    "published": 0,
-    "held": 3,
+    "strict_real_estate": false,
+    "checked": 2,
+    "published": 1,
+    "held": 1,
     "items": [
       {
         "id": "19704b9c-585c-4357-99f4-831f972a2d7e",
@@ -38,7 +39,7 @@
             "key": "price",
             "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
             "ok": false,
-            "detail": "السعر 50,000 YER خارج النطاق المعقول (500,000–1,000,000,000 YER) — فئة vehicle"
+            "detail": "السعر 50,000 YER خارج النطاق المعقول (500,000–300,000,000 YER) — فئة vehicle"
           },
           {
             "key": "duplicate",
@@ -49,9 +50,9 @@
         ],
         "decision": "held",
         "reasons": [
-          "السعر 50,000 YER خارج النطاق المعقول (500,000–1,000,000,000 YER) — فئة vehicle"
+          "السعر 50,000 YER خارج النطاق المعقول (500,000–300,000,000 YER) — فئة vehicle"
         ],
-        "admin_note": "بوابة الجودة v6.33.0 — محجوز: السعر 50,000 YER خارج النطاق المعقول (500,000–1,000,000,000 YER) — فئة vehicle"
+        "admin_note": "بوابة الجودة v6.36.0 — محجوز: السعر 50,000 YER خارج النطاق المعقول (500,000–300,000,000 YER) — فئة vehicle"
       },
       {
         "id": "e9fab91f-241e-4af7-8e3e-90c882701a3b",
@@ -84,8 +85,8 @@
           {
             "key": "price",
             "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
-            "ok": false,
-            "detail": "السعر 15,000 SAR خارج النطاق المعقول (20,000–200,000,000 SAR) — فئة vehicle"
+            "ok": true,
+            "detail": "15,000 SAR ضمن النطاق (vehicle)"
           },
           {
             "key": "duplicate",
@@ -94,70 +95,34 @@
             "detail": "لا تكرار"
           }
         ],
-        "decision": "held",
-        "reasons": [
-          "السعر 15,000 SAR خارج النطاق المعقول (20,000–200,000,000 SAR) — فئة vehicle"
-        ],
-        "admin_note": "بوابة الجودة v6.33.0 — محجوز: السعر 15,000 SAR خارج النطاق المعقول (20,000–200,000,000 SAR) — فئة vehicle"
-      },
-      {
-        "id": "6f167552-d5d0-4405-b21e-99c4094306cd",
-        "title": "تصنيع افران البيتزا الحديثة",
-        "source_url": "https://hrajye.com/116/%D8%AA%D8%B5%D9%86%D9%8A%D8%B9-%D8%A7%D9%81%D8%B1%D8%A7%D9%86-%D8%A7%D9%84%D8%A8%D9%8A%D8%AA%D8%B2%D8%A7-%D8%A7%D9%84%D8%AD%D8%AF%D9%8A%D8%AB%D8%A9",
-        "category": "e_marketing",
-        "price": 14000,
-        "currency": "YER",
-        "city": "صنعاء",
-        "image_ok": true,
-        "checks": [
-          {
-            "key": "image",
-            "label": "صورة صالحة واحدة على الأقل",
-            "ok": true,
-            "detail": "صورة موجودة"
-          },
-          {
-            "key": "description",
-            "label": "وصف حقيقي لا يقل عن 40 حرفاً",
-            "ok": true,
-            "detail": "1065 حرفاً"
-          },
-          {
-            "key": "title",
-            "label": "عنوان عربي وصفي",
-            "ok": true,
-            "detail": "تصنيع افران البيتزا الحديثة"
-          },
-          {
-            "key": "price",
-            "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
-            "ok": false,
-            "detail": "السعر 14,000 YER خارج النطاق المعقول (100,000–1,000,000,000 YER) — فئة furniture"
-          },
-          {
-            "key": "duplicate",
-            "label": "لا تكرار مع منشور قائم",
-            "ok": true,
-            "detail": "لا تكرار"
-          }
-        ],
-        "decision": "held",
-        "reasons": [
-          "السعر 14,000 YER خارج النطاق المعقول (100,000–1,000,000,000 YER) — فئة furniture"
-        ],
-        "admin_note": "بوابة الجودة v6.33.0 — محجوز: السعر 14,000 YER خارج النطاق المعقول (100,000–1,000,000,000 YER) — فئة furniture"
+        "decision": "published",
+        "reasons": [],
+        "admin_note": "بوابة الجودة v6.36.0 — اجتاز كل الشروط (نشر تلقائي)"
       }
     ]
   },
   "counts": {
-    "pending_review": 34,
-    "rejected": 184,
+    "pending_review": 7,
+    "rejected": 189,
     "archived": 210,
     "blocked": 6,
-    "active": 8
+    "active": 30
   },
-  "active_count": 8,
+  "active_count": 30,
   "active": [
+    {
+      "id": "e9fab91f-241e-4af7-8e3e-90c882701a3b",
+      "title": "حبه للبيع 87المديل",
+      "category": "e_marketing",
+      "price": 15000,
+      "currency": "SAR",
+      "city": "صنعاء",
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/e9fab91f-241e-4af7-8e3e-90c882701a3b/65162d53297c1eb7.jpg",
+      "created_at": "2026-12-20T01:22:54.484034+00:00",
+      "published_at": "2026-12-20T01:22:54.331+00:00",
+      "expires_at": "2027-01-16T00:48:00.605+00:00",
+      "source_url": "https://hrajye.com/112/%D8%AD%D8%A8%D9%87-%D9%84%D9%84%D8%A8%D9%8A%D8%B9-87%D8%A7%D9%84%D9%85%D8%AF%D9%8A%D9%84"
+    },
     {
       "id": "7c57cbbf-531a-43c3-9cad-42d820d8aa32",
       "title": "Lenovo ThinkPad X390 – رام 16GB – SSD 256GB",
@@ -170,19 +135,6 @@
       "published_at": "2026-12-20T04:29:11.429+00:00",
       "expires_at": "2027-01-15T21:40:46.554+00:00",
       "source_url": "https://hrajye.com/142/Lenovo-ThinkPad-X390-%E2%80%93-%D8%B1%D8%A7%D9%85-16GB-%E2%80%93-SSD-256GB"
-    },
-    {
-      "id": "b70c224d-3f8b-4990-857a-31ffa32cec5e",
-      "title": "منظار ميكروسكوب رقمي بتكبير يصل إلى 1600X- في اليمن",
-      "category": "e_marketing",
-      "price": 9900,
-      "currency": "YER",
-      "city": "صنعاء",
-      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/b70c224d-3f8b-4990-857a-31ffa32cec5e/dba2f3ab3d6de3e1.webp",
-      "created_at": "2026-12-20T21:25:11.324+00:00",
-      "published_at": "2026-12-20T21:25:11.324+00:00",
-      "expires_at": "2027-01-15T21:40:43.975+00:00",
-      "source_url": "https://hrajye.com/127/%D9%85%D9%86%D8%B8%D8%A7%D8%B1-%D9%85%D9%8A%D9%83%D8%B1%D9%88%D8%B3%D9%83%D9%88%D8%A8-%D8%B1%D9%82%D9%85%D9%8A-%D8%A8%D8%AA%D9%83%D8%A8%D9%8A%D8%B1-%D9%8A%D8%B5%D9%84-%D8%A5%D9%84%D9%89-1600X--%D9%81%D9%8A-%D8%A7%D9%84%D9%8A%D9%85%D9%86"
     },
     {
       "id": "3bfc238f-e6fc-4e18-9759-df88d72b5a41",
@@ -198,6 +150,19 @@
       "source_url": "https://hrajye.com/143/%D8%B9%D9%85%D9%84-%D8%B9%D9%86-%D8%A8%D9%8F%D8%B9%D8%AF-%28%D8%A3%D9%88%D9%86%D9%84%D8%A7%D9%8A%D9%86%29-%D9%81%D9%8A-%D9%85%D8%AC%D8%A7%D9%84-%D8%A7%D9%84%D8%A8%D9%8A%D8%B9-%D8%A7%D9%84%D9%85%D8%A8%D8%A7%D8%B4%D8%B1-%D9%88%D8%A7%D9%84%D9%85%D8%A8%D9%8A%D8%B9%D8%A7%D8%AA"
     },
     {
+      "id": "0c167703-2735-452e-b47f-6c95275e1687",
+      "title": "MINI Cooper 2013 | ميني كوبر 2013 | أناقة بريطانية بطابع مميز",
+      "category": "e_marketing",
+      "price": 2385000,
+      "currency": "YER",
+      "city": "صنعاء",
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/0c167703-2735-452e-b47f-6c95275e1687/4135785489c80e03.webp",
+      "created_at": "2026-12-20T21:25:11.324+00:00",
+      "published_at": "2026-12-20T21:25:11.324+00:00",
+      "expires_at": "2027-01-15T21:40:44.293+00:00",
+      "source_url": "https://hrajye.com/134/MINI-Cooper-2013-%7C-%D9%85%D9%8A%D9%86%D9%8A-%D9%83%D9%88%D8%A8%D8%B1-2013-%7C-%D8%A3%D9%86%D8%A7%D9%82%D8%A9-%D8%A8%D8%B1%D9%8A%D8%B7%D8%A7%D9%86%D9%8A%D8%A9-%D8%A8%D8%B7%D8%A7%D8%A8%D8%B9-%D9%85%D9%85%D9%8A%D8%B2"
+    },
+    {
       "id": "71d9f365-dcd5-40e3-a1a4-1a6369f4f514",
       "title": "مجلس ضغط للبيع",
       "category": "e_marketing",
@@ -211,17 +176,290 @@
       "source_url": "https://hrajye.com/120/%D9%85%D8%AC%D9%84%D8%B3-%D8%B6%D8%BA%D8%B7-%D9%84%D9%84%D8%A8%D9%8A%D8%B9"
     },
     {
-      "id": "0c167703-2735-452e-b47f-6c95275e1687",
-      "title": "MINI Cooper 2013 | ميني كوبر 2013 | أناقة بريطانية بطابع مميز",
+      "id": "b70c224d-3f8b-4990-857a-31ffa32cec5e",
+      "title": "منظار ميكروسكوب رقمي بتكبير يصل إلى 1600X- في اليمن",
       "category": "e_marketing",
-      "price": 2385000,
+      "price": 9900,
       "currency": "YER",
       "city": "صنعاء",
-      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/0c167703-2735-452e-b47f-6c95275e1687/4135785489c80e03.webp",
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/b70c224d-3f8b-4990-857a-31ffa32cec5e/dba2f3ab3d6de3e1.webp",
       "created_at": "2026-12-20T21:25:11.324+00:00",
       "published_at": "2026-12-20T21:25:11.324+00:00",
-      "expires_at": "2027-01-15T21:40:44.293+00:00",
-      "source_url": "https://hrajye.com/134/MINI-Cooper-2013-%7C-%D9%85%D9%8A%D9%86%D9%8A-%D9%83%D9%88%D8%A8%D8%B1-2013-%7C-%D8%A3%D9%86%D8%A7%D9%82%D8%A9-%D8%A8%D8%B1%D9%8A%D8%B7%D8%A7%D9%86%D9%8A%D8%A9-%D8%A8%D8%B7%D8%A7%D8%A8%D8%B9-%D9%85%D9%85%D9%8A%D8%B2"
+      "expires_at": "2027-01-15T21:40:43.975+00:00",
+      "source_url": "https://hrajye.com/127/%D9%85%D9%86%D8%B8%D8%A7%D8%B1-%D9%85%D9%8A%D9%83%D8%B1%D9%88%D8%B3%D9%83%D9%88%D8%A8-%D8%B1%D9%82%D9%85%D9%8A-%D8%A8%D8%AA%D9%83%D8%A8%D9%8A%D8%B1-%D9%8A%D8%B5%D9%84-%D8%A5%D9%84%D9%89-1600X--%D9%81%D9%8A-%D8%A7%D9%84%D9%8A%D9%85%D9%86"
+    },
+    {
+      "id": "197060b8-5019-48de-a8eb-5a1f2010f219",
+      "title": "فله للبيع في حدة 7 لبن ونص رقم 683",
+      "category": "real_estate",
+      "price": 320000,
+      "currency": "USD",
+      "city": "صنعاء",
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/197060b8-5019-48de-a8eb-5a1f2010f219/2b6c910256b29893.jpg",
+      "created_at": "2026-12-20T21:26:00.981+00:00",
+      "published_at": "2026-12-20T21:26:00.981+00:00",
+      "expires_at": "2027-02-08T22:38:12.507+00:00",
+      "source_url": "https://www.sanaaonline.net/2026/10/683.html"
+    },
+    {
+      "id": "f48c2197-159d-4ee2-b791-37900dcade4a",
+      "title": "فله عملاقة للبيع في الخمسين بيت بوس عرطة حجر شوارع سفلت رقم 694",
+      "category": "real_estate",
+      "price": 550000,
+      "currency": "USD",
+      "city": "صنعاء",
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/f48c2197-159d-4ee2-b791-37900dcade4a/fd95757f7da61bbd.jpg",
+      "created_at": "2026-12-20T21:26:00.981+00:00",
+      "published_at": "2026-12-20T21:26:00.981+00:00",
+      "expires_at": "2027-02-08T22:38:07.721+00:00",
+      "source_url": "https://www.sanaaonline.net/2026/12/694.html"
+    },
+    {
+      "id": "d8bf7767-3206-413d-a08a-f12482a35e91",
+      "title": "قصر مع مسبح للبيع في حدة المدينة",
+      "category": "real_estate",
+      "price": 1700000,
+      "currency": "USD",
+      "city": "صنعاء",
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/d8bf7767-3206-413d-a08a-f12482a35e91/c5cf88b2bae1ea2c.jpg",
+      "created_at": "2026-12-20T21:26:00.981+00:00",
+      "published_at": "2026-12-20T23:50:03.77+00:00",
+      "expires_at": "2027-02-08T22:38:04.868+00:00",
+      "source_url": "https://www.sanaaonline.net/2026/09/blog-post_05.html"
+    },
+    {
+      "id": "f6577e52-8db2-48c3-ab3f-92408e241493",
+      "title": "عمارة عملاقة حي المهندسين بيت بوس طارق الفقية رقم 684",
+      "category": "real_estate",
+      "price": 900000,
+      "currency": "USD",
+      "city": "صنعاء",
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/f6577e52-8db2-48c3-ab3f-92408e241493/7a170d635c5aa4df.jpg",
+      "created_at": "2026-12-20T21:26:00.981+00:00",
+      "published_at": "2026-12-20T21:26:00.981+00:00",
+      "expires_at": "2027-02-08T22:38:10.749+00:00",
+      "source_url": "https://www.sanaaonline.net/2026/10/772855446-684.html"
+    },
+    {
+      "id": "592f3fef-fdb6-4a3c-9533-4ddb524a29f7",
+      "title": "فله 9 لبن ونص للبيع بيت بوس شوارع سفلت طارق الفقية",
+      "category": "real_estate",
+      "price": 520000,
+      "currency": "USD",
+      "city": "صنعاء",
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/592f3fef-fdb6-4a3c-9533-4ddb524a29f7/1f5d8961148fe7d4.jpg",
+      "created_at": "2026-12-20T21:26:00.981+00:00",
+      "published_at": "2026-12-20T23:50:01.728+00:00",
+      "expires_at": "2027-02-08T22:38:12.778+00:00",
+      "source_url": "https://www.sanaaonline.net/2026/10/772855446.html"
+    },
+    {
+      "id": "f1719c5f-37c2-41bb-950f-a9cded18927f",
+      "title": "عمارة للبيع في حدة المدينة",
+      "category": "real_estate",
+      "price": 580000,
+      "currency": "USD",
+      "city": "صنعاء",
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/f1719c5f-37c2-41bb-950f-a9cded18927f/3ff0700513b4e229.jpg",
+      "created_at": "2026-12-20T21:26:00.981+00:00",
+      "published_at": "2026-12-20T21:26:00.981+00:00",
+      "expires_at": "2027-02-08T22:38:09.807+00:00",
+      "source_url": "https://www.sanaaonline.net/2026/10/blog-post_07.html"
+    },
+    {
+      "id": "97a8da45-88b1-44b2-95f0-4d612d4da652",
+      "title": "قصر ملكي بالقرب من جولة بيت بوس",
+      "category": "real_estate",
+      "price": 1000000,
+      "currency": "USD",
+      "city": "صنعاء",
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/97a8da45-88b1-44b2-95f0-4d612d4da652/4bec83527da6ee5b.jpg",
+      "created_at": "2026-12-20T21:26:00.981+00:00",
+      "published_at": "2026-12-20T21:26:00.981+00:00",
+      "expires_at": "2027-02-08T22:38:11.01+00:00",
+      "source_url": "https://www.sanaaonline.net/2026/10/blog-post_22.html"
+    },
+    {
+      "id": "4c82fd19-5823-4ae8-9ac2-de5cd03b2991",
+      "title": "قصر ملكي للبيع في الاصبحي رقم 680",
+      "category": "real_estate",
+      "price": 900000,
+      "currency": "USD",
+      "city": "صنعاء",
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/4c82fd19-5823-4ae8-9ac2-de5cd03b2991/de9cd7e8e77abb85.jpg",
+      "created_at": "2026-12-20T21:26:00.981+00:00",
+      "published_at": "2026-12-20T21:26:00.981+00:00",
+      "expires_at": "2027-02-08T22:38:11.718+00:00",
+      "source_url": "https://www.sanaaonline.net/2026/10/680.html"
+    },
+    {
+      "id": "749d8be3-4c3f-4245-a229-7ec1f659239b",
+      "title": "فله 5 ادوار مع مسبح وطيرمانه ب 400 الف دولار رقم 695",
+      "category": "real_estate",
+      "price": 400000,
+      "currency": "USD",
+      "city": "صنعاء",
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/749d8be3-4c3f-4245-a229-7ec1f659239b/5a80c54a05fdc050.jpg",
+      "created_at": "2026-12-20T21:26:00.981+00:00",
+      "published_at": "2026-12-20T21:26:00.981+00:00",
+      "expires_at": "2027-02-08T22:38:11.982+00:00",
+      "source_url": "https://www.sanaaonline.net/2026/12/5-400-695.html"
+    },
+    {
+      "id": "7176f9b3-db80-45ed-8424-3bd166f97c51",
+      "title": "فلة دور حجر مسلح جديد 10 لبن حر معمد للبيع في بيت بوس ب270 ال دولار هاتف طارق الفقية",
+      "category": "real_estate",
+      "price": 270000,
+      "currency": "USD",
+      "city": "صنعاء",
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7176f9b3-db80-45ed-8424-3bd166f97c51/2a153023c3904a52.jpg",
+      "created_at": "2026-12-20T21:26:00.981+00:00",
+      "published_at": "2026-12-20T21:26:00.981+00:00",
+      "expires_at": "2027-02-08T22:38:12.245+00:00",
+      "source_url": "https://www.sanaaonline.net/2026/11/10-270-772855446.html"
+    },
+    {
+      "id": "bd336031-ad53-4312-abcc-baf8e3146d6a",
+      "title": "عمارة للبيع في الخمسين بيت بوس رقم 680",
+      "category": "real_estate",
+      "price": 650000,
+      "currency": "USD",
+      "city": "صنعاء",
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/bd336031-ad53-4312-abcc-baf8e3146d6a/72c3a9237eb4fe88.jpg",
+      "created_at": "2026-12-20T21:26:00.981+00:00",
+      "published_at": "2026-12-20T21:26:00.981+00:00",
+      "expires_at": "2027-02-08T22:38:05.153+00:00",
+      "source_url": "https://www.sanaaonline.net/2026/10/680_0804206754.html"
+    },
+    {
+      "id": "430fb80a-fe35-407e-86d4-91649a214575",
+      "title": "عمارة 5 طوابق للبيع في حي المهندسين بيت بوس",
+      "category": "real_estate",
+      "price": 450000,
+      "currency": "USD",
+      "city": "صنعاء",
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/430fb80a-fe35-407e-86d4-91649a214575/556a6836bfa5334f.jpg",
+      "created_at": "2026-12-20T21:26:00.981+00:00",
+      "published_at": "2026-12-20T21:26:00.981+00:00",
+      "expires_at": "2027-02-08T22:38:05.727+00:00",
+      "source_url": "https://www.sanaaonline.net/2026/10/5.html"
+    },
+    {
+      "id": "08f9d968-0565-4ff9-aae9-c21574968481",
+      "title": "فله قصر ملكي للبيع في حدة",
+      "category": "real_estate",
+      "price": 1600000,
+      "currency": "USD",
+      "city": "صنعاء",
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/08f9d968-0565-4ff9-aae9-c21574968481/13aa74edc9335db4.jpg",
+      "created_at": "2026-12-20T21:26:00.981+00:00",
+      "published_at": "2026-12-20T21:26:00.981+00:00",
+      "expires_at": "2027-02-08T22:38:06.009+00:00",
+      "source_url": "https://www.sanaaonline.net/2026/10/blog-post.html"
+    },
+    {
+      "id": "4e89a0e3-c2c3-4f43-8f1d-81c4f6ea7466",
+      "title": "2 فلل مع مسابح للبيع في حدة",
+      "category": "real_estate",
+      "price": 1400000,
+      "currency": "USD",
+      "city": "صنعاء",
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/4e89a0e3-c2c3-4f43-8f1d-81c4f6ea7466/fefc8717812fecb6.jpg",
+      "created_at": "2026-12-20T21:26:00.981+00:00",
+      "published_at": "2026-12-20T21:26:00.981+00:00",
+      "expires_at": "2027-02-08T22:38:07.441+00:00",
+      "source_url": "https://www.sanaaonline.net/2026/11/blog-post_14.html"
+    },
+    {
+      "id": "31142f7a-1443-411d-83f3-79b4f73d61a6",
+      "title": "2 فلل قصور مع مسابح للبيع في الاصبحي",
+      "category": "real_estate",
+      "price": 1400000,
+      "currency": "USD",
+      "city": "صنعاء",
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/31142f7a-1443-411d-83f3-79b4f73d61a6/9d470d644831fa96.jpg",
+      "created_at": "2026-12-20T21:26:00.981+00:00",
+      "published_at": "2026-12-20T21:26:00.981+00:00",
+      "expires_at": "2027-02-08T22:38:06.724+00:00",
+      "source_url": "https://www.sanaaonline.net/2026/11/blog-post.html"
+    },
+    {
+      "id": "2e5d59f5-a6c3-42e9-bae6-c3018d85f043",
+      "title": "بيت للبيع في ذمار 48 مليون",
+      "category": "real_estate",
+      "price": 48000000,
+      "currency": "YER",
+      "city": "ذمار",
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/8fb67d78de372589.jpg",
+      "created_at": "2026-12-23T20:41:29.725+00:00",
+      "published_at": "2026-12-23T20:41:29.725+00:00",
+      "expires_at": "2027-02-09T00:21:57.187+00:00",
+      "source_url": "https://sakank.com/ar/property/SA-5FC947"
+    },
+    {
+      "id": "b9f5e3d2-f71a-49b9-842d-98206c978c67",
+      "title": "قصر ملكي للبيع في حدة المدينة رقم 673",
+      "category": "real_estate",
+      "price": 1000000,
+      "currency": "USD",
+      "city": "صنعاء",
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/b9f5e3d2-f71a-49b9-842d-98206c978c67/7e543bd3b729806c.jpg",
+      "created_at": "2026-12-23T21:27:21.417+00:00",
+      "published_at": "2026-12-23T21:27:21.417+00:00",
+      "expires_at": "2027-02-08T22:38:04.141+00:00",
+      "source_url": "https://www.sanaaonline.net/2026/09/blog-post_13.html"
+    },
+    {
+      "id": "bdaeb83a-6ca6-4c59-8d4f-d52175c7619c",
+      "title": "فله 26 لبنه للبيع خلف الجامعة اللبنانية",
+      "category": "real_estate",
+      "price": 1450000,
+      "currency": "USD",
+      "city": "صنعاء",
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/bdaeb83a-6ca6-4c59-8d4f-d52175c7619c/44a860d6b9cf45b3.jpg",
+      "created_at": "2026-12-23T21:27:21.417+00:00",
+      "published_at": "2026-12-23T21:27:21.417+00:00",
+      "expires_at": "2027-02-08T22:38:01.109+00:00",
+      "source_url": "https://www.sanaaonline.net/2026/09/26.html"
+    },
+    {
+      "id": "d539c247-2c49-4f1d-8af3-0a451b2b914a",
+      "title": "فله للبيع في حدة ب 400 الف دولار رقم 696",
+      "category": "real_estate",
+      "price": 400000,
+      "currency": "USD",
+      "city": "صنعاء",
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/d539c247-2c49-4f1d-8af3-0a451b2b914a/d6bd311f42ba8cf5.jpg",
+      "created_at": "2026-12-23T21:27:21.417+00:00",
+      "published_at": "2026-12-23T21:27:21.417+00:00",
+      "expires_at": "2027-02-08T22:38:01.464+00:00",
+      "source_url": "https://www.sanaaonline.net/2026/12/400-696.html"
+    },
+    {
+      "id": "44b57120-140d-4f2d-9b73-a96968650fd3",
+      "title": "عمارة للبيع في حدة ب450 الف دولار وقابل للتخفيض",
+      "category": "real_estate",
+      "price": 450000,
+      "currency": "USD",
+      "city": "صنعاء",
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/44b57120-140d-4f2d-9b73-a96968650fd3/4ea9d76004d30b42.jpg",
+      "created_at": "2026-12-23T21:27:21.417+00:00",
+      "published_at": "2026-12-23T21:27:21.417+00:00",
+      "expires_at": "2027-02-08T22:38:01.878+00:00",
+      "source_url": "https://www.sanaaonline.net/2026/09/450.html"
+    },
+    {
+      "id": "204ea8b6-ae06-4006-a40a-229ef5c2855e",
+      "title": "فلة 11 لبنه للبيع في حي الوزير خلف الجامعة اللبنانية رقم 674 للطلب هاتف طارق الفقية",
+      "category": "real_estate",
+      "price": 670000,
+      "currency": "USD",
+      "city": "صنعاء",
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/204ea8b6-ae06-4006-a40a-229ef5c2855e/84812aa3d2b5d1ca.jpg",
+      "created_at": "2026-12-23T21:27:21.417+00:00",
+      "published_at": "2026-12-23T21:27:21.417+00:00",
+      "expires_at": "2027-02-08T22:38:02.168+00:00",
+      "source_url": "https://www.sanaaonline.net/2026/09/11-674-772855446.html"
     },
     {
       "id": "eab75ff4-cd21-4432-a66f-435a7f96fd21",
