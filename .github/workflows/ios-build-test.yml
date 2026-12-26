@@ -28,8 +28,13 @@ jobs:
       - name: Select Xcode
         run: |
           set -euo pipefail
-          sudo xcode-select -s /Applications/Xcode.app 2>/dev/null || true
+          echo "Available Xcode apps:"
+          ls -d /Applications/Xcode*.app 2>/dev/null || true
+          LATEST=$(ls -d /Applications/Xcode*.app 2>/dev/null | sort -V | tail -1)
+          echo "Selected: $LATEST"
+          sudo xcode-select -s "$LATEST"
           xcodebuild -version
+          swift --version
 
       - name: Verify and install native dependencies
         run: |
