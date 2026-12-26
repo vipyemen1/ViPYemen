@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-26T00:20:14.836Z",
+  "at": "2026-12-26T00:48:23.167Z",
   "gates": [
     {
       "host": "sanaaonline.net",
@@ -15,105 +15,10 @@
       "gate": {
         "source_host": "sakank.com",
         "strict_real_estate": true,
-        "checked": 6,
+        "checked": 5,
         "published": 0,
-        "held": 6,
+        "held": 5,
         "items": [
-          {
-            "id": "2e5d59f5-a6c3-42e9-bae6-c3018d85f043",
-            "title": "بيت للبيع في ذمار 48 مليون",
-            "source_url": "https://sakank.com/ar/property/SA-5FC947",
-            "category": "real_estate",
-            "price": 48000000,
-            "currency": "YER",
-            "city": "ذمار",
-            "image_ok": true,
-            "checks": [
-              {
-                "key": "image",
-                "label": "صورة صالحة واحدة على الأقل",
-                "ok": true,
-                "detail": "صورة موجودة"
-              },
-              {
-                "key": "description",
-                "label": "وصف حقيقي لا يقل عن 40 حرفاً",
-                "ok": true,
-                "detail": "478 حرفاً"
-              },
-              {
-                "key": "title",
-                "label": "عنوان عربي وصفي",
-                "ok": true,
-                "detail": "بيت للبيع في ذمار 48 مليون"
-              },
-              {
-                "key": "price",
-                "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
-                "ok": true,
-                "detail": "48,000,000 YER ضمن النطاق (general)"
-              },
-              {
-                "key": "duplicate",
-                "label": "لا تكرار مع منشور قائم",
-                "ok": true,
-                "detail": "لا تكرار"
-              },
-              {
-                "key": "images3",
-                "label": "3 صور حقيقية على الأقل",
-                "ok": true,
-                "detail": "8 صور"
-              },
-              {
-                "key": "district",
-                "label": "المدينة والحي محددان",
-                "ok": true,
-                "detail": "الحي: شارع بعرض"
-              },
-              {
-                "key": "propertyType",
-                "label": "نوع العقار محدد",
-                "ok": true,
-                "detail": "منزل"
-              },
-              {
-                "key": "purpose",
-                "label": "الغرض بيع أو إيجار",
-                "ok": true,
-                "detail": "محدد"
-              },
-              {
-                "key": "area",
-                "label": "المساحة بالمتر أو اللبنة",
-                "ok": true,
-                "detail": "مذكورة"
-              },
-              {
-                "key": "contact",
-                "label": "رقم يمني صحيح أو رابط تواصل المصدر",
-                "ok": false,
-                "detail": "التواصل مفقود أو غير صحيح"
-              },
-              {
-                "key": "description60",
-                "label": "وصف حقيقي ≥60 حرفاً",
-                "ok": true,
-                "detail": "478 حرفاً"
-              },
-              {
-                "key": "fresh30",
-                "label": "تاريخ نشر حديث ≤30 يوماً",
-                "ok": true,
-                "detail": "منشور 2026-12-16"
-              }
-            ],
-            "decision": "held",
-            "reasons": [
-              "التواصل مفقود أو غير صحيح"
-            ],
-            "admin_note": "بوابة الجودة v6.36.0 — محجوز: التواصل مفقود أو غير صحيح"
-          },
           {
             "id": "c89c8174-d074-45c0-9ccf-e5dbff068503",
             "title": "شقة عائلية للإيجار غرفتان وصالة شارع هايل",
@@ -602,13 +507,26 @@
     }
   ],
   "counts": {
-    "pending_review": 14,
-    "rejected": 184,
+    "pending_review": 10,
+    "rejected": 186,
     "archived": 210,
     "blocked": 6,
-    "active": 28
+    "active": 30
   },
   "active": [
+    {
+      "id": "e9fab91f-241e-4af7-8e3e-90c882701a3b",
+      "title": "حبه للبيع 87المديل",
+      "category": "e_marketing",
+      "price": 15000,
+      "currency": "SAR",
+      "city": "صنعاء",
+      "source_url": "https://hrajye.com/112/%D8%AD%D8%A8%D9%87-%D9%84%D9%84%D8%A8%D9%8A%D8%B9-87%D8%A7%D9%84%D9%85%D8%AF%D9%8A%D9%84",
+      "published_at": "2026-12-20T01:22:54.331+00:00",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "بوابة الجودة v6.36.0 — اجتاز كل الشروط (نشر تلقائي)"
+    },
     {
       "id": "7c57cbbf-531a-43c3-9cad-42d820d8aa32",
       "title": "Lenovo ThinkPad X390 – رام 16GB – SSD 256GB",
@@ -685,6 +603,19 @@
       "published_at": "2026-12-20T21:26:00.981+00:00",
       "telegram_message_id": 199,
       "telegram_published_at": "2026-12-25T23:09:15.585+00:00",
+      "admin_note": "بوابة الجودة v6.34.1 — اجتاز كل الشروط (نشر تلقائي)"
+    },
+    {
+      "id": "430fb80a-fe35-407e-86d4-91649a214575",
+      "title": "عمارة 5 طوابق للبيع في حي المهندسين بيت بوس",
+      "category": "real_estate",
+      "price": 450000,
+      "currency": "USD",
+      "city": "صنعاء",
+      "source_url": "https://www.sanaaonline.net/2026/10/5.html",
+      "published_at": "2026-12-20T21:26:00.981+00:00",
+      "telegram_message_id": 188,
+      "telegram_published_at": "2026-12-25T23:08:52.768+00:00",
       "admin_note": "بوابة الجودة v6.34.1 — اجتاز كل الشروط (نشر تلقائي)"
     },
     {
@@ -831,19 +762,6 @@
       "admin_note": "بوابة الجودة v6.34.1 — اجتاز كل الشروط (نشر تلقائي)"
     },
     {
-      "id": "430fb80a-fe35-407e-86d4-91649a214575",
-      "title": "عمارة 5 طوابق للبيع في حي المهندسين بيت بوس",
-      "category": "real_estate",
-      "price": 450000,
-      "currency": "USD",
-      "city": "صنعاء",
-      "source_url": "https://www.sanaaonline.net/2026/10/5.html",
-      "published_at": "2026-12-20T21:26:00.981+00:00",
-      "telegram_message_id": 188,
-      "telegram_published_at": "2026-12-25T23:08:52.768+00:00",
-      "admin_note": "بوابة الجودة v6.34.1 — اجتاز كل الشروط (نشر تلقائي)"
-    },
-    {
       "id": "592f3fef-fdb6-4a3c-9533-4ddb524a29f7",
       "title": "فله 9 لبن ونص للبيع بيت بوس شوارع سفلت طارق الفقية",
       "category": "real_estate",
@@ -870,16 +788,29 @@
       "admin_note": "بوابة الجودة v6.34.1 — اجتاز كل الشروط (نشر تلقائي)"
     },
     {
-      "id": "bdaeb83a-6ca6-4c59-8d4f-d52175c7619c",
-      "title": "فله 26 لبنه للبيع خلف الجامعة اللبنانية",
+      "id": "2e5d59f5-a6c3-42e9-bae6-c3018d85f043",
+      "title": "بيت للبيع في ذمار 48 مليون",
       "category": "real_estate",
-      "price": 1450000,
+      "price": 48000000,
+      "currency": "YER",
+      "city": "ذمار",
+      "source_url": "https://sakank.com/ar/property/SA-5FC947",
+      "published_at": "2026-12-23T20:41:29.725+00:00",
+      "telegram_message_id": 201,
+      "telegram_published_at": "2026-12-26T00:22:11.823+00:00",
+      "admin_note": "بوابة الجودة v6.36.0 — اجتاز كل الشروط (عقار: معيار الاكتمال الثماني) (نشر تلقائي)"
+    },
+    {
+      "id": "44b57120-140d-4f2d-9b73-a96968650fd3",
+      "title": "عمارة للبيع في حدة ب450 الف دولار وقابل للتخفيض",
+      "category": "real_estate",
+      "price": 450000,
       "currency": "USD",
       "city": "صنعاء",
-      "source_url": "https://www.sanaaonline.net/2026/09/26.html",
+      "source_url": "https://www.sanaaonline.net/2026/09/450.html",
       "published_at": "2026-12-23T21:27:21.417+00:00",
-      "telegram_message_id": 181,
-      "telegram_published_at": "2026-12-25T23:08:33.097+00:00",
+      "telegram_message_id": 183,
+      "telegram_published_at": "2026-12-25T23:08:40.259+00:00",
       "admin_note": "بوابة الجودة v6.34.1 — اجتاز كل الشروط (نشر تلقائي)"
     },
     {
@@ -896,16 +827,16 @@
       "admin_note": "بوابة الجودة v6.34.1 — اجتاز كل الشروط (نشر تلقائي)"
     },
     {
-      "id": "44b57120-140d-4f2d-9b73-a96968650fd3",
-      "title": "عمارة للبيع في حدة ب450 الف دولار وقابل للتخفيض",
+      "id": "bdaeb83a-6ca6-4c59-8d4f-d52175c7619c",
+      "title": "فله 26 لبنه للبيع خلف الجامعة اللبنانية",
       "category": "real_estate",
-      "price": 450000,
+      "price": 1450000,
       "currency": "USD",
       "city": "صنعاء",
-      "source_url": "https://www.sanaaonline.net/2026/09/450.html",
+      "source_url": "https://www.sanaaonline.net/2026/09/26.html",
       "published_at": "2026-12-23T21:27:21.417+00:00",
-      "telegram_message_id": 183,
-      "telegram_published_at": "2026-12-25T23:08:40.259+00:00",
+      "telegram_message_id": 181,
+      "telegram_published_at": "2026-12-25T23:08:33.097+00:00",
       "admin_note": "بوابة الجودة v6.34.1 — اجتاز كل الشروط (نشر تلقائي)"
     },
     {
