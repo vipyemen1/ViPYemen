@@ -90,13 +90,23 @@ async function main() {
 
   // ---------- 3) Retention candidates (counts only; nothing removed) ----------
   const iso = (days) => encodeURIComponent(new Date(Date.now() - days * DAY).toISOString());
+  // event_warehouse.created_at is epoch milliseconds (double precision).
+  const epochMsCutoff = Date.now() - 180 * DAY;
+  // public_cache policy prunes old generations (keep max generation per kind).
+  let cacheExpired = { value: null, error: null };
+  try {
+    const rows = await rest('public_cache?select=cache_key,kind,generation&limit=5000');
+    const maxGen = new Map();
+    for (const r of rows || []) maxGen.set(r.kind, Math.max(maxGen.get(r.kind) ?? -Infinity, Number(r.generation)));
+    cacheExpired = { value: (rows || []).filter((r) => Number(r.generation) < (maxGen.get(r.kind) ?? 0)).length, error: null };
+  } catch (e) { cacheExpired = { value: null, error: String(e?.message || e).slice(0, 200) }; }
   out.retention = {
     ingest_logs_older_30d: await count(`ingest_logs?select=id&run_at=lt.${iso(30)}`),
     ingest_logs_older_90d: await count(`ingest_logs?select=id&run_at=lt.${iso(90)}`),
     publishing_logs_older_90d: await count(`publishing_logs?select=id&created_at=lt.${iso(90)}`),
     archived_listings_older_7d: await count(`listings?select=id&status=eq.archived&updated_at=lt.${iso(7)}`),
-    event_warehouse_older_180d: await count(`event_warehouse?select=id&created_at=lt.${iso(180)}`),
-    public_cache_expired: await count(`public_cache?select=id&expires_at=lt.${encodeURIComponent(NOW.toISOString())}`),
+    event_warehouse_older_180d: await count(`event_warehouse?select=id&created_at=lt.${epochMsCutoff}`),
+    public_cache_expired: cacheExpired,
   };
   for (const [k, v] of Object.entries(out.retention)) {
     if (v?.error) out.errors.push(`retention ${k}: ${v.error}`);

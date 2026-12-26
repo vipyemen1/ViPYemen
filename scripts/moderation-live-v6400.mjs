@@ -193,17 +193,30 @@ async function main() {
   const promoId = ins.json[0].id;
   const held = ins.json[0].status === 'pending_review';
 
-  // ---------- 4) User cannot edit admin fields / status ----------
-  const bad = await call('PATCH', `/rest/v1/user_promotions?id=eq.${promoId}`, {
+  // ---------- 4) User cannot change status (RLS) and cannot edit admin fields (trigger) ----------
+  const badStatus = await call('PATCH', `/rest/v1/user_promotions?id=eq.${promoId}`, {
     token: userToken, apikey: ANON,
-    body: { status: 'approved', admin_note: 'محاولة تعديل من المستخدم', rejection_reason: 'محاولة' },
+    body: { status: 'approved' },
     prefer: 'return=representation',
   });
-  const blockedAdminFields = !bad.ok && /حقول غير قابلة للتعديل|المستخدم لا يغير الحالة/.test(bad.text);
+  const blockedStatus = !badStatus.ok;
+  out.steps.user_cannot_change_status = {
+    status: badStatus.status, ok: badStatus.ok,
+    blocked: blockedStatus,
+    error: badStatus.text.slice(0, 1000),
+  };
+  // Edit only an admin field while the row stays pending_review -> RLS allows
+  // the row, and the guard_user_promotion_update trigger must reject it.
+  const badAdmin = await call('PATCH', `/rest/v1/user_promotions?id=eq.${promoId}`, {
+    token: userToken, apikey: ANON,
+    body: { admin_note: 'محاولة تعديل من المستخدم', rejection_reason: 'محاولة' },
+    prefer: 'return=representation',
+  });
+  const blockedAdminFields = !badAdmin.ok && /حقول غير قابلة للتعديل/.test(badAdmin.text);
   out.steps.user_cannot_edit_admin_fields = {
-    status: bad.status, ok: bad.ok,
+    status: badAdmin.status, ok: badAdmin.ok,
     blocked: blockedAdminFields,
-    error: bad.text.slice(0, 1000),
+    error: badAdmin.text.slice(0, 1000),
   };
 
   // ---------- 5) Admin approves then publishes ----------
@@ -282,6 +295,7 @@ async function main() {
   out.summary = {
     sql_executed: out.sql.executed === true,
     promotion_created_held: held,
+    user_blocked_from_status_change: blockedStatus,
     user_blocked_from_admin_fields: blockedAdminFields,
     admin_approved: appr.ok && appr.json?.[0]?.status === 'approved',
     admin_published: pub.ok && pub.json?.[0]?.status === 'published',
@@ -306,7 +320,8 @@ if (out.evidence.sql_error) md += `- رد القاعدة الخام:\n\`\`\`\n${
 md += `\n## 2) نتائج الاختبار الحي\n\n| الفحص | النتيجة | التفاصيل |\n|---|---|---|\n`;
 md += `| تنفيذ SQL | ${ok(S.sql_executed)} | HTTP ${out.sql.status ?? '—'} |\n`;
 md += `| إنشاء عرض للمستخدم وحجزه | ${ok(S.promotion_created_held)} | promo_id=${out.steps.create_promotion?.promotion_id || '—'} status=${out.steps.create_promotion?.row_status || '—'} HTTP ${out.steps.create_promotion?.status ?? '—'} |\n`;
-md += `| منع المستخدم من تعديل الحقول الإدارية/الحالة | ${ok(S.user_blocked_from_admin_fields)} | HTTP ${out.steps.user_cannot_edit_admin_fields?.status ?? '—'} — ${esc(out.steps.user_cannot_edit_admin_fields?.error)} |\n`;
+md += `| منع المستخدم من تغيير الحالة | ${ok(S.user_blocked_from_status_change)} | HTTP ${out.steps.user_cannot_change_status?.status ?? '—'} — ${esc(out.steps.user_cannot_change_status?.error)} |\n`;
+md += `| منع المستخدم من تعديل الحقول الإدارية (trigger) | ${ok(S.user_blocked_from_admin_fields)} | HTTP ${out.steps.user_cannot_edit_admin_fields?.status ?? '—'} — ${esc(out.steps.user_cannot_edit_admin_fields?.error)} |\n`;
 md += `| اعتماد الأدمن | ${ok(S.admin_approved)} | HTTP ${out.steps.admin_approve?.status ?? '—'} status=${out.steps.admin_approve?.row_status || '—'} |\n`;
 md += `| نشر الأدمن | ${ok(S.admin_published)} | HTTP ${out.steps.admin_publish?.status ?? '—'} status=${out.steps.admin_publish?.row_status || '—'} |\n`;
 md += `| حذف يدوي مخالف بسبب | ${ok(S.manual_deleted)} | listing_id=${out.steps.create_manual_listing?.listing_id || '—'} HTTP ${out.steps.manual_delete?.status ?? '—'} result=${JSON.stringify(out.steps.manual_delete?.result)} |\n`;
