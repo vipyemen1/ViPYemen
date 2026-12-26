@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-26T00:08:03.135Z",
+  "at": "2026-12-26T00:16:50.907Z",
   "reprocess": {
     "status": 200,
     "ok": true,
@@ -736,7 +736,7 @@
     "ok": true,
     "json": {
       "ok": true,
-      "run_id": "bb3161ed-fee3-4832-a71b-cfa5aabdadd5",
+      "run_id": "5ccd1524-82ec-44af-9b09-4b7fe7ae85a1",
       "claimed": 0,
       "done": 0,
       "skipped": 0,
@@ -745,7 +745,7 @@
       "status": "ok",
       "results": []
     },
-    "text": "{\"ok\":true,\"run_id\":\"bb3161ed-fee3-4832-a71b-cfa5aabdadd5\",\"claimed\":0,\"done\":0,\"skipped\":0,\"retried\":0,\"failed\":0,\"status\":\"ok\",\"results\":[]}"
+    "text": "{\"ok\":true,\"run_id\":\"5ccd1524-82ec-44af-9b09-4b7fe7ae85a1\",\"claimed\":0,\"done\":0,\"skipped\":0,\"retried\":0,\"failed\":0,\"status\":\"ok\",\"results\":[]}"
   },
   "rows": [
     {
@@ -3208,8 +3208,8 @@
         "reinstatedAt": "2026-12-25T18:21:11.829Z",
         "reinstatedBy": "v6.31.8_price_recheck",
         "v6319FixedAt": "2026-12-26T00:06:17.751Z",
-        "gateCheckedAt": "2026-12-26T00:08:16.960Z",
-        "reprocessedAt": "2026-12-26T00:08:13.317Z",
+        "gateCheckedAt": "2026-12-26T00:17:01.959Z",
+        "reprocessedAt": "2026-12-26T00:16:58.789Z",
         "currencySource": "بيانات المصدر المنظمة (JSON-LD)",
         "reinstatedNote": "كان صالحاً — الرفض السابق كان بلا سبب كافٍ",
         "reprocessVersion": "v6.31.6",
@@ -3336,8 +3336,8 @@
         "reinstatedAt": "2026-12-25T18:21:12.467Z",
         "reinstatedBy": "v6.31.8_price_recheck",
         "v6319FixedAt": "2026-12-26T00:06:17.528Z",
-        "gateCheckedAt": "2026-12-26T00:08:16.960Z",
-        "reprocessedAt": "2026-12-26T00:08:14.402Z",
+        "gateCheckedAt": "2026-12-26T00:17:01.959Z",
+        "reprocessedAt": "2026-12-26T00:16:59.551Z",
         "currencySource": "بيانات المصدر المنظمة (JSON-LD)",
         "reinstatedNote": "كان صالحاً — الرفض السابق كان بلا سبب كافٍ",
         "reprocessVersion": "v6.31.6",
@@ -3642,11 +3642,134 @@
         "priceSource": "بيانات المصدر المنظمة (JSON-LD)",
         "propertyType": "منزل",
         "v6319FixedAt": "2026-12-26T00:06:20.213Z",
-        "gateCheckedAt": "2026-12-26T00:08:16.960Z",
-        "reprocessedAt": "2026-12-26T00:08:12.453Z",
+        "gateCheckedAt": "2026-12-26T00:17:01.959Z",
+        "reprocessedAt": "2026-12-26T00:16:57.765Z",
         "currencySource": "بيانات المصدر المنظمة (JSON-LD)",
         "reprocessVersion": "v6.31.6",
         "priceReprocessedAt": "2026-12-25T18:21:05.450Z",
+        "priceReprocessVersion": "v6.31.8"
+      }
+    },
+    {
+      "id": "2e5d59f5-a6c3-42e9-bae6-c3018d85f043",
+      "title": "بيت للبيع في ذمار 48 مليون",
+      "status": "pending_review",
+      "price": 48000000,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/property/SA-5FC947",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "بوابة الجودة v6.36.0 — محجوز: التواصل مفقود أو غير صحيح",
+      "fields": {
+        "area": "2 لبنة",
+        "images": [
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/8fb67d78de372589.jpg",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/d8f07407c3ee4c69.jpg",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/7a4dc82936add426.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/9c42b0c4031ac35b.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/160c4fd3c327aca6.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/d2e88b417b0cd5e6.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/bc4d7857da88a3c2.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/85aeda1ae4b827d8.webp"
+        ],
+        "purpose": "sale",
+        "currency": "YER",
+        "district": "شارع بعرض",
+        "imageUrl": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/8fb67d78de372589.jpg",
+        "postedAt": "2026-12-16T06:06:26.103Z",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "image",
+            "label": "صورة صالحة واحدة على الأقل",
+            "detail": "صورة موجودة"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+            "detail": "478 حرفاً"
+          },
+          {
+            "ok": true,
+            "key": "title",
+            "label": "عنوان عربي وصفي",
+            "detail": "بيت للبيع في ذمار 48 مليون"
+          },
+          {
+            "ok": true,
+            "key": "price",
+            "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+            "detail": "48,000,000 YER ضمن النطاق (general)"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "لا تكرار مع منشور قائم",
+            "detail": "لا تكرار"
+          },
+          {
+            "ok": true,
+            "key": "images3",
+            "label": "3 صور حقيقية على الأقل",
+            "detail": "8 صور"
+          },
+          {
+            "ok": true,
+            "key": "district",
+            "label": "المدينة والحي محددان",
+            "detail": "الحي: شارع بعرض"
+          },
+          {
+            "ok": true,
+            "key": "propertyType",
+            "label": "نوع العقار محدد",
+            "detail": "منزل"
+          },
+          {
+            "ok": true,
+            "key": "purpose",
+            "label": "الغرض بيع أو إيجار",
+            "detail": "محدد"
+          },
+          {
+            "ok": true,
+            "key": "area",
+            "label": "المساحة بالمتر أو اللبنة",
+            "detail": "مذكورة"
+          },
+          {
+            "ok": false,
+            "key": "contact",
+            "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+            "detail": "التواصل مفقود أو غير صحيح"
+          },
+          {
+            "ok": true,
+            "key": "description60",
+            "label": "وصف حقيقي ≥60 حرفاً",
+            "detail": "478 حرفاً"
+          },
+          {
+            "ok": true,
+            "key": "fresh30",
+            "label": "تاريخ نشر حديث ≤30 يوماً",
+            "detail": "منشور 2026-12-16"
+          }
+        ],
+        "gateReasons": [
+          "التواصل مفقود أو غير صحيح"
+        ],
+        "gateVersion": "v6.34.1",
+        "priceSource": "نص الإعلان",
+        "propertyType": "منزل",
+        "v6319FixedAt": "2026-12-26T00:06:19.707Z",
+        "gateCheckedAt": "2026-12-26T00:17:01.959Z",
+        "reprocessedAt": "2026-12-26T00:16:54.903Z",
+        "currencySource": "قاعدة موثقة: أسعار sakank.com بالريال اليمني",
+        "reprocessVersion": "v6.31.6",
+        "priceReprocessedAt": "2026-12-25T18:21:04.593Z",
         "priceReprocessVersion": "v6.31.8"
       }
     },
@@ -3766,134 +3889,11 @@
         "priceSource": "نص الإعلان",
         "propertyType": "شقة",
         "v6319FixedAt": "2026-12-26T00:06:20.714Z",
-        "gateCheckedAt": "2026-12-26T00:08:16.960Z",
-        "reprocessedAt": "2026-12-26T00:08:09.466Z",
+        "gateCheckedAt": "2026-12-26T00:17:01.959Z",
+        "reprocessedAt": "2026-12-26T00:16:56.208Z",
         "currencySource": "نص الإعلان",
         "reprocessVersion": "v6.31.6",
         "priceReprocessedAt": "2026-12-25T18:21:05.011Z",
-        "priceReprocessVersion": "v6.31.8"
-      }
-    },
-    {
-      "id": "2e5d59f5-a6c3-42e9-bae6-c3018d85f043",
-      "title": "بيت للبيع في ذمار 48 مليون",
-      "status": "pending_review",
-      "price": 48000000,
-      "currency": "YER",
-      "contact_phone": null,
-      "source_url": "https://sakank.com/ar/property/SA-5FC947",
-      "telegram_message_id": null,
-      "telegram_published_at": null,
-      "admin_note": "بوابة الجودة v6.36.0 — محجوز: التواصل مفقود أو غير صحيح",
-      "fields": {
-        "area": "2 لبنة",
-        "images": [
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/8fb67d78de372589.jpg",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/d8f07407c3ee4c69.jpg",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/7a4dc82936add426.webp",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/9c42b0c4031ac35b.webp",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/160c4fd3c327aca6.webp",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/d2e88b417b0cd5e6.webp",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/bc4d7857da88a3c2.webp",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/85aeda1ae4b827d8.webp"
-        ],
-        "purpose": "sale",
-        "currency": "YER",
-        "district": "شارع بعرض",
-        "imageUrl": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/8fb67d78de372589.jpg",
-        "postedAt": "2026-12-16T06:06:26.103Z",
-        "gateChecks": [
-          {
-            "ok": true,
-            "key": "image",
-            "label": "صورة صالحة واحدة على الأقل",
-            "detail": "صورة موجودة"
-          },
-          {
-            "ok": true,
-            "key": "description",
-            "label": "وصف حقيقي لا يقل عن 40 حرفاً",
-            "detail": "478 حرفاً"
-          },
-          {
-            "ok": true,
-            "key": "title",
-            "label": "عنوان عربي وصفي",
-            "detail": "بيت للبيع في ذمار 48 مليون"
-          },
-          {
-            "ok": true,
-            "key": "price",
-            "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
-            "detail": "48,000,000 YER ضمن النطاق (general)"
-          },
-          {
-            "ok": true,
-            "key": "duplicate",
-            "label": "لا تكرار مع منشور قائم",
-            "detail": "لا تكرار"
-          },
-          {
-            "ok": true,
-            "key": "images3",
-            "label": "3 صور حقيقية على الأقل",
-            "detail": "8 صور"
-          },
-          {
-            "ok": true,
-            "key": "district",
-            "label": "المدينة والحي محددان",
-            "detail": "الحي: شارع بعرض"
-          },
-          {
-            "ok": true,
-            "key": "propertyType",
-            "label": "نوع العقار محدد",
-            "detail": "منزل"
-          },
-          {
-            "ok": true,
-            "key": "purpose",
-            "label": "الغرض بيع أو إيجار",
-            "detail": "محدد"
-          },
-          {
-            "ok": true,
-            "key": "area",
-            "label": "المساحة بالمتر أو اللبنة",
-            "detail": "مذكورة"
-          },
-          {
-            "ok": false,
-            "key": "contact",
-            "label": "رقم يمني صحيح أو رابط تواصل المصدر",
-            "detail": "التواصل مفقود أو غير صحيح"
-          },
-          {
-            "ok": true,
-            "key": "description60",
-            "label": "وصف حقيقي ≥60 حرفاً",
-            "detail": "478 حرفاً"
-          },
-          {
-            "ok": true,
-            "key": "fresh30",
-            "label": "تاريخ نشر حديث ≤30 يوماً",
-            "detail": "منشور 2026-12-16"
-          }
-        ],
-        "gateReasons": [
-          "التواصل مفقود أو غير صحيح"
-        ],
-        "gateVersion": "v6.34.1",
-        "priceSource": "نص الإعلان",
-        "propertyType": "منزل",
-        "v6319FixedAt": "2026-12-26T00:06:19.707Z",
-        "gateCheckedAt": "2026-12-26T00:08:16.960Z",
-        "reprocessedAt": "2026-12-26T00:08:08.163Z",
-        "currencySource": "قاعدة موثقة: أسعار sakank.com بالريال اليمني",
-        "reprocessVersion": "v6.31.6",
-        "priceReprocessedAt": "2026-12-25T18:21:04.593Z",
         "priceReprocessVersion": "v6.31.8"
       }
     },
@@ -4013,8 +4013,8 @@
         "priceSource": "بيانات المصدر المنظمة (JSON-LD)",
         "propertyType": "شقة",
         "v6319FixedAt": "2026-12-26T00:06:20.400Z",
-        "gateCheckedAt": "2026-12-26T00:08:16.960Z",
-        "reprocessedAt": "2026-12-26T00:08:10.974Z",
+        "gateCheckedAt": "2026-12-26T00:17:01.959Z",
+        "reprocessedAt": "2026-12-26T00:16:57.049Z",
         "currencySource": "بيانات المصدر المنظمة (JSON-LD)",
         "reprocessVersion": "v6.31.6",
         "priceReprocessedAt": "2026-12-25T18:21:05.911Z",
