@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-26T00:16:50.907Z",
+  "at": "2026-12-26T00:21:43.383Z",
   "reprocess": {
     "status": 200,
     "ok": true,
@@ -11,7 +11,7 @@
         "pending": 6,
         "rejected": 0,
         "enriched_currency": 0,
-        "enriched_phone": 0,
+        "enriched_phone": 6,
         "fixed_city": 0,
         "fixed_description": 0,
         "enriched_images": 0,
@@ -26,7 +26,7 @@
             "currency_source": "قاعدة موثقة: أسعار sakank.com بالريال اليمني",
             "price_source": "text",
             "price_conflict": null,
-            "phone": null,
+            "phone": "+967785666601",
             "city": "ذمار",
             "district": "شارع بعرض",
             "has_image": true,
@@ -45,7 +45,7 @@
             "currency_source": "نص الإعلان",
             "price_source": "text",
             "price_conflict": null,
-            "phone": null,
+            "phone": "+967785666601",
             "city": "صنعاء",
             "district": "هايل",
             "has_image": true,
@@ -64,7 +64,7 @@
             "currency_source": "بيانات المصدر المنظمة (JSON-LD)",
             "price_source": "json_ld",
             "price_conflict": null,
-            "phone": null,
+            "phone": "+967785666601",
             "city": "صنعاء",
             "district": "هايل",
             "has_image": true,
@@ -83,7 +83,7 @@
             "currency_source": "بيانات المصدر المنظمة (JSON-LD)",
             "price_source": "json_ld",
             "price_conflict": null,
-            "phone": null,
+            "phone": "+967785666601",
             "city": "ذمار",
             "district": "ذمار",
             "has_image": true,
@@ -102,7 +102,7 @@
             "currency_source": "بيانات المصدر المنظمة (JSON-LD)",
             "price_source": "json_ld",
             "price_conflict": null,
-            "phone": null,
+            "phone": "+967785666601",
             "city": "صنعاء",
             "district": "بيت بوس",
             "has_image": true,
@@ -121,7 +121,7 @@
             "currency_source": "بيانات المصدر المنظمة (JSON-LD)",
             "price_source": "json_ld",
             "price_conflict": null,
-            "phone": null,
+            "phone": "+967785666601",
             "city": "أبين",
             "district": "شارع الدائري",
             "has_image": true,
@@ -135,7 +135,7 @@
         ]
       }
     },
-    "text": "{\"ok\":true,\"reprocess\":{\"checked\":6,\"updated\":6,\"pending\":6,\"rejected\":0,\"enriched_currency\":0,\"enriched_phone\":0,\"fixed_city\":0,\"fixed_description\":0,\"enriched_images\":0,\"errors\":[],\"reasons\":{},\"items\":[{\"id\":\"2e5d59f5-a6c3-42e9-bae6-c3018d85f043\",\"title\":\"بيت للبيع في ذمار 48 مليون\",\"price\":48000000,\"currency\":\"YER\",\"currency_source\":\"قاعدة موثقة: أسعار sakank.com بالريال اليمني\",\"price_source\":\"text\",\"price_conflict\":null,\"phone\":null,\"city\":\"ذمار\",\"district\":\"شارع بعرض\",\"has_image\":true,\"st"
+    "text": "{\"ok\":true,\"reprocess\":{\"checked\":6,\"updated\":6,\"pending\":6,\"rejected\":0,\"enriched_currency\":0,\"enriched_phone\":6,\"fixed_city\":0,\"fixed_description\":0,\"enriched_images\":0,\"errors\":[],\"reasons\":{},\"items\":[{\"id\":\"2e5d59f5-a6c3-42e9-bae6-c3018d85f043\",\"title\":\"بيت للبيع في ذمار 48 مليون\",\"price\":48000000,\"currency\":\"YER\",\"currency_source\":\"قاعدة موثقة: أسعار sakank.com بالريال اليمني\",\"price_source\":\"text\",\"price_conflict\":null,\"phone\":\"+967785666601\",\"city\":\"ذمار\",\"district\":\"شارع بعرض\",\"has_imag"
   },
   "gate": {
     "status": 200,
@@ -146,8 +146,8 @@
         "source_host": "sakank.com",
         "strict_real_estate": true,
         "checked": 6,
-        "published": 0,
-        "held": 6,
+        "published": 1,
+        "held": 5,
         "items": [
           {
             "id": "2e5d59f5-a6c3-42e9-bae6-c3018d85f043",
@@ -222,8 +222,8 @@
               {
                 "key": "contact",
                 "label": "رقم يمني صحيح أو رابط تواصل المصدر",
-                "ok": false,
-                "detail": "التواصل مفقود أو غير صحيح"
+                "ok": true,
+                "detail": "متوفر"
               },
               {
                 "key": "description60",
@@ -238,11 +238,9 @@
                 "detail": "منشور 2026-12-16"
               }
             ],
-            "decision": "held",
-            "reasons": [
-              "التواصل مفقود أو غير صحيح"
-            ],
-            "admin_note": "بوابة الجودة v6.36.0 — محجوز: التواصل مفقود أو غير صحيح"
+            "decision": "published",
+            "reasons": [],
+            "admin_note": "بوابة الجودة v6.36.0 — اجتاز كل الشروط (عقار: معيار الاكتمال الثماني) (نشر تلقائي)"
           },
           {
             "id": "c89c8174-d074-45c0-9ccf-e5dbff068503",
@@ -317,8 +315,8 @@
               {
                 "key": "contact",
                 "label": "رقم يمني صحيح أو رابط تواصل المصدر",
-                "ok": false,
-                "detail": "التواصل مفقود أو غير صحيح"
+                "ok": true,
+                "detail": "متوفر"
               },
               {
                 "key": "description60",
@@ -335,10 +333,9 @@
             ],
             "decision": "held",
             "reasons": [
-              "المساحة مفقودة",
-              "التواصل مفقود أو غير صحيح"
+              "المساحة مفقودة"
             ],
-            "admin_note": "بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة، التواصل مفقود أو غير صحيح"
+            "admin_note": "بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة"
           },
           {
             "id": "7ac2459a-107f-4ebd-ab72-a88cfeb8552c",
@@ -413,8 +410,8 @@
               {
                 "key": "contact",
                 "label": "رقم يمني صحيح أو رابط تواصل المصدر",
-                "ok": false,
-                "detail": "التواصل مفقود أو غير صحيح"
+                "ok": true,
+                "detail": "متوفر"
               },
               {
                 "key": "description60",
@@ -431,10 +428,9 @@
             ],
             "decision": "held",
             "reasons": [
-              "المساحة مفقودة",
-              "التواصل مفقود أو غير صحيح"
+              "المساحة مفقودة"
             ],
-            "admin_note": "بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة، التواصل مفقود أو غير صحيح"
+            "admin_note": "بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة"
           },
           {
             "id": "22244ae4-3416-49bc-9cc7-6cdbe60982ff",
@@ -509,8 +505,8 @@
               {
                 "key": "contact",
                 "label": "رقم يمني صحيح أو رابط تواصل المصدر",
-                "ok": false,
-                "detail": "التواصل مفقود أو غير صحيح"
+                "ok": true,
+                "detail": "متوفر"
               },
               {
                 "key": "description60",
@@ -528,10 +524,9 @@
             "decision": "held",
             "reasons": [
               "المساحة مفقودة",
-              "التواصل مفقود أو غير صحيح",
               "أقدم من 30 يوماً (2026-10-25)"
             ],
-            "admin_note": "بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة، التواصل مفقود أو غير صحيح، أقدم من 30 يوماً (2026-10-25)"
+            "admin_note": "بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة، أقدم من 30 يوماً (2026-10-25)"
           },
           {
             "id": "074d37e3-1b92-4d7c-90f8-6f48c4f5277b",
@@ -606,8 +601,8 @@
               {
                 "key": "contact",
                 "label": "رقم يمني صحيح أو رابط تواصل المصدر",
-                "ok": false,
-                "detail": "التواصل مفقود أو غير صحيح"
+                "ok": true,
+                "detail": "متوفر"
               },
               {
                 "key": "description60",
@@ -624,10 +619,9 @@
             ],
             "decision": "held",
             "reasons": [
-              "المساحة مفقودة",
-              "التواصل مفقود أو غير صحيح"
+              "المساحة مفقودة"
             ],
-            "admin_note": "بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة، التواصل مفقود أو غير صحيح"
+            "admin_note": "بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة"
           },
           {
             "id": "1f374cfa-6282-4df7-8e61-5d9e9316f23d",
@@ -702,8 +696,8 @@
               {
                 "key": "contact",
                 "label": "رقم يمني صحيح أو رابط تواصل المصدر",
-                "ok": false,
-                "detail": "التواصل مفقود أو غير صحيح"
+                "ok": true,
+                "detail": "متوفر"
               },
               {
                 "key": "description60",
@@ -721,31 +715,38 @@
             "decision": "held",
             "reasons": [
               "السعر 12,000 SAR خارج النطاق المعقول (35,000–350,000,000 SAR) — فئة general",
-              "التواصل مفقود أو غير صحيح",
               "أقدم من 30 يوماً (2026-10-22)"
             ],
-            "admin_note": "بوابة الجودة v6.36.0 — محجوز: السعر 12,000 SAR خارج النطاق المعقول (35,000–350,000,000 SAR) — فئة general، التواصل مفقود أو غير صحيح، أقدم من 30 يوماً (2026-10-22)"
+            "admin_note": "بوابة الجودة v6.36.0 — محجوز: السعر 12,000 SAR خارج النطاق المعقول (35,000–350,000,000 SAR) — فئة general، أقدم من 30 يوماً (2026-10-22)"
           }
         ]
       }
     },
-    "text": "{\"ok\":true,\"gate\":{\"source_host\":\"sakank.com\",\"strict_real_estate\":true,\"checked\":6,\"published\":0,\"held\":6,\"items\":[{\"id\":\"2e5d59f5-a6c3-42e9-bae6-c3018d85f043\",\"title\":\"بيت للبيع في ذمار 48 مليون\",\"source_url\":\"https://sakank.com/ar/property/SA-5FC947\",\"category\":\"real_estate\",\"price\":48000000,\"currency\":\"YER\",\"city\":\"ذمار\",\"image_ok\":true,\"checks\":[{\"key\":\"image\",\"label\":\"صورة صالحة واحدة على الأقل\",\"ok\":true,\"detail\":\"صورة موجودة\"},{\"key\":\"description\",\"label\":\"وصف حقيقي لا يقل عن 40 حرفاً\",\""
+    "text": "{\"ok\":true,\"gate\":{\"source_host\":\"sakank.com\",\"strict_real_estate\":true,\"checked\":6,\"published\":1,\"held\":5,\"items\":[{\"id\":\"2e5d59f5-a6c3-42e9-bae6-c3018d85f043\",\"title\":\"بيت للبيع في ذمار 48 مليون\",\"source_url\":\"https://sakank.com/ar/property/SA-5FC947\",\"category\":\"real_estate\",\"price\":48000000,\"currency\":\"YER\",\"city\":\"ذمار\",\"image_ok\":true,\"checks\":[{\"key\":\"image\",\"label\":\"صورة صالحة واحدة على الأقل\",\"ok\":true,\"detail\":\"صورة موجودة\"},{\"key\":\"description\",\"label\":\"وصف حقيقي لا يقل عن 40 حرفاً\",\""
   },
   "worker": {
     "status": 200,
     "ok": true,
     "json": {
       "ok": true,
-      "run_id": "5ccd1524-82ec-44af-9b09-4b7fe7ae85a1",
-      "claimed": 0,
-      "done": 0,
+      "run_id": "e4d9e496-9223-4a7d-bbc0-603202f78e41",
+      "claimed": 1,
+      "done": 1,
       "skipped": 0,
       "retried": 0,
       "failed": 0,
       "status": "ok",
-      "results": []
+      "results": [
+        {
+          "id": "d1e9c6ec-135e-4ea2-8afc-de90a2212822",
+          "type": "telegram_publish",
+          "outcome": "published",
+          "listing_id": "2e5d59f5-a6c3-42e9-bae6-c3018d85f043",
+          "message_id": 201
+        }
+      ]
     },
-    "text": "{\"ok\":true,\"run_id\":\"5ccd1524-82ec-44af-9b09-4b7fe7ae85a1\",\"claimed\":0,\"done\":0,\"skipped\":0,\"retried\":0,\"failed\":0,\"status\":\"ok\",\"results\":[]}"
+    "text": "{\"ok\":true,\"run_id\":\"e4d9e496-9223-4a7d-bbc0-603202f78e41\",\"claimed\":1,\"done\":1,\"skipped\":0,\"retried\":0,\"failed\":0,\"status\":\"ok\",\"results\":[{\"id\":\"d1e9c6ec-135e-4ea2-8afc-de90a2212822\",\"type\":\"telegram_publish\",\"outcome\":\"published\",\"listing_id\":\"2e5d59f5-a6c3-42e9-bae6-c3018d85f043\",\"message_id\":201}]}"
   },
   "rows": [
     {
@@ -3096,13 +3097,14 @@
       "status": "pending_review",
       "price": 170000,
       "currency": "YER",
-      "contact_phone": null,
+      "contact_phone": "+967785666601",
       "source_url": "https://sakank.com/ar/property/SA-BA56E8",
       "telegram_message_id": null,
       "telegram_published_at": null,
-      "admin_note": "بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة، التواصل مفقود أو غير صحيح",
+      "admin_note": "بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة",
       "fields": {
         "area": "100",
+        "phone": "+967785666601",
         "images": [
           "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/074d37e3-1b92-4d7c-90f8-6f48c4f5277b/c5cb9b998309cca0.jpg",
           "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/074d37e3-1b92-4d7c-90f8-6f48c4f5277b/7fb6b12c7fc6e765.jpg",
@@ -3180,10 +3182,10 @@
             "detail": "المساحة مفقودة"
           },
           {
-            "ok": false,
+            "ok": true,
             "key": "contact",
             "label": "رقم يمني صحيح أو رابط تواصل المصدر",
-            "detail": "التواصل مفقود أو غير صحيح"
+            "detail": "متوفر"
           },
           {
             "ok": true,
@@ -3199,17 +3201,17 @@
           }
         ],
         "gateReasons": [
-          "المساحة مفقودة",
-          "التواصل مفقود أو غير صحيح"
+          "المساحة مفقودة"
         ],
         "gateVersion": "v6.34.1",
+        "phoneSource": "صفحة المصدر (wa.me)",
         "priceSource": "بيانات المصدر المنظمة (JSON-LD)",
         "propertyType": "شقة",
         "reinstatedAt": "2026-12-25T18:21:11.829Z",
         "reinstatedBy": "v6.31.8_price_recheck",
         "v6319FixedAt": "2026-12-26T00:06:17.751Z",
-        "gateCheckedAt": "2026-12-26T00:17:01.959Z",
-        "reprocessedAt": "2026-12-26T00:16:58.789Z",
+        "gateCheckedAt": "2026-12-26T00:21:56.225Z",
+        "reprocessedAt": "2026-12-26T00:21:51.967Z",
         "currencySource": "بيانات المصدر المنظمة (JSON-LD)",
         "reinstatedNote": "كان صالحاً — الرفض السابق كان بلا سبب كافٍ",
         "reprocessVersion": "v6.31.6",
@@ -3223,13 +3225,14 @@
       "status": "pending_review",
       "price": 12000,
       "currency": "SAR",
-      "contact_phone": null,
+      "contact_phone": "+967785666601",
       "source_url": "https://sakank.com/ar/property/SA-BE07EE",
       "telegram_message_id": null,
       "telegram_published_at": null,
-      "admin_note": "بوابة الجودة v6.36.0 — محجوز: السعر 12,000 SAR خارج النطاق المعقول (35,000–350,000,000 SAR) — فئة general، التواصل مفقود أو غير صحيح، أقدم من 30 يوماً (2026-10-22)",
+      "admin_note": "بوابة الجودة v6.36.0 — محجوز: السعر 12,000 SAR خارج النطاق المعقول (35,000–350,000,000 SAR) — فئة general، أقدم من 30 يوماً (2026-10-22)",
       "fields": {
         "area": "90 لبنة",
+        "phone": "+967785666601",
         "images": [
           "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/1f374cfa-6282-4df7-8e61-5d9e9316f23d/64e7c0203e12908e.jpg",
           "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/1f374cfa-6282-4df7-8e61-5d9e9316f23d/915f26355a444a37.jpg",
@@ -3307,10 +3310,10 @@
             "detail": "مذكورة"
           },
           {
-            "ok": false,
+            "ok": true,
             "key": "contact",
             "label": "رقم يمني صحيح أو رابط تواصل المصدر",
-            "detail": "التواصل مفقود أو غير صحيح"
+            "detail": "متوفر"
           },
           {
             "ok": true,
@@ -3327,17 +3330,17 @@
         ],
         "gateReasons": [
           "السعر 12,000 SAR خارج النطاق المعقول (35,000–350,000,000 SAR) — فئة general",
-          "التواصل مفقود أو غير صحيح",
           "أقدم من 30 يوماً (2026-10-22)"
         ],
         "gateVersion": "v6.34.1",
+        "phoneSource": "صفحة المصدر (wa.me)",
         "priceSource": "بيانات المصدر المنظمة (JSON-LD)",
         "propertyType": "أرض",
         "reinstatedAt": "2026-12-25T18:21:12.467Z",
         "reinstatedBy": "v6.31.8_price_recheck",
         "v6319FixedAt": "2026-12-26T00:06:17.528Z",
-        "gateCheckedAt": "2026-12-26T00:17:01.959Z",
-        "reprocessedAt": "2026-12-26T00:16:59.551Z",
+        "gateCheckedAt": "2026-12-26T00:21:56.225Z",
+        "reprocessedAt": "2026-12-26T00:21:53.049Z",
         "currencySource": "بيانات المصدر المنظمة (JSON-LD)",
         "reinstatedNote": "كان صالحاً — الرفض السابق كان بلا سبب كافٍ",
         "reprocessVersion": "v6.31.6",
@@ -3531,13 +3534,14 @@
       "status": "pending_review",
       "price": 14000000,
       "currency": "YER",
-      "contact_phone": null,
+      "contact_phone": "+967785666601",
       "source_url": "https://sakank.com/ar/property/SA-B25ED5",
       "telegram_message_id": null,
       "telegram_published_at": null,
-      "admin_note": "بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة، التواصل مفقود أو غير صحيح، أقدم من 30 يوماً (2026-10-25)",
+      "admin_note": "بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة، أقدم من 30 يوماً (2026-10-25)",
       "fields": {
         "area": "100",
+        "phone": "+967785666601",
         "images": [
           "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/22244ae4-3416-49bc-9cc7-6cdbe60982ff/594a48140421b918.jpg",
           "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/22244ae4-3416-49bc-9cc7-6cdbe60982ff/d606a6e7ae77471e.jpg",
@@ -3615,10 +3619,10 @@
             "detail": "المساحة مفقودة"
           },
           {
-            "ok": false,
+            "ok": true,
             "key": "contact",
             "label": "رقم يمني صحيح أو رابط تواصل المصدر",
-            "detail": "التواصل مفقود أو غير صحيح"
+            "detail": "متوفر"
           },
           {
             "ok": true,
@@ -3635,15 +3639,15 @@
         ],
         "gateReasons": [
           "المساحة مفقودة",
-          "التواصل مفقود أو غير صحيح",
           "أقدم من 30 يوماً (2026-10-25)"
         ],
         "gateVersion": "v6.34.1",
+        "phoneSource": "صفحة المصدر (wa.me)",
         "priceSource": "بيانات المصدر المنظمة (JSON-LD)",
         "propertyType": "منزل",
         "v6319FixedAt": "2026-12-26T00:06:20.213Z",
-        "gateCheckedAt": "2026-12-26T00:17:01.959Z",
-        "reprocessedAt": "2026-12-26T00:16:57.765Z",
+        "gateCheckedAt": "2026-12-26T00:21:56.225Z",
+        "reprocessedAt": "2026-12-26T00:21:50.785Z",
         "currencySource": "بيانات المصدر المنظمة (JSON-LD)",
         "reprocessVersion": "v6.31.6",
         "priceReprocessedAt": "2026-12-25T18:21:05.450Z",
@@ -3653,16 +3657,17 @@
     {
       "id": "2e5d59f5-a6c3-42e9-bae6-c3018d85f043",
       "title": "بيت للبيع في ذمار 48 مليون",
-      "status": "pending_review",
+      "status": "active",
       "price": 48000000,
       "currency": "YER",
-      "contact_phone": null,
+      "contact_phone": "+967785666601",
       "source_url": "https://sakank.com/ar/property/SA-5FC947",
-      "telegram_message_id": null,
-      "telegram_published_at": null,
-      "admin_note": "بوابة الجودة v6.36.0 — محجوز: التواصل مفقود أو غير صحيح",
+      "telegram_message_id": 201,
+      "telegram_published_at": "2026-12-26T00:22:11.823+00:00",
+      "admin_note": "بوابة الجودة v6.36.0 — اجتاز كل الشروط (عقار: معيار الاكتمال الثماني) (نشر تلقائي)",
       "fields": {
         "area": "2 لبنة",
+        "phone": "+967785666601",
         "images": [
           "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/8fb67d78de372589.jpg",
           "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/d8f07407c3ee4c69.jpg",
@@ -3740,10 +3745,10 @@
             "detail": "مذكورة"
           },
           {
-            "ok": false,
+            "ok": true,
             "key": "contact",
             "label": "رقم يمني صحيح أو رابط تواصل المصدر",
-            "detail": "التواصل مفقود أو غير صحيح"
+            "detail": "متوفر"
           },
           {
             "ok": true,
@@ -3758,15 +3763,14 @@
             "detail": "منشور 2026-12-16"
           }
         ],
-        "gateReasons": [
-          "التواصل مفقود أو غير صحيح"
-        ],
+        "gateReasons": [],
         "gateVersion": "v6.34.1",
+        "phoneSource": "صفحة المصدر (wa.me)",
         "priceSource": "نص الإعلان",
         "propertyType": "منزل",
         "v6319FixedAt": "2026-12-26T00:06:19.707Z",
-        "gateCheckedAt": "2026-12-26T00:17:01.959Z",
-        "reprocessedAt": "2026-12-26T00:16:54.903Z",
+        "gateCheckedAt": "2026-12-26T00:21:56.225Z",
+        "reprocessedAt": "2026-12-26T00:21:47.583Z",
         "currencySource": "قاعدة موثقة: أسعار sakank.com بالريال اليمني",
         "reprocessVersion": "v6.31.6",
         "priceReprocessedAt": "2026-12-25T18:21:04.593Z",
@@ -3779,13 +3783,14 @@
       "status": "pending_review",
       "price": 80000,
       "currency": "YER",
-      "contact_phone": null,
+      "contact_phone": "+967785666601",
       "source_url": "https://sakank.com/ar/property/SA-1DBF89",
       "telegram_message_id": null,
       "telegram_published_at": null,
-      "admin_note": "بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة، التواصل مفقود أو غير صحيح",
+      "admin_note": "بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة",
       "fields": {
         "area": "70",
+        "phone": "+967785666601",
         "images": [
           "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/c89c8174-d074-45c0-9ccf-e5dbff068503/dd3e2046d054adca.jpg",
           "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/c89c8174-d074-45c0-9ccf-e5dbff068503/c00b33c729e8d194.jpg",
@@ -3863,10 +3868,10 @@
             "detail": "المساحة مفقودة"
           },
           {
-            "ok": false,
+            "ok": true,
             "key": "contact",
             "label": "رقم يمني صحيح أو رابط تواصل المصدر",
-            "detail": "التواصل مفقود أو غير صحيح"
+            "detail": "متوفر"
           },
           {
             "ok": true,
@@ -3882,15 +3887,15 @@
           }
         ],
         "gateReasons": [
-          "المساحة مفقودة",
-          "التواصل مفقود أو غير صحيح"
+          "المساحة مفقودة"
         ],
         "gateVersion": "v6.34.1",
+        "phoneSource": "صفحة المصدر (wa.me)",
         "priceSource": "نص الإعلان",
         "propertyType": "شقة",
         "v6319FixedAt": "2026-12-26T00:06:20.714Z",
-        "gateCheckedAt": "2026-12-26T00:17:01.959Z",
-        "reprocessedAt": "2026-12-26T00:16:56.208Z",
+        "gateCheckedAt": "2026-12-26T00:21:56.225Z",
+        "reprocessedAt": "2026-12-26T00:21:48.732Z",
         "currencySource": "نص الإعلان",
         "reprocessVersion": "v6.31.6",
         "priceReprocessedAt": "2026-12-25T18:21:05.011Z",
@@ -3903,13 +3908,14 @@
       "status": "pending_review",
       "price": 120000,
       "currency": "YER",
-      "contact_phone": null,
+      "contact_phone": "+967785666601",
       "source_url": "https://sakank.com/ar/property/SA-519B0D",
       "telegram_message_id": null,
       "telegram_published_at": null,
-      "admin_note": "بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة، التواصل مفقود أو غير صحيح",
+      "admin_note": "بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة",
       "fields": {
         "area": "100",
+        "phone": "+967785666601",
         "images": [
           "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7ac2459a-107f-4ebd-ab72-a88cfeb8552c/d91a564423183e9a.jpg",
           "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7ac2459a-107f-4ebd-ab72-a88cfeb8552c/e7b15644055e08e7.jpg",
@@ -3987,10 +3993,10 @@
             "detail": "المساحة مفقودة"
           },
           {
-            "ok": false,
+            "ok": true,
             "key": "contact",
             "label": "رقم يمني صحيح أو رابط تواصل المصدر",
-            "detail": "التواصل مفقود أو غير صحيح"
+            "detail": "متوفر"
           },
           {
             "ok": true,
@@ -4006,15 +4012,15 @@
           }
         ],
         "gateReasons": [
-          "المساحة مفقودة",
-          "التواصل مفقود أو غير صحيح"
+          "المساحة مفقودة"
         ],
         "gateVersion": "v6.34.1",
+        "phoneSource": "صفحة المصدر (wa.me)",
         "priceSource": "بيانات المصدر المنظمة (JSON-LD)",
         "propertyType": "شقة",
         "v6319FixedAt": "2026-12-26T00:06:20.400Z",
-        "gateCheckedAt": "2026-12-26T00:17:01.959Z",
-        "reprocessedAt": "2026-12-26T00:16:57.049Z",
+        "gateCheckedAt": "2026-12-26T00:21:56.225Z",
+        "reprocessedAt": "2026-12-26T00:21:49.375Z",
         "currencySource": "بيانات المصدر المنظمة (JSON-LD)",
         "reprocessVersion": "v6.31.6",
         "priceReprocessedAt": "2026-12-25T18:21:05.911Z",
@@ -4041,6 +4047,13 @@
     }
   ],
   "active": [
+    {
+      "id": "2e5d59f5-a6c3-42e9-bae6-c3018d85f043",
+      "title": "بيت للبيع في ذمار 48 مليون",
+      "status": "active",
+      "telegram_message_id": 201,
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/8fb67d78de372589.jpg"
+    },
     {
       "id": "592f3fef-fdb6-4a3c-9533-4ddb524a29f7",
       "title": "فله 9 لبن ونص للبيع بيت بوس شوارع سفلت طارق الفقية",
