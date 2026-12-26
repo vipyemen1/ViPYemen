@@ -1,0 +1,1403 @@
+{
+  "at": "2026-12-26T01:07:32.020Z",
+  "held": {
+    "status": 200,
+    "ok": true,
+    "text": "[{\"id\":\"a4f70f58-be84-4b5c-8354-fd31cb832e93\",\"source_id\":\"3e126adc-4d24-4a11-8c01-ba0cc7d689b0\",\"source_url\":\"https://yemenhr.com/jobs/mdyr-mkhtbrat-bytry-confidential-saudi-arabia-22e57a1d\",\"source_"
+  },
+  "listings": [
+    {
+      "id": "2bd3b487-7c46-4b86-af66-4c58605be052",
+      "title": "وظيفة WASH Assistant لدى SSFD — Bakil Al Mir District, Hajjah Governorate",
+      "status": "active",
+      "city": "Bakil Al Mir District, Hajjah Governorate",
+      "source_name": "HR Yemen",
+      "source_url": "https://yemenhr.com/jobs/wash-assistant-ssfd-hajjah-201426e9",
+      "telegram_message_id": 215,
+      "telegram_published_at": "2026-12-26T01:04:08.144+00:00",
+      "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)",
+      "fields": {
+        "company": "SSFD",
+        "applyUrl": "https://yemenhr.com/jobs/wash-assistant-ssfd-hajjah-201426e9",
+        "deadline": "2027-01-02",
+        "jobTitle": "WASH Assistant",
+        "workType": "Full-time, fixed-term project position;",
+        "dedupeKey": "wash assistant|ssfd",
+        "fetchedAt": "2026-12-26T01:03:14.406Z",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "title",
+            "label": "title",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "organization",
+            "label": "organization",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "city",
+            "label": "city",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "applyUrl",
+            "label": "applyUrl",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "deadline",
+            "label": "deadline",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "description",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "duplicate",
+            "detail": "ok"
+          }
+        ],
+        "profession": "WASH Assistant",
+        "sourcePage": "https://yemenhr.com/jobs/wash-assistant-ssfd-hajjah-201426e9",
+        "gateReasons": [],
+        "gateVersion": "v6.39.0",
+        "gateCheckedAt": "2026-12-26T01:03:14.406Z",
+        "sourceAttribution": "HR Yemen — https://yemenhr.com/jobs"
+      },
+      "created_at": "2026-12-26T01:03:14.406+00:00"
+    },
+    {
+      "id": "f64b2e68-d653-4577-89d4-bf374609bdee",
+      "title": "وظيفة Project Manager لدى Al-Twasul — Marib Governorate, Yemen; regular field travel and occasional travel to Aden",
+      "status": "active",
+      "city": "Marib Governorate, Yemen; regular field travel and occasional travel to Aden",
+      "source_name": "HR Yemen",
+      "source_url": "https://yemenhr.com/jobs/project-manager-al-twasul-marib-02859383",
+      "telegram_message_id": 217,
+      "telegram_published_at": "2026-12-26T01:04:14.01+00:00",
+      "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)",
+      "fields": {
+        "company": "Al-Twasul",
+        "applyUrl": "https://yemenhr.com/jobs/project-manager-al-twasul-marib-02859383",
+        "deadline": "2027-01-02",
+        "jobTitle": "Project Manager",
+        "workType": "Type: Fixed-Term (Full-Time) Anticipated",
+        "dedupeKey": "project manager|al twasul",
+        "fetchedAt": "2026-12-26T01:03:14.406Z",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "title",
+            "label": "title",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "organization",
+            "label": "organization",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "city",
+            "label": "city",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "applyUrl",
+            "label": "applyUrl",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "deadline",
+            "label": "deadline",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "description",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "duplicate",
+            "detail": "ok"
+          }
+        ],
+        "profession": "Project Manager",
+        "sourcePage": "https://yemenhr.com/jobs/project-manager-al-twasul-marib-02859383",
+        "gateReasons": [],
+        "gateVersion": "v6.39.0",
+        "gateCheckedAt": "2026-12-26T01:03:14.406Z",
+        "sourceAttribution": "HR Yemen — https://yemenhr.com/jobs"
+      },
+      "created_at": "2026-12-26T01:03:14.406+00:00"
+    },
+    {
+      "id": "dd49de17-c192-4437-951d-25c2652408b0",
+      "title": "وظيفة WASH Project Engineer لدى SSFD — Bakil Al Mir District, Hajjah Governorate",
+      "status": "active",
+      "city": "Bakil Al Mir District, Hajjah Governorate",
+      "source_name": "HR Yemen",
+      "source_url": "https://yemenhr.com/jobs/wash-project-engineer-ssfd-hajjah-46f46921",
+      "telegram_message_id": 216,
+      "telegram_published_at": "2026-12-26T01:04:11.514+00:00",
+      "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)",
+      "fields": {
+        "company": "SSFD",
+        "applyUrl": "https://yemenhr.com/jobs/wash-project-engineer-ssfd-hajjah-46f46921",
+        "deadline": "2027-01-02",
+        "jobTitle": "WASH Project Engineer",
+        "workType": "Full-time, fixed-term project position.",
+        "dedupeKey": "wash project engineer|ssfd",
+        "fetchedAt": "2026-12-26T01:03:14.406Z",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "title",
+            "label": "title",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "organization",
+            "label": "organization",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "city",
+            "label": "city",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "applyUrl",
+            "label": "applyUrl",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "deadline",
+            "label": "deadline",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "description",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "duplicate",
+            "detail": "ok"
+          }
+        ],
+        "profession": "WASH Project Engineer",
+        "sourcePage": "https://yemenhr.com/jobs/wash-project-engineer-ssfd-hajjah-46f46921",
+        "gateReasons": [],
+        "gateVersion": "v6.39.0",
+        "gateCheckedAt": "2026-12-26T01:03:14.406Z",
+        "sourceAttribution": "HR Yemen — https://yemenhr.com/jobs"
+      },
+      "created_at": "2026-12-26T01:03:14.406+00:00"
+    },
+    {
+      "id": "7ade585a-e830-4478-9dba-a7e89e271669",
+      "title": "مراجع حسابات",
+      "status": "active",
+      "city": "sanaa-9b64e579 --> Close Track Your",
+      "source_name": "HR Yemen",
+      "source_url": "https://yemenhr.com/jobs/mragaa-hsabat-confidential-sanaa-9b64e579",
+      "telegram_message_id": 218,
+      "telegram_published_at": "2026-12-26T01:04:16.54+00:00",
+      "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)",
+      "fields": {
+        "company": "Confidential",
+        "applyUrl": "https://yemenhr.com/jobs/mragaa-hsabat-confidential-sanaa-9b64e579",
+        "deadline": "2027-01-20",
+        "jobTitle": "مراجع حسابات",
+        "workType": "",
+        "dedupeKey": "مراجع حسابات|confidential",
+        "fetchedAt": "2026-12-26T01:03:14.406Z",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "title",
+            "label": "title",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "organization",
+            "label": "organization",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "city",
+            "label": "city",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "applyUrl",
+            "label": "applyUrl",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "deadline",
+            "label": "deadline",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "description",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "duplicate",
+            "detail": "ok"
+          }
+        ],
+        "profession": "مراجع حسابات",
+        "sourcePage": "https://yemenhr.com/jobs/mragaa-hsabat-confidential-sanaa-9b64e579",
+        "gateReasons": [],
+        "gateVersion": "v6.39.0",
+        "gateCheckedAt": "2026-12-26T01:03:14.406Z",
+        "sourceAttribution": "HR Yemen — https://yemenhr.com/jobs"
+      },
+      "created_at": "2026-12-26T01:03:14.406+00:00"
+    },
+    {
+      "id": "131868a7-0e98-4904-963e-24d63595d958",
+      "title": "وظيفة Senior Communications and Media Officer لدى Oxfam — Aden | Posted: 22 Dec",
+      "status": "active",
+      "city": "Aden | Posted: 22 Dec",
+      "source_name": "HR Yemen",
+      "source_url": "https://yemenhr.com/jobs/senior-communications-and-media-officer-oxfam-aden-e6cd7c3d",
+      "telegram_message_id": 219,
+      "telegram_published_at": "2026-12-26T01:04:19.361+00:00",
+      "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)",
+      "fields": {
+        "company": "Oxfam",
+        "applyUrl": "https://yemenhr.com/jobs/senior-communications-and-media-officer-oxfam-aden-e6cd7c3d",
+        "deadline": "2027-01-05",
+        "jobTitle": "Senior Communications and Media Officer",
+        "workType": "",
+        "dedupeKey": "senior communications and media officer|oxfam",
+        "fetchedAt": "2026-12-26T01:03:14.406Z",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "title",
+            "label": "title",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "organization",
+            "label": "organization",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "city",
+            "label": "city",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "applyUrl",
+            "label": "applyUrl",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "deadline",
+            "label": "deadline",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "description",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "duplicate",
+            "detail": "ok"
+          }
+        ],
+        "profession": "Senior Communications and Media Officer",
+        "sourcePage": "https://yemenhr.com/jobs/senior-communications-and-media-officer-oxfam-aden-e6cd7c3d",
+        "gateReasons": [],
+        "gateVersion": "v6.39.0",
+        "gateCheckedAt": "2026-12-26T01:03:14.406Z",
+        "sourceAttribution": "HR Yemen — https://yemenhr.com/jobs"
+      },
+      "created_at": "2026-12-26T01:03:14.406+00:00"
+    },
+    {
+      "id": "333ad01a-b291-49ac-bf76-efb781127325",
+      "title": "وظيفة Project Manager لدى SSFD — Bakil Al Mir District, Hajjah Governorate",
+      "status": "active",
+      "city": "Bakil Al Mir District, Hajjah Governorate",
+      "source_name": "HR Yemen",
+      "source_url": "https://yemenhr.com/jobs/project-manager-ssfd-hajjah-ac876587",
+      "telegram_message_id": 214,
+      "telegram_published_at": "2026-12-26T01:04:05.061+00:00",
+      "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)",
+      "fields": {
+        "company": "SSFD",
+        "applyUrl": "https://yemenhr.com/jobs/project-manager-ssfd-hajjah-ac876587",
+        "deadline": "2027-01-02",
+        "jobTitle": "Project Manager",
+        "workType": "Full-time, fixed-term project position",
+        "dedupeKey": "project manager|ssfd",
+        "fetchedAt": "2026-12-26T01:03:14.406Z",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "title",
+            "label": "title",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "organization",
+            "label": "organization",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "city",
+            "label": "city",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "applyUrl",
+            "label": "applyUrl",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "deadline",
+            "label": "deadline",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "description",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "duplicate",
+            "detail": "ok"
+          }
+        ],
+        "profession": "Project Manager",
+        "sourcePage": "https://yemenhr.com/jobs/project-manager-ssfd-hajjah-ac876587",
+        "gateReasons": [],
+        "gateVersion": "v6.39.0",
+        "gateCheckedAt": "2026-12-26T01:03:14.406Z",
+        "sourceAttribution": "HR Yemen — https://yemenhr.com/jobs"
+      },
+      "created_at": "2026-12-26T01:03:14.406+00:00"
+    },
+    {
+      "id": "d2828528-6d9f-443c-8c07-2ffbb8c4d197",
+      "title": "وظيفة Admin Assistant لدى SSFD — Hajjah City, Hajjah Governorate",
+      "status": "active",
+      "city": "Hajjah City, Hajjah Governorate",
+      "source_name": "HR Yemen",
+      "source_url": "https://yemenhr.com/jobs/admin-assistant-ssfd-hajjah-92669ace",
+      "telegram_message_id": 210,
+      "telegram_published_at": "2026-12-26T01:01:03.577+00:00",
+      "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)",
+      "fields": {
+        "company": "SSFD",
+        "applyUrl": "https://yemenhr.com/jobs/admin-assistant-ssfd-hajjah-92669ace",
+        "deadline": "2027-01-02",
+        "jobTitle": "Admin Assistant",
+        "workType": "Full-time, fixed-term project position",
+        "dedupeKey": "admin assistant|ssfd",
+        "fetchedAt": "2026-12-26T00:59:50.925Z",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "title",
+            "label": "title",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "organization",
+            "label": "organization",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "city",
+            "label": "city",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "applyUrl",
+            "label": "applyUrl",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "deadline",
+            "label": "deadline",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "description",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "duplicate",
+            "detail": "ok"
+          }
+        ],
+        "profession": "Admin Assistant",
+        "sourcePage": "https://yemenhr.com/jobs/admin-assistant-ssfd-hajjah-92669ace",
+        "gateReasons": [],
+        "gateVersion": "v6.39.0",
+        "gateCheckedAt": "2026-12-26T00:59:50.925Z",
+        "sourceAttribution": "HR Yemen — https://yemenhr.com/jobs"
+      },
+      "created_at": "2026-12-26T00:59:50.925+00:00"
+    },
+    {
+      "id": "1a5a02a1-16f5-45f6-b92b-4656a02133dd",
+      "title": "وظيفة Mental Health Supervisor لدى MSF — عدن, لحج",
+      "status": "active",
+      "city": "عدن, لحج",
+      "source_name": "باب اليمن",
+      "source_url": "https://al-yemen.com/jobs/mental-health-supervisor-msf-6151d08e/",
+      "telegram_message_id": 213,
+      "telegram_published_at": "2026-12-26T01:01:10.621+00:00",
+      "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)",
+      "fields": {
+        "company": "MSF",
+        "applyUrl": "https://yemenhr.com/jobs/mental-health-supervisor-msf-aden-6151d08e",
+        "deadline": "2026-12-28",
+        "jobTitle": "Mental Health Supervisor",
+        "workType": "عقد",
+        "dedupeKey": "mental health supervisor|msf",
+        "fetchedAt": "2026-12-26T00:59:50.925Z",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "title",
+            "label": "title",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "organization",
+            "label": "organization",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "city",
+            "label": "city",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "applyUrl",
+            "label": "applyUrl",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "deadline",
+            "label": "deadline",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "description",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "duplicate",
+            "detail": "ok"
+          }
+        ],
+        "profession": "Mental Health Supervisor",
+        "sourcePage": "https://al-yemen.com/jobs/mental-health-supervisor-msf-6151d08e/",
+        "gateReasons": [],
+        "gateVersion": "v6.39.0",
+        "gateCheckedAt": "2026-12-26T00:59:50.925Z",
+        "sourceAttribution": "باب اليمن — https://al-yemen.com/jobs/llms-full.txt"
+      },
+      "created_at": "2026-12-26T00:59:50.925+00:00"
+    },
+    {
+      "id": "2791971d-ae5c-4b8b-8418-0e4419ad9835",
+      "title": "وظيفة District Coordinator لدى SSFD — Bakil Al Mir District, Hajjah Governorate",
+      "status": "active",
+      "city": "Bakil Al Mir District, Hajjah Governorate",
+      "source_name": "HR Yemen",
+      "source_url": "https://yemenhr.com/jobs/district-coordinator-ssfd-hajjah-d8a99067",
+      "telegram_message_id": 212,
+      "telegram_published_at": "2026-12-26T01:01:08.029+00:00",
+      "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)",
+      "fields": {
+        "company": "SSFD",
+        "applyUrl": "https://yemenhr.com/jobs/district-coordinator-ssfd-hajjah-d8a99067",
+        "deadline": "2027-01-02",
+        "jobTitle": "District Coordinator",
+        "workType": "Full-time, fixed-term project position",
+        "dedupeKey": "district coordinator|ssfd",
+        "fetchedAt": "2026-12-26T00:59:50.925Z",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "title",
+            "label": "title",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "organization",
+            "label": "organization",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "city",
+            "label": "city",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "applyUrl",
+            "label": "applyUrl",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "deadline",
+            "label": "deadline",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "description",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "duplicate",
+            "detail": "ok"
+          }
+        ],
+        "profession": "District Coordinator",
+        "sourcePage": "https://yemenhr.com/jobs/district-coordinator-ssfd-hajjah-d8a99067",
+        "gateReasons": [],
+        "gateVersion": "v6.39.0",
+        "gateCheckedAt": "2026-12-26T00:59:50.925Z",
+        "sourceAttribution": "HR Yemen — https://yemenhr.com/jobs"
+      },
+      "created_at": "2026-12-26T00:59:50.925+00:00"
+    },
+    {
+      "id": "80c3e5ac-7b33-4fac-8762-2f0e2702ae08",
+      "title": "وظيفة Finance Officer لدى SSFD — Hajjah City, Hajjah Governorate",
+      "status": "active",
+      "city": "Hajjah City, Hajjah Governorate",
+      "source_name": "HR Yemen",
+      "source_url": "https://yemenhr.com/jobs/finance-officer-ssfd-hajjah-ef0c9a25",
+      "telegram_message_id": 206,
+      "telegram_published_at": "2026-12-26T01:00:53.156+00:00",
+      "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)",
+      "fields": {
+        "company": "SSFD",
+        "applyUrl": "https://yemenhr.com/jobs/finance-officer-ssfd-hajjah-ef0c9a25",
+        "deadline": "2027-01-02",
+        "jobTitle": "Finance Officer",
+        "workType": "Full-time, fixed-term project position",
+        "dedupeKey": "finance officer|ssfd",
+        "fetchedAt": "2026-12-26T00:59:50.925Z",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "title",
+            "label": "title",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "organization",
+            "label": "organization",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "city",
+            "label": "city",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "applyUrl",
+            "label": "applyUrl",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "deadline",
+            "label": "deadline",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "description",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "duplicate",
+            "detail": "ok"
+          }
+        ],
+        "profession": "Finance Officer",
+        "sourcePage": "https://yemenhr.com/jobs/finance-officer-ssfd-hajjah-ef0c9a25",
+        "gateReasons": [],
+        "gateVersion": "v6.39.0",
+        "gateCheckedAt": "2026-12-26T00:59:50.925Z",
+        "sourceAttribution": "HR Yemen — https://yemenhr.com/jobs"
+      },
+      "created_at": "2026-12-26T00:59:50.925+00:00"
+    },
+    {
+      "id": "a4f70f58-be84-4b5c-8354-fd31cb832e93",
+      "title": "مدير مختبرات بيطرية",
+      "status": "pending_review",
+      "city": "Hajjah (14) Jobs in Aden (12) Jobs i",
+      "source_name": "HR Yemen",
+      "source_url": "https://yemenhr.com/jobs/mdyr-mkhtbrat-bytry-confidential-saudi-arabia-22e57a1d",
+      "telegram_message_id": 205,
+      "telegram_published_at": "2026-12-26T01:00:50.1+00:00",
+      "admin_note": "محجوز v6.39.0 — خطأ محلل المدينة (الوظيفة في السعودية وليست في اليمن)؛ لا حذف، بانتظار قرار المالك",
+      "fields": {
+        "company": "Confidential",
+        "applyUrl": "https://yemenhr.com/jobs/mdyr-mkhtbrat-bytry-confidential-saudi-arabia-22e57a1d",
+        "deadline": "2027-01-05",
+        "jobTitle": "مدير مختبرات بيطرية",
+        "workType": "",
+        "dedupeKey": "مدير مختبرات بيطريه|confidential",
+        "fetchedAt": "2026-12-26T00:59:50.925Z",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "title",
+            "label": "title",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "organization",
+            "label": "organization",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "city",
+            "label": "city",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "applyUrl",
+            "label": "applyUrl",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "deadline",
+            "label": "deadline",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "description",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "duplicate",
+            "detail": "ok"
+          }
+        ],
+        "profession": "مدير مختبرات بيطرية",
+        "sourcePage": "https://yemenhr.com/jobs/mdyr-mkhtbrat-bytry-confidential-saudi-arabia-22e57a1d",
+        "gateReasons": [],
+        "gateVersion": "v6.39.0",
+        "gateCheckedAt": "2026-12-26T00:59:50.925Z",
+        "sourceAttribution": "HR Yemen — https://yemenhr.com/jobs"
+      },
+      "created_at": "2026-12-26T00:59:50.925+00:00"
+    },
+    {
+      "id": "31e7275d-f15e-435a-945f-b6b2405a2480",
+      "title": "وظيفة Operations Officer لدى INSO — عدن",
+      "status": "active",
+      "city": "عدن",
+      "source_name": "باب اليمن",
+      "source_url": "https://al-yemen.com/jobs/operations-officer-inso-87638a10/",
+      "telegram_message_id": 209,
+      "telegram_published_at": "2026-12-26T01:01:00.953+00:00",
+      "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)",
+      "fields": {
+        "company": "INSO",
+        "applyUrl": "https://yemenhr.com/jobs/operations-officer-inso-aden-87638a10",
+        "deadline": "2026-12-30",
+        "jobTitle": "Operations Officer",
+        "workType": "عقد",
+        "dedupeKey": "operations officer|inso",
+        "fetchedAt": "2026-12-26T00:59:50.925Z",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "title",
+            "label": "title",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "organization",
+            "label": "organization",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "city",
+            "label": "city",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "applyUrl",
+            "label": "applyUrl",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "deadline",
+            "label": "deadline",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "description",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "duplicate",
+            "detail": "ok"
+          }
+        ],
+        "profession": "Operations Officer",
+        "sourcePage": "https://al-yemen.com/jobs/operations-officer-inso-87638a10/",
+        "gateReasons": [],
+        "gateVersion": "v6.39.0",
+        "gateCheckedAt": "2026-12-26T00:59:50.925Z",
+        "sourceAttribution": "باب اليمن — https://al-yemen.com/jobs/llms-full.txt"
+      },
+      "created_at": "2026-12-26T00:59:50.925+00:00"
+    },
+    {
+      "id": "af927466-e46b-42c6-aede-72c2080e7f06",
+      "title": "وظيفة Quality Improvement Focal Point لدى MSF — Hajjah (Abs) | Posted: 24 Dec",
+      "status": "active",
+      "city": "Hajjah (Abs) | Posted: 24 Dec",
+      "source_name": "HR Yemen",
+      "source_url": "https://yemenhr.com/jobs/quality-improvement-focal-point-msf-hajjah-abs-bacebe9a",
+      "telegram_message_id": 204,
+      "telegram_published_at": "2026-12-26T01:00:46.831+00:00",
+      "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)",
+      "fields": {
+        "company": "MSF",
+        "applyUrl": "https://yemenhr.com/jobs/quality-improvement-focal-point-msf-hajjah-abs-bacebe9a",
+        "deadline": "2027-01-02",
+        "jobTitle": "Quality Improvement Focal Point",
+        "workType": "",
+        "dedupeKey": "quality improvement focal point|msf",
+        "fetchedAt": "2026-12-26T00:59:50.925Z",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "title",
+            "label": "title",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "organization",
+            "label": "organization",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "city",
+            "label": "city",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "applyUrl",
+            "label": "applyUrl",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "deadline",
+            "label": "deadline",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "description",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "duplicate",
+            "detail": "ok"
+          }
+        ],
+        "profession": "Quality Improvement Focal Point",
+        "sourcePage": "https://yemenhr.com/jobs/quality-improvement-focal-point-msf-hajjah-abs-bacebe9a",
+        "gateReasons": [],
+        "gateVersion": "v6.39.0",
+        "gateCheckedAt": "2026-12-26T00:59:50.925Z",
+        "sourceAttribution": "HR Yemen — https://yemenhr.com/jobs"
+      },
+      "created_at": "2026-12-26T00:59:50.925+00:00"
+    },
+    {
+      "id": "99169639-1927-4786-aa3b-f225d782e790",
+      "title": "وظيفة Logistics Officer لدى SSFD — Hajjah City, Hajjah Governorate",
+      "status": "active",
+      "city": "Hajjah City, Hajjah Governorate",
+      "source_name": "HR Yemen",
+      "source_url": "https://yemenhr.com/jobs/logistics-officer-ssfd-hajjah-c0686ccc",
+      "telegram_message_id": 207,
+      "telegram_published_at": "2026-12-26T01:00:55.745+00:00",
+      "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)",
+      "fields": {
+        "company": "SSFD",
+        "applyUrl": "https://yemenhr.com/jobs/logistics-officer-ssfd-hajjah-c0686ccc",
+        "deadline": "2027-01-02",
+        "jobTitle": "Logistics Officer",
+        "workType": "Full-time, fixed-term project position",
+        "dedupeKey": "logistics officer|ssfd",
+        "fetchedAt": "2026-12-26T00:59:50.925Z",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "title",
+            "label": "title",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "organization",
+            "label": "organization",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "city",
+            "label": "city",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "applyUrl",
+            "label": "applyUrl",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "deadline",
+            "label": "deadline",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "description",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "duplicate",
+            "detail": "ok"
+          }
+        ],
+        "profession": "Logistics Officer",
+        "sourcePage": "https://yemenhr.com/jobs/logistics-officer-ssfd-hajjah-c0686ccc",
+        "gateReasons": [],
+        "gateVersion": "v6.39.0",
+        "gateCheckedAt": "2026-12-26T00:59:50.925Z",
+        "sourceAttribution": "HR Yemen — https://yemenhr.com/jobs"
+      },
+      "created_at": "2026-12-26T00:59:50.925+00:00"
+    },
+    {
+      "id": "e1aa0217-7f99-46e1-8f6b-07305ed87e6f",
+      "title": "وظيفة MEAL Officer لدى SSFD — Bakil Al Mir District, Hajjah Governorate",
+      "status": "active",
+      "city": "Bakil Al Mir District, Hajjah Governorate",
+      "source_name": "HR Yemen",
+      "source_url": "https://yemenhr.com/jobs/meal-officer-ssfd-hajjah-18102652",
+      "telegram_message_id": 208,
+      "telegram_published_at": "2026-12-26T01:00:58.338+00:00",
+      "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)",
+      "fields": {
+        "company": "SSFD",
+        "applyUrl": "https://yemenhr.com/jobs/meal-officer-ssfd-hajjah-18102652",
+        "deadline": "2027-01-02",
+        "jobTitle": "MEAL Officer",
+        "workType": "Full-time, fixed-term project position",
+        "dedupeKey": "meal officer|ssfd",
+        "fetchedAt": "2026-12-26T00:59:50.925Z",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "title",
+            "label": "title",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "organization",
+            "label": "organization",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "city",
+            "label": "city",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "applyUrl",
+            "label": "applyUrl",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "deadline",
+            "label": "deadline",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "description",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "duplicate",
+            "detail": "ok"
+          }
+        ],
+        "profession": "MEAL Officer",
+        "sourcePage": "https://yemenhr.com/jobs/meal-officer-ssfd-hajjah-18102652",
+        "gateReasons": [],
+        "gateVersion": "v6.39.0",
+        "gateCheckedAt": "2026-12-26T00:59:50.925Z",
+        "sourceAttribution": "HR Yemen — https://yemenhr.com/jobs"
+      },
+      "created_at": "2026-12-26T00:59:50.925+00:00"
+    },
+    {
+      "id": "947b0ea3-c20c-4c94-83dd-61be338239d8",
+      "title": "وظيفة FSL Officer لدى SSFD — Bakil Al Mir District, Hajjah Governorate",
+      "status": "active",
+      "city": "Bakil Al Mir District, Hajjah Governorate",
+      "source_name": "HR Yemen",
+      "source_url": "https://yemenhr.com/jobs/fsl-officer-ssfd-hajjah-9a336531",
+      "telegram_message_id": 211,
+      "telegram_published_at": "2026-12-26T01:01:05.76+00:00",
+      "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)",
+      "fields": {
+        "company": "SSFD",
+        "applyUrl": "https://yemenhr.com/jobs/fsl-officer-ssfd-hajjah-9a336531",
+        "deadline": "2027-01-02",
+        "jobTitle": "FSL Officer",
+        "workType": "Full-time, fixed-term project position",
+        "dedupeKey": "fsl officer|ssfd",
+        "fetchedAt": "2026-12-26T00:59:50.925Z",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "title",
+            "label": "title",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "organization",
+            "label": "organization",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "city",
+            "label": "city",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "applyUrl",
+            "label": "applyUrl",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "deadline",
+            "label": "deadline",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "description",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "duplicate",
+            "detail": "ok"
+          }
+        ],
+        "profession": "FSL Officer",
+        "sourcePage": "https://yemenhr.com/jobs/fsl-officer-ssfd-hajjah-9a336531",
+        "gateReasons": [],
+        "gateVersion": "v6.39.0",
+        "gateCheckedAt": "2026-12-26T00:59:50.925Z",
+        "sourceAttribution": "HR Yemen — https://yemenhr.com/jobs"
+      },
+      "created_at": "2026-12-26T00:59:50.925+00:00"
+    },
+    {
+      "id": "8bd6a50d-f861-4ab4-b022-f46769ad78f5",
+      "title": "مساعد الالتزام والمخاطر ومكافحة الاحتيال",
+      "status": "active",
+      "city": "عدن",
+      "source_name": "باب اليمن",
+      "source_url": "https://al-yemen.com/jobs/%D9%85%D8%B3%D8%A7%D8%B9%D8%AF-%D8%A7%D9%84%D8%A7%D9%84%D8%AA%D8%B2%D8%A7%D9%85-%D9%88%D8%A7%D9%84%D9%85%D8%AE%D8%A7%D8%B7%D8%B1-%D9%88%D9%85%D9%83%D8%A7%D9%81%D8%AD%D8%A9-%D8%A7%D9%84%D8%A7%D8%AD%D8%AA%D9%8A%D8%A7%D9%84-one-cash-1ed969ea/",
+      "telegram_message_id": 203,
+      "telegram_published_at": "2026-12-26T00:52:31.024+00:00",
+      "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)",
+      "fields": {
+        "company": "ONE CASH",
+        "applyUrl": "https://yemenhr.com/jobs/msaaad-alaltzam-oalmkhatr-omkafh-alahtyal-one-cash-aden-1ed969ea",
+        "deadline": "2027-01-24",
+        "jobTitle": "مساعد الالتزام والمخاطر ومكافحة الاحتيال",
+        "workType": "دوام كامل",
+        "dedupeKey": "مساعد الالتزام والمخاطر ومكافحه الاحتيال|one cash",
+        "fetchedAt": "2026-12-26T00:51:41.334Z",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "title",
+            "label": "title",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "organization",
+            "label": "organization",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "city",
+            "label": "city",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "applyUrl",
+            "label": "applyUrl",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "deadline",
+            "label": "deadline",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "description",
+            "detail": "ok"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "duplicate",
+            "detail": "ok"
+          }
+        ],
+        "profession": "مساعد الالتزام والمخاطر ومكافحة الاحتيال",
+        "sourcePage": "https://al-yemen.com/jobs/%D9%85%D8%B3%D8%A7%D8%B9%D8%AF-%D8%A7%D9%84%D8%A7%D9%84%D8%AA%D8%B2%D8%A7%D9%85-%D9%88%D8%A7%D9%84%D9%85%D8%AE%D8%A7%D8%B7%D8%B1-%D9%88%D9%85%D9%83%D8%A7%D9%81%D8%AD%D8%A9-%D8%A7%D9%84%D8%A7%D8%AD%D8%AA%D9%8A%D8%A7%D9%84-one-cash-1ed969ea/",
+        "gateReasons": [],
+        "gateVersion": "v6.39.0",
+        "gateCheckedAt": "2026-12-26T00:51:41.334Z",
+        "sourceAttribution": "باب اليمن — https://al-yemen.com/jobs/llms-full.txt"
+      },
+      "created_at": "2026-12-26T00:51:41.334+00:00"
+    },
+    {
+      "id": "604b9253-09f4-4ec2-b9b2-cba7631ce849",
+      "title": "نشر المحتوى وادارة صفحات التواصل الاجتماعي ( عمل أونلاين)",
+      "status": "active",
+      "city": "الجوف",
+      "source_name": "حراجية",
+      "source_url": "https://hrajye.com/148/%D9%86%D8%B4%D8%B1-%D8%A7%D9%84%D9%85%D8%AD%D8%AA%D9%88%D9%89-%D9%88%D8%A7%D8%AF%D8%A7%D8%B1%D8%A9-%D8%B5%D9%81%D8%AD%D8%A7%D8%AA-%D8%A7%D9%84%D8%AA%D9%88%D8%A7%D8%B5%D9%84-%D8%A7%D9%84%D8%A7%D8%AC%D8%AA%D9%85%D8%A7%D8%B9%D9%8A-%28-%D8%B9%D9%85%D9%84-%D8%A3%D9%88%D9%86%D9%84%D8%A7%D9%8A%D9%86%29",
+      "telegram_message_id": 173,
+      "telegram_published_at": "2026-12-25T22:27:16.891+00:00",
+      "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)",
+      "fields": {
+        "phone": "+971508036359",
+        "images": [
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/604b9253-09f4-4ec2-b9b2-cba7631ce849/35dd6706e6203f75.webp"
+        ],
+        "district": "الحزم",
+        "imageUrl": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/604b9253-09f4-4ec2-b9b2-cba7631ce849/35dd6706e6203f75.webp",
+        "priceNote": "السعر غير مذكور في الإعلان",
+        "priceText": "عند التواصل",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "image",
+            "label": "صورة صالحة واحدة على الأقل",
+            "detail": "صورة موجودة"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+            "detail": "396 حرفاً"
+          },
+          {
+            "ok": true,
+            "key": "title",
+            "label": "عنوان عربي وصفي",
+            "detail": "نشر المحتوى وادارة صفحات التواصل الاجتماعي ( عمل أونلاين)"
+          },
+          {
+            "ok": true,
+            "key": "price",
+            "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+            "detail": "بدون سعر (price=null وcurrency=null) — وظيفة/خدمة بوصف قوي"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "لا تكرار مع منشور قائم",
+            "detail": "لا تكرار"
+          }
+        ],
+        "gateReasons": [],
+        "gateVersion": "v6.33.0",
+        "phoneSource": "نص العنوان/الوصف",
+        "priceSource": "غير محدد",
+        "gateCheckedAt": "2026-12-25T21:40:39.849Z",
+        "reprocessedAt": "2026-12-25T21:36:03.905Z",
+        "currencySource": "غير محدد — لا سعر في نص الإعلان",
+        "sourceCategory": "وظائف شاغرة",
+        "reprocessVersion": "v6.31.6",
+        "sourceSubcategory": "وظائف تقنية وتصميم"
+      },
+      "created_at": "2026-12-25T19:58:34.998+00:00"
+    }
+  ],
+  "logs": [
+    {
+      "run_at": "2026-12-26T01:03:14.406+00:00",
+      "source_id": "348981ee-30aa-4ea7-b0e9-702161e25253",
+      "fetched": 1826,
+      "inserted": 0,
+      "pending": 0,
+      "published": 0,
+      "skipped_duplicate": 13,
+      "telegram_posted": 0,
+      "error": null
+    },
+    {
+      "run_at": "2026-12-26T00:59:50.925+00:00",
+      "source_id": "255a1459-2f93-40d3-a8f1-a129f8cbdbad",
+      "fetched": 1826,
+      "inserted": 2,
+      "pending": 0,
+      "published": 2,
+      "skipped_duplicate": 9,
+      "telegram_posted": 2,
+      "error": null
+    },
+    {
+      "run_at": "2026-12-26T00:54:26.84+00:00",
+      "source_id": "348981ee-30aa-4ea7-b0e9-702161e25253",
+      "fetched": 1826,
+      "inserted": 0,
+      "pending": 0,
+      "published": 0,
+      "skipped_duplicate": 2,
+      "telegram_posted": 0,
+      "error": "insert_error: QUALITY_GATE: عنوان عربي وصفي"
+    },
+    {
+      "run_at": "2026-12-26T00:51:41.334+00:00",
+      "source_id": "255a1459-2f93-40d3-a8f1-a129f8cbdbad",
+      "fetched": 1826,
+      "inserted": 1,
+      "pending": 0,
+      "published": 1,
+      "skipped_duplicate": 1,
+      "telegram_posted": 1,
+      "error": "insert_error: QUALITY_GATE: عنوان عربي وصفي"
+    },
+    {
+      "run_at": "2026-12-23T22:09:04.654+00:00",
+      "source_id": "255a1459-2f93-40d3-a8f1-a129f8cbdbad",
+      "fetched": 11,
+      "inserted": 0,
+      "pending": 0,
+      "published": 0,
+      "skipped_duplicate": 7,
+      "telegram_posted": 0,
+      "error": null
+    },
+    {
+      "run_at": "2026-12-23T20:38:30.687+00:00",
+      "source_id": "255a1459-2f93-40d3-a8f1-a129f8cbdbad",
+      "fetched": 11,
+      "inserted": 0,
+      "pending": 0,
+      "published": 0,
+      "skipped_duplicate": 7,
+      "telegram_posted": 0,
+      "error": null
+    },
+    {
+      "run_at": "2026-12-23T20:31:10.865+00:00",
+      "source_id": "255a1459-2f93-40d3-a8f1-a129f8cbdbad",
+      "fetched": 11,
+      "inserted": 0,
+      "pending": 0,
+      "published": 0,
+      "skipped_duplicate": 7,
+      "telegram_posted": 0,
+      "error": null
+    },
+    {
+      "run_at": "2026-12-23T20:21:58.129+00:00",
+      "source_id": "255a1459-2f93-40d3-a8f1-a129f8cbdbad",
+      "fetched": 11,
+      "inserted": 0,
+      "pending": 0,
+      "published": 0,
+      "skipped_duplicate": 7,
+      "telegram_posted": 0,
+      "error": null
+    },
+    {
+      "run_at": "2026-12-20T21:24:55.548+00:00",
+      "source_id": "255a1459-2f93-40d3-a8f1-a129f8cbdbad",
+      "fetched": 11,
+      "inserted": 10,
+      "pending": 0,
+      "published": 0,
+      "skipped_duplicate": 1,
+      "telegram_posted": 0,
+      "error": "telegram_error: Bad Request: chat not found; telegram_error: Bad Request: chat not found; telegram_error: Bad Request: chat not found; telegram_error: Bad Request: chat not found; telegram_error: Bad Request: chat not found; telegram_error: Bad Request: chat not found; telegram_error: Bad Request: chat not found; telegram_error: Bad Request: chat not found; telegram_error: Bad Request: chat not found; telegram_error: Bad Request: chat not found"
+    }
+  ],
+  "sources": [
+    {
+      "id": "255a1459-2f93-40d3-a8f1-a129f8cbdbad",
+      "name": "باب اليمن",
+      "url": "https://al-yemen.com/index.xml",
+      "is_active": true,
+      "last_status": "jobs_parser_v6.39.0",
+      "last_run_at": "2026-12-26T00:59:50.925+00:00",
+      "feed_items": 1826
+    },
+    {
+      "id": "348981ee-30aa-4ea7-b0e9-702161e25253",
+      "name": "باب اليمن",
+      "url": "https://al-yemen.com/",
+      "is_active": true,
+      "last_status": "jobs_parser_v6.39.0",
+      "last_run_at": "2026-12-26T01:03:14.406+00:00",
+      "feed_items": 1826
+    }
+  ],
+  "errors": []
+}
