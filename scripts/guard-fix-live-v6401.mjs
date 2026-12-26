@@ -5,7 +5,7 @@
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { randomBytes, randomUUID } from 'node:crypto';
 
-const BASE = (process.env.SUPABASE_URL || 'https://yubjinfqrrikxpcuwdum.supabase.co').replace(/\\/$/, '');
+const BASE = (process.env.SUPABASE_URL || 'https://yubjinfqrrikxpcuwdum.supabase.co').replace(/\/$/, '');
 const SERVICE = String(process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
 const ANON = String(process.env.SUPABASE_ANON_KEY || '').trim() || SERVICE;
 const MGMT_TOKEN = String(process.env.SUPABASE_ACCESS_TOKEN || '').trim();
@@ -185,4 +185,3 @@ if (GH_TOKEN) {
     out.github_issue = { status: null, ok: false, url: null, error: String(e?.message || e) };
   }
 }
-"}
