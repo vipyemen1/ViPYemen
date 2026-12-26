@@ -1,8 +1,8 @@
-# إصلاح سكنك v6.38.0 — 2026-12-26T01:00:36.890Z
+# إصلاح سكنك v6.38.0 — 2026-12-26T01:10:04.211Z
 
 - reprocess: HTTP 200 {"ok":true,"reprocess":{"checked":5,"updated":5,"pending":5,"rejected":0,"enriched_currency":0,"enriched_phone":0,"fixed_city":0,"fixed_description":0,"enriched_images":0,"errors":[],"reasons":{},"items":[{"id":"c89c8174-d074-45c0-9ccf-e5dbff068503","title":"شقة عائلية للإيجار غرفتان وصالة شارع هايل
 - gate: HTTP 200 ok=true checked=5 published=0 held=5
-- worker: HTTP 200 {"ok":true,"run_id":"b0b7e65c-cdd0-435b-870a-2146ad245f69","claimed":0,"done":0,"skipped":0,"retried":0,"failed":0,"status":"ok","results":[]}
+- worker: HTTP 200 {"ok":true,"run_id":"ef4b8f4c-8360-46eb-9060-e1f717e2b033","claimed":0,"done":0,"skipped":0,"retried":0,"failed":0,"status":"ok","results":[]}
 - error: 
 
 ## صفوف سكنك

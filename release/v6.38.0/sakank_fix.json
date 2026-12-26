@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-26T01:00:36.890Z",
+  "at": "2026-12-26T01:10:04.211Z",
   "reprocess": {
     "status": 200,
     "ok": true,
@@ -617,7 +617,7 @@
     "ok": true,
     "json": {
       "ok": true,
-      "run_id": "b0b7e65c-cdd0-435b-870a-2146ad245f69",
+      "run_id": "ef4b8f4c-8360-46eb-9060-e1f717e2b033",
       "claimed": 0,
       "done": 0,
       "skipped": 0,
@@ -626,7 +626,7 @@
       "status": "ok",
       "results": []
     },
-    "text": "{\"ok\":true,\"run_id\":\"b0b7e65c-cdd0-435b-870a-2146ad245f69\",\"claimed\":0,\"done\":0,\"skipped\":0,\"retried\":0,\"failed\":0,\"status\":\"ok\",\"results\":[]}"
+    "text": "{\"ok\":true,\"run_id\":\"ef4b8f4c-8360-46eb-9060-e1f717e2b033\",\"claimed\":0,\"done\":0,\"skipped\":0,\"retried\":0,\"failed\":0,\"status\":\"ok\",\"results\":[]}"
   },
   "rows": [
     {
@@ -3090,8 +3090,8 @@
         "reinstatedAt": "2026-12-26T00:48:12.892Z",
         "reinstatedBy": "v6.31.8_price_recheck",
         "v6319FixedAt": "2026-12-26T00:06:17.751Z",
-        "gateCheckedAt": "2026-12-26T01:00:47.385Z",
-        "reprocessedAt": "2026-12-26T01:00:43.603Z",
+        "gateCheckedAt": "2026-12-26T01:10:13.210Z",
+        "reprocessedAt": "2026-12-26T01:10:10.650Z",
         "currencySource": "بيانات المصدر المنظمة (JSON-LD)",
         "reinstatedNote": "كان صالحاً — الرفض السابق كان بلا سبب كافٍ",
         "reprocessVersion": "v6.31.6",
@@ -3219,8 +3219,8 @@
         "reinstatedAt": "2026-12-26T00:48:12.231Z",
         "reinstatedBy": "v6.31.8_price_recheck",
         "v6319FixedAt": "2026-12-26T00:06:17.528Z",
-        "gateCheckedAt": "2026-12-26T01:00:47.385Z",
-        "reprocessedAt": "2026-12-26T01:00:44.707Z",
+        "gateCheckedAt": "2026-12-26T01:10:13.210Z",
+        "reprocessedAt": "2026-12-26T01:10:11.298Z",
         "currencySource": "بيانات المصدر المنظمة (JSON-LD)",
         "reinstatedNote": "كان صالحاً — الرفض السابق كان بلا سبب كافٍ",
         "reprocessVersion": "v6.31.6",
@@ -3526,8 +3526,8 @@
         "priceSource": "بيانات المصدر المنظمة (JSON-LD)",
         "propertyType": "منزل",
         "v6319FixedAt": "2026-12-26T00:06:20.213Z",
-        "gateCheckedAt": "2026-12-26T01:00:47.385Z",
-        "reprocessedAt": "2026-12-26T01:00:42.677Z",
+        "gateCheckedAt": "2026-12-26T01:10:13.210Z",
+        "reprocessedAt": "2026-12-26T01:10:09.717Z",
         "currencySource": "بيانات المصدر المنظمة (JSON-LD)",
         "reprocessVersion": "v6.31.6",
         "priceReprocessedAt": "2026-12-26T00:48:09.570Z",
@@ -3774,8 +3774,8 @@
         "priceSource": "نص الإعلان",
         "propertyType": "شقة",
         "v6319FixedAt": "2026-12-26T00:06:20.714Z",
-        "gateCheckedAt": "2026-12-26T01:00:47.385Z",
-        "reprocessedAt": "2026-12-26T01:00:40.622Z",
+        "gateCheckedAt": "2026-12-26T01:10:13.210Z",
+        "reprocessedAt": "2026-12-26T01:10:06.977Z",
         "currencySource": "نص الإعلان",
         "reprocessVersion": "v6.31.6",
         "priceReprocessedAt": "2026-12-26T00:48:10.310Z",
@@ -3899,8 +3899,8 @@
         "priceSource": "بيانات المصدر المنظمة (JSON-LD)",
         "propertyType": "شقة",
         "v6319FixedAt": "2026-12-26T00:06:20.400Z",
-        "gateCheckedAt": "2026-12-26T01:00:47.385Z",
-        "reprocessedAt": "2026-12-26T01:00:42.008Z",
+        "gateCheckedAt": "2026-12-26T01:10:13.210Z",
+        "reprocessedAt": "2026-12-26T01:10:08.297Z",
         "currencySource": "بيانات المصدر المنظمة (JSON-LD)",
         "reprocessVersion": "v6.31.6",
         "priceReprocessedAt": "2026-12-26T00:48:08.636Z",
@@ -3928,6 +3928,118 @@
   ],
   "active": [
     {
+      "id": "1221483a-174b-40f5-a88f-b402b4957b78",
+      "title": "وظيفة Health Officer لدى SSFD — Hajjah | Posted: 22 Dec",
+      "status": "active",
+      "telegram_message_id": 224,
+      "image_url": null
+    },
+    {
+      "id": "5fa63779-b4ca-434d-a18e-51af3dae2643",
+      "title": "وظيفة Field Protection Project Assistant لدى NAHR — Hajjah | Posted: 22 Dec",
+      "status": "active",
+      "telegram_message_id": 223,
+      "image_url": null
+    },
+    {
+      "id": "539b1690-0495-46d3-b819-a188ee891fd8",
+      "title": "وظيفة Field FSL Project Assistant لدى NAHR — Hajjah | Posted: 22 Dec",
+      "status": "active",
+      "telegram_message_id": 222,
+      "image_url": null
+    },
+    {
+      "id": "53bda0dd-0cc4-4106-b443-b9da7cf05c3a",
+      "title": "وظيفة Field Protection Project Coordinator لدى NAHR — Hajjah | Posted: 22 Dec",
+      "status": "active",
+      "telegram_message_id": 221,
+      "image_url": null
+    },
+    {
+      "id": "223af9f2-8911-4421-9583-6295185187e6",
+      "title": "وظيفة Ortho-prosthetist لدى ICRC — sanaa-8b956c89 --> Close Track Your",
+      "status": "active",
+      "telegram_message_id": 220,
+      "image_url": null
+    },
+    {
+      "id": "131868a7-0e98-4904-963e-24d63595d958",
+      "title": "وظيفة Senior Communications and Media Officer لدى Oxfam — Aden | Posted: 22 Dec",
+      "status": "active",
+      "telegram_message_id": 219,
+      "image_url": null
+    },
+    {
+      "id": "7ade585a-e830-4478-9dba-a7e89e271669",
+      "title": "مراجع حسابات",
+      "status": "active",
+      "telegram_message_id": 218,
+      "image_url": null
+    },
+    {
+      "id": "f64b2e68-d653-4577-89d4-bf374609bdee",
+      "title": "وظيفة Project Manager لدى Al-Twasul — Marib Governorate, Yemen; regular field travel and occasional travel to Aden",
+      "status": "active",
+      "telegram_message_id": 217,
+      "image_url": null
+    },
+    {
+      "id": "dd49de17-c192-4437-951d-25c2652408b0",
+      "title": "وظيفة WASH Project Engineer لدى SSFD — Bakil Al Mir District, Hajjah Governorate",
+      "status": "active",
+      "telegram_message_id": 216,
+      "image_url": null
+    },
+    {
+      "id": "2bd3b487-7c46-4b86-af66-4c58605be052",
+      "title": "وظيفة WASH Assistant لدى SSFD — Bakil Al Mir District, Hajjah Governorate",
+      "status": "active",
+      "telegram_message_id": 215,
+      "image_url": null
+    },
+    {
+      "id": "333ad01a-b291-49ac-bf76-efb781127325",
+      "title": "وظيفة Project Manager لدى SSFD — Bakil Al Mir District, Hajjah Governorate",
+      "status": "active",
+      "telegram_message_id": 214,
+      "image_url": null
+    },
+    {
+      "id": "1a5a02a1-16f5-45f6-b92b-4656a02133dd",
+      "title": "وظيفة Mental Health Supervisor لدى MSF — عدن, لحج",
+      "status": "active",
+      "telegram_message_id": 213,
+      "image_url": null
+    },
+    {
+      "id": "2791971d-ae5c-4b8b-8418-0e4419ad9835",
+      "title": "وظيفة District Coordinator لدى SSFD — Bakil Al Mir District, Hajjah Governorate",
+      "status": "active",
+      "telegram_message_id": 212,
+      "image_url": null
+    },
+    {
+      "id": "947b0ea3-c20c-4c94-83dd-61be338239d8",
+      "title": "وظيفة FSL Officer لدى SSFD — Bakil Al Mir District, Hajjah Governorate",
+      "status": "active",
+      "telegram_message_id": 211,
+      "image_url": null
+    },
+    {
+      "id": "d2828528-6d9f-443c-8c07-2ffbb8c4d197",
+      "title": "وظيفة Admin Assistant لدى SSFD — Hajjah City, Hajjah Governorate",
+      "status": "active",
+      "telegram_message_id": 210,
+      "image_url": null
+    },
+    {
+      "id": "31e7275d-f15e-435a-945f-b6b2405a2480",
+      "title": "وظيفة Operations Officer لدى INSO — عدن",
+      "status": "active",
+      "telegram_message_id": 209,
+      "image_url": null
+    },
+    {
       "id": "e1aa0217-7f99-46e1-8f6b-07305ed87e6f",
       "title": "وظيفة MEAL Officer لدى SSFD — Bakil Al Mir District, Hajjah Governorate",
       "status": "active",
@@ -3946,13 +4058,6 @@
       "title": "وظيفة Finance Officer لدى SSFD — Hajjah City, Hajjah Governorate",
       "status": "active",
       "telegram_message_id": 206,
-      "image_url": null
-    },
-    {
-      "id": "a4f70f58-be84-4b5c-8354-fd31cb832e93",
-      "title": "مدير مختبرات بيطرية",
-      "status": "active",
-      "telegram_message_id": 205,
       "image_url": null
     },
     {
@@ -4101,111 +4206,6 @@
       "status": "active",
       "telegram_message_id": 184,
       "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/204ea8b6-ae06-4006-a40a-229ef5c2855e/84812aa3d2b5d1ca.jpg"
-    },
-    {
-      "id": "44b57120-140d-4f2d-9b73-a96968650fd3",
-      "title": "عمارة للبيع في حدة ب450 الف دولار وقابل للتخفيض",
-      "status": "active",
-      "telegram_message_id": 183,
-      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/44b57120-140d-4f2d-9b73-a96968650fd3/4ea9d76004d30b42.jpg"
-    },
-    {
-      "id": "d539c247-2c49-4f1d-8af3-0a451b2b914a",
-      "title": "فله للبيع في حدة ب 400 الف دولار رقم 696",
-      "status": "active",
-      "telegram_message_id": 182,
-      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/d539c247-2c49-4f1d-8af3-0a451b2b914a/d6bd311f42ba8cf5.jpg"
-    },
-    {
-      "id": "bdaeb83a-6ca6-4c59-8d4f-d52175c7619c",
-      "title": "فله 26 لبنه للبيع خلف الجامعة اللبنانية",
-      "status": "active",
-      "telegram_message_id": 181,
-      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/bdaeb83a-6ca6-4c59-8d4f-d52175c7619c/44a860d6b9cf45b3.jpg"
-    },
-    {
-      "id": "7c57cbbf-531a-43c3-9cad-42d820d8aa32",
-      "title": "Lenovo ThinkPad X390 – رام 16GB – SSD 256GB",
-      "status": "active",
-      "telegram_message_id": 180,
-      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7c57cbbf-531a-43c3-9cad-42d820d8aa32/4b84c69c17799bb8.webp"
-    },
-    {
-      "id": "3bfc238f-e6fc-4e18-9759-df88d72b5a41",
-      "title": "عمل عن بُعد (أونلاين) في مجال البيع المباشر والمبيعات",
-      "status": "active",
-      "telegram_message_id": 179,
-      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/3bfc238f-e6fc-4e18-9759-df88d72b5a41/b1ec37861c5e2736.webp"
-    },
-    {
-      "id": "71d9f365-dcd5-40e3-a1a4-1a6369f4f514",
-      "title": "مجلس ضغط للبيع",
-      "status": "active",
-      "telegram_message_id": 178,
-      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/71d9f365-dcd5-40e3-a1a4-1a6369f4f514/4364f954a8e2cdb1.jpg"
-    },
-    {
-      "id": "0c167703-2735-452e-b47f-6c95275e1687",
-      "title": "MINI Cooper 2013 | ميني كوبر 2013 | أناقة بريطانية بطابع مميز",
-      "status": "active",
-      "telegram_message_id": 177,
-      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/0c167703-2735-452e-b47f-6c95275e1687/4135785489c80e03.webp"
-    },
-    {
-      "id": "b70c224d-3f8b-4990-857a-31ffa32cec5e",
-      "title": "منظار ميكروسكوب رقمي بتكبير يصل إلى 1600X- في اليمن",
-      "status": "active",
-      "telegram_message_id": 176,
-      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/b70c224d-3f8b-4990-857a-31ffa32cec5e/dba2f3ab3d6de3e1.webp"
-    },
-    {
-      "id": "eab75ff4-cd21-4432-a66f-435a7f96fd21",
-      "title": "حامل شاشات تلفزيون جداري ثابت XR-960 للشاشات العملاقة من 60 إلى 120 بوصة بقوة",
-      "status": "active",
-      "telegram_message_id": 175,
-      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/eab75ff4-cd21-4432-a66f-435a7f96fd21/a480612175bf0333.webp"
-    },
-    {
-      "id": "357f1699-f7b9-4033-98f5-667a0bff896e",
-      "title": "لابتوب HP 15 فضي نظيف وكالة | Core i5 جيل 7 | هارد 512 SSD | بصمة | بسعر 265$",
-      "status": "active",
-      "telegram_message_id": 174,
-      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/357f1699-f7b9-4033-98f5-667a0bff896e/d9306e334ac4ac5f.webp"
-    },
-    {
-      "id": "604b9253-09f4-4ec2-b9b2-cba7631ce849",
-      "title": "نشر المحتوى وادارة صفحات التواصل الاجتماعي ( عمل أونلاين)",
-      "status": "active",
-      "telegram_message_id": 173,
-      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/604b9253-09f4-4ec2-b9b2-cba7631ce849/35dd6706e6203f75.webp"
-    },
-    {
-      "id": "2791971d-ae5c-4b8b-8418-0e4419ad9835",
-      "title": "وظيفة District Coordinator لدى SSFD — Bakil Al Mir District, Hajjah Governorate",
-      "status": "active",
-      "telegram_message_id": null,
-      "image_url": null
-    },
-    {
-      "id": "d2828528-6d9f-443c-8c07-2ffbb8c4d197",
-      "title": "وظيفة Admin Assistant لدى SSFD — Hajjah City, Hajjah Governorate",
-      "status": "active",
-      "telegram_message_id": null,
-      "image_url": null
-    },
-    {
-      "id": "947b0ea3-c20c-4c94-83dd-61be338239d8",
-      "title": "وظيفة FSL Officer لدى SSFD — Bakil Al Mir District, Hajjah Governorate",
-      "status": "active",
-      "telegram_message_id": null,
-      "image_url": null
-    },
-    {
-      "id": "1a5a02a1-16f5-45f6-b92b-4656a02133dd",
-      "title": "وظيفة Mental Health Supervisor لدى MSF — عدن, لحج",
-      "status": "active",
-      "telegram_message_id": null,
-      "image_url": null
     }
   ],
   "error": null
