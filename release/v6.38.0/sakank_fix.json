@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-26T02:00:10.199Z",
+  "at": "2026-12-26T02:53:54.199Z",
   "reprocess": {
     "status": 200,
     "ok": true,
@@ -11,7 +11,7 @@
         "pending": 5,
         "rejected": 0,
         "enriched_currency": 0,
-        "enriched_phone": 0,
+        "enriched_phone": 5,
         "fixed_city": 0,
         "fixed_description": 0,
         "enriched_images": 0,
@@ -38,25 +38,6 @@
             "description_length": 296
           },
           {
-            "id": "22244ae4-3416-49bc-9cc7-6cdbe60982ff",
-            "title": "ارض للبيع من المالك مباشره في ذمار قريب خط الحسينيه",
-            "price": 14000000,
-            "currency": "YER",
-            "currency_source": "بيانات المصدر المنظمة (JSON-LD)",
-            "price_source": "json_ld",
-            "price_conflict": null,
-            "phone": "+967785666601",
-            "city": "ذمار",
-            "district": "ذمار",
-            "has_image": true,
-            "status": "pending_review",
-            "reasons": [],
-            "source_url": "https://sakank.com/ar/property/SA-B25ED5",
-            "source_name": "سكنك",
-            "price_text": null,
-            "description_length": 491
-          },
-          {
             "id": "7ac2459a-107f-4ebd-ab72-a88cfeb8552c",
             "title": "شقة عائلية للإيجار في شارع هايل الرئيسي",
             "price": 120000,
@@ -74,6 +55,25 @@
             "source_name": "سكنك",
             "price_text": null,
             "description_length": 287
+          },
+          {
+            "id": "22244ae4-3416-49bc-9cc7-6cdbe60982ff",
+            "title": "ارض للبيع من المالك مباشره في ذمار قريب خط الحسينيه",
+            "price": 14000000,
+            "currency": "YER",
+            "currency_source": "بيانات المصدر المنظمة (JSON-LD)",
+            "price_source": "json_ld",
+            "price_conflict": null,
+            "phone": "+967785666601",
+            "city": "ذمار",
+            "district": "ذمار",
+            "has_image": true,
+            "status": "pending_review",
+            "reasons": [],
+            "source_url": "https://sakank.com/ar/property/SA-B25ED5",
+            "source_name": "سكنك",
+            "price_text": null,
+            "description_length": 491
           },
           {
             "id": "074d37e3-1b92-4d7c-90f8-6f48c4f5277b",
@@ -116,7 +116,7 @@
         ]
       }
     },
-    "text": "{\"ok\":true,\"reprocess\":{\"checked\":5,\"updated\":5,\"pending\":5,\"rejected\":0,\"enriched_currency\":0,\"enriched_phone\":0,\"fixed_city\":0,\"fixed_description\":0,\"enriched_images\":0,\"errors\":[],\"reasons\":{},\"items\":[{\"id\":\"c89c8174-d074-45c0-9ccf-e5dbff068503\",\"title\":\"شقة عائلية للإيجار غرفتان وصالة شارع هايل\",\"price\":80000,\"currency\":\"YER\",\"currency_source\":\"نص الإعلان\",\"price_source\":\"text\",\"price_conflict\":null,\"phone\":\"+967785666601\",\"city\":\"صنعاء\",\"district\":\"هايل\",\"has_image\":true,\"status\":\"pending_"
+    "text": "{\"ok\":true,\"reprocess\":{\"checked\":5,\"updated\":5,\"pending\":5,\"rejected\":0,\"enriched_currency\":0,\"enriched_phone\":5,\"fixed_city\":0,\"fixed_description\":0,\"enriched_images\":0,\"errors\":[],\"reasons\":{},\"items\":[{\"id\":\"c89c8174-d074-45c0-9ccf-e5dbff068503\",\"title\":\"شقة عائلية للإيجار غرفتان وصالة شارع هايل\",\"price\":80000,\"currency\":\"YER\",\"currency_source\":\"نص الإعلان\",\"price_source\":\"text\",\"price_conflict\":null,\"phone\":\"+967785666601\",\"city\":\"صنعاء\",\"district\":\"هايل\",\"has_image\":true,\"status\":\"pending_"
   },
   "gate": {
     "status": 200,
@@ -211,6 +211,101 @@
                 "label": "وصف حقيقي ≥60 حرفاً",
                 "ok": true,
                 "detail": "296 حرفاً"
+              },
+              {
+                "key": "fresh30",
+                "label": "تاريخ نشر حديث ≤30 يوماً",
+                "ok": true,
+                "detail": "منشور 2026-12-22"
+              }
+            ],
+            "decision": "held",
+            "reasons": [
+              "المساحة مفقودة"
+            ],
+            "admin_note": "بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة"
+          },
+          {
+            "id": "7ac2459a-107f-4ebd-ab72-a88cfeb8552c",
+            "title": "شقة عائلية للإيجار في شارع هايل الرئيسي",
+            "source_url": "https://sakank.com/ar/property/SA-519B0D",
+            "category": "real_estate",
+            "price": 120000,
+            "currency": "YER",
+            "city": "صنعاء",
+            "image_ok": true,
+            "checks": [
+              {
+                "key": "image",
+                "label": "صورة صالحة واحدة على الأقل",
+                "ok": true,
+                "detail": "صورة موجودة"
+              },
+              {
+                "key": "description",
+                "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+                "ok": true,
+                "detail": "287 حرفاً"
+              },
+              {
+                "key": "title",
+                "label": "عنوان عربي وصفي",
+                "ok": true,
+                "detail": "شقة عائلية للإيجار في شارع هايل الرئيسي"
+              },
+              {
+                "key": "price",
+                "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+                "ok": true,
+                "detail": "120,000 YER ضمن النطاق (general)"
+              },
+              {
+                "key": "duplicate",
+                "label": "لا تكرار مع منشور قائم",
+                "ok": true,
+                "detail": "لا تكرار"
+              },
+              {
+                "key": "images3",
+                "label": "3 صور حقيقية على الأقل",
+                "ok": true,
+                "detail": "8 صور"
+              },
+              {
+                "key": "district",
+                "label": "المدينة والحي محددان",
+                "ok": true,
+                "detail": "الحي: هايل"
+              },
+              {
+                "key": "propertyType",
+                "label": "نوع العقار محدد",
+                "ok": true,
+                "detail": "شقة"
+              },
+              {
+                "key": "purpose",
+                "label": "الغرض بيع أو إيجار",
+                "ok": true,
+                "detail": "محدد"
+              },
+              {
+                "key": "area",
+                "label": "المساحة بالمتر أو اللبنة",
+                "ok": false,
+                "detail": "المساحة مفقودة"
+              },
+              {
+                "key": "contact",
+                "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+                "ok": true,
+                "detail": "متوفر"
+              },
+              {
+                "key": "description60",
+                "label": "وصف حقيقي ≥60 حرفاً",
+                "ok": true,
+                "detail": "287 حرفاً"
               },
               {
                 "key": "fresh30",
@@ -322,11 +417,11 @@
             "admin_note": "بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة، أقدم من 30 يوماً (2026-10-25)"
           },
           {
-            "id": "7ac2459a-107f-4ebd-ab72-a88cfeb8552c",
-            "title": "شقة عائلية للإيجار في شارع هايل الرئيسي",
-            "source_url": "https://sakank.com/ar/property/SA-519B0D",
+            "id": "074d37e3-1b92-4d7c-90f8-6f48c4f5277b",
+            "title": "شقة للإيجار مع بلكونة في بيت بوس",
+            "source_url": "https://sakank.com/ar/property/SA-BA56E8",
             "category": "real_estate",
-            "price": 120000,
+            "price": 170000,
             "currency": "YER",
             "city": "صنعاء",
             "image_ok": true,
@@ -341,19 +436,19 @@
                 "key": "description",
                 "label": "وصف حقيقي لا يقل عن 40 حرفاً",
                 "ok": true,
-                "detail": "287 حرفاً"
+                "detail": "210 حرفاً"
               },
               {
                 "key": "title",
                 "label": "عنوان عربي وصفي",
                 "ok": true,
-                "detail": "شقة عائلية للإيجار في شارع هايل الرئيسي"
+                "detail": "شقة للإيجار مع بلكونة في بيت بوس"
               },
               {
                 "key": "price",
                 "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
                 "ok": true,
-                "detail": "120,000 YER ضمن النطاق (general)"
+                "detail": "170,000 YER ضمن النطاق (general)"
               },
               {
                 "key": "duplicate",
@@ -371,7 +466,7 @@
                 "key": "district",
                 "label": "المدينة والحي محددان",
                 "ok": true,
-                "detail": "الحي: هايل"
+                "detail": "الحي: بيت بوس"
               },
               {
                 "key": "propertyType",
@@ -401,13 +496,13 @@
                 "key": "description60",
                 "label": "وصف حقيقي ≥60 حرفاً",
                 "ok": true,
-                "detail": "287 حرفاً"
+                "detail": "210 حرفاً"
               },
               {
                 "key": "fresh30",
                 "label": "تاريخ نشر حديث ≤30 يوماً",
                 "ok": true,
-                "detail": "منشور 2026-12-22"
+                "detail": "منشور 2026-12-07"
               }
             ],
             "decision": "held",
@@ -511,101 +606,6 @@
               "أقدم من 30 يوماً (2026-10-22)"
             ],
             "admin_note": "بوابة الجودة v6.36.0 — محجوز: السعر 12,000 SAR خارج النطاق المعقول (35,000–350,000,000 SAR) — فئة general، أقدم من 30 يوماً (2026-10-22)"
-          },
-          {
-            "id": "074d37e3-1b92-4d7c-90f8-6f48c4f5277b",
-            "title": "شقة للإيجار مع بلكونة في بيت بوس",
-            "source_url": "https://sakank.com/ar/property/SA-BA56E8",
-            "category": "real_estate",
-            "price": 170000,
-            "currency": "YER",
-            "city": "صنعاء",
-            "image_ok": true,
-            "checks": [
-              {
-                "key": "image",
-                "label": "صورة صالحة واحدة على الأقل",
-                "ok": true,
-                "detail": "صورة موجودة"
-              },
-              {
-                "key": "description",
-                "label": "وصف حقيقي لا يقل عن 40 حرفاً",
-                "ok": true,
-                "detail": "210 حرفاً"
-              },
-              {
-                "key": "title",
-                "label": "عنوان عربي وصفي",
-                "ok": true,
-                "detail": "شقة للإيجار مع بلكونة في بيت بوس"
-              },
-              {
-                "key": "price",
-                "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
-                "ok": true,
-                "detail": "170,000 YER ضمن النطاق (general)"
-              },
-              {
-                "key": "duplicate",
-                "label": "لا تكرار مع منشور قائم",
-                "ok": true,
-                "detail": "لا تكرار"
-              },
-              {
-                "key": "images3",
-                "label": "3 صور حقيقية على الأقل",
-                "ok": true,
-                "detail": "8 صور"
-              },
-              {
-                "key": "district",
-                "label": "المدينة والحي محددان",
-                "ok": true,
-                "detail": "الحي: بيت بوس"
-              },
-              {
-                "key": "propertyType",
-                "label": "نوع العقار محدد",
-                "ok": true,
-                "detail": "شقة"
-              },
-              {
-                "key": "purpose",
-                "label": "الغرض بيع أو إيجار",
-                "ok": true,
-                "detail": "محدد"
-              },
-              {
-                "key": "area",
-                "label": "المساحة بالمتر أو اللبنة",
-                "ok": false,
-                "detail": "المساحة مفقودة"
-              },
-              {
-                "key": "contact",
-                "label": "رقم يمني صحيح أو رابط تواصل المصدر",
-                "ok": true,
-                "detail": "متوفر"
-              },
-              {
-                "key": "description60",
-                "label": "وصف حقيقي ≥60 حرفاً",
-                "ok": true,
-                "detail": "210 حرفاً"
-              },
-              {
-                "key": "fresh30",
-                "label": "تاريخ نشر حديث ≤30 يوماً",
-                "ok": true,
-                "detail": "منشور 2026-12-07"
-              }
-            ],
-            "decision": "held",
-            "reasons": [
-              "المساحة مفقودة"
-            ],
-            "admin_note": "بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة"
           }
         ]
       }
@@ -617,16 +617,24 @@
     "ok": true,
     "json": {
       "ok": true,
-      "run_id": "7b0327a2-05eb-410f-940a-445a167545c3",
-      "claimed": 0,
-      "done": 0,
+      "run_id": "f94ccad5-99ab-499e-8b44-48337c4e11d2",
+      "claimed": 1,
+      "done": 1,
       "skipped": 0,
       "retried": 0,
       "failed": 0,
       "status": "ok",
-      "results": []
+      "results": [
+        {
+          "id": "a2fdaf78-26fc-419d-9879-faca0516aca3",
+          "type": "telegram_publish",
+          "outcome": "published",
+          "listing_id": "60606974-6d16-4a18-8909-4bf62350c0e7",
+          "message_id": 228
+        }
+      ]
     },
-    "text": "{\"ok\":true,\"run_id\":\"7b0327a2-05eb-410f-940a-445a167545c3\",\"claimed\":0,\"done\":0,\"skipped\":0,\"retried\":0,\"failed\":0,\"status\":\"ok\",\"results\":[]}"
+    "text": "{\"ok\":true,\"run_id\":\"f94ccad5-99ab-499e-8b44-48337c4e11d2\",\"claimed\":1,\"done\":1,\"skipped\":0,\"retried\":0,\"failed\":0,\"status\":\"ok\",\"results\":[{\"id\":\"a2fdaf78-26fc-419d-9879-faca0516aca3\",\"type\":\"telegram_publish\",\"outcome\":\"published\",\"listing_id\":\"60606974-6d16-4a18-8909-4bf62350c0e7\",\"message_id\":228}]}"
   },
   "rows": [
     {
@@ -2972,6 +2980,134 @@
       }
     },
     {
+      "id": "074d37e3-1b92-4d7c-90f8-6f48c4f5277b",
+      "title": "شقة للإيجار مع بلكونة في بيت بوس",
+      "status": "pending_review",
+      "price": 170000,
+      "currency": "YER",
+      "contact_phone": "+967785666601",
+      "source_url": "https://sakank.com/ar/property/SA-BA56E8",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة",
+      "fields": {
+        "area": "100",
+        "phone": "+967785666601",
+        "images": [
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/074d37e3-1b92-4d7c-90f8-6f48c4f5277b/c5cb9b998309cca0.jpg",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/074d37e3-1b92-4d7c-90f8-6f48c4f5277b/7fb6b12c7fc6e765.jpg",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/074d37e3-1b92-4d7c-90f8-6f48c4f5277b/7a4dc82936add426.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/074d37e3-1b92-4d7c-90f8-6f48c4f5277b/5aa11b34b971fc24.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/074d37e3-1b92-4d7c-90f8-6f48c4f5277b/1ee147f286759063.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/074d37e3-1b92-4d7c-90f8-6f48c4f5277b/f2667e4b2b559cce.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/074d37e3-1b92-4d7c-90f8-6f48c4f5277b/794df4898ff38c9b.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/074d37e3-1b92-4d7c-90f8-6f48c4f5277b/081ef0e811751b24.webp"
+        ],
+        "purpose": "rent",
+        "currency": "YER",
+        "district": "بيت بوس",
+        "imageUrl": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/074d37e3-1b92-4d7c-90f8-6f48c4f5277b/c5cb9b998309cca0.jpg",
+        "postedAt": "2026-12-07T10:30:57.304Z",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "image",
+            "label": "صورة صالحة واحدة على الأقل",
+            "detail": "صورة موجودة"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+            "detail": "210 حرفاً"
+          },
+          {
+            "ok": true,
+            "key": "title",
+            "label": "عنوان عربي وصفي",
+            "detail": "شقة للإيجار مع بلكونة في بيت بوس"
+          },
+          {
+            "ok": true,
+            "key": "price",
+            "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+            "detail": "170,000 YER ضمن النطاق (general)"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "لا تكرار مع منشور قائم",
+            "detail": "لا تكرار"
+          },
+          {
+            "ok": true,
+            "key": "images3",
+            "label": "3 صور حقيقية على الأقل",
+            "detail": "8 صور"
+          },
+          {
+            "ok": true,
+            "key": "district",
+            "label": "المدينة والحي محددان",
+            "detail": "الحي: بيت بوس"
+          },
+          {
+            "ok": true,
+            "key": "propertyType",
+            "label": "نوع العقار محدد",
+            "detail": "شقة"
+          },
+          {
+            "ok": true,
+            "key": "purpose",
+            "label": "الغرض بيع أو إيجار",
+            "detail": "محدد"
+          },
+          {
+            "ok": false,
+            "key": "area",
+            "label": "المساحة بالمتر أو اللبنة",
+            "detail": "المساحة مفقودة"
+          },
+          {
+            "ok": true,
+            "key": "contact",
+            "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+            "detail": "متوفر"
+          },
+          {
+            "ok": true,
+            "key": "description60",
+            "label": "وصف حقيقي ≥60 حرفاً",
+            "detail": "210 حرفاً"
+          },
+          {
+            "ok": true,
+            "key": "fresh30",
+            "label": "تاريخ نشر حديث ≤30 يوماً",
+            "detail": "منشور 2026-12-07"
+          }
+        ],
+        "gateReasons": [
+          "المساحة مفقودة"
+        ],
+        "gateVersion": "v6.34.1",
+        "phoneSource": "صفحة المصدر (wa.me)",
+        "priceSource": "بيانات المصدر المنظمة (JSON-LD)",
+        "propertyType": "شقة",
+        "reinstatedAt": "2026-12-26T02:52:27.337Z",
+        "reinstatedBy": "v6.31.8_price_recheck",
+        "v6319FixedAt": "2026-12-26T00:06:17.751Z",
+        "gateCheckedAt": "2026-12-26T02:54:01.911Z",
+        "reprocessedAt": "2026-12-26T02:53:59.075Z",
+        "currencySource": "بيانات المصدر المنظمة (JSON-LD)",
+        "reinstatedNote": "كان صالحاً — الرفض السابق كان بلا سبب كافٍ",
+        "reprocessVersion": "v6.31.6",
+        "priceReprocessedAt": "2026-12-26T02:52:27.337Z",
+        "priceReprocessVersion": "v6.31.8"
+      }
+    },
+    {
       "id": "1f374cfa-6282-4df7-8e61-5d9e9316f23d",
       "title": "أرض (للبيع، للاستثمار) أبين - أرض زراعية تجارية للبيع في ابين زنجبار",
       "status": "pending_review",
@@ -3088,143 +3224,15 @@
         "phoneSource": "صفحة المصدر (wa.me)",
         "priceSource": "بيانات المصدر المنظمة (JSON-LD)",
         "propertyType": "أرض",
-        "reinstatedAt": "2026-12-26T00:48:12.231Z",
+        "reinstatedAt": "2026-12-26T02:52:28.536Z",
         "reinstatedBy": "v6.31.8_price_recheck",
         "v6319FixedAt": "2026-12-26T00:06:17.528Z",
-        "gateCheckedAt": "2026-12-26T02:00:25.438Z",
-        "reprocessedAt": "2026-12-26T02:00:22.379Z",
+        "gateCheckedAt": "2026-12-26T02:54:01.911Z",
+        "reprocessedAt": "2026-12-26T02:53:59.572Z",
         "currencySource": "بيانات المصدر المنظمة (JSON-LD)",
         "reinstatedNote": "كان صالحاً — الرفض السابق كان بلا سبب كافٍ",
         "reprocessVersion": "v6.31.6",
-        "priceReprocessedAt": "2026-12-26T00:48:12.231Z",
-        "priceReprocessVersion": "v6.31.8"
-      }
-    },
-    {
-      "id": "074d37e3-1b92-4d7c-90f8-6f48c4f5277b",
-      "title": "شقة للإيجار مع بلكونة في بيت بوس",
-      "status": "pending_review",
-      "price": 170000,
-      "currency": "YER",
-      "contact_phone": "+967785666601",
-      "source_url": "https://sakank.com/ar/property/SA-BA56E8",
-      "telegram_message_id": null,
-      "telegram_published_at": null,
-      "admin_note": "بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة",
-      "fields": {
-        "area": "100",
-        "phone": "+967785666601",
-        "images": [
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/074d37e3-1b92-4d7c-90f8-6f48c4f5277b/c5cb9b998309cca0.jpg",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/074d37e3-1b92-4d7c-90f8-6f48c4f5277b/7fb6b12c7fc6e765.jpg",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/074d37e3-1b92-4d7c-90f8-6f48c4f5277b/7a4dc82936add426.webp",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/074d37e3-1b92-4d7c-90f8-6f48c4f5277b/5aa11b34b971fc24.webp",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/074d37e3-1b92-4d7c-90f8-6f48c4f5277b/1ee147f286759063.webp",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/074d37e3-1b92-4d7c-90f8-6f48c4f5277b/f2667e4b2b559cce.webp",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/074d37e3-1b92-4d7c-90f8-6f48c4f5277b/794df4898ff38c9b.webp",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/074d37e3-1b92-4d7c-90f8-6f48c4f5277b/081ef0e811751b24.webp"
-        ],
-        "purpose": "rent",
-        "currency": "YER",
-        "district": "بيت بوس",
-        "imageUrl": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/074d37e3-1b92-4d7c-90f8-6f48c4f5277b/c5cb9b998309cca0.jpg",
-        "postedAt": "2026-12-07T10:30:57.304Z",
-        "gateChecks": [
-          {
-            "ok": true,
-            "key": "image",
-            "label": "صورة صالحة واحدة على الأقل",
-            "detail": "صورة موجودة"
-          },
-          {
-            "ok": true,
-            "key": "description",
-            "label": "وصف حقيقي لا يقل عن 40 حرفاً",
-            "detail": "210 حرفاً"
-          },
-          {
-            "ok": true,
-            "key": "title",
-            "label": "عنوان عربي وصفي",
-            "detail": "شقة للإيجار مع بلكونة في بيت بوس"
-          },
-          {
-            "ok": true,
-            "key": "price",
-            "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
-            "detail": "170,000 YER ضمن النطاق (general)"
-          },
-          {
-            "ok": true,
-            "key": "duplicate",
-            "label": "لا تكرار مع منشور قائم",
-            "detail": "لا تكرار"
-          },
-          {
-            "ok": true,
-            "key": "images3",
-            "label": "3 صور حقيقية على الأقل",
-            "detail": "8 صور"
-          },
-          {
-            "ok": true,
-            "key": "district",
-            "label": "المدينة والحي محددان",
-            "detail": "الحي: بيت بوس"
-          },
-          {
-            "ok": true,
-            "key": "propertyType",
-            "label": "نوع العقار محدد",
-            "detail": "شقة"
-          },
-          {
-            "ok": true,
-            "key": "purpose",
-            "label": "الغرض بيع أو إيجار",
-            "detail": "محدد"
-          },
-          {
-            "ok": false,
-            "key": "area",
-            "label": "المساحة بالمتر أو اللبنة",
-            "detail": "المساحة مفقودة"
-          },
-          {
-            "ok": true,
-            "key": "contact",
-            "label": "رقم يمني صحيح أو رابط تواصل المصدر",
-            "detail": "متوفر"
-          },
-          {
-            "ok": true,
-            "key": "description60",
-            "label": "وصف حقيقي ≥60 حرفاً",
-            "detail": "210 حرفاً"
-          },
-          {
-            "ok": true,
-            "key": "fresh30",
-            "label": "تاريخ نشر حديث ≤30 يوماً",
-            "detail": "منشور 2026-12-07"
-          }
-        ],
-        "gateReasons": [
-          "المساحة مفقودة"
-        ],
-        "gateVersion": "v6.34.1",
-        "phoneSource": "صفحة المصدر (wa.me)",
-        "priceSource": "بيانات المصدر المنظمة (JSON-LD)",
-        "propertyType": "شقة",
-        "reinstatedAt": "2026-12-26T00:48:12.892Z",
-        "reinstatedBy": "v6.31.8_price_recheck",
-        "v6319FixedAt": "2026-12-26T00:06:17.751Z",
-        "gateCheckedAt": "2026-12-26T02:00:25.438Z",
-        "reprocessedAt": "2026-12-26T02:00:20.593Z",
-        "currencySource": "بيانات المصدر المنظمة (JSON-LD)",
-        "reinstatedNote": "كان صالحاً — الرفض السابق كان بلا سبب كافٍ",
-        "reprocessVersion": "v6.31.6",
-        "priceReprocessedAt": "2026-12-26T00:48:12.892Z",
+        "priceReprocessedAt": "2026-12-26T02:52:28.536Z",
         "priceReprocessVersion": "v6.31.8"
       }
     },
@@ -3409,34 +3417,34 @@
       }
     },
     {
-      "id": "7ac2459a-107f-4ebd-ab72-a88cfeb8552c",
-      "title": "شقة عائلية للإيجار في شارع هايل الرئيسي",
+      "id": "22244ae4-3416-49bc-9cc7-6cdbe60982ff",
+      "title": "ارض للبيع من المالك مباشره في ذمار قريب خط الحسينيه",
       "status": "pending_review",
-      "price": 120000,
+      "price": 14000000,
       "currency": "YER",
       "contact_phone": "+967785666601",
-      "source_url": "https://sakank.com/ar/property/SA-519B0D",
+      "source_url": "https://sakank.com/ar/property/SA-B25ED5",
       "telegram_message_id": null,
       "telegram_published_at": null,
-      "admin_note": "بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة",
+      "admin_note": "بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة، أقدم من 30 يوماً (2026-10-25)",
       "fields": {
         "area": "100",
         "phone": "+967785666601",
         "images": [
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7ac2459a-107f-4ebd-ab72-a88cfeb8552c/d91a564423183e9a.jpg",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7ac2459a-107f-4ebd-ab72-a88cfeb8552c/e7b15644055e08e7.jpg",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7ac2459a-107f-4ebd-ab72-a88cfeb8552c/7a4dc82936add426.webp",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7ac2459a-107f-4ebd-ab72-a88cfeb8552c/743fa704167b1014.webp",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7ac2459a-107f-4ebd-ab72-a88cfeb8552c/16afbd024e43f9d0.webp",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7ac2459a-107f-4ebd-ab72-a88cfeb8552c/a3667c53ec903215.webp",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7ac2459a-107f-4ebd-ab72-a88cfeb8552c/80a075cb7c73b7b5.webp",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7ac2459a-107f-4ebd-ab72-a88cfeb8552c/eaabbdafee1206cb.webp"
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/22244ae4-3416-49bc-9cc7-6cdbe60982ff/594a48140421b918.jpg",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/22244ae4-3416-49bc-9cc7-6cdbe60982ff/d606a6e7ae77471e.jpg",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/22244ae4-3416-49bc-9cc7-6cdbe60982ff/7a4dc82936add426.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/22244ae4-3416-49bc-9cc7-6cdbe60982ff/719f7215ff24d0e9.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/22244ae4-3416-49bc-9cc7-6cdbe60982ff/54fd22f8864b6d95.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/22244ae4-3416-49bc-9cc7-6cdbe60982ff/9c2cfef31b70fae7.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/22244ae4-3416-49bc-9cc7-6cdbe60982ff/4159765e8ded83df.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/22244ae4-3416-49bc-9cc7-6cdbe60982ff/0b2c3d0e9ad5c7e3.webp"
         ],
-        "purpose": "rent",
+        "purpose": "sale",
         "currency": "YER",
-        "district": "هايل",
-        "imageUrl": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7ac2459a-107f-4ebd-ab72-a88cfeb8552c/d91a564423183e9a.jpg",
-        "postedAt": "2026-12-22T16:48:28.341Z",
+        "district": "ذمار",
+        "imageUrl": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/22244ae4-3416-49bc-9cc7-6cdbe60982ff/594a48140421b918.jpg",
+        "postedAt": "2026-10-25T06:59:36.974Z",
         "gateChecks": [
           {
             "ok": true,
@@ -3448,19 +3456,19 @@
             "ok": true,
             "key": "description",
             "label": "وصف حقيقي لا يقل عن 40 حرفاً",
-            "detail": "287 حرفاً"
+            "detail": "491 حرفاً"
           },
           {
             "ok": true,
             "key": "title",
             "label": "عنوان عربي وصفي",
-            "detail": "شقة عائلية للإيجار في شارع هايل الرئيسي"
+            "detail": "ارض للبيع من المالك مباشره في ذمار قريب خط الحسينيه"
           },
           {
             "ok": true,
             "key": "price",
             "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
-            "detail": "120,000 YER ضمن النطاق (general)"
+            "detail": "14,000,000 YER ضمن النطاق (general)"
           },
           {
             "ok": true,
@@ -3478,13 +3486,13 @@
             "ok": true,
             "key": "district",
             "label": "المدينة والحي محددان",
-            "detail": "الحي: هايل"
+            "detail": "الحي: ذمار"
           },
           {
             "ok": true,
             "key": "propertyType",
             "label": "نوع العقار محدد",
-            "detail": "شقة"
+            "detail": "منزل"
           },
           {
             "ok": true,
@@ -3508,28 +3516,29 @@
             "ok": true,
             "key": "description60",
             "label": "وصف حقيقي ≥60 حرفاً",
-            "detail": "287 حرفاً"
+            "detail": "491 حرفاً"
           },
           {
-            "ok": true,
+            "ok": false,
             "key": "fresh30",
             "label": "تاريخ نشر حديث ≤30 يوماً",
-            "detail": "منشور 2026-12-22"
+            "detail": "أقدم من 30 يوماً (2026-10-25)"
           }
         ],
         "gateReasons": [
-          "المساحة مفقودة"
+          "المساحة مفقودة",
+          "أقدم من 30 يوماً (2026-10-25)"
         ],
         "gateVersion": "v6.34.1",
         "phoneSource": "صفحة المصدر (wa.me)",
         "priceSource": "بيانات المصدر المنظمة (JSON-LD)",
-        "propertyType": "شقة",
-        "v6319FixedAt": "2026-12-26T00:06:20.400Z",
-        "gateCheckedAt": "2026-12-26T02:00:25.438Z",
-        "reprocessedAt": "2026-12-26T02:00:18.744Z",
+        "propertyType": "منزل",
+        "v6319FixedAt": "2026-12-26T02:52:08.993Z",
+        "gateCheckedAt": "2026-12-26T02:54:01.911Z",
+        "reprocessedAt": "2026-12-26T02:53:58.540Z",
         "currencySource": "بيانات المصدر المنظمة (JSON-LD)",
         "reprocessVersion": "v6.31.6",
-        "priceReprocessedAt": "2026-12-26T00:48:08.636Z",
+        "priceReprocessedAt": "2026-12-26T02:52:05.663Z",
         "priceReprocessVersion": "v6.31.8"
       }
     },
@@ -3772,9 +3781,9 @@
         "phoneSource": "صفحة المصدر (wa.me)",
         "priceSource": "نص الإعلان",
         "propertyType": "شقة",
-        "v6319FixedAt": "2026-12-26T00:06:20.714Z",
-        "gateCheckedAt": "2026-12-26T02:00:25.438Z",
-        "reprocessedAt": "2026-12-26T02:00:16.030Z",
+        "v6319FixedAt": "2026-12-26T02:52:09.652Z",
+        "gateCheckedAt": "2026-12-26T02:54:01.911Z",
+        "reprocessedAt": "2026-12-26T02:53:56.951Z",
         "currencySource": "نص الإعلان",
         "reprocessVersion": "v6.31.6",
         "priceReprocessedAt": "2026-12-26T00:48:10.310Z",
@@ -3782,34 +3791,34 @@
       }
     },
     {
-      "id": "22244ae4-3416-49bc-9cc7-6cdbe60982ff",
-      "title": "ارض للبيع من المالك مباشره في ذمار قريب خط الحسينيه",
+      "id": "7ac2459a-107f-4ebd-ab72-a88cfeb8552c",
+      "title": "شقة عائلية للإيجار في شارع هايل الرئيسي",
       "status": "pending_review",
-      "price": 14000000,
+      "price": 120000,
       "currency": "YER",
       "contact_phone": "+967785666601",
-      "source_url": "https://sakank.com/ar/property/SA-B25ED5",
+      "source_url": "https://sakank.com/ar/property/SA-519B0D",
       "telegram_message_id": null,
       "telegram_published_at": null,
-      "admin_note": "بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة، أقدم من 30 يوماً (2026-10-25)",
+      "admin_note": "بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة",
       "fields": {
         "area": "100",
         "phone": "+967785666601",
         "images": [
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/22244ae4-3416-49bc-9cc7-6cdbe60982ff/594a48140421b918.jpg",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/22244ae4-3416-49bc-9cc7-6cdbe60982ff/d606a6e7ae77471e.jpg",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/22244ae4-3416-49bc-9cc7-6cdbe60982ff/7a4dc82936add426.webp",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/22244ae4-3416-49bc-9cc7-6cdbe60982ff/719f7215ff24d0e9.webp",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/22244ae4-3416-49bc-9cc7-6cdbe60982ff/54fd22f8864b6d95.webp",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/22244ae4-3416-49bc-9cc7-6cdbe60982ff/9c2cfef31b70fae7.webp",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/22244ae4-3416-49bc-9cc7-6cdbe60982ff/4159765e8ded83df.webp",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/22244ae4-3416-49bc-9cc7-6cdbe60982ff/0b2c3d0e9ad5c7e3.webp"
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7ac2459a-107f-4ebd-ab72-a88cfeb8552c/d91a564423183e9a.jpg",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7ac2459a-107f-4ebd-ab72-a88cfeb8552c/e7b15644055e08e7.jpg",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7ac2459a-107f-4ebd-ab72-a88cfeb8552c/7a4dc82936add426.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7ac2459a-107f-4ebd-ab72-a88cfeb8552c/743fa704167b1014.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7ac2459a-107f-4ebd-ab72-a88cfeb8552c/16afbd024e43f9d0.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7ac2459a-107f-4ebd-ab72-a88cfeb8552c/a3667c53ec903215.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7ac2459a-107f-4ebd-ab72-a88cfeb8552c/80a075cb7c73b7b5.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7ac2459a-107f-4ebd-ab72-a88cfeb8552c/eaabbdafee1206cb.webp"
         ],
-        "purpose": "sale",
+        "purpose": "rent",
         "currency": "YER",
-        "district": "ذمار",
-        "imageUrl": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/22244ae4-3416-49bc-9cc7-6cdbe60982ff/594a48140421b918.jpg",
-        "postedAt": "2026-10-25T06:59:36.974Z",
+        "district": "هايل",
+        "imageUrl": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7ac2459a-107f-4ebd-ab72-a88cfeb8552c/d91a564423183e9a.jpg",
+        "postedAt": "2026-12-22T16:48:28.341Z",
         "gateChecks": [
           {
             "ok": true,
@@ -3821,19 +3830,19 @@
             "ok": true,
             "key": "description",
             "label": "وصف حقيقي لا يقل عن 40 حرفاً",
-            "detail": "491 حرفاً"
+            "detail": "287 حرفاً"
           },
           {
             "ok": true,
             "key": "title",
             "label": "عنوان عربي وصفي",
-            "detail": "ارض للبيع من المالك مباشره في ذمار قريب خط الحسينيه"
+            "detail": "شقة عائلية للإيجار في شارع هايل الرئيسي"
           },
           {
             "ok": true,
             "key": "price",
             "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
-            "detail": "14,000,000 YER ضمن النطاق (general)"
+            "detail": "120,000 YER ضمن النطاق (general)"
           },
           {
             "ok": true,
@@ -3851,13 +3860,13 @@
             "ok": true,
             "key": "district",
             "label": "المدينة والحي محددان",
-            "detail": "الحي: ذمار"
+            "detail": "الحي: هايل"
           },
           {
             "ok": true,
             "key": "propertyType",
             "label": "نوع العقار محدد",
-            "detail": "منزل"
+            "detail": "شقة"
           },
           {
             "ok": true,
@@ -3881,29 +3890,28 @@
             "ok": true,
             "key": "description60",
             "label": "وصف حقيقي ≥60 حرفاً",
-            "detail": "491 حرفاً"
+            "detail": "287 حرفاً"
           },
           {
-            "ok": false,
+            "ok": true,
             "key": "fresh30",
             "label": "تاريخ نشر حديث ≤30 يوماً",
-            "detail": "أقدم من 30 يوماً (2026-10-25)"
+            "detail": "منشور 2026-12-22"
           }
         ],
         "gateReasons": [
-          "المساحة مفقودة",
-          "أقدم من 30 يوماً (2026-10-25)"
+          "المساحة مفقودة"
         ],
         "gateVersion": "v6.34.1",
         "phoneSource": "صفحة المصدر (wa.me)",
         "priceSource": "بيانات المصدر المنظمة (JSON-LD)",
-        "propertyType": "منزل",
-        "v6319FixedAt": "2026-12-26T00:06:20.213Z",
-        "gateCheckedAt": "2026-12-26T02:00:25.438Z",
-        "reprocessedAt": "2026-12-26T02:00:17.511Z",
+        "propertyType": "شقة",
+        "v6319FixedAt": "2026-12-26T02:52:10.340Z",
+        "gateCheckedAt": "2026-12-26T02:54:01.911Z",
+        "reprocessedAt": "2026-12-26T02:53:57.987Z",
         "currencySource": "بيانات المصدر المنظمة (JSON-LD)",
         "reprocessVersion": "v6.31.6",
-        "priceReprocessedAt": "2026-12-26T00:48:09.570Z",
+        "priceReprocessedAt": "2026-12-26T00:48:08.636Z",
         "priceReprocessVersion": "v6.31.8"
       }
     },
@@ -3927,6 +3935,34 @@
     }
   ],
   "active": [
+    {
+      "id": "60606974-6d16-4a18-8909-4bf62350c0e7",
+      "title": "وظيفة Food Security Officer لدى ADO — Raymah | Posted: 20 Dec",
+      "status": "active",
+      "telegram_message_id": 228,
+      "image_url": null
+    },
+    {
+      "id": "6f167552-d5d0-4405-b21e-99c4094306cd",
+      "title": "تصنيع افران البيتزا الحديثة",
+      "status": "active",
+      "telegram_message_id": 227,
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/6f167552-d5d0-4405-b21e-99c4094306cd/8129288b05c9b6f4.jpg"
+    },
+    {
+      "id": "1a62ce01-ac84-4f18-8186-1dec8aeec256",
+      "title": "أرض عليها بناء شعبي قديم للبيع في موقع حيوي واستراتيجي!",
+      "status": "active",
+      "telegram_message_id": 226,
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/1a62ce01-ac84-4f18-8186-1dec8aeec256/91a193f564fcd414.webp"
+    },
+    {
+      "id": "94f29fa0-2fa3-42ec-af10-3cbfbcf780ce",
+      "title": "فلتين ملكيتين للبيع في صنعاء حده المدينه على شارعين زفلت",
+      "status": "active",
+      "telegram_message_id": 225,
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/94f29fa0-2fa3-42ec-af10-3cbfbcf780ce/d57edef052bc6a2b.webp"
+    },
     {
       "id": "1221483a-174b-40f5-a88f-b402b4957b78",
       "title": "وظيفة Health Officer لدى SSFD — Hajjah | Posted: 22 Dec",
@@ -4178,34 +4214,6 @@
       "status": "active",
       "telegram_message_id": 188,
       "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/430fb80a-fe35-407e-86d4-91649a214575/556a6836bfa5334f.jpg"
-    },
-    {
-      "id": "bd336031-ad53-4312-abcc-baf8e3146d6a",
-      "title": "عمارة للبيع في الخمسين بيت بوس رقم 680",
-      "status": "active",
-      "telegram_message_id": 187,
-      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/bd336031-ad53-4312-abcc-baf8e3146d6a/72c3a9237eb4fe88.jpg"
-    },
-    {
-      "id": "d8bf7767-3206-413d-a08a-f12482a35e91",
-      "title": "قصر مع مسبح للبيع في حدة المدينة",
-      "status": "active",
-      "telegram_message_id": 186,
-      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/d8bf7767-3206-413d-a08a-f12482a35e91/c5cf88b2bae1ea2c.jpg"
-    },
-    {
-      "id": "b9f5e3d2-f71a-49b9-842d-98206c978c67",
-      "title": "قصر ملكي للبيع في حدة المدينة رقم 673",
-      "status": "active",
-      "telegram_message_id": 185,
-      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/b9f5e3d2-f71a-49b9-842d-98206c978c67/7e543bd3b729806c.jpg"
-    },
-    {
-      "id": "204ea8b6-ae06-4006-a40a-229ef5c2855e",
-      "title": "فلة 11 لبنه للبيع في حي الوزير خلف الجامعة اللبنانية رقم 674 للطلب هاتف طارق الفقية",
-      "status": "active",
-      "telegram_message_id": 184,
-      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/204ea8b6-ae06-4006-a40a-229ef5c2855e/84812aa3d2b5d1ca.jpg"
     }
   ],
   "error": null
