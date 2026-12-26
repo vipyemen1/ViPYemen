@@ -1,16 +1,16 @@
 # تقرير تنظيف تجريبي كامل — v6.40.0 (قراءة فقط)
 
-- التاريخ (UTC): 2026-12-26T01:58:07.950Z
+- التاريخ (UTC): 2026-12-26T02:20:11.922Z
 - الوضع: DRY_RUN_READ_ONLY — لا أرشفة ولا حذف ولا جدولة ولا أي write. كل العمليات قراءة فقط.
-- الحالات: {"active":59,"pending_review":12,"rejected":185,"archived":210,"blocked":6,"expired":0,"sold":0,"hired":0,"vacant":0,"ingest_sources":22,"ingest_logs":168,"publishing_logs":0,"notifications":236,"ads":0,"offers":0,"requests":0}
+- الحالات: {"active":59,"pending_review":12,"rejected":185,"archived":210,"blocked":6,"expired":0,"sold":0,"hired":0,"vacant":0,"ingest_sources":22,"ingest_logs":169,"publishing_logs":0,"notifications":237,"ads":0,"offers":0,"requests":0}
 - حسب القسم: {"jobs":248,"real_estate":176,"e_marketing":48,"software":0,"offers":0}
 - مرشحات الأرشفة (منتهية/منتهية الصلاحية/بلا تحديث 60 يوماً): 0 — لن تُؤرشف.
 - pending_review أقدم من 30 يوماً: 0
-- مرشحات الاحتفاظ (عدّ فقط، لا حذف): {"ingest_logs_older_30d":0,"ingest_logs_older_90d":0,"publishing_logs_older_90d":0,"archived_listings_older_7d":0,"event_warehouse_older_180d":null,"public_cache_expired":null}
-- حجم قاعدة البيانات: 20 MB (21392531 بايت)
+- مرشحات الاحتفاظ (عدّ فقط، لا حذف): {"ingest_logs_older_30d":0,"ingest_logs_older_90d":0,"publishing_logs_older_90d":0,"archived_listings_older_7d":0,"event_warehouse_older_180d":0,"public_cache_expired":0}
+- حجم قاعدة البيانات: 20 MB (21433491 بايت)
 - التخزين: listing-images: 421 ملف / 72 MB (أقدم من 90 يوماً: 0)
 - الصور اليتيمة في listing-images: 163 ملف / 30 MB
-- أخطاء: retention event_warehouse_older_180d: 400: {"code":"22P02","details":null,"hint":null,"message":"invalid input syntax for type double precision: \"2026-06-29T01:58:25.850Z\""} | retention public_cache_expired: 400: {"code":"42703","details":null,"hint":null,"message":"column public_cache.id does not exist"}
+- أخطاء: لا شيء
 
 ## جدول المرشحين للأرشفة (اقتراح فقط — لم يُنفذ)
 
@@ -32,8 +32,8 @@
 | ingest_logs_older_90d | 0 |  |
 | publishing_logs_older_90d | 0 |  |
 | archived_listings_older_7d | 0 |  |
-| event_warehouse_older_180d | — | 400: {"code":"22P02","details":null,"hint":null,"message":"invalid input syntax for type double precision: \"2026-06-29T01:58:25.850Z\""} |
-| public_cache_expired | — | 400: {"code":"42703","details":null,"hint":null,"message":"column public_cache.id does not exist"} |
+| event_warehouse_older_180d | 0 |  |
+| public_cache_expired | 0 |  |
 
 ## أكبر الجداول حجماً
 
@@ -89,7 +89,6 @@
 ```
 
 ## غير مقيس / أخطاء
-- retention event_warehouse_older_180d: 400: {"code":"22P02","details":null,"hint":null,"message":"invalid input syntax for type double precision: \"2026-06-29T01:58:25.850Z\""}
-- retention public_cache_expired: 400: {"code":"42703","details":null,"hint":null,"message":"column public_cache.id does not exist"}
+- لا شيء.
 
 - لم يُنفذ أي أرشفة أو حذف أو جدولة جديدة في هذه الدفعة.

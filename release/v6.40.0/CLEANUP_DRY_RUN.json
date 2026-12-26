@@ -1,6 +1,6 @@
 {
   "mode": "DRY_RUN_READ_ONLY",
-  "at": "2026-12-26T01:58:07.950Z",
+  "at": "2026-12-26T02:20:11.922Z",
   "counts": {
     "active": 59,
     "pending_review": 12,
@@ -12,9 +12,9 @@
     "hired": 0,
     "vacant": 0,
     "ingest_sources": 22,
-    "ingest_logs": 168,
+    "ingest_logs": 169,
     "publishing_logs": 0,
-    "notifications": 236,
+    "notifications": 237,
     "ads": 0,
     "offers": 0,
     "requests": 0
@@ -52,19 +52,19 @@
       "error": null
     },
     "event_warehouse_older_180d": {
-      "value": null,
-      "error": "400: {\"code\":\"22P02\",\"details\":null,\"hint\":null,\"message\":\"invalid input syntax for type double precision: \\\"2026-06-29T01:58:25.850Z\\\"\"}"
+      "value": 0,
+      "error": null
     },
     "public_cache_expired": {
-      "value": null,
-      "error": "400: {\"code\":\"42703\",\"details\":null,\"hint\":null,\"message\":\"column public_cache.id does not exist\"}"
+      "value": 0,
+      "error": null
     }
   },
   "db": {
     "measured": true,
     "error": null,
     "size": {
-      "db_bytes": 21392531,
+      "db_bytes": 21433491,
       "db_pretty": "20 MB"
     },
     "top_tables": [
@@ -164,10 +164,7 @@
     },
     "orphans_error": null
   },
-  "errors": [
-    "retention event_warehouse_older_180d: 400: {\"code\":\"22P02\",\"details\":null,\"hint\":null,\"message\":\"invalid input syntax for type double precision: \\\"2026-06-29T01:58:25.850Z\\\"\"}",
-    "retention public_cache_expired: 400: {\"code\":\"42703\",\"details\":null,\"hint\":null,\"message\":\"column public_cache.id does not exist\"}"
-  ],
+  "errors": [],
   "not_measured": [],
   "app_config": [
     {
