@@ -701,8 +701,9 @@ export function extractFromHtml(htmlRaw: string, baseUrl?: string): ExtractedPag
   // v6.38.0: sakank phone is in HTML (wa.me / tel), not in JSON-LD.
   const waHtml = html.match(/wa\.me\/(\d{6,15})/i)?.[1] || "";
   const telHtml = html.match(/href=["']tel:([^"']+)["']/i)?.[1] || "";
-  const phoneFallback = phones.length ? phones : (hostName === "sakank.com" && (waHtml || telHtml)
-    ? extractPhones(`${waHtml} ${telHtml}`)
+  const waPhoneLocal = String(extractYemeniPhone(`${waHtml ? `wa.me/${waHtml}` : ""} ${telHtml}`) || "").replace(/\D/g, "").slice(-9);
+  const phoneFallback = phones.length ? phones : (hostName === "sakank.com" && waPhoneLocal
+    ? [waPhoneLocal]
     : (hostName === "sakank.com" || hostName === "sanaaonline.net" ? [] : extractPhones(bodyText)));
   const cityResolved = resolveCity(`${cleanOgTitle} ${adContent} ${ldCity}`, ldCity);
   return {
