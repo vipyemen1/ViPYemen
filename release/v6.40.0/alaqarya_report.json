@@ -1,0 +1,502 @@
+{
+  "at": "2026-12-26T01:58:48.348Z",
+  "mode": "ALAQQARYA_FIRST_RUN_V6400",
+  "source": {
+    "id": "de349464-7e3e-43d9-bdd5-2d8734884e77",
+    "name": "العقارية.كوم",
+    "url": "https://ye.alaqarya.com/sitemap.xml",
+    "prev_active": false,
+    "prev_fail_count": 0
+  },
+  "source_before": [
+    {
+      "id": "de349464-7e3e-43d9-bdd5-2d8734884e77",
+      "name": "العقارية.كوم",
+      "url": "https://ye.alaqarya.com/sitemap.xml",
+      "is_active": false,
+      "fail_count": 0,
+      "last_status": "ok"
+    },
+    {
+      "id": "09dd03b0-43e3-43af-afd9-258d498b222c",
+      "name": "العقارية.كوم",
+      "url": "https://ye.alaqarya.com/ar/offers",
+      "is_active": false,
+      "fail_count": 0,
+      "last_status": null
+    }
+  ],
+  "probe": {
+    "url": "https://ye.alaqarya.com/sitemap.xml",
+    "http": 200,
+    "ok": true,
+    "bytes": 4844,
+    "content_type": "application/xml; charset=utf-8",
+    "loc_count": 16,
+    "snippet": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\" xmlns:xhtml=\"http://www.w3.org/1999/xhtml\" xmlns:video=\"http://www.google.com/schemas/sitemap-video/1.1\"><url><loc>http://localhost/ar</loc><xhtml:link rel=\"alternate\" hreflang=\"ar\" href=\"http://localho"
+  },
+  "sync_calls": [
+    {
+      "pass": 1,
+      "status": 200,
+      "ok": true,
+      "json": {
+        "ok": true,
+        "run_id": "b7d76944-0869-49fe-9706-bdbca83c0743",
+        "sources": 1,
+        "only_host": "ye.alaqarya.com",
+        "totals": {
+          "fetched": 16,
+          "inserted": 0,
+          "revived": 0,
+          "skipped_duplicate": 0,
+          "skipped_non_listing": 12,
+          "blocked": 0,
+          "pending": 0,
+          "rejected": 0,
+          "published": 0,
+          "telegram_posted": 0,
+          "telegram_errors": 0
+        },
+        "cleanup": null,
+        "paused": false,
+        "results": [
+          {
+            "source": "العقارية.كوم",
+            "source_id": "de349464-7e3e-43d9-bdd5-2d8734884e77",
+            "feed_url": "https://ye.alaqarya.com/sitemap.xml",
+            "fetched": 16,
+            "inserted": 0,
+            "revived": 0,
+            "published": 0,
+            "pending": 0,
+            "rejected": 0,
+            "skipped_duplicate": 0,
+            "skipped_non_listing": 12,
+            "blocked": 0,
+            "telegram_posted": 0,
+            "telegram_errors": 0,
+            "skip_reasons": {
+              "رابط غير مسموح": 12
+            },
+            "reject_reasons": {},
+            "error": null
+          }
+        ]
+      },
+      "text": null
+    }
+  ],
+  "source_after": [
+    {
+      "id": "09dd03b0-43e3-43af-afd9-258d498b222c",
+      "name": "العقارية.كوم",
+      "url": "https://ye.alaqarya.com/ar/offers",
+      "is_active": false,
+      "fail_count": 0,
+      "last_status": null,
+      "last_run_at": null
+    },
+    {
+      "id": "de349464-7e3e-43d9-bdd5-2d8734884e77",
+      "name": "العقارية.كوم",
+      "url": "https://ye.alaqarya.com/sitemap.xml",
+      "is_active": false,
+      "fail_count": 0,
+      "last_status": "ok",
+      "last_run_at": "2026-12-26T01:58:54.956+00:00"
+    }
+  ],
+  "gate": {
+    "status": 200,
+    "ok": true,
+    "json": {
+      "ok": true,
+      "gate": {
+        "source_host": "ye.alaqarya.com",
+        "strict_real_estate": true,
+        "checked": 0,
+        "published": 0,
+        "held": 0,
+        "items": []
+      }
+    },
+    "text": null
+  },
+  "worker": {
+    "status": 200,
+    "ok": true,
+    "json": {
+      "ok": true,
+      "run_id": "f4260970-0d1b-454f-aae6-b914aef7f83c",
+      "claimed": 8,
+      "done": 0,
+      "skipped": 8,
+      "retried": 0,
+      "failed": 0,
+      "status": "ok",
+      "results": [
+        {
+          "id": "4f5e4a22-0e25-4e06-96a9-63ebaa82d9c2",
+          "type": "telegram_publish",
+          "outcome": "skipped",
+          "reason": "quality_gate",
+          "missing": [
+            "المدينة"
+          ]
+        },
+        {
+          "id": "9f17974c-e2cb-435e-b822-d3da9b36892a",
+          "type": "telegram_publish",
+          "outcome": "skipped",
+          "reason": "quality_gate",
+          "missing": [
+            "المدينة"
+          ]
+        },
+        {
+          "id": "8f1ad362-cb25-4543-b7c2-384d9b7351e5",
+          "type": "telegram_publish",
+          "outcome": "skipped",
+          "reason": "quality_gate",
+          "missing": [
+            "المدينة"
+          ]
+        },
+        {
+          "id": "dbbd622d-1c96-4ef9-9eaf-63293ed707a5",
+          "type": "telegram_publish",
+          "outcome": "skipped",
+          "reason": "quality_gate",
+          "missing": [
+            "المدينة"
+          ]
+        },
+        {
+          "id": "05793b94-6067-49a7-b257-768e471dee00",
+          "type": "telegram_publish",
+          "outcome": "skipped",
+          "reason": "quality_gate",
+          "missing": [
+            "المدينة"
+          ]
+        },
+        {
+          "id": "47770f92-a28f-479c-895d-724142eee064",
+          "type": "telegram_publish",
+          "outcome": "skipped",
+          "reason": "quality_gate",
+          "missing": [
+            "المدينة"
+          ]
+        },
+        {
+          "id": "7e82e60a-45cf-4980-b760-ec04c97e29a3",
+          "type": "telegram_publish",
+          "outcome": "skipped",
+          "reason": "quality_gate",
+          "missing": [
+            "المدينة"
+          ]
+        },
+        {
+          "id": "2f8a8e30-a0c2-44e7-82f9-d5933af80640",
+          "type": "telegram_publish",
+          "outcome": "skipped",
+          "reason": "quality_gate",
+          "missing": [
+            "المدينة"
+          ]
+        }
+      ]
+    },
+    "text": null
+  },
+  "rows": [],
+  "telegram_jobs": [
+    {
+      "id": "2f8a8e30-a0c2-44e7-82f9-d5933af80640",
+      "job_type": "telegram_publish",
+      "status": "done",
+      "payload": {
+        "listing_id": "17d0bdb4-4d48-489e-93f8-8576d85aa66d"
+      },
+      "created_at": "2026-12-26T01:36:17.930725+00:00",
+      "updated_at": "2026-12-26T01:59:17.442511+00:00"
+    },
+    {
+      "id": "7e82e60a-45cf-4980-b760-ec04c97e29a3",
+      "job_type": "telegram_publish",
+      "status": "done",
+      "payload": {
+        "listing_id": "f244a235-0ccb-4625-b03b-ced34269e9a9"
+      },
+      "created_at": "2026-12-26T01:36:12.905508+00:00",
+      "updated_at": "2026-12-26T01:59:16.015496+00:00"
+    },
+    {
+      "id": "47770f92-a28f-479c-895d-724142eee064",
+      "job_type": "telegram_publish",
+      "status": "done",
+      "payload": {
+        "listing_id": "9e15ce49-362a-49ac-8c90-3c0e60d8d1f9"
+      },
+      "created_at": "2026-12-26T01:36:08.27267+00:00",
+      "updated_at": "2026-12-26T01:59:14.478626+00:00"
+    },
+    {
+      "id": "05793b94-6067-49a7-b257-768e471dee00",
+      "job_type": "telegram_publish",
+      "status": "done",
+      "payload": {
+        "listing_id": "8f76bfc8-64b6-4381-959a-474d9dd0bf25"
+      },
+      "created_at": "2026-12-26T01:36:02.928161+00:00",
+      "updated_at": "2026-12-26T01:59:13.490728+00:00"
+    },
+    {
+      "id": "dbbd622d-1c96-4ef9-9eaf-63293ed707a5",
+      "job_type": "telegram_publish",
+      "status": "done",
+      "payload": {
+        "listing_id": "b5601e64-20e5-4a5b-ac38-ca2d26a61ea5"
+      },
+      "created_at": "2026-12-26T01:23:39.373106+00:00",
+      "updated_at": "2026-12-26T01:59:12.040754+00:00"
+    },
+    {
+      "id": "8f1ad362-cb25-4543-b7c2-384d9b7351e5",
+      "job_type": "telegram_publish",
+      "status": "done",
+      "payload": {
+        "listing_id": "58840004-eb61-4e73-885d-671dd580b5e5"
+      },
+      "created_at": "2026-12-26T01:23:31.277638+00:00",
+      "updated_at": "2026-12-26T01:59:11.017001+00:00"
+    },
+    {
+      "id": "9f17974c-e2cb-435e-b822-d3da9b36892a",
+      "job_type": "telegram_publish",
+      "status": "done",
+      "payload": {
+        "listing_id": "4c8a6b49-231a-4b9b-8182-d8fad20bab2c"
+      },
+      "created_at": "2026-12-26T01:23:26.691258+00:00",
+      "updated_at": "2026-12-26T01:59:10.023835+00:00"
+    },
+    {
+      "id": "4f5e4a22-0e25-4e06-96a9-63ebaa82d9c2",
+      "job_type": "telegram_publish",
+      "status": "done",
+      "payload": {
+        "listing_id": "40157bef-54ad-4dcf-a39b-43fecdb7e150"
+      },
+      "created_at": "2026-12-26T01:23:22.391066+00:00",
+      "updated_at": "2026-12-26T01:59:08.998718+00:00"
+    },
+    {
+      "id": "4ec5f3b3-7a98-4044-a1f8-0d85afccaae9",
+      "job_type": "telegram_publish",
+      "status": "done",
+      "payload": {
+        "listing_id": "1221483a-174b-40f5-a88f-b402b4957b78"
+      },
+      "created_at": "2026-12-26T01:09:53.131162+00:00",
+      "updated_at": "2026-12-26T01:10:17.003241+00:00"
+    },
+    {
+      "id": "16573c65-7fe0-484b-a21e-5f03128fa07e",
+      "job_type": "telegram_publish",
+      "status": "done",
+      "payload": {
+        "listing_id": "5fa63779-b4ca-434d-a18e-51af3dae2643"
+      },
+      "created_at": "2026-12-26T01:09:48.610984+00:00",
+      "updated_at": "2026-12-26T01:10:13.288006+00:00"
+    },
+    {
+      "id": "eb915d36-8860-4203-89c3-f4f647a349af",
+      "job_type": "telegram_publish",
+      "status": "done",
+      "payload": {
+        "listing_id": "539b1690-0495-46d3-b819-a188ee891fd8"
+      },
+      "created_at": "2026-12-26T01:09:44.071964+00:00",
+      "updated_at": "2026-12-26T01:10:10.226706+00:00"
+    },
+    {
+      "id": "7f323fca-ec0f-4c86-bd7f-6c43ecf85d21",
+      "job_type": "telegram_publish",
+      "status": "done",
+      "payload": {
+        "listing_id": "53bda0dd-0cc4-4106-b443-b9da7cf05c3a"
+      },
+      "created_at": "2026-12-26T01:09:39.546237+00:00",
+      "updated_at": "2026-12-26T01:10:07.677127+00:00"
+    },
+    {
+      "id": "4d9845d6-7d28-48fa-b1bb-64b4573707c1",
+      "job_type": "telegram_publish",
+      "status": "done",
+      "payload": {
+        "listing_id": "223af9f2-8911-4421-9583-6295185187e6"
+      },
+      "created_at": "2026-12-26T01:09:31.061337+00:00",
+      "updated_at": "2026-12-26T01:10:05.147713+00:00"
+    },
+    {
+      "id": "7864bf2c-bbab-4910-9603-6a11584e4ee8",
+      "job_type": "telegram_publish",
+      "status": "done",
+      "payload": {
+        "listing_id": "131868a7-0e98-4904-963e-24d63595d958"
+      },
+      "created_at": "2026-12-26T01:03:51.050425+00:00",
+      "updated_at": "2026-12-26T01:04:20.508226+00:00"
+    },
+    {
+      "id": "c27afeb5-836a-4e84-af5b-f953d2f5e3ec",
+      "job_type": "telegram_publish",
+      "status": "done",
+      "payload": {
+        "listing_id": "7ade585a-e830-4478-9dba-a7e89e271669"
+      },
+      "created_at": "2026-12-26T01:03:46.925582+00:00",
+      "updated_at": "2026-12-26T01:04:17.916607+00:00"
+    },
+    {
+      "id": "33b348a5-ef78-4795-b466-5b53696f8d20",
+      "job_type": "telegram_publish",
+      "status": "done",
+      "payload": {
+        "listing_id": "f64b2e68-d653-4577-89d4-bf374609bdee"
+      },
+      "created_at": "2026-12-26T01:03:39.289635+00:00",
+      "updated_at": "2026-12-26T01:04:15.394907+00:00"
+    },
+    {
+      "id": "a4822fc3-f179-4953-9c2f-4a4a3f53211e",
+      "job_type": "telegram_publish",
+      "status": "done",
+      "payload": {
+        "listing_id": "dd49de17-c192-4437-951d-25c2652408b0"
+      },
+      "created_at": "2026-12-26T01:03:35.151999+00:00",
+      "updated_at": "2026-12-26T01:04:12.907221+00:00"
+    },
+    {
+      "id": "44a18f4c-ad5c-4d9b-81af-6a692a87e6b6",
+      "job_type": "telegram_publish",
+      "status": "done",
+      "payload": {
+        "listing_id": "2bd3b487-7c46-4b86-af66-4c58605be052"
+      },
+      "created_at": "2026-12-26T01:03:31.017856+00:00",
+      "updated_at": "2026-12-26T01:04:10.382651+00:00"
+    },
+    {
+      "id": "3e719f26-a33a-48f2-b1d6-530cb67d6625",
+      "job_type": "telegram_publish",
+      "status": "done",
+      "payload": {
+        "listing_id": "333ad01a-b291-49ac-bf76-efb781127325"
+      },
+      "created_at": "2026-12-26T01:03:26.277797+00:00",
+      "updated_at": "2026-12-26T01:04:06.449409+00:00"
+    },
+    {
+      "id": "4c19936c-1439-4ea5-8d48-4ba83ce48edd",
+      "job_type": "telegram_publish",
+      "status": "done",
+      "payload": {
+        "listing_id": "1a5a02a1-16f5-45f6-b92b-4656a02133dd"
+      },
+      "created_at": "2026-12-26T01:00:39.46021+00:00",
+      "updated_at": "2026-12-26T01:01:11.6761+00:00"
+    }
+  ],
+  "live_checks": [],
+  "ingest_logs": [
+    {
+      "run_at": "2026-12-26T01:58:54.956+00:00",
+      "source_id": "de349464-7e3e-43d9-bdd5-2d8734884e77",
+      "fetched": 16,
+      "inserted": 0,
+      "pending": 0,
+      "published": 0,
+      "rejected": 0,
+      "blocked": 0,
+      "skipped_duplicate": 0,
+      "telegram_posted": 0,
+      "error": null
+    },
+    {
+      "run_at": "2026-12-23T22:09:03.272+00:00",
+      "source_id": "de349464-7e3e-43d9-bdd5-2d8734884e77",
+      "fetched": 16,
+      "inserted": 0,
+      "pending": 0,
+      "published": 0,
+      "rejected": 0,
+      "blocked": 0,
+      "skipped_duplicate": 0,
+      "telegram_posted": 0,
+      "error": null
+    },
+    {
+      "run_at": "2026-12-23T20:38:29.615+00:00",
+      "source_id": "de349464-7e3e-43d9-bdd5-2d8734884e77",
+      "fetched": 16,
+      "inserted": 0,
+      "pending": 0,
+      "published": 0,
+      "rejected": 0,
+      "blocked": 0,
+      "skipped_duplicate": 0,
+      "telegram_posted": 0,
+      "error": null
+    },
+    {
+      "run_at": "2026-12-23T20:31:10.018+00:00",
+      "source_id": "de349464-7e3e-43d9-bdd5-2d8734884e77",
+      "fetched": 16,
+      "inserted": 0,
+      "pending": 0,
+      "published": 0,
+      "rejected": 0,
+      "blocked": 0,
+      "skipped_duplicate": 0,
+      "telegram_posted": 0,
+      "error": null
+    },
+    {
+      "run_at": "2026-12-23T20:21:56.74+00:00",
+      "source_id": "de349464-7e3e-43d9-bdd5-2d8734884e77",
+      "fetched": 16,
+      "inserted": 0,
+      "pending": 0,
+      "published": 0,
+      "rejected": 0,
+      "blocked": 0,
+      "skipped_duplicate": 0,
+      "telegram_posted": 0,
+      "error": null
+    },
+    {
+      "run_at": "2026-12-20T21:24:53.357+00:00",
+      "source_id": "de349464-7e3e-43d9-bdd5-2d8734884e77",
+      "fetched": 16,
+      "inserted": 0,
+      "pending": 0,
+      "published": 0,
+      "rejected": 0,
+      "blocked": 0,
+      "skipped_duplicate": 0,
+      "telegram_posted": 0,
+      "error": null
+    }
+  ],
+  "error": null,
+  "errors": [],
+  "inserted_total": 0
+}
