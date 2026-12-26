@@ -1,7 +1,7 @@
 {
-  "at": "2026-12-26T00:51:26.370Z",
+  "at": "2026-12-26T00:54:19.360Z",
   "pauseTest": {
-    "before": true,
+    "before": false,
     "pausedWorker": {
       "status": 200,
       "json": {
@@ -36,26 +36,18 @@
       "status": 200,
       "json": {
         "ok": true,
-        "run_id": "dbbdb58e-735c-4a7f-abd5-6d064836bc8f",
-        "claimed": 1,
-        "done": 1,
+        "run_id": "e216fb1a-fbb1-4321-9260-1e56e17454a2",
+        "claimed": 0,
+        "done": 0,
         "skipped": 0,
         "retried": 0,
         "failed": 0,
         "status": "ok",
-        "results": [
-          {
-            "id": "36a11b18-041c-4581-9c26-939195d35953",
-            "type": "telegram_publish",
-            "outcome": "published",
-            "listing_id": "e9fab91f-241e-4af7-8e3e-90c882701a3b",
-            "message_id": 202
-          }
-        ]
+        "results": []
       }
     },
-    "activeBefore": 30,
-    "activeAfterResume": 30,
+    "activeBefore": 31,
+    "activeAfterResume": 31,
     "ok": true
   },
   "jobsSync": {
@@ -72,9 +64,10 @@
           "pending": 0,
           "published": 0,
           "telegram_queued": 0,
-          "skipped_duplicate": 1,
+          "skipped_duplicate": 2,
           "held_reasons": {
-            "غير ذات صلة باليمن": 1
+            "غير ذات صلة باليمن": 1,
+            "duplicate": 1
           },
           "items": [],
           "error": "insert_error: QUALITY_GATE: عنوان عربي وصفي، وصف غير مكرر لعنوان الإعلان"
@@ -83,67 +76,39 @@
           "source": "باب اليمن",
           "source_key": "al-yemen",
           "fetched": 1826,
-          "inserted": 1,
+          "inserted": 0,
           "pending": 0,
-          "published": 1,
-          "telegram_queued": 1,
-          "skipped_duplicate": 1,
+          "published": 0,
+          "telegram_queued": 0,
+          "skipped_duplicate": 2,
           "held_reasons": {
-            "غير ذات صلة باليمن": 1
+            "غير ذات صلة باليمن": 1,
+            "duplicate": 1
           },
-          "items": [
-            {
-              "id": "8bd6a50d-f861-4ab4-b022-f46769ad78f5",
-              "title": "مساعد الالتزام والمخاطر ومكافحة الاحتيال",
-              "organization": "ONE CASH",
-              "city": "عدن",
-              "deadline": "2027-01-24",
-              "applyUrl": "https://yemenhr.com/jobs/msaaad-alaltzam-oalmkhatr-omkafh-alahtyal-one-cash-aden-1ed969ea",
-              "status": "active",
-              "admin_note": "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)",
-              "reasons": []
-            }
-          ],
+          "items": [],
           "error": "insert_error: QUALITY_GATE: عنوان عربي وصفي"
         }
       ]
     },
-    "text": "{\"ok\":true,\"jobs_sync\":[{\"source\":\"HR Yemen\",\"source_key\":\"yemenhr\",\"fetched\":50,\"inserted\":0,\"pending\":0,\"published\":0,\"telegram_queued\":0,\"skipped_duplicate\":1,\"held_reasons\":{\"غير ذات صلة باليمن\":1},\"items\":[],\"error\":\"insert_error: QUALITY_GATE: عنوان عربي وصفي، وصف غير مكرر لعنوان الإعلان\"},{\"source\":\"باب اليمن\",\"source_key\":\"al-yemen\",\"fetched\":1826,\"inserted\":1,\"pending\":0,\"published\":1,\"telegram_queued\":1,\"skipped_duplicate\":1,\"held_reasons\":{\"غير ذات صلة باليمن\":1},\"items\":[{\"id\":\"8bd6a50d-f861-4ab4-b022-f46769ad78f5\",\"title\":\"مساعد الالتزام والمخاطر ومكافحة الاحتيال\",\"organization\":\""
+    "text": "{\"ok\":true,\"jobs_sync\":[{\"source\":\"HR Yemen\",\"source_key\":\"yemenhr\",\"fetched\":50,\"inserted\":0,\"pending\":0,\"published\":0,\"telegram_queued\":0,\"skipped_duplicate\":2,\"held_reasons\":{\"غير ذات صلة باليمن\":1,\"duplicate\":1},\"items\":[],\"error\":\"insert_error: QUALITY_GATE: عنوان عربي وصفي، وصف غير مكرر لعنوان الإعلان\"},{\"source\":\"باب اليمن\",\"source_key\":\"al-yemen\",\"fetched\":1826,\"inserted\":0,\"pending\":0,\"published\":0,\"telegram_queued\":0,\"skipped_duplicate\":2,\"held_reasons\":{\"غير ذات صلة باليمن\":1,\"duplicate\":1},\"items\":[],\"error\":\"insert_error: QUALITY_GATE: عنوان عربي وصفي\"}]}"
   },
   "worker": {
     "status": 200,
     "ok": true,
     "json": {
       "ok": true,
-      "run_id": "09c1a040-0779-4e55-97b9-de76128ac3e3",
-      "claimed": 1,
-      "done": 1,
+      "run_id": "46019ff0-c359-4ec7-8576-3aa24e7cb501",
+      "claimed": 0,
+      "done": 0,
       "skipped": 0,
       "retried": 0,
       "failed": 0,
       "status": "ok",
-      "results": [
-        {
-          "id": "2143d6d2-1469-4b8e-aaa5-af8b34a9cdb4",
-          "type": "telegram_publish",
-          "outcome": "published",
-          "listing_id": "8bd6a50d-f861-4ab4-b022-f46769ad78f5",
-          "message_id": 203
-        }
-      ]
+      "results": []
     },
-    "text": "{\"ok\":true,\"run_id\":\"09c1a040-0779-4e55-97b9-de76128ac3e3\",\"claimed\":1,\"done\":1,\"skipped\":0,\"retried\":0,\"failed\":0,\"status\":\"ok\",\"results\":[{\"id\":\"2143d6d2-1469-4b8e-aaa5-af8b34a9cdb4\",\"type\":\"telegram_publish\",\"outcome\":\"published\",\"listing_id\":\"8bd6a50d-f861-4ab4-b022-f46769ad78f5\",\"message_id\":203}]}"
+    "text": "{\"ok\":true,\"run_id\":\"46019ff0-c359-4ec7-8576-3aa24e7cb501\",\"claimed\":0,\"done\":0,\"skipped\":0,\"retried\":0,\"failed\":0,\"status\":\"ok\",\"results\":[]}"
   },
   "sources": [
-    {
-      "id": "348981ee-30aa-4ea7-b0e9-702161e25253",
-      "name": "باب اليمن",
-      "url": "https://al-yemen.com/",
-      "is_active": false,
-      "last_status": null,
-      "last_run_at": null,
-      "feed_items": null
-    },
     {
       "id": "255a1459-2f93-40d3-a8f1-a129f8cbdbad",
       "name": "باب اليمن",
@@ -154,24 +119,44 @@
       "feed_items": 1826
     },
     {
+      "id": "348981ee-30aa-4ea7-b0e9-702161e25253",
+      "name": "باب اليمن",
+      "url": "https://al-yemen.com/",
+      "is_active": true,
+      "last_status": "ok_with_errors",
+      "last_run_at": "2026-12-26T00:54:26.84+00:00",
+      "feed_items": 1826
+    },
+    {
       "id": "3e126adc-4d24-4a11-8c01-ba0cc7d689b0",
       "name": "Yemen HR",
       "url": "https://yemenhr.com/",
       "is_active": true,
       "last_status": "ok_with_errors",
-      "last_run_at": "2026-12-26T00:51:41.334+00:00",
+      "last_run_at": "2026-12-26T00:54:26.84+00:00",
       "feed_items": 50
     }
   ],
   "logs": [
     {
-      "run_at": "2026-12-26T00:51:41.334+00:00",
+      "run_at": "2026-12-26T00:54:26.84+00:00",
+      "source_id": "348981ee-30aa-4ea7-b0e9-702161e25253",
+      "fetched": 1826,
+      "inserted": 0,
+      "pending": 0,
+      "published": 0,
+      "skipped_duplicate": 2,
+      "telegram_posted": 0,
+      "error": "insert_error: QUALITY_GATE: عنوان عربي وصفي"
+    },
+    {
+      "run_at": "2026-12-26T00:54:26.84+00:00",
       "source_id": "3e126adc-4d24-4a11-8c01-ba0cc7d689b0",
       "fetched": 50,
       "inserted": 0,
       "pending": 0,
       "published": 0,
-      "skipped_duplicate": 1,
+      "skipped_duplicate": 2,
       "telegram_posted": 0,
       "error": "insert_error: QUALITY_GATE: عنوان عربي وصفي، وصف غير مكرر لعنوان الإعلان"
     },
@@ -185,6 +170,17 @@
       "skipped_duplicate": 1,
       "telegram_posted": 1,
       "error": "insert_error: QUALITY_GATE: عنوان عربي وصفي"
+    },
+    {
+      "run_at": "2026-12-26T00:51:41.334+00:00",
+      "source_id": "3e126adc-4d24-4a11-8c01-ba0cc7d689b0",
+      "fetched": 50,
+      "inserted": 0,
+      "pending": 0,
+      "published": 0,
+      "skipped_duplicate": 1,
+      "telegram_posted": 0,
+      "error": "insert_error: QUALITY_GATE: عنوان عربي وصفي، وصف غير مكرر لعنوان الإعلان"
     },
     {
       "run_at": "2026-12-23T22:09:04.654+00:00",
@@ -243,28 +239,6 @@
     },
     {
       "run_at": "2026-12-20T18:13:07.97184+00:00",
-      "source_id": "3e126adc-4d24-4a11-8c01-ba0cc7d689b0",
-      "fetched": 0,
-      "inserted": 0,
-      "pending": 0,
-      "published": 0,
-      "skipped_duplicate": 0,
-      "telegram_posted": 0,
-      "error": "no_items_http_500"
-    },
-    {
-      "run_at": "2026-12-20T17:52:02.138884+00:00",
-      "source_id": "3e126adc-4d24-4a11-8c01-ba0cc7d689b0",
-      "fetched": 0,
-      "inserted": 0,
-      "pending": 0,
-      "published": 0,
-      "skipped_duplicate": 0,
-      "telegram_posted": 0,
-      "error": "no_items_http_500"
-    },
-    {
-      "run_at": "2026-12-20T17:06:01.035091+00:00",
       "source_id": "3e126adc-4d24-4a11-8c01-ba0cc7d689b0",
       "fetched": 0,
       "inserted": 0,
