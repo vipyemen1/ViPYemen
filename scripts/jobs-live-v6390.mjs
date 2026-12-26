@@ -52,7 +52,7 @@ try {
   await sleep(1000);
   // 3) Deliver queued telegram jobs once.
   out.worker = await post('/functions/v1/automation-worker', { action: 'run', limit: 30, worker: 'v6390-jobs-live' });
-  await sleep(1500);
+  await sleep(4000);
   out.sources = await rest('ingest_sources?select=id,name,url,is_active,last_status,last_run_at,feed_items&or=(url.ilike.*yemenhr.com*,url.ilike.*al-yemen.com*)');
   out.listings = await rest('listings?select=id,title,status,price,currency,city,source_name,source_url,telegram_message_id,telegram_published_at,admin_note,fields,created_at&category=eq.jobs&source_url=ilike.*(yemenhr|al-yemen).com*&order=created_at.desc&limit=60');
   out.logs = await rest('ingest_logs?select=run_at,source_id,fetched,inserted,pending,published,skipped_duplicate,telegram_posted,error&source_id=in.(select)&order=run_at.desc&limit=10').catch(() => []);

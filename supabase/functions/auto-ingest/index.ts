@@ -682,9 +682,16 @@ Deno.serve(async (req) => {
               return;
             }
             const hasArabic = /[\u0600-\u06FF]/.test(job.description || "");
-            const summary = hasArabic
-              ? `${String(job.description).replace(/\s+/g, " ").trim()} — رابط التقديم: ${job.applyUrl}`
-              : `وظيفة ${job.title} في ${job.organization} — ${job.city}. نوع الدوام: ${job.workType || "غير محدد"}. آخر موعد للتقديم: ${job.deadline || "غير محدد"}. رابط التقديم: ${job.applyUrl}`;
+            // Short Arabic factual brief: organization, city, work type, deadline,
+            // apply link and source attribution. Never repeats the job title
+            // (the database quality gate rejects a description that repeats it).
+            const brief = `فرصة عمل لدى ${job.organization} في ${job.city}. نوع الدوام: ${job.workType || "غير محدد"}. آخر موعد للتقديم: ${job.deadline || "غير محدد"}. المصدر: ${w.name}.`;
+            const srcDesc = String(job.description || "").replace(/\s+/g, " ").trim();
+            const safeSrc = hasArabic && srcDesc && !srcDesc.toLowerCase().includes(String(job.title).toLowerCase()) ? srcDesc.slice(0, 280) : "";
+            const summary = `${brief}${safeSrc ? " " + safeSrc : ""} رابط التقديم: ${job.applyUrl}`;
+            // The database quality gate requires an Arabic title. Keep the original
+            // job title inside an Arabic descriptive title when it is English.
+            const displayTitle = /[\u0600-\u06FF]/.test(job.title) ? job.title : `وظيفة ${job.title} لدى ${job.organization} — ${job.city}`;
             const gateJob = { ...job, description: summary };
             const gate = jobPublishGate(gateJob, { now: new Date(), duplicateAcrossSources: false });
             const id = crypto.randomUUID();
@@ -698,7 +705,7 @@ Deno.serve(async (req) => {
             const row: any = {
               id, source_id: source?.id || null, source_url: job.sourceUrl, source_name: w.name,
               dedupe_key: await sha256Hex(`job|${w.key}|${job.externalId}`), origin: "auto_ingest", status, category: "jobs",
-              title: job.title.slice(0, 120), description: summary.slice(0, 1200), price: null, currency: null,
+              title: displayTitle.slice(0, 120), description: summary.slice(0, 1200), price: null, currency: null,
               city: job.city, image_url: null, fields, contact_name: null, contact_phone: null, contact_whatsapp: null,
               phone_verified: false, quality_override: false,
               admin_note: gate.ok ? "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)" : `بوابة الوظائف v6.39.0 — محجوز: ${gate.publish.reasons.join("، ")}`,
