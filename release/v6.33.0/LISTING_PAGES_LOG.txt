@@ -1,5 +1,5 @@
 [listing-pages] key_present=true shell=/tmp/live-index.html out=/home/runner/work/ViPYemen/ViPYemen/public
 [listing-pages] shell_bytes=8750
 [listing-pages] listings query HTTP 200
-[listing-pages] listings=29
-[listing-pages] wrote 29 listing pages into /home/runner/work/ViPYemen/ViPYemen/public
+[listing-pages] listings=30
+[listing-pages] wrote 30 listing pages into /home/runner/work/ViPYemen/ViPYemen/public
