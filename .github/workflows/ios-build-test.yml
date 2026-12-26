@@ -43,12 +43,24 @@ jobs:
       - name: Select Xcode
         run: |
           set -euo pipefail
+          ALL="$(ls -d /Applications/Xcode*.app 2>/dev/null || true)"
           echo "Available Xcode apps:"
-          ls -d /Applications/Xcode*.app 2>/dev/null || true
-          LATEST=$(ls -d /Applications/Xcode*.app 2>/dev/null | sort -V | tail -1)
-          echo "Selected: $LATEST"
-          sudo xcode-select -s "$LATEST"
-          export DEVELOPER_DIR="$LATEST/Contents/Developer"
+          printf '%s\n' "$ALL"
+          # expo-modules-jsi 58.0.24 does NOT compile on Xcode 26.2+ (Swift 6.2.3+):
+          # upstream issue expo/expo#52754, fix merged in expo/expo#54073 (not released yet).
+          # Use the newest Xcode below 26.2 that still supports swift-tools-version 6.2.
+          PICK=""
+          for v in 26.1 26.0; do
+            PICK="$(printf '%s\n' "$ALL" | grep -E "/Xcode_${v}(\.[0-9]+)?\.app$" | sort -V | tail -1 || true)"
+            if [ -n "$PICK" ]; then break; fi
+          done
+          if [ -z "$PICK" ]; then
+            echo "::error::No Xcode 26.0 or 26.1 on this runner; Xcode 26.2+ cannot compile expo-modules-jsi 58.0.24 without patching it."
+            exit 1
+          fi
+          echo "Selected: $PICK (newest Xcode below 26.2)"
+          sudo xcode-select -s "$PICK"
+          export DEVELOPER_DIR="$PICK/Contents/Developer"
           echo "DEVELOPER_DIR=$DEVELOPER_DIR" | tee -a "$GITHUB_WORKSPACE/xcode_diag.txt"
           xcodebuild -version | tee -a "$GITHUB_WORKSPACE/xcode_diag.txt"
           swift --version | tee -a "$GITHUB_WORKSPACE/xcode_diag.txt"
@@ -58,37 +70,17 @@ jobs:
           set -euo pipefail
           test -f native/package-lock.json
           cd native && npm ci --legacy-peer-deps --no-audit --no-fund --ignore-scripts
-          # Unified strict-concurrency patch for all Expo SPM packages (one change, no incremental patching).
-          # Keep swift-tools-version 6.2 (do NOT lower it). Only change the Swift language mode from 6
-          # (strict concurrency enforced) to 5, and drop the two upcoming features that keep strict
-          # concurrency checks active even under Swift 5.
+          # No Package.swift patch: upstream expo-modules-jsi 58.0.24 needs its Swift 6
+          # language mode (Swift 5 mode breaks its bare slash regex literals).
+          # Xcode 26.1 is selected instead (see Select Xcode). Verify nothing was modified.
           PATCHED=0
-          while IFS= read -r -d '' f; do
-            if grep -q -F 'swiftLanguageModes: [.v6]' "$f" || grep -q -F 'NonisolatedNonsendingByDefault' "$f" || grep -q -F 'InferIsolatedConformances' "$f"; then
-              sed -i '' -e 's#swiftLanguageModes: \[\.v6\]#swiftLanguageModes: [.v5]#g' \
-                -e '/\.enableUpcomingFeature("NonisolatedNonsendingByDefault"),/d' \
-                -e '/\.enableUpcomingFeature("InferIsolatedConformances"),/d' "$f"
-              PATCHED=$((PATCHED + 1))
-              echo "patched: ${f#node_modules/}"
-            fi
-          done < <(find node_modules -name 'Package.swift' -print0)
-          echo "Swift language-mode patch: modified $PATCHED Package.swift file(s)"
-          if [ "$PATCHED" -lt 1 ]; then
-            echo "::error::Unified Swift language-mode patch matched 0 Package.swift files"
+          echo "Swift language-mode patch: not applied ($PATCHED files modified)"
+          find node_modules -name 'Package.swift' -exec grep -H -F 'swiftLanguageModes:' {} + || true
+          if find node_modules -name 'Package.swift' -exec grep -l -F 'swiftLanguageModes: [.v5]' {} + | grep -q .; then
+            echo "::error::Unexpected Swift 5 language mode in a Package.swift"
             exit 1
           fi
-          REMAIN="$(find node_modules -name 'Package.swift' -exec grep -l -F 'swiftLanguageModes: [.v6]' {} + 2>/dev/null || true)"
-          if [ -n "$REMAIN" ]; then
-            echo "::error::Swift 6 language mode still declared in: $REMAIN"
-            exit 1
-          fi
-          echo "Swift language-mode patch verified: 0 files keep .v6 mode"
-          REMAIN_FEATURES="$(find node_modules -name 'Package.swift' -exec grep -l -E 'NonisolatedNonsendingByDefault|InferIsolatedConformances' {} + 2>/dev/null || true)"
-          if [ -n "$REMAIN_FEATURES" ]; then
-            echo "::warning::Concurrency upcoming features still present in: $REMAIN_FEATURES"
-          else
-            echo "Concurrency upcoming features removed: 0 files keep them"
-          fi
+          echo "Upstream Swift language modes kept (no file modified)."
 
       - name: Set native version
         run: cd native && npm run version:set
