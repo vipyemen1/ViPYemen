@@ -160,6 +160,28 @@ jobs:
           echo "Triggering release for version $VERSION"
           gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref main -f version="$VERSION"
 
+      - name: Trigger standalone iOS build test when iOS workflow changed
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          # Events created with GITHUB_TOKEN do not trigger push/pull_request workflows,
+          # so dispatch the standalone iOS build test explicitly when its files changed.
+          MERGED="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq '.merged')"
+          if [ "$MERGED" != "true" ]; then
+            echo "PR #$PR_NUMBER is not merged; skipping iOS build test dispatch."
+            exit 0
+          fi
+          FILES="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files?per_page=100" --jq '.[].filename')"
+          echo "$FILES"
+          if printf '%s\n' "$FILES" | grep -qE '^\.github/(workflows/ios-build-test\.yml|scripts/analyze-ios-build\.sh)$'; then
+            gh workflow run ios-build-test.yml --repo "$GITHUB_REPOSITORY" --ref main
+            echo "Dispatched ios-build-test.yml for main."
+          else
+            echo "iOS workflow/scripts not touched; skipping ios-build-test dispatch."
+          fi
+
   merge-when-ci-ready:
     if: github.event_name == 'check_run' && github.event.check_run.conclusion == 'success'
     name: Merge release PR when CI checks pass
