@@ -10,7 +10,7 @@ on:
 jobs:
   ios:
     name: iOS · unsigned IPA + simulator build
-    runs-on: macos-14
+    runs-on: macos-15-intel
     timeout-minutes: 45
     env:
       VIP_VERSION_NAME: 6.36.0-rc.11
@@ -94,3 +94,4 @@ jobs:
           rm -rf "$GITHUB_WORKSPACE/native/Payload"
           ls -lh "$GITHUB_WORKSPACE/release-assets"
 # trigger
+# trigger2
