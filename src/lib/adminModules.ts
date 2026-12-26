@@ -98,14 +98,71 @@ export async function groupAQuery(c: Any, mod: string, fn: string, args: Any): P
     if (error) throw new Error(error.message); return { url: data?.voice_url ?? null };
   }
   if (mod === 'promotions' && fn === 'board') {
-    const [{ data: pubs, error: e1 }, { data: verifs, error: e2 }, { data: offers }, { data: ads }] = await Promise.all([
+    // v6.39.1: build the full board shape the web AdminPromotions screen reads
+    // ({stats, publishers, listings[]}) instead of raw tables (crash fix).
+    const [{ data: pubs, error: e1 }, { data: verifs, error: e2 }, { data: offers }, { data: ads }, { data: reqs }] = await Promise.all([
       c.from('promotion_publishers').select('*').order('created_at', { ascending: false }).limit(limit),
       c.from('promotion_verifications').select('*').order('created_at', { ascending: false }).limit(limit),
-      c.from('offers').select('id,title,status,is_featured,created_at').limit(limit),
-      c.from('ads').select('id,title,status,created_at').limit(limit),
+      c.from('offers').select('*').order('created_at', { ascending: false }).limit(limit),
+      c.from('ads').select('*').order('created_at', { ascending: false }).limit(limit),
+      c.from('requests').select('*').order('created_at', { ascending: false }).limit(limit),
     ]);
     if (e1) throw new Error(e1.message); if (e2) throw new Error(e2.message);
-    return { publishers: pubs || [], verifications: verifs || [], offers: offers || [], ads: ads || [] };
+    const publishers = pubs || [];
+    const verifications = verifs || [];
+    const requests = reqs || [];
+    const ms = (v: Any) => (v ? new Date(v).getTime() : undefined);
+    const stateOf = (result?: string) => result === 'confirmed' ? 'confirmed' : result === 'rejected' ? 'unavailable' : result === 'no_answer' ? 'recheck' : 'pending';
+    const build = (kind: 'offer' | 'ad', row: Any) => {
+      const vs = verifications.filter((v: Any) => String(v.listing_id || '') === String(row.id));
+      const latest = vs[0];
+      const pub = publishers.find((p: Any) => latest && String(p.id) === String(latest.publisher_id)) || publishers[0] || null;
+      const phones = Array.isArray(pub?.phones) ? pub.phones : (pub?.phones ? [String(pub.phones)] : []);
+      const linkedReqs = requests.filter((r: Any) => String(r.title || '').includes(String(row.title || '\u0000')) && String(row.title || '').length >= 3);
+      const rlist = linkedReqs.map((r: Any) => ({
+        _id: r.id, requesterName: r.contact_name || r.title || 'عميل', requesterPhone: r.phone || '', requesterNote: r.description || undefined,
+        status: r.status === 'pending' ? 'new' : r.status === 'rejected' ? 'declined' : r.status, createdAt: ms(r.created_at) || 0, handledBy: r.admin_note || undefined,
+      }));
+      return {
+        kind, _id: row.id, title: row.title || '', category: kind === 'offer' ? 'offers' : 'ads', type: kind, status: row.status || 'active',
+        price: kind === 'offer' ? (row.offer_price ?? row.original_price ?? undefined) : undefined, currency: 'YER',
+        createdAt: ms(row.created_at) || 0, publishedAt: ms(row.starts_at || row.created_at), liveUntil: ms(row.ends_at),
+        publisher: {
+          phone: phones[0] || '', name: pub?.name || 'جهة النشر', email: pub?.email || undefined,
+          address: pub?.address || undefined, location: pub?.location || undefined, activity: pub?.activity || (kind === 'offer' ? 'offers' : 'ads'),
+          sections: [kind === 'offer' ? 'offers' : 'ads'], listings: 1, requests: rlist.length, newRequests: rlist.filter((x: Any) => x.status === 'new').length,
+          lastRequestAt: rlist[0]?.createdAt,
+        },
+        contact: {
+          name: pub?.name || 'غير محددة', phones, whatsapp: phones[0] || undefined, email: pub?.email || undefined,
+          address: pub?.address || undefined, location: pub?.location || undefined, capturedFrom: 'source_ad', capturedAt: ms(row.created_at),
+        },
+        verification: {
+          state: stateOf(latest?.result), attempts: vs.length, lastContactAt: ms(latest?.forwarded_at || latest?.created_at),
+          confirmedAt: latest?.result === 'confirmed' ? ms(latest.created_at) : undefined, method: 'whatsapp', note: latest?.note || undefined,
+          history: vs.map((v: Any) => ({ at: ms(v.created_at), action: v.result, note: v.note || undefined })),
+        },
+        requestsTotal: rlist.length, requestsNew: rlist.filter((x: Any) => x.status === 'new').length, requests: rlist,
+      };
+    };
+    let listings: Any[] = [
+      ...(offers || []).map((o: Any) => build('offer', o)),
+      ...(ads || []).map((a: Any) => build('ad', a)),
+    ];
+    if (args?.category && args.category !== 'all') listings = listings.filter((l: Any) => l.category === args.category);
+    if (args?.verification && args.verification !== 'all') listings = listings.filter((l: Any) => l.verification.state === args.verification);
+    const q = String(args?.search || '').trim().toLowerCase();
+    if (q) listings = listings.filter((l: Any) => [l.title, l.contact?.name, ...(l.contact?.phones || []), l.contact?.email].filter(Boolean).some((v: Any) => String(v).toLowerCase().includes(q)));
+    const stats = {
+      listed: listings.length, ads: (ads || []).length, publishedAds: (ads || []).filter((a: Any) => a.status === 'active').length,
+      offers: (offers || []).length, publishers: publishers.length, requests: requests.length,
+      newRequests: requests.filter((r: Any) => r.status === 'pending').length, pendingPublishers: 0,
+      verified: listings.filter((l: Any) => l.verification.state === 'confirmed').length,
+      needVerification: listings.filter((l: Any) => l.verification.state === 'pending').length,
+      recheck: listings.filter((l: Any) => l.verification.state === 'recheck').length,
+      unavailable: listings.filter((l: Any) => l.verification.state === 'unavailable').length,
+    };
+    return { stats, publishers, verifications, offers: offers || [], ads: ads || [], listings };
   }
   if (mod === 'controlPanel') {
     if (fn === 'listArchive') {
@@ -360,13 +417,62 @@ export async function groupAMutation(c: Any, mod: string, fn: string, args: Any)
   }
   if (mod === 'promotions') {
     if (fn === 'replyToCustomer') {
-      const { data, error } = await c.from('promotion_replies').insert({ promotion_id: args?.promotionId || null, publisher_id: args?.publisherId || null, channel: args?.channel || 'whatsapp', message: args?.message || '' }).select().maybeSingle();
-      if (error) throw new Error(error.message); return data;
+      const rid = args?.requestId || args?.id || null;
+      if (rid) {
+        const { error } = await c.from('requests').update({ status: 'contacted', updated_at: now }).eq('id', rid);
+        if (error) throw new Error(error.message);
+      }
+      try {
+        await c.from('promotion_replies').insert({ promotion_id: args?.promotionId || null, publisher_id: args?.publisherId || null, channel: args?.channel || 'whatsapp', message: args?.text || args?.message || '' });
+      } catch { /* reply log is best effort */ }
+      return { ok: true, requestId: rid };
     }
     if (fn === 'runVerificationSweep') {
       const cutoff = new Date(Date.now() - 48 * 3600 * 1000).toISOString();
       const { data, error } = await c.from('promotion_verifications').update({ result: 'no_answer' }).eq('result', 'pending').lt('created_at', cutoff).select('id');
-      if (error) throw new Error(error.message); return { updated: (data || []).length };
+      if (error) throw new Error(error.message);
+      const n = (data || []).length;
+      return { initialized: n, hidden: n, updated: n };
+    }
+    if (fn === 'savePublisher') {
+      const phones = Array.isArray(args?.phones) ? args.phones : String(args?.phones || '').split(',').map((s: string) => s.trim()).filter(Boolean);
+      const patch: Any = { name: String(args?.name || '').trim(), phones, email: args?.email || null, address: args?.address || null, location: args?.location || null, updated_at: now };
+      // AdminPromotions passes the listing id; resolve its linked publisher first.
+      let pubId: string | null = args?.publisherId || null;
+      if (!pubId && args?.id) {
+        const { data: vs } = await c.from('promotion_verifications').select('publisher_id').eq('listing_id', args.id).not('publisher_id', 'is', null).limit(1);
+        pubId = vs?.[0]?.publisher_id || null;
+      }
+      if (pubId) {
+        const { data, error } = await c.from('promotion_publishers').update(patch).eq('id', pubId).select().maybeSingle();
+        if (error) throw new Error(error.message); return data || { ok: true };
+      }
+      const { data, error } = await c.from('promotion_publishers').insert(patch).select().maybeSingle();
+      if (error) throw new Error(error.message);
+      if (args?.id && data?.id) {
+        try { await c.from('promotion_verifications').insert({ listing_id: args.id, publisher_id: data.id, kind: args?.kind === 'ad' ? 'ad' : 'offer', result: 'pending', note: 'بيانات الناشر محفوظة من الإدارة' }); } catch { /* optional link */ }
+      }
+      return data;
+    }
+    if (fn === 'recordVerification') {
+      const action = String(args?.action || args?.result || 'contact');
+      const result = action === 'confirm' ? 'confirmed' : action === 'unavailable' ? 'rejected' : action === 'reopen' ? 'pending' : args?.result === 'confirmed' ? 'confirmed' : args?.result === 'rejected' ? 'rejected' : 'pending';
+      let pubId: string | null = args?.publisherId || null;
+      if (!pubId && args?.id) {
+        const { data: vs } = await c.from('promotion_verifications').select('publisher_id').eq('listing_id', args.id).not('publisher_id', 'is', null).limit(1);
+        pubId = vs?.[0]?.publisher_id || null;
+      }
+      const { data, error } = await c.from('promotion_verifications').insert({ listing_id: args?.id || args?.listingId || null, publisher_id: pubId, kind: args?.kind === 'ad' ? 'ad' : 'offer', result, note: args?.note || (args?.method ? `طريقة التواصل: ${args.method}` : null), forwarded_at: action === 'contact' ? now : null }).select().maybeSingle();
+      if (error) throw new Error(error.message);
+      return data || { ok: true };
+    }
+    if (fn === 'markForwarded') {
+      const rid = args?.requestId || args?.id || null;
+      if (rid) {
+        const { error } = await c.from('requests').update({ status: 'linked', updated_at: now }).eq('id', rid);
+        if (error) throw new Error(error.message);
+      }
+      return { ok: true, requestId: rid };
     }
   }
   if (mod === 'controlPanel') {

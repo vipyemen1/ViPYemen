@@ -6,7 +6,8 @@
 // Auth: the caller's Supabase JWT must belong to an active admin profile.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { normalizeChatId, parseChatIds, chatValidationError, channelHelp } from "../_shared/telegram.ts";
-import { validateForPublish } from "../_shared/quality.ts";
+import { validateForPublish, isNearDuplicatePublished } from "../_shared/quality.ts";
+import { sendListingToChat } from "../_shared/telegramFormat.ts";
 import { setAppConfig } from "../_shared/appConfig.ts";
 
 const CORS = {
@@ -173,12 +174,13 @@ async function resolveChannels(): Promise<{ ids: string[]; source: string; store
   return { ids: [], source: "none", stored: row };
 }
 
-async function sendChannelMessage(token: string, ids: string[], makePayload: (id: string) => Record<string, unknown>) {
+async function sendChannelMessage(token: string, ids: string[], makePayload: (id: string) => Record<string, unknown> | Promise<any>, prebuilt = false) {
   const results: any[] = [];
   let firstOk: any = null; let lastErr = "";
   for (const id of ids) {
     try {
-      const sent = await tg(token, "sendMessage", makePayload(id));
+      const payload = await makePayload(id);
+      const sent = prebuilt ? payload : await tg(token, "sendMessage", payload);
       const r = { ok: true, chat_id: String(sent.chat?.id ?? id), message_id: sent.message_id };
       results.push(r); if (!firstOk) firstOk = r;
     } catch (e) {
@@ -358,14 +360,13 @@ Deno.serve(async (req) => {
           return json({ ok: false, error: msg });
         }
         try {
-          const text = listingText(row);
-          const sent = await sendChannelMessage(token, channelIds, (id) => {
-            const payload: Record<string, unknown> = { chat_id: id, text, disable_web_page_preview: true };
-            if (row.source_url) {
-              payload.reply_markup = { inline_keyboard: [[{ text: "عرض المصدر الأصلي", url: String(row.source_url) }]] };
-            }
-            return payload;
-          });
+          // v6.37.0: near-duplicate guard — hold for review, never send.
+          const { data: pubs } = await admin.from("listings").select("id,title,description,source_url,price,currency,contact_phone,fields").eq("status", "active").neq("id", listingId).limit(2000);
+          if ((pubs || []).some((a: any) => isNearDuplicatePublished({ ...row, source_key: row.source_url }, a))) {
+            await admin.from("listings").update({ status: "pending_review", admin_note: "محجوز v6.37.0 — تشابه مع منشور قائم (نفس الهاتف والسعر وعنوان/وصف مشابه)" }).eq("id", listingId);
+            return json({ ok: false, held: true, error: "NEAR_DUPLICATE: حُجز الإعلان للمراجعة ولم يُرسل" }, 200);
+          }
+          const sent = await sendChannelMessage(token, channelIds, (id) => sendListingToChat(tg, token, id, row), true);
           await admin.from("listings").update({
             telegram_message_id: sent.first.message_id,
             telegram_published_at: new Date().toISOString(),
@@ -546,6 +547,8 @@ Deno.serve(async (req) => {
 // Auth: admin JWT, OR Bearer service_role key, OR x-ingest-secret == INGEST_SECRET.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { normalizeChatId, parseChatIds } from "../_shared/telegram.ts";
+import { sendListingToChat } from "../_shared/telegramFormat.ts";
+// v6.38.0: sakank area from description and datePosted are filled by extractFromHtml.
 import {
   stripHtml as xStripHtml, cleanTitle as xCleanTitle, detectCity as xDetectCity, detectPrice as xDetectPrice,
   detectPriceInfo, extractPhones, extractYemeniPhone, detectDistrict, detectPropertyType, detectArea, detectPurpose,
@@ -553,10 +556,11 @@ import {
   extractFromHtml, fetchPageHtml, extractItemBlockImages, rehostImages, isNonListingUrl, extractListingCode,
   canonicalSourceKey, urlLocale, hrajyeIdUrl, categoryFromSourceCategory, sourceHost,
 } from "../_shared/extract.ts";
-import { listingQualityMissing, ingestRejectionReasons, looksLikeCodeTitle, normalizeDescForDedupe, publishGate } from "../_shared/quality.ts";
+import { listingQualityMissing, ingestRejectionReasons, looksLikeCodeTitle, normalizeDescForDedupe, publishGate, isNearDuplicatePublished } from "../_shared/quality.ts";
 import { setAppConfig } from "../_shared/appConfig.ts";
 import { isServiceRoleKey } from "../_shared/auth.ts";
 import { orderItemsForCursor, resolvePublishedAt } from "../_shared/ingestCursor.ts";
+import { parseBabYemenLlms, parseYemenHrHtml, parseYemenHrList, jobPublishGate, jobDedupeKey, isJobRelevantToYemen, type JobItem } from "../_shared/jobs.ts";
 
 const UA = "ViPYemenBot/1.0 (+https://vipyemen.app)";
 const MAX_PER_SOURCE = 10;
@@ -850,7 +854,7 @@ function extractJsonItems(json: unknown): Item[] {
 // district->city mapping, keeps full description (no 280 cut), and rejects
 // system pages / short descriptions / duplicate descriptions. It never sets a
 // row to active and never touches sources or quarantine.
-async function reprocessListings(sb: any, limit = 100, pendingOnly = true) {
+async function reprocessListings(sb: any, limit = 100, pendingOnly = true, forceHost = "") {
   const started = Date.now();
   const stats = {
     checked: 0, updated: 0, pending: 0, rejected: 0, enriched_currency: 0, enriched_phone: 0,
@@ -863,7 +867,10 @@ async function reprocessListings(sb: any, limit = 100, pendingOnly = true) {
     .order("created_at", { ascending: false }).limit(500);
   if (error) throw new Error(error.message);
   let targets = (rows || []).filter((r: any) => !r.quality_override);
-  if (pendingOnly) {
+  if (forceHost) {
+    // v6.38.0: targeted re-extraction for one source, ignoring the old marker.
+    targets = targets.filter((r: any) => sourceHost(String(r.source_url || "")) === forceHost);
+  } else if (pendingOnly) {
     // One-shot marker: a second call in the same run continues with the
     // remaining rows instead of re-fetching the rows already processed.
     targets = targets.filter((r: any) => !(r.fields && r.fields.reprocessVersion === "v6.31.6"));
@@ -936,8 +943,10 @@ async function reprocessListings(sb: any, limit = 100, pendingOnly = true) {
       }
       if (currency && !existingFields.currency) stats.enriched_currency++;
 
-      let phone = extractYemeniPhone(`${r.title || ""} ${title} ${desc} ${page?.adText || ""} ${page?.phone || ""}`);
-      let phoneSource = phone ? "نص العنوان/الوصف" : "";
+      // v6.38.0: sakank wa.me phone from page HTML wins over the template blocklist.
+      const sakankPagePhone = sourceHost(sourceUrl) === "sakank.com" && /^\+?9677\d{8}$/.test(String(page?.phone || "").replace(/\s/g, "")) ? String(page?.phone) : "";
+      let phone = sakankPagePhone || extractYemeniPhone(`${r.title || ""} ${title} ${desc} ${page?.adText || ""} ${page?.phone || ""}`);
+      let phoneSource = phone ? (sakankPagePhone ? "صفحة المصدر (wa.me)" : "نص العنوان/الوصف") : "";
       if (!phone) {
         const oldPhone = String(existingFields.phone || r.contact_phone || "");
         const p = extractPhones(oldPhone)[0];
@@ -952,7 +961,7 @@ async function reprocessListings(sb: any, limit = 100, pendingOnly = true) {
       const district = detectDistrict(adText) || page?.district || String(existingFields.district || "");
       const category = String(r.category || page?.sourceCategory || "real_estate");
       const propertyType = page?.propertyType || detectPropertyType(adText) || String(existingFields.propertyType || "");
-      const area = page?.area || detectArea(adText) || String(existingFields.area || "");
+      const area = page?.area || detectArea(`${adText} ${rowDesc}`) || String(existingFields.area || "");
       const purpose = page?.purpose || detectPurpose(adText) || String(existingFields.purpose || "");
 
       const fields: Record<string, any> = { ...existingFields };
@@ -961,6 +970,7 @@ async function reprocessListings(sb: any, limit = 100, pendingOnly = true) {
       fields.priceSource = priceInfo.priceSource === "text" ? "نص الإعلان" : priceInfo.priceSource === "json_ld" ? "بيانات المصدر المنظمة (JSON-LD)" : "غير محدد";
       if (priceInfo.priceConflict) fields.priceConflict = priceInfo.priceConflict; else delete fields.priceConflict;
       if (phone) { fields.phone = phone; fields.phoneSource = phoneSource; }
+      if (page?.postedAt) fields.postedAt = page.postedAt;
       if (district) fields.district = district;
       if (propertyType && category === "real_estate") fields.propertyType = propertyType;
       if (area && category === "real_estate") fields.area = area;
@@ -1017,7 +1027,7 @@ async function reprocessListings(sb: any, limit = 100, pendingOnly = true) {
       }
       const patch: any = {
         title, description: desc || null, price, category,
-        currency: currency || null, city: city || null,
+        currency: price === null ? null : (currency || null), city: city || null,
         image_url: imageUrl, fields, status, admin_note: note,
         updated_at: new Date().toISOString(),
       };
@@ -1078,15 +1088,17 @@ Deno.serve(async (req) => {
       const nowIso = new Date().toISOString();
       try {
         const hostWanted = String(body.source_host || "hrajye.com").toLowerCase().replace(/^www\./, "");
+        const strictRE = body.profile === "strict_real_estate" || (hostWanted === "sakank.com" && body.profile !== "standard");
         const limit = Math.min(Math.max(Number(body.limit) || 50, 1), 200);
         const { data: rows, error: rowsErr } = await sb.from("listings").select("*")
           .eq("status", "pending_review").order("created_at", { ascending: false }).limit(500);
         if (rowsErr) throw new Error(rowsErr.message);
-        const { data: activeRows } = await sb.from("listings").select("id,title,description,source_url").eq("status", "active").limit(2000);
+        const { data: activeRows } = await sb.from("listings").select("id,title,description,source_url,price,currency,contact_phone,fields").eq("status", "active").limit(2000);
         const activeSnap = (activeRows || []).map((a: any) => ({
           key: canonicalSourceKey(String(a.source_url || "")) || "",
           title: normalizeDescForDedupe(a.title),
           desc: normalizeDescForDedupe(a.description),
+          raw: a,
         }));
         const targets = (rows || []).filter((r: any) => sourceHost(String(r.source_url || "")) === hostWanted).slice(0, limit);
         const items: any[] = [];
@@ -1097,29 +1109,39 @@ Deno.serve(async (req) => {
           const curKey = canonicalSourceKey(String(r.source_url || "")) || "";
           const nTitle = normalizeDescForDedupe(r.title);
           const nDesc = normalizeDescForDedupe(r.description);
-          const duplicatePublished = activeSnap.some((a) => a.key !== curKey && ((nTitle && a.title === nTitle) || (nDesc.length >= 20 && a.desc === nDesc)));
+          const duplicatePublished = activeSnap.some((a) => a.key !== curKey && ((nTitle && a.title === nTitle) || (nDesc.length >= 20 && a.desc === nDesc) || isNearDuplicatePublished({ ...r, fields, source_key: curKey, currency: r.currency, contact_phone: (r as any).contact_phone || fields.phone }, { ...a.raw, source_key: a.key })));
           const gate = publishGate({
             title: r.title, description: r.description, category: r.category,
             price: r.price, currency: r.currency, city: r.city, image_url: r.image_url,
             fields, quality_override: r.quality_override === true,
-          }, { duplicatePublished });
-          fields.gateVersion = "v6.33.0";
+          }, { duplicatePublished, strictRealEstate: strictRE });
+          fields.gateVersion = "v6.34.1";
           fields.gateCheckedAt = nowIso;
           fields.gateChecks = gate.checks;
           fields.gateReasons = gate.reasons;
           const patch: any = { fields, updated_at: nowIso };
+          // v6.36.0: normalize currency to null when price is missing.
+          if (r.price === null || r.price === undefined || String(r.price).trim() === "") patch.currency = null;
           let decision = "held";
           if (gate.ok) {
             const days = CATEGORY_DAYS[String(r.category)] || 21;
             patch.status = "active";
             patch.published_at = resolvePublishedAt(r.published_at, nowIso);
             patch.expires_at = new Date(Date.now() + days * 86400000).toISOString();
-            patch.admin_note = "بوابة الجودة v6.33.0 — اجتاز الشروط الخمسة (نشر تلقائي)";
+            patch.admin_note = `بوابة الجودة v6.36.0 — اجتاز كل الشروط${strictRE ? " (عقار: معيار الاكتمال الثماني)" : ""} (نشر تلقائي)`;
             decision = "published";
             published++;
+            // v6.38.0: deliver newly published listings through the queue once.
+            try {
+              await sb.rpc("enqueue_system_job", {
+                p_job_type: "telegram_publish",
+                p_payload: { listing_id: r.id },
+                p_dedupe_key: `telegram:listing:${r.id}`,
+              });
+            } catch { /* worker retries on next pass */ }
           } else {
             patch.status = "pending_review";
-            patch.admin_note = `بوابة الجودة v6.33.0 — محجوز: ${gate.reasons.join("، ")}`;
+            patch.admin_note = `بوابة الجودة v6.36.0 — محجوز: ${gate.reasons.join("، ")}`;
             held++;
           }
           const { error: uErr } = await sb.from("listings").update(patch).eq("id", r.id);
@@ -1138,11 +1160,190 @@ Deno.serve(async (req) => {
             p_error: null, p_started_at: nowIso,
           });
         } catch { /* run log is best effort */ }
-        return json({ ok: true, gate: { source_host: hostWanted, checked: targets.length, published, held, items } });
+        return json({ ok: true, gate: { source_host: hostWanted, strict_real_estate: strictRE, checked: targets.length, published, held, items } });
       } catch (e) {
         return json({ ok: false, error: String((e as any)?.message || e).slice(0, 300) }, 500);
       }
     }
+    // v6.39.0: dedicated jobs sync for HR Yemen and Bab Al Yemen.
+    // No price and no image required; title, organization, city, deadline,
+    // apply link, short Arabic summary and source attribution are mandatory.
+    if (action === "jobs_sync") {
+      const nowIso = new Date().toISOString();
+      try {
+        const perSource = Math.min(Math.max(Number(body.limit) || 10, 1), 20);
+        const only = String(body.source || "").toLowerCase();
+        const wanted = [
+          { key: "yemenhr", name: "HR Yemen", feed: "https://yemenhr.com/jobs", match: (u: string) => u.includes("yemenhr.com") },
+          { key: "al-yemen", name: "باب اليمن", feed: "https://al-yemen.com/jobs/llms-full.txt", match: (u: string) => u.includes("al-yemen.com") },
+        ];
+        const { data: allSources } = await sb.from("ingest_sources").select("id,name,url,category,type,is_active").limit(500);
+        const srcByKey: Record<string, any> = {};
+        for (const w of wanted) {
+          let row = (allSources || []).find((s: any) => w.match(String(s.url || "")) && s.category === "jobs")
+            || (allSources || []).find((s: any) => w.match(String(s.url || "")));
+          if (!row) {
+            const ins = await sb.from("ingest_sources").insert({
+              name: w.name, url: w.feed, category: "jobs", type: "rss", is_active: true, mixed: false,
+              proof_note: "v6.39.0 dedicated jobs parser", last_status: "jobs_parser_v6.39.0", last_checked_at: nowIso,
+            }).select().maybeSingle();
+            row = ins.data;
+          } else {
+            await sb.from("ingest_sources").update({
+              is_active: true, fail_count: 0, last_status: "jobs_parser_v6.39.0", inactive_reason: null, last_checked_at: nowIso,
+            }).eq("id", row.id);
+          }
+          if (row) srcByKey[w.key] = row;
+        }
+        const { data: existingJobs } = await sb.from("listings")
+          .select("id,title,source_url,status,fields").eq("category", "jobs").limit(5000);
+        const urlSet = new Set<string>();
+        const applySet = new Set<string>();
+        const keySet = new Set<string>();
+        for (const x of existingJobs || []) {
+          if (String(x.status) === "rejected") continue;
+          if (x.source_url) urlSet.add(String(x.source_url).replace(/\/$/, "").toLowerCase());
+          const f = (x.fields && typeof x.fields === "object") ? x.fields : {};
+          if (f.applyUrl) applySet.add(String(f.applyUrl).replace(/\/$/, "").toLowerCase());
+          keySet.add(jobDedupeKey({ title: f.jobTitle || x.title, organization: f.company || "" }));
+        }
+        const results: any[] = [];
+        for (const w of wanted) {
+          if (only && only !== w.key) continue;
+          const source = srcByKey[w.key];
+          const stats: any = { source: w.name, source_key: w.key, fetched: 0, inserted: 0, pending: 0, published: 0, telegram_queued: 0, skipped_duplicate: 0, held_reasons: {} as Record<string, number>, items: [] as any[], error: null as string | null };
+          const bump = (k: string) => { stats.held_reasons[k] = (stats.held_reasons[k] || 0) + 1; };
+          const processJob = async (job: JobItem) => {
+            const applyNorm = String(job.applyUrl || "").replace(/\/$/, "").toLowerCase();
+            const pageNorm = String(job.sourceUrl || "").replace(/\/$/, "").toLowerCase();
+            const dKey = jobDedupeKey(job);
+            if (urlSet.has(pageNorm) || applySet.has(applyNorm) || keySet.has(dKey)) {
+              stats.skipped_duplicate++; bump("duplicate");
+              return;
+            }
+            if (!isJobRelevantToYemen(job.city, job.title, job.description)) {
+              stats.skipped_duplicate++; bump("غير ذات صلة باليمن");
+              return;
+            }
+            const hasArabic = /[\u0600-\u06FF]/.test(job.description || "");
+            // Short Arabic factual brief: organization, city, work type, deadline,
+            // apply link and source attribution. Never repeats the job title
+            // (the database quality gate rejects a description that repeats it).
+            const brief = `فرصة عمل لدى ${job.organization} في ${job.city}. نوع الدوام: ${job.workType || "غير محدد"}. آخر موعد للتقديم: ${job.deadline || "غير محدد"}. المصدر: ${w.name}.`;
+            const srcDesc = String(job.description || "").replace(/\s+/g, " ").trim();
+            const safeSrc = hasArabic && srcDesc && !srcDesc.toLowerCase().includes(String(job.title).toLowerCase()) ? srcDesc.slice(0, 280) : "";
+            const summary = `${brief}${safeSrc ? " " + safeSrc : ""} رابط التقديم: ${job.applyUrl}`;
+            // The database quality gate requires an Arabic title. Keep the original
+            // job title inside an Arabic descriptive title when it is English.
+            const displayTitle = /[\u0600-\u06FF]/.test(job.title) ? job.title : `وظيفة ${job.title} لدى ${job.organization} — ${job.city}`;
+            const gateJob = { ...job, description: summary };
+            const gate = jobPublishGate(gateJob, { now: new Date(), duplicateAcrossSources: false });
+            const id = crypto.randomUUID();
+            const status = gate.ok ? "active" : "pending_review";
+            const fields: Record<string, any> = {
+              jobTitle: job.title, company: job.organization, profession: job.title, workType: job.workType,
+              deadline: job.deadline, applyUrl: job.applyUrl, sourcePage: job.sourceUrl,
+              sourceAttribution: `${w.name} — ${w.feed}`, fetchedAt: nowIso,
+              dedupeKey: dKey, gateVersion: "v6.39.0", gateCheckedAt: nowIso, gateChecks: gate.publish.checks, gateReasons: gate.publish.reasons,
+            };
+            const row: any = {
+              id, source_id: source?.id || null, source_url: job.sourceUrl, source_name: w.name,
+              dedupe_key: await sha256Hex(`job|${w.key}|${job.externalId}`), origin: "auto_ingest", status, category: "jobs",
+              title: displayTitle.slice(0, 120), description: summary.slice(0, 1200), price: null, currency: null,
+              city: job.city, image_url: null, fields, contact_name: null, contact_phone: null, contact_whatsapp: null,
+              phone_verified: false, quality_override: false,
+              admin_note: gate.ok ? "بوابة الوظائف v6.39.0 — اجتاز الشروط (نشر تلقائي)" : `بوابة الوظائف v6.39.0 — محجوز: ${gate.publish.reasons.join("، ")}`,
+              expires_at: status === "active" ? new Date(Date.now() + 30 * 86400000).toISOString() : null,
+              platform_visible_days: 30, published_at: nowIso, created_at: nowIso, updated_at: nowIso,
+            };
+            const ins = await sb.from("listings").insert(row);
+            if (ins.error) {
+              const msg = String(ins.error.message || "");
+              if (msg.toLowerCase().includes("duplicate") || ins.error.code === "23505") { stats.skipped_duplicate++; bump("duplicate"); return; }
+              stats.error = (`insert_error: ${msg}`).slice(0, 300);
+              return;
+            }
+            urlSet.add(pageNorm); applySet.add(applyNorm); keySet.add(dKey);
+            stats.inserted++;
+            if (status === "active") {
+              stats.published++;
+              try {
+                const enq = await sb.rpc("enqueue_system_job", {
+                  p_job_type: "telegram_publish", p_payload: { listing_id: id }, p_dedupe_key: `telegram:listing:${id}`,
+                });
+                if (!enq.error) stats.telegram_queued++;
+              } catch { /* worker retries on next pass */ }
+            } else {
+              stats.pending++;
+              for (const rr of gate.publish.reasons) bump(rr);
+            }
+            stats.items.push({ id, title: job.title, organization: job.organization, city: job.city, deadline: job.deadline, applyUrl: job.applyUrl, status, admin_note: row.admin_note, reasons: gate.publish.reasons });
+          };
+
+          try {
+            if (w.key === "yemenhr") {
+              const list = await fetchText(w.feed);
+              if (!list.ok) throw new Error(`list_http_${list.status}`);
+              const urls = parseYemenHrList(list.text);
+              stats.fetched = urls.length;
+              let handled = 0;
+              for (const u of urls) {
+                if (handled >= perSource) break;
+                const pageNorm = u.replace(/\/$/, "").toLowerCase();
+                if (urlSet.has(pageNorm)) { stats.skipped_duplicate++; bump("duplicate"); continue; }
+                const page = await fetchText(u);
+                if (page.ok && page.text) {
+                  const job = parseYemenHrHtml(page.text, u);
+                  if (job) await processJob(job);
+                  else bump("تعذر تحليل صفحة الوظيفة");
+                } else bump(`page_http_${page.status}`);
+                handled++;
+                // robots.txt Crawl-delay: 3 seconds for HR Yemen.
+                await new Promise((r) => setTimeout(r, 3000));
+              }
+            } else {
+              const feed = await fetchText(w.feed);
+              if (!feed.ok) throw new Error(`feed_http_${feed.status}`);
+              const jobs = parseBabYemenLlms(feed.text);
+              stats.fetched = jobs.length;
+              let handled = 0;
+              for (const job of jobs) {
+                if (handled >= perSource) break;
+                const pageNorm = String(job.sourceUrl || "").replace(/\/$/, "").toLowerCase();
+                if (urlSet.has(pageNorm)) { stats.skipped_duplicate++; bump("duplicate"); continue; }
+                await processJob(job);
+                handled++;
+              }
+            }
+            await sb.from("ingest_sources").update({
+              last_run_at: nowIso, last_checked_at: nowIso, last_status: stats.error ? "ok_with_errors" : "jobs_parser_v6.39.0",
+              fail_count: 0, http_status: 200, feed_items: stats.fetched,
+            }).eq("id", source?.id || "00000000-0000-0000-0000-000000000000");
+            await insertIngestLog(sb, {
+              source_id: source?.id || null, run_id: crypto.randomUUID(), run_at: nowIso,
+              fetched: stats.fetched, inserted: stats.inserted, skipped_duplicate: stats.skipped_duplicate,
+              pending: stats.pending, rejected: 0, published: stats.published, blocked: 0,
+              telegram_posted: stats.telegram_queued, error: stats.error,
+              reject_reasons: stats.held_reasons,
+            });
+          } catch (e) {
+            stats.error = String((e as any)?.message || e).slice(0, 300);
+          }
+          results.push(stats);
+        }
+        try {
+          await sb.rpc("record_automation_run", {
+            p_run_type: "jobs_sync", p_status: results.some((r) => r.error) ? "warning" : "ok",
+            p_summary: { sources: results.map((r) => ({ source: r.source, fetched: r.fetched, inserted: r.inserted, pending: r.pending, published: r.published, telegram_queued: r.telegram_queued })) },
+            p_error: results.find((r) => r.error)?.error || null, p_started_at: nowIso,
+          });
+        } catch { /* run log is best effort */ }
+        return json({ ok: true, jobs_sync: results });
+      } catch (e) {
+        return json({ ok: false, error: String((e as any)?.message || e).slice(0, 300) }, 500);
+      }
+    }
+
     if (action === "backfill") {
       const startedAt = new Date().toISOString();
       const limit = Math.min(Math.max(Number(body.limit) || 30, 1), 100);
@@ -1169,7 +1370,7 @@ Deno.serve(async (req) => {
       const startedAt = new Date().toISOString();
       const limit = Math.min(Math.max(Number(body.limit) || 100, 1), 200);
       try {
-        const reprocess = await reprocessListings(sb, limit, true);
+        const reprocess = await reprocessListings(sb, limit, true, String(body.source_host || "").trim().toLowerCase());
         try {
           await sb.rpc("record_automation_run", {
             p_run_type: "reprocess_pending",
@@ -1211,6 +1412,10 @@ Deno.serve(async (req) => {
       autoPublishPaused = ac?.value?.auto_publish_paused !== false;
       gateAutoPublish = ac?.value?.gate_auto_publish === true;
     } catch { autoPublishPaused = true; gateAutoPublish = false; }
+    // v6.39.0: one pause key stops both auto-ingest sync and automation-worker.
+    if (action === "sync" && autoPublishPaused) {
+      return json({ ok: true, paused: true, skipped: "auto_publish_paused", sources: 0, totals: { fetched: 0, inserted: 0, pending: 0, published: 0, telegram_posted: 0 } });
+    }
     // v6.33.0: the quality gate is the only route to automatic publish.
     // Global auto_publish_paused stays true; sync publishing by gate is off
     // until the owner approves the staged trial (body.gate_publish=true or
@@ -1267,6 +1472,10 @@ Deno.serve(async (req) => {
     const results: any[] = [];
     const cursors = await loadIngestCursors(sb);
     for (const source of picked) {
+      // v6.39.0: HR Yemen and Bab Al Yemen run only through the dedicated
+      // jobs_sync action (never the generic listing extractor).
+      const srcHost = hostOf(String(source.url || ""));
+      if (srcHost === "yemenhr.com" || srcHost === "al-yemen.com") continue;
       if (results.length >= MAX_SOURCES_PER_RUN || (results.length > 0 && !timeLeft())) break;
       const nowIso = new Date().toISOString();
       const runId = crypto.randomUUID();
@@ -1325,12 +1534,13 @@ Deno.serve(async (req) => {
         let processedLink: string | null = null;
         let newRows = 0;
         // v6.33.0: snapshot of published listings for the duplicate gate check.
-        const { data: activeRowsForGate } = await sb.from("listings").select("id,title,description,source_url")
+        const { data: activeRowsForGate } = await sb.from("listings").select("id,title,description,source_url,price,currency,contact_phone,fields")
           .eq("status", "active").limit(2000);
         const activeSnapForGate = (activeRowsForGate || []).map((a: any) => ({
           key: canonicalSourceKey(String(a.source_url || "")) || "",
           title: normalizeDescForDedupe(a.title),
           desc: normalizeDescForDedupe(a.description),
+          raw: a,
         }));
         for (const item of orderedItems) {
           if (newRows >= MAX_PER_SOURCE || !timeLeft()) break;
@@ -1454,9 +1664,10 @@ Deno.serve(async (req) => {
           const city = resolveCity(adExtractText, page?.city || "") || xDetectCity(`${rawTitle} ${desc}`) || "";
           const district = (page?.district || "") || detectDistrict(adExtractText) || "";
           const propertyType = page?.propertyType || detectPropertyType(adExtractText) || "";
-          const area = page?.area || detectArea(`${adExtractText} ${page?.adText || ""}`) || "";
+          const area = page?.area || detectArea(`${adExtractText} ${desc} ${page?.adText || ""}`) || "";
           const purpose = page?.purpose || detectPurpose(adExtractText) || "";
-          const extractedPhone = extractYemeniPhone(`${item.title || ""} ${rawTitle0} ${desc} ${page?.phone || ""} ${page?.adText || ""}`);
+          const sakankPagePhone = sourceHost(sourceUrl) === "sakank.com" && /^\+?9677\d{8}$/.test(String(page?.phone || "").replace(/\s/g, "")) ? String(page?.phone) : "";
+          const extractedPhone = sakankPagePhone || extractYemeniPhone(`${item.title || ""} ${rawTitle0} ${desc} ${page?.phone || ""} ${page?.adText || ""}`);
           const phones = extractedPhone ? [extractedPhone.replace(/\D/g, "")] : (page?.phone ? [String(page.phone).replace(/\D/g, "")] : extractPhones(`${rawTitle} ${desc}`));
           const contactPhone = extractedPhone || (phones[0] ? `+${phones[0]}` : null);
           const fields: Record<string, any> = {};
@@ -1465,6 +1676,7 @@ Deno.serve(async (req) => {
           if (area) fields.area = area;
           if (district) fields.district = district;
           if (purpose) fields.purpose = purpose;
+          if (page?.postedAt) fields.postedAt = page.postedAt;
           if (currencyValue) fields.currency = currencyValue;
           fields.currencySource = currencySource || "غير محدد";
           fields.priceSource = detectedPrice.priceSource === "text" ? "نص الإعلان" : detectedPrice.priceSource === "json_ld" ? "بيانات المصدر المنظمة (JSON-LD)" : "غير محدد";
@@ -1522,7 +1734,7 @@ Deno.serve(async (req) => {
           const gateTitle = normalizeDescForDedupe(rawTitle);
           const gateDesc = normalizeDescForDedupe(desc);
           const duplicatePublished = activeSnapForGate.some((a: any) =>
-            a.key !== curGateKey && ((gateTitle && a.title === gateTitle) || (gateDesc.length >= 20 && a.desc === gateDesc))
+            a.key !== curGateKey && ((gateTitle && a.title === gateTitle) || (gateDesc.length >= 20 && a.desc === gateDesc) || isNearDuplicatePublished({ ...draftRow, source_key: curGateKey, currency: currencyValue, contact_phone: contactPhone }, { ...a.raw, source_key: a.key }))
           );
           const gate = publishGate({ ...draftRow, fields }, { duplicatePublished });
           fields.gateVersion = "v6.33.0";
@@ -1622,13 +1834,7 @@ Deno.serve(async (req) => {
           stats.published++;
           if (DIRECT_PUBLISH_ENABLED && status === "active" && tgToken && tgChannel && !paused && !autoPublishPaused && telegramPosted < TELEGRAM_MAX_PER_RUN) {
             try {
-              const payload: Record<string, unknown> = {
-                chat_id: tgChannel,
-                text: listingText(row),
-                disable_web_page_preview: true,
-                reply_markup: { inline_keyboard: [[{ text: "عرض المصدر الأصلي", url: sourceUrl }]] },
-              };
-              const sent = await tgApi(tgToken, "sendMessage", payload);
+              const sent = await sendListingToChat(tgApi, tgToken, tgChannel, row);
               await sb.from("listings").update({ telegram_message_id: sent.message_id, telegram_published_at: new Date().toISOString() }).eq("id", row.id);
               telegramPosted++; stats.telegram_posted++;
               await saveHealth(sb, {
@@ -1723,7 +1929,8 @@ Deno.serve(async (req) => {
 // Deploy: supabase functions deploy automation-worker --no-verify-jwt
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { normalizeChatId, parseChatIds, chatValidationError, channelHelp } from "../_shared/telegram.ts";
-import { validateForPublish } from "../_shared/quality.ts";
+import { validateForPublish, isNearDuplicatePublished } from "../_shared/quality.ts";
+import { sendListingToChat } from "../_shared/telegramFormat.ts";
 import { setAppConfig } from "../_shared/appConfig.ts";
 import { isServiceRoleKey } from "../_shared/auth.ts";
 
@@ -1790,13 +1997,14 @@ async function resolveChannels(sb: any) {
   return { ids: [...new Set(ids)], source, paused };
 }
 
-async function sendToChannels(token: string, ids: string[], makePayload: (id: string) => Record<string, unknown>) {
+async function sendToChannels(token: string, ids: string[], makePayload: (id: string) => Record<string, unknown> | Promise<any>, prebuilt = false) {
   const results: any[] = [];
   let firstOk: any = null;
   let lastErr = "";
   for (const id of ids) {
     try {
-      const sent = await tg(token, "sendMessage", makePayload(id));
+      const payload = await makePayload(id);
+      const sent = prebuilt ? payload : await tg(token, "sendMessage", payload);
       const r = { ok: true, chat_id: String(sent.chat?.id ?? id), message_id: sent.message_id };
       results.push(r);
       if (!firstOk) firstOk = r;
@@ -1851,6 +2059,17 @@ Deno.serve(async (req) => {
       return json({ ok: true, counts });
     }
 
+    // v6.39.0: auto_publish_paused is the single pause key for both
+    // automation-worker and auto-ingest. Paused = no job is claimed.
+    let autoPublishPaused = true;
+    try {
+      const { data: ac } = await sb.from("app_config").select("value").eq("key", "automation_control").maybeSingle();
+      autoPublishPaused = ac?.value?.auto_publish_paused !== false;
+    } catch { autoPublishPaused = true; }
+    if (action === "run" && autoPublishPaused) {
+      return json({ ok: true, paused: true, skipped: "auto_publish_paused", claimed: 0, done: 0, skipped_count: 0, retried: 0, failed: 0, results: [] });
+    }
+
     const workerName = String(body.worker || "automation-worker").slice(0, 60);
     const limit = Math.min(Math.max(Number(body.limit) || 10, 1), 50);
     const { data: jobs, error: claimErr } = await sb.rpc("claim_system_jobs", { p_limit: limit, p_worker: workerName });
@@ -1889,6 +2108,17 @@ Deno.serve(async (req) => {
             skipped++; results.push({ id: job.id, type: jobType, outcome: "skipped", reason: "quality_gate", missing: gate.missing });
             continue;
           }
+          // v6.37.0: near-duplicate guard before sending.
+          try {
+            const { data: pubs } = await sb.from("listings").select("id,title,description,source_url,price,currency,contact_phone,fields").eq("status", "active").neq("id", listingId).limit(2000);
+            const dup = (pubs || []).some((a: any) => isNearDuplicatePublished({ ...listing, source_key: listing.source_url }, a));
+            if (dup) {
+              await sb.from("listings").update({ status: "pending_review", telegram_message_id: null, telegram_published_at: null, admin_note: "محجوز v6.37.0 — تشابه مع منشور قائم (نفس الهاتف والسعر وعنوان/وصف مشابه)" }).eq("id", listingId);
+              await sb.rpc("complete_system_job", { p_id: job.id, p_result: { skipped: "near_duplicate", listing_id: listingId } });
+              skipped++; results.push({ id: job.id, type: jobType, outcome: "skipped", reason: "near_duplicate" });
+              continue;
+            }
+          } catch { /* do not block on guard error */ }
           if (listing.telegram_message_id) {
             await sb.rpc("complete_system_job", { p_id: job.id, p_result: { skipped: "already_published", message_id: listing.telegram_message_id, listing_id: listingId } });
             skipped++; results.push({ id: job.id, type: jobType, outcome: "already_published" });
@@ -1899,14 +2129,7 @@ Deno.serve(async (req) => {
           if (!channels.ids.length) throw new Error(`لم تُضبط قناة تيليجرام بعد. ${channelHelp()}`);
 
           try {
-            const text = listingText(listing);
-            const sent = await sendToChannels(token, channels.ids, (id) => {
-              const payload: Record<string, unknown> = { chat_id: id, text, disable_web_page_preview: true };
-              if (listing.source_url) {
-                payload.reply_markup = { inline_keyboard: [[{ text: "عرض المصدر الأصلي", url: String(listing.source_url) }]] };
-              }
-              return payload;
-            });
+            const sent = await sendToChannels(token, channels.ids, (id) => sendListingToChat(tg, token, id, listing), true);
             await sb.from("listings").update({
               telegram_message_id: sent.first.message_id,
               telegram_published_at: new Date().toISOString(),

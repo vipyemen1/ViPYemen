@@ -159,6 +159,7 @@ const SECTIONS = [
   { key: "emarket", label: "التسويق الإلكتروني" },
   { key: "software", label: "البرمجيات" },
   { key: "offers", label: "العروض الترويجية" },
+  { key: "ads", label: "الإعلانات الترويجية" },
 ];
 
 const VERIFY_META: Record<string, { label: string; cls: string }> = {
@@ -713,7 +714,7 @@ export function AdminPromotions({ token }: { readonly token: string }) {
         <div className="flex justify-center py-10">
           <Spinner />
         </div>
-      ) : data.listings.length === 0 ? (
+      ) : (data.listings ?? []).length === 0 ? (
         <EmptyState title="لا نتائج مطابقة" hint="جرّب قسماً آخر أو امسح كلمة البحث." />
       ) : (
         <div className="space-y-6">
@@ -726,8 +727,11 @@ export function AdminPromotions({ token }: { readonly token: string }) {
               {items.map((item) => {
                 const open = expanded === item._id;
                 const meta = statusMeta(item.status);
-                const vm = verifyMeta(item.verification.state);
-                const primaryPhone = item.contact.phones[0] ?? "";
+                const verification = item.verification ?? { state: "pending", attempts: 0, history: [] };
+                const vm = verifyMeta(verification.state || "pending");
+                const contact = item.contact ?? { name: "غير محددة", phones: [] as string[] };
+                const itemRequests = Array.isArray(item.requests) ? item.requests : [];
+                const primaryPhone = (contact.phones ?? [])[0] ?? "";
                 return (
                   <div key={item._id} className="rounded-xl border border-ink-700/60 bg-ink-900/60 p-3">
                     <div className="flex flex-wrap items-start justify-between gap-3">
@@ -753,28 +757,28 @@ export function AdminPromotions({ token }: { readonly token: string }) {
                         <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-ink-300">
                           <span className="flex items-center gap-1 font-bold text-cream/80">
                             <Store className="h-3 w-3 text-gold-400" />
-                            {item.contact.name}
+                            {contact.name}
                           </span>
                           <span className="flex items-center gap-1" dir="ltr">
                             <Phone className="h-3 w-3 text-gold-400" />
-                            {item.contact.phones.join(" · ") || "لا رقم في الإعلان الأصلي"}
+                            {contact.phones.join(" · ") || "لا رقم في الإعلان الأصلي"}
                           </span>
-                          {item.contact.whatsapp && (
+                          {contact.whatsapp && (
                             <span className="flex items-center gap-1 text-[#25d366]" dir="ltr">
                               <MessageCircle className="h-3 w-3" />
-                              {item.contact.whatsapp}
+                              {contact.whatsapp}
                             </span>
                           )}
-                          {item.contact.location && (
+                          {contact.location && (
                             <span className="flex items-center gap-1">
                               <MapPin className="h-3 w-3 text-gold-400" />
-                              {item.contact.location}
+                              {contact.location}
                             </span>
                           )}
-                          {item.contact.email && (
-                            <a href={`mailto:${item.contact.email}`} className="flex items-center gap-1 hover:text-gold-300">
+                          {contact.email && (
+                            <a href={`mailto:${contact.email}`} className="flex items-center gap-1 hover:text-gold-300">
                               <Mail className="h-3 w-3 text-gold-400" />
-                              {item.contact.email}
+                              {contact.email}
                             </a>
                           )}
                           <span className="flex items-center gap-1">
@@ -782,26 +786,26 @@ export function AdminPromotions({ token }: { readonly token: string }) {
                             {formatDateTime(item.publishedAt ?? item.createdAt)}
                           </span>
                         </div>
-                        {item.contact.address && (
-                          <p className="mt-1 text-[11px] text-ink-400">العنوان: {item.contact.address}</p>
+                        {contact.address && (
+                          <p className="mt-1 text-[11px] text-ink-400">العنوان: {contact.address}</p>
                         )}
                         <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-ink-400">
                           <span className="rounded bg-ink-800/70 px-1.5 py-0.5">
-                            {CAPTURE_LABEL[item.contact.capturedFrom ?? ""] ?? "بيانات غير مكتملة"}
-                            {item.contact.capturedAt ? ` · ${formatDateTime(item.contact.capturedAt)}` : ""}
+                            {CAPTURE_LABEL[contact.capturedFrom ?? ""] ?? "بيانات غير مكتملة"}
+                            {contact.capturedAt ? ` · ${formatDateTime(contact.capturedAt)}` : ""}
                           </span>
-                          {item.verification.confirmedAt && (
+                          {verification.confirmedAt && (
                             <span className="text-emerald-300/80">
-                              آخر تأكيد: {item.verification.confirmedBy ?? "الإدارة"} ·{" "}
-                              {formatDateTime(item.verification.confirmedAt)}
+                              آخر تأكيد: {verification.confirmedBy ?? "الإدارة"} ·{" "}
+                              {formatDateTime(verification.confirmedAt)}
                             </span>
                           )}
-                          {item.verification.nextCheckAt && (
-                            <span>إعادة التأكيد: {formatDateTime(item.verification.nextCheckAt)}</span>
+                          {verification.nextCheckAt && (
+                            <span>إعادة التأكيد: {formatDateTime(verification.nextCheckAt)}</span>
                           )}
-                          {item.contact.evidenceUrl && (
+                          {contact.evidenceUrl && (
                             <a
-                              href={item.contact.evidenceUrl}
+                              href={contact.evidenceUrl}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="inline-flex items-center gap-1 text-gold-300/90 hover:text-gold-200"
@@ -815,8 +819,8 @@ export function AdminPromotions({ token }: { readonly token: string }) {
                       <div className="flex flex-wrap items-center gap-1.5">
                         <a
                           href={waLink(
-                            item.contact.whatsapp ?? primaryPhone,
-                            `مرحباً ${item.contact.name}، معك فريق ViP Yemen بخصوص «${item.title}».\n` +
+                            contact.whatsapp ?? primaryPhone,
+                            `مرحباً ${contact.name}، معك فريق ViP Yemen بخصوص «${item.title}».\n` +
                               `نرجو تأكيد أن الإعلان ما زال قائماً وأن ${item.kind === "offer" ? "العرض" : "المنتج/الخدمة"} متوفر فعلاً.`
                           )}
                           target="_blank"
@@ -843,11 +847,11 @@ export function AdminPromotions({ token }: { readonly token: string }) {
                           onClick={() =>
                             copy(
                               [
-                                item.contact.name,
-                                item.contact.phones.join(" / "),
-                                item.contact.whatsapp ? `واتساب: ${item.contact.whatsapp}` : "",
-                                item.contact.email ? `البريد: ${item.contact.email}` : "",
-                                item.contact.address ? `العنوان: ${item.contact.address}` : "",
+                                contact.name,
+                                contact.phones.join(" / "),
+                                contact.whatsapp ? `واتساب: ${contact.whatsapp}` : "",
+                                contact.email ? `البريد: ${contact.email}` : "",
+                                contact.address ? `العنوان: ${contact.address}` : "",
                               ]
                                 .filter(Boolean)
                                 .join("\n"),
@@ -884,7 +888,7 @@ export function AdminPromotions({ token }: { readonly token: string }) {
                         >
                           <Pencil className="h-4 w-4" />
                         </button>
-                        {item.verification.state !== "confirmed" && (
+                        {verification.state !== "confirmed" && (
                           <button
                             type="button"
                             disabled={busy === item._id}
@@ -903,9 +907,9 @@ export function AdminPromotions({ token }: { readonly token: string }) {
                           className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2 py-1.5 text-[10px] font-black text-white disabled:opacity-50"
                         >
                           <BadgeCheck className="h-3.5 w-3.5" />
-                          {item.verification.state === "confirmed" ? "تجديد التأكيد" : "تأكيد التوفر"}
+                          {verification.state === "confirmed" ? "تجديد التأكيد" : "تأكيد التوفر"}
                         </button>
-                        {item.verification.state === "confirmed" || item.verification.state === "contacted" || item.verification.state === "pending" ? (
+                        {verification.state === "confirmed" || verification.state === "contacted" || verification.state === "pending" ? (
                           <button
                             type="button"
                             disabled={busy === item._id}
@@ -941,28 +945,28 @@ export function AdminPromotions({ token }: { readonly token: string }) {
                           <div className="rounded-lg border border-ink-700/50 bg-ink-950/40 p-2.5">
                             <div className="text-[10px] font-black text-gold-300">ملف جهة النشر والتوثيق</div>
                             <p className="mt-1 text-[11px] leading-relaxed text-ink-300">
-                              الاسم: <span className="text-cream">{item.contact.name}</span> · الأرقام:{" "}
-                              <span dir="ltr">{item.contact.phones.join(" / ") || "—"}</span>
-                              {item.contact.whatsapp ? ` · واتساب: ${item.contact.whatsapp}` : ""}
-                              {item.contact.email ? ` · بريد: ${item.contact.email}` : ""}
-                              {item.contact.address ? ` · عنوان: ${item.contact.address}` : ""}
+                              الاسم: <span className="text-cream">{contact.name}</span> · الأرقام:{" "}
+                              <span dir="ltr">{contact.phones.join(" / ") || "—"}</span>
+                              {contact.whatsapp ? ` · واتساب: ${contact.whatsapp}` : ""}
+                              {contact.email ? ` · بريد: ${contact.email}` : ""}
+                              {contact.address ? ` · عنوان: ${contact.address}` : ""}
                             </p>
                             <p className="mt-1 text-[10px] text-ink-400">
-                              المصدر: {CAPTURE_LABEL[item.contact.capturedFrom ?? ""] ?? "غير محدد"} · الحالة:{" "}
-                              {vm.label} · محاولات التواصل: {item.verification.attempts}
-                              {item.verification.method ? ` · الوسيلة: ${METHOD_LABEL[item.verification.method] ?? item.verification.method}` : ""}
+                              المصدر: {CAPTURE_LABEL[contact.capturedFrom ?? ""] ?? "غير محدد"} · الحالة:{" "}
+                              {vm.label} · محاولات التواصل: {verification.attempts}
+                              {verification.method ? ` · الوسيلة: ${METHOD_LABEL[verification.method] ?? verification.method}` : ""}
                             </p>
-                            {item.verification.note && (
-                              <p className="mt-1 text-[10px] text-ink-300">ملاحظة التوثيق: {item.verification.note}</p>
+                            {verification.note && (
+                              <p className="mt-1 text-[10px] text-ink-300">ملاحظة التوثيق: {verification.note}</p>
                             )}
                           </div>
                           <div className="rounded-lg border border-ink-700/50 bg-ink-950/40 p-2.5">
                             <div className="text-[10px] font-black text-gold-300">سجل التوثيق (الأحدث)</div>
-                            {item.verification.history.length === 0 ? (
+                            {verification.history.length === 0 ? (
                               <p className="mt-1 text-[10px] text-ink-400">لا سجل بعد.</p>
                             ) : (
                               <ul className="mt-1 space-y-0.5 text-[10px] text-ink-300">
-                                {[...item.verification.history].reverse().map((h, i) => (
+                                {[...verification.history].reverse().map((h, i) => (
                                   <li key={`${h.at ?? i}-${i}`}>
                                     • {h.note || h.action || "تحديث"}
                                     {h.by ? ` — ${h.by}` : ""}
@@ -974,13 +978,13 @@ export function AdminPromotions({ token }: { readonly token: string }) {
                           </div>
                         </div>
 
-                        {item.requests.length === 0 ? (
+                        {itemRequests.length === 0 ? (
                           <p className="text-[11px] text-ink-400">
                             لا طلبات بعد. كل عميل يضغط «اضغط هنا لطلب…» على هذا الإعلان يظهر هنا مع اسمه ورقمه
                             لتوجيهه إلى جهة النشر.
                           </p>
                         ) : (
-                          item.requests.map((req) => {
+                          itemRequests.map((req) => {
                             const rm = statusMeta(req.status);
                             return (
                               <div key={req._id} className="rounded-lg border border-ink-700/50 bg-ink-950/40 p-2.5">
