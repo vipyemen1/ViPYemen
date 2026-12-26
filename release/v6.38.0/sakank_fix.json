@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-26T00:01:52.345Z",
+  "at": "2026-12-26T00:08:03.135Z",
   "reprocess": {
     "status": 200,
     "ok": true,
@@ -736,7 +736,7 @@
     "ok": true,
     "json": {
       "ok": true,
-      "run_id": "1e60d364-9e74-4d13-a122-59d12408ad7c",
+      "run_id": "bb3161ed-fee3-4832-a71b-cfa5aabdadd5",
       "claimed": 0,
       "done": 0,
       "skipped": 0,
@@ -745,7 +745,7 @@
       "status": "ok",
       "results": []
     },
-    "text": "{\"ok\":true,\"run_id\":\"1e60d364-9e74-4d13-a122-59d12408ad7c\",\"claimed\":0,\"done\":0,\"skipped\":0,\"retried\":0,\"failed\":0,\"status\":\"ok\",\"results\":[]}"
+    "text": "{\"ok\":true,\"run_id\":\"bb3161ed-fee3-4832-a71b-cfa5aabdadd5\",\"claimed\":0,\"done\":0,\"skipped\":0,\"retried\":0,\"failed\":0,\"status\":\"ok\",\"results\":[]}"
   },
   "rows": [
     {
@@ -3207,122 +3207,14 @@
         "propertyType": "شقة",
         "reinstatedAt": "2026-12-25T18:21:11.829Z",
         "reinstatedBy": "v6.31.8_price_recheck",
-        "v6319FixedAt": "2026-12-25T23:53:40.302Z",
-        "gateCheckedAt": "2026-12-26T00:02:01.274Z",
-        "reprocessedAt": "2026-12-26T00:01:58.657Z",
+        "v6319FixedAt": "2026-12-26T00:06:17.751Z",
+        "gateCheckedAt": "2026-12-26T00:08:16.960Z",
+        "reprocessedAt": "2026-12-26T00:08:13.317Z",
         "currencySource": "بيانات المصدر المنظمة (JSON-LD)",
         "reinstatedNote": "كان صالحاً — الرفض السابق كان بلا سبب كافٍ",
         "reprocessVersion": "v6.31.6",
         "priceReprocessedAt": "2026-12-25T18:21:11.829Z",
         "priceReprocessVersion": "v6.31.8"
-      }
-    },
-    {
-      "id": "4ae1fc9b-8c1b-45c9-9a27-f525d7187eed",
-      "title": "SA BE07EE",
-      "status": "rejected",
-      "price": null,
-      "currency": "YER",
-      "contact_phone": null,
-      "source_url": "https://sakank.com/en/property/SA-BE07EE",
-      "telegram_message_id": null,
-      "telegram_published_at": null,
-      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
-      "fields": {
-        "rejectionReasons": [
-          "عنوان كود/معرّف",
-          "الوصف مطابق للعنوان"
-        ]
-      }
-    },
-    {
-      "id": "a0df11ff-a60d-45bb-882b-b1ac74deffcc",
-      "title": "SA 3C13CB",
-      "status": "rejected",
-      "price": null,
-      "currency": "YER",
-      "contact_phone": null,
-      "source_url": "https://sakank.com/ar/property/SA-3C13CB",
-      "telegram_message_id": null,
-      "telegram_published_at": null,
-      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
-      "fields": {
-        "rejectionReasons": [
-          "عنوان كود/معرّف",
-          "الوصف مطابق للعنوان"
-        ]
-      }
-    },
-    {
-      "id": "da3f4089-3f1c-421c-8db7-0e3ec92f259e",
-      "title": "SA 7F0656",
-      "status": "rejected",
-      "price": null,
-      "currency": "YER",
-      "contact_phone": null,
-      "source_url": "https://sakank.com/ar/property/SA-7F0656",
-      "telegram_message_id": null,
-      "telegram_published_at": null,
-      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
-      "fields": {
-        "rejectionReasons": [
-          "عنوان كود/معرّف",
-          "الوصف مطابق للعنوان"
-        ]
-      }
-    },
-    {
-      "id": "2eb07380-eed7-4d29-8d67-0598a0a109ca",
-      "title": "SA 8665D3",
-      "status": "rejected",
-      "price": null,
-      "currency": "YER",
-      "contact_phone": null,
-      "source_url": "https://sakank.com/en/property/SA-8665D3",
-      "telegram_message_id": null,
-      "telegram_published_at": null,
-      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
-      "fields": {
-        "rejectionReasons": [
-          "عنوان كود/معرّف",
-          "الوصف مطابق للعنوان"
-        ]
-      }
-    },
-    {
-      "id": "ffee3aa7-6f62-4bf7-b1de-19a674500579",
-      "title": "SA 961AA3",
-      "status": "rejected",
-      "price": null,
-      "currency": "YER",
-      "contact_phone": null,
-      "source_url": "https://sakank.com/en/property/SA-961AA3",
-      "telegram_message_id": null,
-      "telegram_published_at": null,
-      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
-      "fields": {
-        "rejectionReasons": [
-          "عنوان كود/معرّف",
-          "الوصف مطابق للعنوان"
-        ]
-      }
-    },
-    {
-      "id": "f82c6c1d-c19c-4177-af2f-7242b35c643b",
-      "title": "SA 06FCA5",
-      "status": "rejected",
-      "price": null,
-      "currency": "YER",
-      "contact_phone": null,
-      "source_url": "https://sakank.com/ar/property/SA-06FCA5",
-      "telegram_message_id": null,
-      "telegram_published_at": null,
-      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
-      "fields": {
-        "rejectionReasons": [
-          "عنوان كود/معرّف",
-          "الوصف مطابق للعنوان"
-        ]
       }
     },
     {
@@ -3443,14 +3335,122 @@
         "propertyType": "أرض",
         "reinstatedAt": "2026-12-25T18:21:12.467Z",
         "reinstatedBy": "v6.31.8_price_recheck",
-        "v6319FixedAt": "2026-12-25T23:53:39.591Z",
-        "gateCheckedAt": "2026-12-26T00:02:01.274Z",
-        "reprocessedAt": "2026-12-26T00:01:59.424Z",
+        "v6319FixedAt": "2026-12-26T00:06:17.528Z",
+        "gateCheckedAt": "2026-12-26T00:08:16.960Z",
+        "reprocessedAt": "2026-12-26T00:08:14.402Z",
         "currencySource": "بيانات المصدر المنظمة (JSON-LD)",
         "reinstatedNote": "كان صالحاً — الرفض السابق كان بلا سبب كافٍ",
         "reprocessVersion": "v6.31.6",
         "priceReprocessedAt": "2026-12-25T18:21:12.467Z",
         "priceReprocessVersion": "v6.31.8"
+      }
+    },
+    {
+      "id": "4ae1fc9b-8c1b-45c9-9a27-f525d7187eed",
+      "title": "SA BE07EE",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/property/SA-BE07EE",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "a0df11ff-a60d-45bb-882b-b1ac74deffcc",
+      "title": "SA 3C13CB",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/property/SA-3C13CB",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "da3f4089-3f1c-421c-8db7-0e3ec92f259e",
+      "title": "SA 7F0656",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/property/SA-7F0656",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "2eb07380-eed7-4d29-8d67-0598a0a109ca",
+      "title": "SA 8665D3",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/property/SA-8665D3",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "ffee3aa7-6f62-4bf7-b1de-19a674500579",
+      "title": "SA 961AA3",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/en/property/SA-961AA3",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
+      }
+    },
+    {
+      "id": "f82c6c1d-c19c-4177-af2f-7242b35c643b",
+      "title": "SA 06FCA5",
+      "status": "rejected",
+      "price": null,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/property/SA-06FCA5",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "إخفاء عاجل v6.31.4 — إعلان فارغ/خاطئ: عنوان كود/معرّف، الوصف مطابق للعنوان",
+      "fields": {
+        "rejectionReasons": [
+          "عنوان كود/معرّف",
+          "الوصف مطابق للعنوان"
+        ]
       }
     },
     {
@@ -3523,377 +3523,6 @@
         "purpose": "rent",
         "district": "شارع الرباط",
         "propertyType": "عقار"
-      }
-    },
-    {
-      "id": "2e5d59f5-a6c3-42e9-bae6-c3018d85f043",
-      "title": "بيت للبيع في ذمار 48 مليون",
-      "status": "pending_review",
-      "price": 48000000,
-      "currency": "YER",
-      "contact_phone": null,
-      "source_url": "https://sakank.com/ar/property/SA-5FC947",
-      "telegram_message_id": null,
-      "telegram_published_at": null,
-      "admin_note": "بوابة الجودة v6.36.0 — محجوز: التواصل مفقود أو غير صحيح",
-      "fields": {
-        "area": "2 لبنة",
-        "images": [
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/8fb67d78de372589.jpg",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/d8f07407c3ee4c69.jpg",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/7a4dc82936add426.webp",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/9c42b0c4031ac35b.webp",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/160c4fd3c327aca6.webp",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/d2e88b417b0cd5e6.webp",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/bc4d7857da88a3c2.webp",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/85aeda1ae4b827d8.webp"
-        ],
-        "purpose": "sale",
-        "currency": "YER",
-        "district": "شارع بعرض",
-        "imageUrl": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/8fb67d78de372589.jpg",
-        "postedAt": "2026-12-16T06:06:26.103Z",
-        "gateChecks": [
-          {
-            "ok": true,
-            "key": "image",
-            "label": "صورة صالحة واحدة على الأقل",
-            "detail": "صورة موجودة"
-          },
-          {
-            "ok": true,
-            "key": "description",
-            "label": "وصف حقيقي لا يقل عن 40 حرفاً",
-            "detail": "478 حرفاً"
-          },
-          {
-            "ok": true,
-            "key": "title",
-            "label": "عنوان عربي وصفي",
-            "detail": "بيت للبيع في ذمار 48 مليون"
-          },
-          {
-            "ok": true,
-            "key": "price",
-            "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
-            "detail": "48,000,000 YER ضمن النطاق (general)"
-          },
-          {
-            "ok": true,
-            "key": "duplicate",
-            "label": "لا تكرار مع منشور قائم",
-            "detail": "لا تكرار"
-          },
-          {
-            "ok": true,
-            "key": "images3",
-            "label": "3 صور حقيقية على الأقل",
-            "detail": "8 صور"
-          },
-          {
-            "ok": true,
-            "key": "district",
-            "label": "المدينة والحي محددان",
-            "detail": "الحي: شارع بعرض"
-          },
-          {
-            "ok": true,
-            "key": "propertyType",
-            "label": "نوع العقار محدد",
-            "detail": "منزل"
-          },
-          {
-            "ok": true,
-            "key": "purpose",
-            "label": "الغرض بيع أو إيجار",
-            "detail": "محدد"
-          },
-          {
-            "ok": true,
-            "key": "area",
-            "label": "المساحة بالمتر أو اللبنة",
-            "detail": "مذكورة"
-          },
-          {
-            "ok": false,
-            "key": "contact",
-            "label": "رقم يمني صحيح أو رابط تواصل المصدر",
-            "detail": "التواصل مفقود أو غير صحيح"
-          },
-          {
-            "ok": true,
-            "key": "description60",
-            "label": "وصف حقيقي ≥60 حرفاً",
-            "detail": "478 حرفاً"
-          },
-          {
-            "ok": true,
-            "key": "fresh30",
-            "label": "تاريخ نشر حديث ≤30 يوماً",
-            "detail": "منشور 2026-12-16"
-          }
-        ],
-        "gateReasons": [
-          "التواصل مفقود أو غير صحيح"
-        ],
-        "gateVersion": "v6.34.1",
-        "priceSource": "نص الإعلان",
-        "propertyType": "منزل",
-        "v6319FixedAt": "2026-12-25T23:53:44.077Z",
-        "gateCheckedAt": "2026-12-26T00:02:01.274Z",
-        "reprocessedAt": "2026-12-26T00:01:55.473Z",
-        "currencySource": "قاعدة موثقة: أسعار sakank.com بالريال اليمني",
-        "reprocessVersion": "v6.31.6",
-        "priceReprocessedAt": "2026-12-25T18:21:04.593Z",
-        "priceReprocessVersion": "v6.31.8"
-      }
-    },
-    {
-      "id": "c89c8174-d074-45c0-9ccf-e5dbff068503",
-      "title": "شقة عائلية للإيجار غرفتان وصالة شارع هايل",
-      "status": "pending_review",
-      "price": 80000,
-      "currency": "YER",
-      "contact_phone": null,
-      "source_url": "https://sakank.com/ar/property/SA-1DBF89",
-      "telegram_message_id": null,
-      "telegram_published_at": null,
-      "admin_note": "بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة، التواصل مفقود أو غير صحيح",
-      "fields": {
-        "area": "70",
-        "images": [
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/c89c8174-d074-45c0-9ccf-e5dbff068503/dd3e2046d054adca.jpg",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/c89c8174-d074-45c0-9ccf-e5dbff068503/c00b33c729e8d194.jpg",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/c89c8174-d074-45c0-9ccf-e5dbff068503/7a4dc82936add426.webp",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/c89c8174-d074-45c0-9ccf-e5dbff068503/7e8cdfbbbc3f11b9.webp",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/c89c8174-d074-45c0-9ccf-e5dbff068503/f2111e992803b31b.webp",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/c89c8174-d074-45c0-9ccf-e5dbff068503/243d209f52fa0a30.webp",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/c89c8174-d074-45c0-9ccf-e5dbff068503/5fbfd77d640cbf8f.webp",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/c89c8174-d074-45c0-9ccf-e5dbff068503/d5722864f053982d.webp"
-        ],
-        "purpose": "rent",
-        "currency": "YER",
-        "district": "هايل",
-        "imageUrl": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/c89c8174-d074-45c0-9ccf-e5dbff068503/dd3e2046d054adca.jpg",
-        "postedAt": "2026-12-22T17:30:31.753Z",
-        "gateChecks": [
-          {
-            "ok": true,
-            "key": "image",
-            "label": "صورة صالحة واحدة على الأقل",
-            "detail": "صورة موجودة"
-          },
-          {
-            "ok": true,
-            "key": "description",
-            "label": "وصف حقيقي لا يقل عن 40 حرفاً",
-            "detail": "296 حرفاً"
-          },
-          {
-            "ok": true,
-            "key": "title",
-            "label": "عنوان عربي وصفي",
-            "detail": "شقة عائلية للإيجار غرفتان وصالة شارع هايل"
-          },
-          {
-            "ok": true,
-            "key": "price",
-            "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
-            "detail": "80,000 YER ضمن النطاق (general)"
-          },
-          {
-            "ok": true,
-            "key": "duplicate",
-            "label": "لا تكرار مع منشور قائم",
-            "detail": "لا تكرار"
-          },
-          {
-            "ok": true,
-            "key": "images3",
-            "label": "3 صور حقيقية على الأقل",
-            "detail": "8 صور"
-          },
-          {
-            "ok": true,
-            "key": "district",
-            "label": "المدينة والحي محددان",
-            "detail": "الحي: هايل"
-          },
-          {
-            "ok": true,
-            "key": "propertyType",
-            "label": "نوع العقار محدد",
-            "detail": "شقة"
-          },
-          {
-            "ok": true,
-            "key": "purpose",
-            "label": "الغرض بيع أو إيجار",
-            "detail": "محدد"
-          },
-          {
-            "ok": false,
-            "key": "area",
-            "label": "المساحة بالمتر أو اللبنة",
-            "detail": "المساحة مفقودة"
-          },
-          {
-            "ok": false,
-            "key": "contact",
-            "label": "رقم يمني صحيح أو رابط تواصل المصدر",
-            "detail": "التواصل مفقود أو غير صحيح"
-          },
-          {
-            "ok": true,
-            "key": "description60",
-            "label": "وصف حقيقي ≥60 حرفاً",
-            "detail": "296 حرفاً"
-          },
-          {
-            "ok": true,
-            "key": "fresh30",
-            "label": "تاريخ نشر حديث ≤30 يوماً",
-            "detail": "منشور 2026-12-22"
-          }
-        ],
-        "gateReasons": [
-          "المساحة مفقودة",
-          "التواصل مفقود أو غير صحيح"
-        ],
-        "gateVersion": "v6.34.1",
-        "priceSource": "نص الإعلان",
-        "propertyType": "شقة",
-        "v6319FixedAt": "2026-12-25T23:53:46.142Z",
-        "gateCheckedAt": "2026-12-26T00:02:01.274Z",
-        "reprocessedAt": "2026-12-26T00:01:56.335Z",
-        "currencySource": "نص الإعلان",
-        "reprocessVersion": "v6.31.6",
-        "priceReprocessedAt": "2026-12-25T18:21:05.011Z",
-        "priceReprocessVersion": "v6.31.8"
-      }
-    },
-    {
-      "id": "7ac2459a-107f-4ebd-ab72-a88cfeb8552c",
-      "title": "شقة عائلية للإيجار في شارع هايل الرئيسي",
-      "status": "pending_review",
-      "price": 120000,
-      "currency": "YER",
-      "contact_phone": null,
-      "source_url": "https://sakank.com/ar/property/SA-519B0D",
-      "telegram_message_id": null,
-      "telegram_published_at": null,
-      "admin_note": "بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة، التواصل مفقود أو غير صحيح",
-      "fields": {
-        "area": "100",
-        "images": [
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7ac2459a-107f-4ebd-ab72-a88cfeb8552c/d91a564423183e9a.jpg",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7ac2459a-107f-4ebd-ab72-a88cfeb8552c/e7b15644055e08e7.jpg",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7ac2459a-107f-4ebd-ab72-a88cfeb8552c/7a4dc82936add426.webp",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7ac2459a-107f-4ebd-ab72-a88cfeb8552c/743fa704167b1014.webp",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7ac2459a-107f-4ebd-ab72-a88cfeb8552c/16afbd024e43f9d0.webp",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7ac2459a-107f-4ebd-ab72-a88cfeb8552c/a3667c53ec903215.webp",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7ac2459a-107f-4ebd-ab72-a88cfeb8552c/80a075cb7c73b7b5.webp",
-          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7ac2459a-107f-4ebd-ab72-a88cfeb8552c/eaabbdafee1206cb.webp"
-        ],
-        "purpose": "rent",
-        "currency": "YER",
-        "district": "هايل",
-        "imageUrl": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7ac2459a-107f-4ebd-ab72-a88cfeb8552c/d91a564423183e9a.jpg",
-        "postedAt": "2026-12-22T16:48:28.341Z",
-        "gateChecks": [
-          {
-            "ok": true,
-            "key": "image",
-            "label": "صورة صالحة واحدة على الأقل",
-            "detail": "صورة موجودة"
-          },
-          {
-            "ok": true,
-            "key": "description",
-            "label": "وصف حقيقي لا يقل عن 40 حرفاً",
-            "detail": "287 حرفاً"
-          },
-          {
-            "ok": true,
-            "key": "title",
-            "label": "عنوان عربي وصفي",
-            "detail": "شقة عائلية للإيجار في شارع هايل الرئيسي"
-          },
-          {
-            "ok": true,
-            "key": "price",
-            "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
-            "detail": "120,000 YER ضمن النطاق (general)"
-          },
-          {
-            "ok": true,
-            "key": "duplicate",
-            "label": "لا تكرار مع منشور قائم",
-            "detail": "لا تكرار"
-          },
-          {
-            "ok": true,
-            "key": "images3",
-            "label": "3 صور حقيقية على الأقل",
-            "detail": "8 صور"
-          },
-          {
-            "ok": true,
-            "key": "district",
-            "label": "المدينة والحي محددان",
-            "detail": "الحي: هايل"
-          },
-          {
-            "ok": true,
-            "key": "propertyType",
-            "label": "نوع العقار محدد",
-            "detail": "شقة"
-          },
-          {
-            "ok": true,
-            "key": "purpose",
-            "label": "الغرض بيع أو إيجار",
-            "detail": "محدد"
-          },
-          {
-            "ok": false,
-            "key": "area",
-            "label": "المساحة بالمتر أو اللبنة",
-            "detail": "المساحة مفقودة"
-          },
-          {
-            "ok": false,
-            "key": "contact",
-            "label": "رقم يمني صحيح أو رابط تواصل المصدر",
-            "detail": "التواصل مفقود أو غير صحيح"
-          },
-          {
-            "ok": true,
-            "key": "description60",
-            "label": "وصف حقيقي ≥60 حرفاً",
-            "detail": "287 حرفاً"
-          },
-          {
-            "ok": true,
-            "key": "fresh30",
-            "label": "تاريخ نشر حديث ≤30 يوماً",
-            "detail": "منشور 2026-12-22"
-          }
-        ],
-        "gateReasons": [
-          "المساحة مفقودة",
-          "التواصل مفقود أو غير صحيح"
-        ],
-        "gateVersion": "v6.34.1",
-        "priceSource": "بيانات المصدر المنظمة (JSON-LD)",
-        "propertyType": "شقة",
-        "v6319FixedAt": "2026-12-25T23:53:45.445Z",
-        "gateCheckedAt": "2026-12-26T00:02:01.274Z",
-        "reprocessedAt": "2026-12-26T00:01:57.108Z",
-        "currencySource": "بيانات المصدر المنظمة (JSON-LD)",
-        "reprocessVersion": "v6.31.6",
-        "priceReprocessedAt": "2026-12-25T18:21:05.911Z",
-        "priceReprocessVersion": "v6.31.8"
       }
     },
     {
@@ -4012,12 +3641,383 @@
         "gateVersion": "v6.34.1",
         "priceSource": "بيانات المصدر المنظمة (JSON-LD)",
         "propertyType": "منزل",
-        "v6319FixedAt": "2026-12-25T23:53:44.752Z",
-        "gateCheckedAt": "2026-12-26T00:02:01.274Z",
-        "reprocessedAt": "2026-12-26T00:01:57.879Z",
+        "v6319FixedAt": "2026-12-26T00:06:20.213Z",
+        "gateCheckedAt": "2026-12-26T00:08:16.960Z",
+        "reprocessedAt": "2026-12-26T00:08:12.453Z",
         "currencySource": "بيانات المصدر المنظمة (JSON-LD)",
         "reprocessVersion": "v6.31.6",
         "priceReprocessedAt": "2026-12-25T18:21:05.450Z",
+        "priceReprocessVersion": "v6.31.8"
+      }
+    },
+    {
+      "id": "c89c8174-d074-45c0-9ccf-e5dbff068503",
+      "title": "شقة عائلية للإيجار غرفتان وصالة شارع هايل",
+      "status": "pending_review",
+      "price": 80000,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/property/SA-1DBF89",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة، التواصل مفقود أو غير صحيح",
+      "fields": {
+        "area": "70",
+        "images": [
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/c89c8174-d074-45c0-9ccf-e5dbff068503/dd3e2046d054adca.jpg",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/c89c8174-d074-45c0-9ccf-e5dbff068503/c00b33c729e8d194.jpg",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/c89c8174-d074-45c0-9ccf-e5dbff068503/7a4dc82936add426.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/c89c8174-d074-45c0-9ccf-e5dbff068503/7e8cdfbbbc3f11b9.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/c89c8174-d074-45c0-9ccf-e5dbff068503/f2111e992803b31b.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/c89c8174-d074-45c0-9ccf-e5dbff068503/243d209f52fa0a30.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/c89c8174-d074-45c0-9ccf-e5dbff068503/5fbfd77d640cbf8f.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/c89c8174-d074-45c0-9ccf-e5dbff068503/d5722864f053982d.webp"
+        ],
+        "purpose": "rent",
+        "currency": "YER",
+        "district": "هايل",
+        "imageUrl": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/c89c8174-d074-45c0-9ccf-e5dbff068503/dd3e2046d054adca.jpg",
+        "postedAt": "2026-12-22T17:30:31.753Z",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "image",
+            "label": "صورة صالحة واحدة على الأقل",
+            "detail": "صورة موجودة"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+            "detail": "296 حرفاً"
+          },
+          {
+            "ok": true,
+            "key": "title",
+            "label": "عنوان عربي وصفي",
+            "detail": "شقة عائلية للإيجار غرفتان وصالة شارع هايل"
+          },
+          {
+            "ok": true,
+            "key": "price",
+            "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+            "detail": "80,000 YER ضمن النطاق (general)"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "لا تكرار مع منشور قائم",
+            "detail": "لا تكرار"
+          },
+          {
+            "ok": true,
+            "key": "images3",
+            "label": "3 صور حقيقية على الأقل",
+            "detail": "8 صور"
+          },
+          {
+            "ok": true,
+            "key": "district",
+            "label": "المدينة والحي محددان",
+            "detail": "الحي: هايل"
+          },
+          {
+            "ok": true,
+            "key": "propertyType",
+            "label": "نوع العقار محدد",
+            "detail": "شقة"
+          },
+          {
+            "ok": true,
+            "key": "purpose",
+            "label": "الغرض بيع أو إيجار",
+            "detail": "محدد"
+          },
+          {
+            "ok": false,
+            "key": "area",
+            "label": "المساحة بالمتر أو اللبنة",
+            "detail": "المساحة مفقودة"
+          },
+          {
+            "ok": false,
+            "key": "contact",
+            "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+            "detail": "التواصل مفقود أو غير صحيح"
+          },
+          {
+            "ok": true,
+            "key": "description60",
+            "label": "وصف حقيقي ≥60 حرفاً",
+            "detail": "296 حرفاً"
+          },
+          {
+            "ok": true,
+            "key": "fresh30",
+            "label": "تاريخ نشر حديث ≤30 يوماً",
+            "detail": "منشور 2026-12-22"
+          }
+        ],
+        "gateReasons": [
+          "المساحة مفقودة",
+          "التواصل مفقود أو غير صحيح"
+        ],
+        "gateVersion": "v6.34.1",
+        "priceSource": "نص الإعلان",
+        "propertyType": "شقة",
+        "v6319FixedAt": "2026-12-26T00:06:20.714Z",
+        "gateCheckedAt": "2026-12-26T00:08:16.960Z",
+        "reprocessedAt": "2026-12-26T00:08:09.466Z",
+        "currencySource": "نص الإعلان",
+        "reprocessVersion": "v6.31.6",
+        "priceReprocessedAt": "2026-12-25T18:21:05.011Z",
+        "priceReprocessVersion": "v6.31.8"
+      }
+    },
+    {
+      "id": "2e5d59f5-a6c3-42e9-bae6-c3018d85f043",
+      "title": "بيت للبيع في ذمار 48 مليون",
+      "status": "pending_review",
+      "price": 48000000,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/property/SA-5FC947",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "بوابة الجودة v6.36.0 — محجوز: التواصل مفقود أو غير صحيح",
+      "fields": {
+        "area": "2 لبنة",
+        "images": [
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/8fb67d78de372589.jpg",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/d8f07407c3ee4c69.jpg",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/7a4dc82936add426.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/9c42b0c4031ac35b.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/160c4fd3c327aca6.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/d2e88b417b0cd5e6.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/bc4d7857da88a3c2.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/85aeda1ae4b827d8.webp"
+        ],
+        "purpose": "sale",
+        "currency": "YER",
+        "district": "شارع بعرض",
+        "imageUrl": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2e5d59f5-a6c3-42e9-bae6-c3018d85f043/8fb67d78de372589.jpg",
+        "postedAt": "2026-12-16T06:06:26.103Z",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "image",
+            "label": "صورة صالحة واحدة على الأقل",
+            "detail": "صورة موجودة"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+            "detail": "478 حرفاً"
+          },
+          {
+            "ok": true,
+            "key": "title",
+            "label": "عنوان عربي وصفي",
+            "detail": "بيت للبيع في ذمار 48 مليون"
+          },
+          {
+            "ok": true,
+            "key": "price",
+            "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+            "detail": "48,000,000 YER ضمن النطاق (general)"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "لا تكرار مع منشور قائم",
+            "detail": "لا تكرار"
+          },
+          {
+            "ok": true,
+            "key": "images3",
+            "label": "3 صور حقيقية على الأقل",
+            "detail": "8 صور"
+          },
+          {
+            "ok": true,
+            "key": "district",
+            "label": "المدينة والحي محددان",
+            "detail": "الحي: شارع بعرض"
+          },
+          {
+            "ok": true,
+            "key": "propertyType",
+            "label": "نوع العقار محدد",
+            "detail": "منزل"
+          },
+          {
+            "ok": true,
+            "key": "purpose",
+            "label": "الغرض بيع أو إيجار",
+            "detail": "محدد"
+          },
+          {
+            "ok": true,
+            "key": "area",
+            "label": "المساحة بالمتر أو اللبنة",
+            "detail": "مذكورة"
+          },
+          {
+            "ok": false,
+            "key": "contact",
+            "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+            "detail": "التواصل مفقود أو غير صحيح"
+          },
+          {
+            "ok": true,
+            "key": "description60",
+            "label": "وصف حقيقي ≥60 حرفاً",
+            "detail": "478 حرفاً"
+          },
+          {
+            "ok": true,
+            "key": "fresh30",
+            "label": "تاريخ نشر حديث ≤30 يوماً",
+            "detail": "منشور 2026-12-16"
+          }
+        ],
+        "gateReasons": [
+          "التواصل مفقود أو غير صحيح"
+        ],
+        "gateVersion": "v6.34.1",
+        "priceSource": "نص الإعلان",
+        "propertyType": "منزل",
+        "v6319FixedAt": "2026-12-26T00:06:19.707Z",
+        "gateCheckedAt": "2026-12-26T00:08:16.960Z",
+        "reprocessedAt": "2026-12-26T00:08:08.163Z",
+        "currencySource": "قاعدة موثقة: أسعار sakank.com بالريال اليمني",
+        "reprocessVersion": "v6.31.6",
+        "priceReprocessedAt": "2026-12-25T18:21:04.593Z",
+        "priceReprocessVersion": "v6.31.8"
+      }
+    },
+    {
+      "id": "7ac2459a-107f-4ebd-ab72-a88cfeb8552c",
+      "title": "شقة عائلية للإيجار في شارع هايل الرئيسي",
+      "status": "pending_review",
+      "price": 120000,
+      "currency": "YER",
+      "contact_phone": null,
+      "source_url": "https://sakank.com/ar/property/SA-519B0D",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة، التواصل مفقود أو غير صحيح",
+      "fields": {
+        "area": "100",
+        "images": [
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7ac2459a-107f-4ebd-ab72-a88cfeb8552c/d91a564423183e9a.jpg",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7ac2459a-107f-4ebd-ab72-a88cfeb8552c/e7b15644055e08e7.jpg",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7ac2459a-107f-4ebd-ab72-a88cfeb8552c/7a4dc82936add426.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7ac2459a-107f-4ebd-ab72-a88cfeb8552c/743fa704167b1014.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7ac2459a-107f-4ebd-ab72-a88cfeb8552c/16afbd024e43f9d0.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7ac2459a-107f-4ebd-ab72-a88cfeb8552c/a3667c53ec903215.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7ac2459a-107f-4ebd-ab72-a88cfeb8552c/80a075cb7c73b7b5.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7ac2459a-107f-4ebd-ab72-a88cfeb8552c/eaabbdafee1206cb.webp"
+        ],
+        "purpose": "rent",
+        "currency": "YER",
+        "district": "هايل",
+        "imageUrl": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/7ac2459a-107f-4ebd-ab72-a88cfeb8552c/d91a564423183e9a.jpg",
+        "postedAt": "2026-12-22T16:48:28.341Z",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "image",
+            "label": "صورة صالحة واحدة على الأقل",
+            "detail": "صورة موجودة"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+            "detail": "287 حرفاً"
+          },
+          {
+            "ok": true,
+            "key": "title",
+            "label": "عنوان عربي وصفي",
+            "detail": "شقة عائلية للإيجار في شارع هايل الرئيسي"
+          },
+          {
+            "ok": true,
+            "key": "price",
+            "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+            "detail": "120,000 YER ضمن النطاق (general)"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "لا تكرار مع منشور قائم",
+            "detail": "لا تكرار"
+          },
+          {
+            "ok": true,
+            "key": "images3",
+            "label": "3 صور حقيقية على الأقل",
+            "detail": "8 صور"
+          },
+          {
+            "ok": true,
+            "key": "district",
+            "label": "المدينة والحي محددان",
+            "detail": "الحي: هايل"
+          },
+          {
+            "ok": true,
+            "key": "propertyType",
+            "label": "نوع العقار محدد",
+            "detail": "شقة"
+          },
+          {
+            "ok": true,
+            "key": "purpose",
+            "label": "الغرض بيع أو إيجار",
+            "detail": "محدد"
+          },
+          {
+            "ok": false,
+            "key": "area",
+            "label": "المساحة بالمتر أو اللبنة",
+            "detail": "المساحة مفقودة"
+          },
+          {
+            "ok": false,
+            "key": "contact",
+            "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+            "detail": "التواصل مفقود أو غير صحيح"
+          },
+          {
+            "ok": true,
+            "key": "description60",
+            "label": "وصف حقيقي ≥60 حرفاً",
+            "detail": "287 حرفاً"
+          },
+          {
+            "ok": true,
+            "key": "fresh30",
+            "label": "تاريخ نشر حديث ≤30 يوماً",
+            "detail": "منشور 2026-12-22"
+          }
+        ],
+        "gateReasons": [
+          "المساحة مفقودة",
+          "التواصل مفقود أو غير صحيح"
+        ],
+        "gateVersion": "v6.34.1",
+        "priceSource": "بيانات المصدر المنظمة (JSON-LD)",
+        "propertyType": "شقة",
+        "v6319FixedAt": "2026-12-26T00:06:20.400Z",
+        "gateCheckedAt": "2026-12-26T00:08:16.960Z",
+        "reprocessedAt": "2026-12-26T00:08:10.974Z",
+        "currencySource": "بيانات المصدر المنظمة (JSON-LD)",
+        "reprocessVersion": "v6.31.6",
+        "priceReprocessedAt": "2026-12-25T18:21:05.911Z",
         "priceReprocessVersion": "v6.31.8"
       }
     },
