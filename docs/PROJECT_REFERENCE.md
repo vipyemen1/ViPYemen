@@ -304,3 +304,40 @@ git push origin v6.36.0-rc.2
 - الإصدار الحالي في الملفات: `6.32.0` (package.json + native/app.json + apps/admin-app/app.json، versionCode 6320000). أعمال v6.33.0–v6.40.1 منشورة على الويب ضمن نفس الإصدار (لم يُرفع رقم الإصدار في الملفات؛ CI يشتقه من الوسم).
 - حزمة v6.36.0-rc.2 جاهزة للتوثيق والهيكل؛ البناء الفعلي happens in CI on tag push.
 - v7.0.0 غير جاهز (0/7 شروط).
+
+## تحديث v6.36.0-rc.2 — أتمتة الإصدار من GitHub (2026-12-26)
+
+### 1) التغييرات
+- `.github/workflows/release.yml`: أُضيف `workflow_dispatch` بمدخل `version` (اختياري). عند تشغيله:
+  - يقرأ `inputs.version` (أو الوسم/الفرع) ويحدد TAG.
+  - يمنع `v7.*` ومنع إعادة إصدار وسم موجود (`git ls-remote --tags`).
+  - ينشئ الوسم (`git tag -a` + `git push origin`) إن لم يوجد.
+  - يبني كل الملفات (web, android, admin, windows) ويُرفقها بالإصدار.
+- `VERSION`: ملف جديد (سطر واحد: `6.36.0-rc.2`) — مصدر رقم الإصدار للأتمتة.
+- `.github/workflows/release-on-pr-merge.yml`: جديد. عند دمج PR يحمل وسم `release`:
+  - يقرأ `VERSION`، يتحقق من صحة الرقم، يمنع `v7.*`.
+  - يتحقق من عدم وجود الوسم (لمنع إعادة الإصدار).
+  - يشغّل `release.yml` عبر `gh workflow run` بمدخل `version`.
+- الصلاحيات: `contents: write` (للوسم) + `actions: write` (لتشغيل workflow).
+
+### 2) كيف تُصدر v6.36.0-rc.2
+**الخيار أ (زر واحد في Actions):**
+1. GitHub → Actions → "Build & Release ViP Yemen" → Run workflow.
+2. في حقل `version` أدخل `6.36.0-rc.2` (أو اتركه فارغاً لاستخدام package.json).
+3. Run workflow. سينشئ الوسم والإصدار ويبني كل الملفات.
+
+**الخيار ب (دمج PR):**
+1. أضف وسم `release` إلى PR #69.
+2. ادمجه. سير `release-on-pr-merge.yml` يقرأ `VERSION` (6.36.0-rc.2) ويُشغّل `release.yml` تلقائياً.
+
+### 3) منع إعادة الإصدار
+- `release.yml`: `git ls-remote --tags origin $TAG` → إذا وُجد، فشل (exit 1).
+- `release-on-pr-merge.yml`: نفس الفحص قبل تشغيل `release.yml`.
+- `v7.*`: محظور في كلا السيرين.
+
+### 4) رابط الإصدار (بعد التشغيل)
+`https://github.com/vipyemen1/ViPYemen/releases/tag/v6.36.0-rc.2`
+
+### 5) حالة
+- التغييرات committed محلياً (commit سيُنشأ). PR #69 مفتوح للدمج.
+- v7.0.0 غير جاهز (0/7 شروط). لا وسم v7.0.0.
