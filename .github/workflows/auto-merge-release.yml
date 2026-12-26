@@ -1,0 +1,72 @@
+name: Auto-merge release PRs
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  auto-merge:
+    name: Enable auto-merge for release PRs
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Add release label if VERSION changed
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            // Check if PR touches VERSION or version files
+            const { data: files } = await github.rest.pulls.listFiles({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: pr.number,
+            });
+            const versionFiles = ['VERSION', 'package.json', 'native/app.json', 'apps/admin-app/app.json', 'apps/windows-app/package.json'];
+            const touchesVersion = files.some(f => versionFiles.includes(f.filename));
+            const hasLabel = pr.labels.some(l => l.name === 'release');
+            if (touchesVersion && !hasLabel) {
+              await github.rest.issues.addLabels({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: pr.number,
+                labels: ['release'],
+              });
+              console.log('Added release label (VERSION changed).');
+            } else if (hasLabel) {
+              console.log('PR already has release label.');
+            } else {
+              console.log('No version files changed; skipping.');
+            }
+
+      - name: Enable auto-merge
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            // Re-fetch PR to get updated labels
+            const { data: prData } = await github.rest.pulls.get({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: pr.number,
+            });
+            const hasRelease = prData.labels.some(l => l.name === 'release');
+            if (!hasRelease) {
+              console.log('No release label; skipping auto-merge.');
+              return;
+            }
+            try {
+              await github.rest.pulls.enableAutoMerge({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                pull_number: pr.number,
+                merge_method: 'merge',
+              });
+              console.log('Auto-merge enabled for PR #' + pr.number);
+            } catch (e) {
+              console.log('Could not enable auto-merge: ' + e.message);
+              console.log('Ensure "Allow auto-merge" is enabled in repo Settings → General.');
+            }
