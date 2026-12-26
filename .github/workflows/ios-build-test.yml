@@ -1,4 +1,6 @@
 name: iOS Build Test (standalone)
+# Run this workflow alone before any full release. Pushes from GITHUB_TOKEN do not
+# trigger push workflows, so release-on-pr-merge.yml dispatches it explicitly.
 
 on:
   workflow_dispatch:

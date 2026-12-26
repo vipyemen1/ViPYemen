@@ -67,3 +67,29 @@ jobs:
             --ref main \
             -f version="$VERSION"
           echo "Triggered release.yml with version $VERSION."
+
+  ios-test:
+    name: Trigger standalone iOS build test if iOS workflow changed
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      pull-requests: read
+    steps:
+      - name: Dispatch ios-build-test when iOS workflow or analysis script changed
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          # Pushes made by GITHUB_TOKEN do not trigger push workflows, so dispatch the
+          # standalone iOS build test explicitly when its files changed.
+          FILES="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files?per_page=100" --jq '.[].filename')"
+          echo "$FILES"
+          if printf '%s\n' "$FILES" | grep -qE '^\.github/(workflows/ios-build-test\.yml|scripts/analyze-ios-build\.sh)$'; then
+            gh workflow run ios-build-test.yml --repo "$GITHUB_REPOSITORY" --ref main
+            echo "Dispatched ios-build-test.yml for main."
+          else
+            echo "iOS workflow/scripts not touched; skipping ios-build-test dispatch."
+          fi
