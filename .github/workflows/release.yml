@@ -477,7 +477,7 @@ jobs:
   ios:
     name: iOS · unsigned IPA + simulator build
     needs: meta
-    runs-on: macos-latest
+    runs-on: macos-13
     timeout-minutes: 45
     env:
       VIP_VERSION_NAME: ${{ needs.meta.outputs.version }}
