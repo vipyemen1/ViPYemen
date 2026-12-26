@@ -5,6 +5,11 @@ on:
     types: [opened, synchronize, reopened, labeled]
   check_run:
     types: [completed]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: 'PR number to merge'
+        required: false
 
 jobs:
   label-and-enable:
@@ -70,8 +75,65 @@ jobs:
               console.log('Auto-merge enabled for PR #' + pr.number);
             } catch (e) {
               console.log('Could not enable auto-merge: ' + e.message);
-              console.log('Ensure "Allow auto-merge" is enabled in repo Settings -> General.');
             }
+
+  merge-after-ci:
+    if: github.event_name == 'pull_request'
+    name: Merge release PR after CI passes (Workers Builds ignored)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      pull-requests: write
+      checks: read
+    steps:
+      - name: Poll CI checks and merge
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const prNumber = context.payload.pull_request.number;
+            const sha = context.payload.pull_request.head.sha;
+            const requiredChecks = ['Web build and checks', 'Native app checks'];
+            const sleep = ms => new Promise(r => setTimeout(r, ms));
+            let merged = false;
+            for (let i = 0; i < 60; i++) {
+              const { data: prData } = await github.rest.pulls.get({
+                owner: context.repo.owner, repo: context.repo.repo, pull_number: prNumber,
+              });
+              if (prData.merged) { console.log('PR already merged.'); merged = true; break; }
+              if (prData.state !== 'open') { console.log('PR not open; stop.'); break; }
+              const { data: checks } = await github.rest.checks.listForRef({
+                owner: context.repo.owner, repo: context.repo.repo, ref: sha,
+              });
+              const allPassed = requiredChecks.every(name => {
+                const runs = (checks.check_runs || []).filter(c => c.name === name);
+                return runs.length > 0 && runs.every(r => r.conclusion === 'success');
+              });
+              if (allPassed) {
+                // ensure release label
+                const hasRelease = (prData.labels || []).some(l => l.name === 'release');
+                if (!hasRelease) {
+                  await github.rest.issues.addLabels({
+                    owner: context.repo.owner, repo: context.repo.repo,
+                    issue_number: prNumber, labels: ['release'],
+                  });
+                }
+                try {
+                  await github.rest.pulls.merge({
+                    owner: context.repo.owner, repo: context.repo.repo,
+                    pull_number: prNumber, merge_method: 'merge',
+                  });
+                  console.log('Merged PR #' + prNumber + ' (CI passed; Workers Builds ignored).');
+                  merged = true;
+                } catch (e) {
+                  console.log('Merge failed: ' + e.message);
+                }
+                break;
+              }
+              console.log('Waiting for CI checks... attempt ' + (i + 1));
+              await sleep(15000);
+            }
+            if (!merged) console.log('Did not merge within polling window.');
 
   merge-when-ci-ready:
     if: github.event_name == 'check_run' && github.event.check_run.conclusion == 'success'
@@ -89,48 +151,31 @@ jobs:
           script: |
             const sha = context.payload.check_run.head_sha;
             const { data: prs } = await github.rest.repos.listPullRequestsAssociatedWithCommit({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              commit_sha: sha,
+              owner: context.repo.owner, repo: context.repo.repo, commit_sha: sha,
             });
             const openPrs = (prs || []).filter(p => p.state === 'open');
-            if (openPrs.length === 0) {
-              console.log('No open PRs for commit ' + sha);
-              return;
-            }
+            if (openPrs.length === 0) { console.log('No open PRs for commit ' + sha); return; }
             const requiredChecks = ['Web build and checks', 'Native app checks'];
             for (const pr of openPrs) {
               const { data: prData } = await github.rest.pulls.get({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                pull_number: pr.number,
+                owner: context.repo.owner, repo: context.repo.repo, pull_number: pr.number,
               });
               const hasRelease = (prData.labels || []).some(l => l.name === 'release');
-              if (!hasRelease) {
-                console.log('PR #' + pr.number + ' has no release label; skipping.');
-                continue;
-              }
+              if (!hasRelease) { console.log('PR #' + pr.number + ' no release label; skipping.'); continue; }
               const { data: checks } = await github.rest.checks.listForRef({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                ref: sha,
+                owner: context.repo.owner, repo: context.repo.repo, ref: sha,
               });
               const allPassed = requiredChecks.every(name => {
                 const runs = (checks.check_runs || []).filter(c => c.name === name);
                 return runs.length > 0 && runs.every(r => r.conclusion === 'success');
               });
-              if (!allPassed) {
-                console.log('Not all required CI checks passed for PR #' + pr.number + '; waiting.');
-                continue;
-              }
+              if (!allPassed) { console.log('Not all CI checks passed for PR #' + pr.number + '; waiting.'); continue; }
               try {
                 await github.rest.pulls.merge({
-                  owner: context.repo.owner,
-                  repo: context.repo.repo,
-                  pull_number: pr.number,
-                  merge_method: 'merge',
+                  owner: context.repo.owner, repo: context.repo.repo,
+                  pull_number: pr.number, merge_method: 'merge',
                 });
-                console.log('Merged PR #' + pr.number + ' (CI checks passed; Workers Builds ignored).');
+                console.log('Merged PR #' + pr.number + ' (CI passed; Workers Builds ignored).');
               } catch (e) {
                 console.log('Merge failed for PR #' + pr.number + ': ' + e.message);
               }
