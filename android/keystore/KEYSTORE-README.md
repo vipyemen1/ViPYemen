@@ -22,7 +22,7 @@ rotated** (owner decision): same package, same fingerprint, same signature.
 | SHA-256 fingerprint (colon form) | `FD:AE:0D:25:93:F7:96:46:DD:07:7C:23:52:D1:68:2C:BE:9F:CC:3D:27:17:2A:6D:8E:F9:15:3E:A7:65:F4:8B` |
 
 ## How CI signs
-1. CI restores the keystore **only** from GitHub Secrets (`VIP_KEYSTORE_B64`).
+1. CI restores the keystore **only** from GitHub Secrets (`ANDROID_KEYSTORE_B64`).
 2. Passwords and alias come from Secrets (`STOREPASSWORD` / `KEYPASSWORD`, `KEYALIAS`).
 3. There is **no fallback to a file in the repository**.
 4. The pre-publish gate (`verify-apk.sh`) fails the build if the APK certificate

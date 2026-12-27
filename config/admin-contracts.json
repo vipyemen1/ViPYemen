@@ -907,6 +907,46 @@
       "reads": [
         "ok"
       ]
+    },
+    "api.promotions.fullControl": {
+      "type": "object",
+      "returns": [],
+      "reads": []
+    },
+    "api.promotions.auditLog": {
+      "type": "object",
+      "returns": [],
+      "reads": []
+    },
+    "api.promotions.commissionReport": {
+      "type": "object",
+      "returns": [],
+      "reads": []
+    },
+    "api.promotions.updateListingFull": {
+      "type": "object",
+      "returns": [],
+      "reads": []
+    },
+    "api.promotions.setListingState": {
+      "type": "object",
+      "returns": [],
+      "reads": []
+    },
+    "api.promotions.saveCommissionConfig": {
+      "type": "object",
+      "returns": [],
+      "reads": []
+    },
+    "api.promotions.saveListingCommission": {
+      "type": "object",
+      "returns": [],
+      "reads": []
+    },
+    "api.promotions.collectCommission": {
+      "type": "object",
+      "returns": [],
+      "reads": []
     }
   }
 }

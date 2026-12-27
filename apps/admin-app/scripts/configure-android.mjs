@@ -15,12 +15,12 @@ if (!existsSync(appGradle)) {
   process.exit(1);
 }
 
-if (process.env.VIP_KEYSTORE_B64) {
+if (process.env.ANDROID_KEYSTORE_B64) {
   mkdirSync(keystoreDir, { recursive: true });
-  writeFileSync(keystorePath, Buffer.from(process.env.VIP_KEYSTORE_B64, "base64"));
-  console.log("[admin] release keystore restored from VIP_KEYSTORE_B64");
+  writeFileSync(keystorePath, Buffer.from(process.env.ANDROID_KEYSTORE_B64, "base64"));
+  console.log("[admin] release keystore restored from ANDROID_KEYSTORE_B64");
 } else if (!existsSync(keystorePath)) {
-  console.error("[admin] VIP_KEYSTORE_B64 secret is required; the repository never supplies the keystore.");
+  console.error("[admin] ANDROID_KEYSTORE_B64 secret is required; the repository never supplies the keystore.");
   process.exit(1);
 }
 
@@ -30,10 +30,10 @@ if (!existsSync(keystorePath)) {
 }
 
 const missingSigningInputs = [
-  "VIP_KEYSTORE_FILE",
-  "VIP_KEYSTORE_PASSWORD",
-  "VIP_KEY_ALIAS",
-  "VIP_KEY_PASSWORD",
+  "ANDROID_KEYSTORE_FILE",
+  "ANDROID_STORE_PASSWORD",
+  "ANDROID_KEY_ALIAS",
+  "ANDROID_KEY_PASSWORD",
 ].filter((name) => !process.env[name]?.trim());
 if (missingSigningInputs.length) {
   console.error(`[admin] missing required release signing inputs: ${missingSigningInputs.join(", ")}`);
@@ -51,10 +51,10 @@ if (!gradle.includes("vipRelease")) {
     /signingConfigs\s*\{/,
     `signingConfigs {
         vipRelease {
-            storeFile file(System.getenv("VIP_KEYSTORE_FILE") ?: "../keystore/release.p12")
-            storePassword System.getenv("VIP_KEYSTORE_PASSWORD")
-            keyAlias System.getenv("VIP_KEY_ALIAS")
-            keyPassword System.getenv("VIP_KEY_PASSWORD")
+            storeFile file(System.getenv("ANDROID_KEYSTORE_FILE") ?: "../keystore/release.p12")
+            storePassword System.getenv("ANDROID_STORE_PASSWORD")
+            keyAlias System.getenv("ANDROID_KEY_ALIAS")
+            keyPassword System.getenv("ANDROID_KEY_PASSWORD")
             enableV1Signing true
             enableV2Signing true
             enableV3Signing true

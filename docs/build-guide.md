@@ -15,7 +15,7 @@
 2. `cd native && npm ci`
 3. ضبط الإصدار: `VIP_VERSION_NAME=X.Y.Z VIP_VERSION_CODE=XXXXXXX npm run version:set`
 4. `npx expo prebuild --platform android --no-install --clean`
-5. انسخ keystore الرسمي إلى `native/android/keystore/` واضبط متغيرات `VIP_KEYSTORE_*`.
+5. انسخ keystore الرسمي إلى `native/android/keystore/` واضبط متغيرات `ANDROID_KEYSTORE_*`.
 6. `cd android && ./gradlew assembleRelease bundleRelease`
 
 > تحذير: لا تبني APK من الهاتف. لا تستخدم GitHub Actions بدون الأسرار/keystore الصحيحة. أي بناء يجب أن ينتج نفس التوقيع.

@@ -46,9 +46,9 @@ npx expo export --platform android
 cd native
 VIP_VERSION_NAME=6.20.4 VIP_VERSION_CODE=6200004 npm run version:set
 npx expo prebuild --platform android --no-install --clean
-VIP_KEYSTORE_FILE="$PWD/android/keystore/vipyemen-release.p12" \
-VIP_KEYSTORE_PASSWORD="<secret>" VIP_KEY_ALIAS="vipyemen" \
-VIP_KEY_PASSWORD="<secret>" VIP_VERSION_NAME=6.20.4 \
+ANDROID_KEYSTORE_FILE="$PWD/android/keystore/vipyemen-release.p12" \
+ANDROID_STORE_PASSWORD="<secret>" ANDROID_KEY_ALIAS="vipyemen" \
+ANDROID_KEY_PASSWORD="<secret>" VIP_VERSION_NAME=6.20.4 \
 VIP_VERSION_CODE=6200004 npm run android:configure
 cd android && ./gradlew assembleRelease bundleRelease
 ```

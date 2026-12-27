@@ -64,11 +64,11 @@ jobs:
     env:
       VIP_VERSION_NAME: "6.30.3"
       VIP_VERSION_CODE: "6301001"
-      VIP_KEYSTORE_FILE: ${{ github.workspace }}/native/android/keystore/vipyemen-release.p12
-      VIP_KEYSTORE_B64: ${{ secrets.VIP_KEYSTORE_BASE64 }}
-      VIP_KEYSTORE_PASSWORD: ${{ secrets.STOREPASSWORD || secrets.KEYPASSWORD }}
-      VIP_KEY_PASSWORD: ${{ secrets.KEYPASSWORD || secrets.STOREPASSWORD }}
-      VIP_KEY_ALIAS: ${{ secrets.KEYALIAS }}
+      ANDROID_KEYSTORE_FILE: ${{ github.workspace }}/native/android/keystore/vipyemen-release.p12
+      ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+      ANDROID_STORE_PASSWORD: ${{ secrets.STOREPASSWORD || secrets.KEYPASSWORD }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.KEYPASSWORD || secrets.STOREPASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS || secrets.KEYALIAS }}
       EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL || vars.EXPO_PUBLIC_SUPABASE_URL || '' }}
       EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY || vars.EXPO_PUBLIC_SUPABASE_ANON_KEY || '' }}
       NODE_ENV: production
@@ -169,10 +169,10 @@ jobs:
         run: npx expo prebuild --platform android --no-install
       - name: Build signed admin APK/AAB with existing script
         env:
-          VIP_KEYSTORE_BASE64: ${{ secrets.VIP_KEYSTORE_BASE64 }}
-          VIP_KEYSTORE_PASSWORD: ${{ secrets.STOREPASSWORD || secrets.KEYPASSWORD }}
-          VIP_KEY_ALIAS: ${{ secrets.KEYALIAS }}
-          VIP_KEY_PASSWORD: ${{ secrets.KEYPASSWORD || secrets.STOREPASSWORD }}
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.STOREPASSWORD || secrets.KEYPASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS || secrets.KEYALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.KEYPASSWORD || secrets.STOREPASSWORD }}
         run: bash .github/scripts/build-admin-apk.sh
       - name: Copy Admin AAB
         run: |
@@ -283,7 +283,7 @@ jobs:
       contents: write
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      KEY_ALIAS: ${{ secrets.KEYALIAS }}
+      KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS || secrets.KEYALIAS }}
     steps:
       - uses: actions/download-artifact@v8
         with:

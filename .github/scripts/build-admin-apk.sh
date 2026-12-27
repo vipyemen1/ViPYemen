@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Build the signed admin APK/AAB with the same institutional keystore.
 # Used by the `admin` job in .github/workflows/release.yml.
-# Env: VIP_VERSION_NAME, VIP_VERSION_CODE, VIP_KEYSTORE_B64,
-#      VIP_KEYSTORE_PASSWORD, VIP_KEY_ALIAS, VIP_KEY_PASSWORD, ANDROID_HOME.
-# The keystore comes from the VIP_KEYSTORE_B64 secret only (never from the repo).
+# Env: VIP_VERSION_NAME, VIP_VERSION_CODE, ANDROID_KEYSTORE_B64,
+#      ANDROID_STORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD, ANDROID_HOME.
+# The keystore comes from the ANDROID_KEYSTORE_B64 secret only (never from the repo).
 set -euo pipefail
 touch /tmp/admin-gradle.log
 
@@ -23,21 +23,21 @@ test -f android/app/build.gradle || { echo "::error::Android project missing; ru
 
 mkdir -p android/keystore
 STORE_FILE="$ROOT/apps/admin-app/android/keystore/release.p12"
-: "${VIP_KEYSTORE_B64:?VIP_KEYSTORE_B64 secret is required}"
-CLEANED=$(printf '%s' "$VIP_KEYSTORE_B64" | tr -d '\n\r[:space:]')
+: "${ANDROID_KEYSTORE_B64:?ANDROID_KEYSTORE_B64 secret is required}"
+CLEANED=$(printf '%s' "$ANDROID_KEYSTORE_B64" | tr -d '\n\r[:space:]')
 printf '%s' "$CLEANED" | base64 -d > "$STORE_FILE"
 test -s "$STORE_FILE" || { echo "::error::Official release keystore could not be restored."; exit 1; }
-test -n "${VIP_KEYSTORE_PASSWORD:-}" || { echo "::error::Missing official keystore password."; exit 1; }
-test -n "${VIP_KEY_ALIAS:-}" || { echo "::error::Missing official key alias."; exit 1; }
-test -n "${VIP_KEY_PASSWORD:-}" || { echo "::error::Missing official key password."; exit 1; }
+test -n "${ANDROID_STORE_PASSWORD:-}" || { echo "::error::Missing official keystore password."; exit 1; }
+test -n "${ANDROID_KEY_ALIAS:-}" || { echo "::error::Missing official key alias."; exit 1; }
+test -n "${ANDROID_KEY_PASSWORD:-}" || { echo "::error::Missing official key password."; exit 1; }
 
-if ! keytool -list -keystore "$STORE_FILE" -storepass "$VIP_KEYSTORE_PASSWORD" -alias "$VIP_KEY_ALIAS" >/dev/null; then
-  echo "::error::keytool verification failed for alias=$VIP_KEY_ALIAS"
+if ! keytool -list -keystore "$STORE_FILE" -storepass "$ANDROID_STORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null; then
+  echo "::error::keytool verification failed for alias=$ANDROID_KEY_ALIAS"
   exit 1
 fi
 echo "keystore OK"
 
-export VIP_KEYSTORE_FILE="$STORE_FILE"
+export ANDROID_KEYSTORE_FILE="$STORE_FILE"
 export VIP_VERSION_NAME VIP_VERSION_CODE
 node scripts/configure-android.mjs
 

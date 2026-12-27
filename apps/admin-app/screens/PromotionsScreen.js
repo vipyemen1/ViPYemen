@@ -13,6 +13,7 @@ import { useLiveRefresh } from '../lib/useLive';
  *         offers, ads, contact_messages.
  */
 const TABS = [
+  { key: 'control', label: 'التحكم الكامل' },
   { key: 'publishers', label: 'الناشرون' },
   { key: 'verifications', label: 'التحققات' },
   { key: 'board', label: 'العروض والإعلانات' },
@@ -229,6 +230,8 @@ export default function PromotionsScreen() {
 
       {loading ? <ActivityIndicator color={C.gold400} /> : null}
 
+      {tab === 'control' ? <ListingsControl /> : null}
+
       {tab === 'publishers' ? (
         <View>
           <View style={ui.card}>
@@ -371,5 +374,405 @@ export default function PromotionsScreen() {
         </View>
       ) : null}
     </ScrollView>
+  );
+}
+
+
+const CAT_OPTIONS = [
+  { key: 'all', label: 'كل الأقسام' }, { key: 'realestate', label: 'العقاري' },
+  { key: 'jobs', label: 'التوظيف' }, { key: 'market', label: 'السوق' }, { key: 'emarket', label: 'التسويق الإلكتروني' },
+];
+const ST_OPTIONS = [
+  { key: 'all', label: 'كل الحالات' }, { key: 'active', label: 'منشور' }, { key: 'pending_review', label: 'بانتظار الاعتماد' },
+  { key: 'archived', label: 'موقوف' }, { key: 'rejected', label: 'مرفوض' },
+];
+const CAT_AR = { realestate: 'العقاري', jobs: 'التوظيف', market: 'السوق', emarket: 'التسويق الإلكتروني' };
+const normCat = (c) => {
+  const v = String(c || '').toLowerCase();
+  if (['e_marketing', 'emarketing', 'marketing', 'digital', 'emarket'].includes(v)) return 'emarket';
+  if (['real_estate', 'realestate', 'aqar'].includes(v)) return 'realestate';
+  if (['jobs', 'job'].includes(v)) return 'jobs';
+  if (['market', 'souq'].includes(v)) return 'market';
+  return v || 'market';
+};
+const imagesOf = (l) => {
+  const f = l?.fields || {};
+  if (Array.isArray(f.images) && f.images.length) return f.images.filter(Boolean);
+  if (l?.image_url) return [l.image_url];
+  if (f.imageUrl) return [f.imageUrl];
+  return [];
+};
+
+function ListingsControl() {
+  const [sub, setSub] = useState('list');
+  const [rows, setRows] = useState([]);
+  const [logs, setLogs] = useState([]);
+  const [rates, setRates] = useState({ realestate: { type: 'percent', value: 0 }, jobs: { type: 'percent', value: 0 }, market: { type: 'percent', value: 0 }, emarket: { type: 'percent', value: 0 } });
+  const [cat, setCat] = useState('all');
+  const [st, setSt] = useState('all');
+  const [search, setSearch] = useState('');
+  const [editing, setEditing] = useState(null);
+  const [form, setForm] = useState(null);
+  const [images, setImages] = useState([]);
+  const [imgUrl, setImgUrl] = useState('');
+  const [replaceIdx, setReplaceIdx] = useState(null);
+  const [rejectId, setRejectId] = useState(null);
+  const [rejectReason, setRejectReason] = useState('');
+  const [ovId, setOvId] = useState(null);
+  const [ovType, setOvType] = useState('percent');
+  const [ovValue, setOvValue] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  async function loadAll() {
+    setLoading(true);
+    try {
+      await requireAdmin();
+      const sb = getSupabase();
+      const [ls, cfg, lg] = await Promise.all([
+        sb.from('listings').select('*').order('updated_at', { ascending: false }).limit(500),
+        sb.from('app_config').select('value').eq('key', 'commission_rates').maybeSingle(),
+        sb.from('admin_audit_logs').select('*').order('created_at', { ascending: false }).limit(200),
+      ]);
+      if (ls.error) throw ls.error;
+      setRows(ls.data || []);
+      if (cfg?.data?.value && typeof cfg.data.value === 'object') {
+        setRates({ realestate: { type: 'percent', value: 0 }, jobs: { type: 'percent', value: 0 }, market: { type: 'percent', value: 0 }, emarket: { type: 'percent', value: 0 }, ...cfg.data.value });
+      }
+      setLogs(lg?.data || []);
+      setMsg('');
+    } catch (e) { setMsg(String(e?.message || e)); } finally { setLoading(false); }
+  }
+  useEffect(() => { loadAll(); }, []);
+
+  async function audit(action, id, details) {
+    try { await getSupabase().rpc('admin_audit', { p_action: action, p_entity_type: 'listing', p_entity_id: String(id || ''), p_details: details || {} }); } catch (_) { /* best effort */ }
+  }
+  async function notify(row, title, message) {
+    try {
+      await getSupabase().from('notifications').insert({ title, message, category: 'listing', target_type: row?.user_id ? 'user' : 'all', target_user_id: row?.user_id || null, payload: { listing_id: row?.id || null, kind: 'listing_update' } });
+    } catch (_) { /* best effort */ }
+  }
+
+  function openEdit(l) {
+    setEditing(l);
+    setImages(imagesOf(l));
+    setImgUrl(''); setReplaceIdx(null);
+    setForm({
+      title: l.title || '', description: l.description || '', price: l.price != null ? String(l.price) : '', currency: l.currency || 'USD',
+      city: l.city || '', address: l.address || l.location || '', contact_name: l.contact_name || '',
+      contact_phone: l.contact_phone || l.phone || '', contact_whatsapp: l.contact_whatsapp || l.whatsapp || '',
+      contact_email: l.contact_email || '', category: normCat(l.category), featured: !!l.fields?.featured, pinned: !!l.fields?.pinned,
+    });
+  }
+
+  function addImage() {
+    const u = imgUrl.trim();
+    if (!u) return;
+    if (replaceIdx != null) { setImages((p) => p.map((x, i) => i === replaceIdx ? u : x)); setReplaceIdx(null); }
+    else setImages((p) => [...p, u]);
+    setImgUrl('');
+  }
+
+  async function saveEdit(republish) {
+    if (!editing || !form) return;
+    if (!form.title.trim()) { setMsg('العنوان مطلوب'); return; }
+    setBusy(true);
+    try {
+      await requireAdmin();
+      const sb = getSupabase();
+      const now = new Date().toISOString();
+      const nextFields = { ...(editing.fields || {}), featured: !!form.featured, pinned: !!form.pinned, images, imageUrl: images[0] || null };
+      const patch = {
+        title: form.title.trim(), description: form.description || '', price: form.price === '' ? null : Number(form.price),
+        currency: form.currency || 'USD', city: form.city || '', address: form.address || '', location: form.address || '',
+        contact_name: form.contact_name || '', contact_phone: form.contact_phone || '', phone: form.contact_phone || '',
+        contact_whatsapp: form.contact_whatsapp || '', whatsapp: form.contact_whatsapp || '', contact_email: form.contact_email || '',
+        category: form.category || 'market', image_url: images[0] || null, fields: nextFields, updated_at: now,
+      };
+      if (republish) { patch.status = 'active'; patch.admin_note = null; nextFields.paused = false; nextFields.republishedAt = now; nextFields.approvedAt = now; patch.expires_at = new Date(Date.now() + 30 * 86400000).toISOString(); }
+      const { error } = await sb.from('listings').update(patch).eq('id', editing.id);
+      if (error) throw error;
+      await audit(republish ? 'listing.republish' : 'listing.update', editing.id, { title: patch.title, republish: !!republish, images: images.length });
+      await notify(editing, republish ? 'تمت إعادة نشر إعلانك' : 'تم تعديل إعلانك', `${republish ? 'تمت إعادة نشر' : 'تم تحديث'} إعلان «${patch.title}» من الإدارة.`);
+      setEditing(null); setForm(null);
+      setMsg(republish ? 'تم الحفظ وإعادة النشر فوراً.' : 'تم حفظ التعديلات.');
+      await loadAll();
+    } catch (e) { setMsg(String(e?.message || e)); } finally { setBusy(false); }
+  }
+
+  async function act(row, action, extra) {
+    setBusy(true);
+    try {
+      await requireAdmin();
+      const sb = getSupabase();
+      const now = new Date().toISOString();
+      const oldFields = row.fields || {};
+      const reason = String(extra?.reason || '').trim();
+      if (action === 'delete') {
+        const { error } = await sb.from('listings').delete().eq('id', row.id);
+        if (error) throw error;
+        await audit('listing.delete', row.id, { title: row.title });
+      } else if (action === 'reject') {
+        if (!reason) throw new Error('سبب الرفض مطلوب');
+        const { error } = await sb.from('listings').update({ status: 'rejected', admin_note: reason, fields: { ...oldFields, paused: false, rejectedAt: now }, updated_at: now }).eq('id', row.id);
+        if (error) throw error;
+        await audit('listing.reject', row.id, { title: row.title, reason });
+        await notify(row, 'تم رفض إعلانك', `تم رفض إعلان «${row.title}». السبب: ${reason}`);
+      } else if (action === 'pause') {
+        const { error } = await sb.from('listings').update({ status: 'archived', fields: { ...oldFields, paused: true, pausedAt: now }, updated_at: now }).eq('id', row.id);
+        if (error) throw error;
+        await audit('listing.pause', row.id, { title: row.title });
+        await notify(row, 'تم إيقاف إعلانك مؤقتاً', `تم إيقاف إعلان «${row.title}» مؤقتاً من الإدارة.`);
+      } else if (action === 'approve' || action === 'republish') {
+        const next = { ...oldFields, paused: false, approvedAt: now }; if (action === 'republish') next.republishedAt = now;
+        const { error } = await sb.from('listings').update({ status: 'active', admin_note: null, expires_at: new Date(Date.now() + 30 * 86400000).toISOString(), fields: next, updated_at: now }).eq('id', row.id);
+        if (error) throw error;
+        await audit(action === 'approve' ? 'listing.approve' : 'listing.republish', row.id, { title: row.title });
+        await notify(row, action === 'approve' ? 'تم اعتماد إعلانك' : 'تمت إعادة نشر إعلانك', `${action === 'approve' ? 'تم اعتماد ونشر' : 'تمت إعادة نشر'} إعلان «${row.title}».`);
+      } else if (['feature', 'unfeature', 'pin', 'unpin'].includes(action)) {
+        const key = action.includes('feature') ? 'featured' : 'pinned';
+        const on = action === 'feature' || action === 'pin';
+        const { error } = await sb.from('listings').update({ fields: { ...oldFields, [key]: on, [`${key}At`]: on ? now : null }, updated_at: now }).eq('id', row.id);
+        if (error) throw error;
+        await audit(`listing.${action}`, row.id, { title: row.title });
+      }
+      setMsg('تم تنفيذ الإجراء.');
+      await loadAll();
+    } catch (e) { setMsg(String(e?.message || e)); } finally { setBusy(false); }
+  }
+
+  async function saveRates() {
+    setBusy(true);
+    try {
+      await requireAdmin();
+      const sb = getSupabase();
+      const clean = {};
+      ['realestate', 'jobs', 'market', 'emarket'].forEach((k) => { clean[k] = { type: rates[k]?.type === 'amount' ? 'amount' : 'percent', value: Math.max(0, Number(rates[k]?.value) || 0) }; });
+      const { error } = await sb.from('app_config').upsert({ key: 'commission_rates', value: clean, updated_at: new Date().toISOString() }, { onConflict: 'key' });
+      if (error) throw error;
+      await audit('commission.config', 'global', { rates: clean });
+      setRates(clean); setMsg('تم حفظ إعدادات العمولات.');
+    } catch (e) { setMsg(String(e?.message || e)); } finally { setBusy(false); }
+  }
+
+  async function saveOverride(row) {
+    setBusy(true);
+    try {
+      await requireAdmin();
+      const sb = getSupabase();
+      const fields = { ...(row.fields || {}) };
+      if (ovValue === '' || ovValue == null) delete fields.commissionOverride;
+      else fields.commissionOverride = { type: ovType === 'amount' ? 'amount' : 'percent', value: Math.max(0, Number(ovValue) || 0) };
+      const { error } = await sb.from('listings').update({ fields, updated_at: new Date().toISOString() }).eq('id', row.id);
+      if (error) throw error;
+      await audit('commission.override', row.id, { title: row.title, override: fields.commissionOverride || null });
+      setOvId(null); setOvValue(''); setMsg('تم حفظ تجاوز العمولة.');
+      await loadAll();
+    } catch (e) { setMsg(String(e?.message || e)); } finally { setBusy(false); }
+  }
+
+  async function collect(row, due, collected) {
+    const amount = Math.max(0, Number((due - collected).toFixed(2)));
+    if (!(amount > 0)) { setMsg('لا يوجد مبلغ مستحق للتحصيل.'); return; }
+    setBusy(true);
+    try {
+      await requireAdmin();
+      const sb = getSupabase();
+      const now = new Date().toISOString();
+      const fields = { ...(row.fields || {}), commissionStatus: 'collected', commissionCollected: (Number(row.fields?.commissionCollected || 0) || 0) + amount, commissionCollectedAt: now };
+      const { error } = await sb.from('listings').update({ fields, updated_at: now }).eq('id', row.id);
+      if (error) throw error;
+      try { await sb.from('finance_entries').insert({ type: 'income', category: 'commission', amount, currency: row.currency || 'USD', description: `عمولة إعلان: ${row.title || row.id}`, meta: { listing_id: row.id } }); } catch (_) { /* ledger mirror best effort */ }
+      await audit('commission.collect', row.id, { title: row.title, amount });
+      await notify(row, 'تحصيل عمولة المنصة', `تم تسجيل عمولة بمبلغ ${amount} على إعلان «${row.title}».`);
+      setMsg('تم تسجيل التحصيل في التقرير.'); await loadAll();
+    } catch (e) { setMsg(String(e?.message || e)); } finally { setBusy(false); }
+  }
+
+  const term = search.trim().toLowerCase();
+  const filtered = rows.filter((l) => {
+    if (cat !== 'all' && normCat(l.category) !== cat) return false;
+    if (st !== 'all' && l.status !== st) return false;
+    if (term && ![l.title, l.description, l.city, l.contact_name, l.contact_phone, l.phone, l.id].filter(Boolean).some((v) => String(v).toLowerCase().includes(term))) return false;
+    return true;
+  });
+  const commissionRows = rows.map((l) => {
+    const c = normCat(l.category);
+    const base = rates[c] || { type: 'percent', value: 0 };
+    const ov = l.fields?.commissionOverride;
+    const eff = ov && ov.value !== undefined ? ov : base;
+    const price = Number(l.price || 0) || 0;
+    const due = eff.type === 'amount' || eff.type === 'fixed' ? Number(eff.value || 0) : Math.round(price * (Number(eff.value) || 0)) / 100;
+    const collected = Number(l.fields?.commissionCollected || 0) || 0;
+    return { row: l, due, collected, eff, override: !!ov };
+  });
+  const totals = commissionRows.reduce((a, r) => ({ due: a.due + (r.row.status === 'rejected' ? 0 : r.due), collected: a.collected + r.collected }), { due: 0, collected: 0 });
+
+  return (
+    <View>
+      <View style={[ui.card, { gap: 8 }]}>
+        <Text style={ui.h2}>التحكم الكامل بالإعلانات والعروض</Text>
+        <Text style={ui.muted}>قائمة موحدة لكل الأقسام: العقاري، التوظيف، السوق، التسويق الإلكتروني. تعديل كامل، نشر فوري، عمولات، وسجل تدقيق.</Text>
+        {msg ? <Text style={ui.muted}>{msg}</Text> : null}
+        <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>
+          {[['list', `الإعلانات (${rows.length})`], ['comm', 'العمولات'], ['audit', 'سجل التدقيق']].map(([k, label]) => (
+            <Pressable key={k} onPress={() => setSub(k)} style={[ui.chip, sub === k ? { borderColor: C.gold500, backgroundColor: C.goldSoft } : null]}>
+              <Text style={ui.chipText}>{label}</Text>
+            </Pressable>
+          ))}
+          <Pressable onPress={loadAll} style={ui.smallBtn}><Text style={ui.smallBtnText}>{loading ? '...' : 'تحديث'}</Text></Pressable>
+        </View>
+      </View>
+
+      {sub === 'list' ? (
+        <View>
+          <View style={ui.card}>
+            <Text style={ui.label}>بحث</Text>
+            <TextInput style={ui.input} value={search} onChangeText={setSearch} placeholder="العنوان، المدينة، التواصل…" placeholderTextColor={C.textMuted} />
+            <Text style={ui.label}>القسم</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+              {CAT_OPTIONS.map((c) => <Pressable key={c.key} onPress={() => setCat(c.key)} style={[ui.chip, cat === c.key ? { borderColor: C.gold500, backgroundColor: C.goldSoft } : null]}><Text style={ui.chipText}>{c.label}</Text></Pressable>)}
+            </ScrollView>
+            <Text style={ui.label}>الحالة</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+              {ST_OPTIONS.map((s) => <Pressable key={s.key} onPress={() => setSt(s.key)} style={[ui.chip, st === s.key ? { borderColor: C.gold500, backgroundColor: C.goldSoft } : null]}><Text style={ui.chipText}>{s.label}</Text></Pressable>)}
+            </ScrollView>
+          </View>
+
+          {editing && form ? (
+            <View style={ui.card}>
+              <Text style={ui.h2}>تعديل الإعلان</Text>
+              <Text style={ui.label}>العنوان *</Text>
+              <TextInput style={ui.input} value={form.title} onChangeText={(v) => setForm((f) => ({ ...f, title: v }))} />
+              <Text style={ui.label}>الوصف</Text>
+              <TextInput style={[ui.input, ui.inputMultiline]} multiline value={form.description} onChangeText={(v) => setForm((f) => ({ ...f, description: v }))} />
+              <Text style={ui.label}>السعر</Text>
+              <TextInput style={ui.input} keyboardType="numeric" value={form.price} onChangeText={(v) => setForm((f) => ({ ...f, price: v }))} />
+              <Text style={ui.label}>المدينة</Text>
+              <TextInput style={ui.input} value={form.city} onChangeText={(v) => setForm((f) => ({ ...f, city: v }))} />
+              <Text style={ui.label}>العنوان / الموقع</Text>
+              <TextInput style={ui.input} value={form.address} onChangeText={(v) => setForm((f) => ({ ...f, address: v }))} />
+              <Text style={ui.label}>اسم جهة التواصل</Text>
+              <TextInput style={ui.input} value={form.contact_name} onChangeText={(v) => setForm((f) => ({ ...f, contact_name: v }))} />
+              <Text style={ui.label}>هاتف التواصل</Text>
+              <TextInput style={ui.input} keyboardType="phone-pad" value={form.contact_phone} onChangeText={(v) => setForm((f) => ({ ...f, contact_phone: v }))} />
+              <Text style={ui.label}>واتساب</Text>
+              <TextInput style={ui.input} keyboardType="phone-pad" value={form.contact_whatsapp} onChangeText={(v) => setForm((f) => ({ ...f, contact_whatsapp: v }))} />
+              <Text style={ui.label}>البريد</Text>
+              <TextInput style={ui.input} keyboardType="email-address" value={form.contact_email} onChangeText={(v) => setForm((f) => ({ ...f, contact_email: v }))} />
+              <Text style={ui.label}>القسم</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+                {CAT_OPTIONS.filter((c) => c.key !== 'all').map((c) => <Pressable key={c.key} onPress={() => setForm((f) => ({ ...f, category: c.key }))} style={[ui.chip, form.category === c.key ? { borderColor: C.gold500, backgroundColor: C.goldSoft } : null]}><Text style={ui.chipText}>{c.label}</Text></Pressable>)}
+              </ScrollView>
+              <View style={{ flexDirection: 'row-reverse', gap: 8, marginTop: 8 }}>
+                <Pressable onPress={() => setForm((f) => ({ ...f, featured: !f.featured }))} style={[ui.chip, form.featured ? { borderColor: C.gold500 } : null]}><Text style={ui.chipText}>{form.featured ? '✓ مميز' : 'تمييز'}</Text></Pressable>
+                <Pressable onPress={() => setForm((f) => ({ ...f, pinned: !f.pinned }))} style={[ui.chip, form.pinned ? { borderColor: C.gold500 } : null]}><Text style={ui.chipText}>{form.pinned ? '✓ مثبت' : 'تثبيت'}</Text></Pressable>
+              </View>
+              <Text style={[ui.label, { marginTop: 10 }]}>الصور ({images.length}) — إضافة / استبدال / حذف / ترتيب</Text>
+              <View style={{ flexDirection: 'row-reverse', gap: 6 }}>
+                <TextInput style={[ui.input, { flex: 1 }]} value={imgUrl} onChangeText={setImgUrl} placeholder={replaceIdx != null ? 'رابط الصورة البديلة' : 'رابط صورة جديدة https://…'} placeholderTextColor={C.textMuted} autoCapitalize="none" />
+                <Pressable onPress={addImage} style={ui.smallBtn}><Text style={ui.smallBtnText}>{replaceIdx != null ? 'استبدال' : 'إضافة'}</Text></Pressable>
+              </View>
+              {images.map((u, i) => (
+                <View key={`${u}-${i}`} style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 6, marginTop: 6, borderWidth: 1, borderColor: C.border, borderRadius: 10, padding: 6 }}>
+                  <Text style={[ui.muted, { flex: 1 }]} numberOfLines={1}>{i + 1}. {u}</Text>
+                  <Pressable disabled={i === 0} onPress={() => setImages((p) => { const n = [...p]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; return n; })} style={ui.smallBtn}><Text style={ui.smallBtnText}>↑</Text></Pressable>
+                  <Pressable disabled={i === images.length - 1} onPress={() => setImages((p) => { const n = [...p]; [n[i + 1], n[i]] = [n[i], n[i + 1]]; return n; })} style={ui.smallBtn}><Text style={ui.smallBtnText}>↓</Text></Pressable>
+                  <Pressable onPress={() => { setReplaceIdx(i); setImgUrl(''); }} style={ui.warnBtn}><Text style={ui.warnBtnText}>استبدال</Text></Pressable>
+                  <Pressable onPress={() => setImages((p) => p.filter((_, j) => j !== i))} style={ui.smallBtn}><Text style={ui.smallBtnText}>حذف</Text></Pressable>
+                </View>
+              ))}
+              <View style={{ flexDirection: 'row-reverse', gap: 8, marginTop: 10 }}>
+                <Pressable disabled={busy} onPress={() => saveEdit(false)} style={[ui.btnGold, { flex: 1 }]}><Text style={ui.btnGoldText}>حفظ</Text></Pressable>
+                <Pressable disabled={busy} onPress={() => saveEdit(true)} style={[ui.btnGold, { flex: 1 }]}><Text style={ui.btnGoldText}>حفظ وإعادة نشر</Text></Pressable>
+                <Pressable onPress={() => { setEditing(null); setForm(null); }} style={[ui.btnGhost, { flex: 1 }]}><Text style={ui.btnGhostText}>إلغاء</Text></Pressable>
+              </View>
+            </View>
+          ) : null}
+
+          {filtered.map((l) => {
+            const imgs = imagesOf(l);
+            const paused = l.fields?.paused || l.status === 'archived';
+            return (
+              <View key={l.id} style={ui.card}>
+                <View style={{ flexDirection: 'row-reverse', justifyContent: 'space-between', gap: 8 }}>
+                  <Text style={{ flex: 1, color: C.textTitle, fontWeight: '700', textAlign: 'right' }}>{l.title}</Text>
+                  <View style={[ui.chip, { borderColor: statusColor(l.status) }]}><Text style={[ui.chipText, { color: statusColor(l.status) }]}>{l.status}</Text></View>
+                </View>
+                <Text style={[ui.muted, { marginTop: 4 }]}>{CAT_AR[normCat(l.category)] || l.category} • {l.price != null ? `${l.price} ${l.currency || ''}` : 'بدون سعر'} • {l.city || '—'} • {imgs.length} صورة{paused ? ' • موقوف مؤقتاً' : ''}{l.fields?.featured ? ' • مميز' : ''}{l.fields?.pinned ? ' • مثبت' : ''}</Text>
+                {l.admin_note ? <Text style={[ui.muted, { marginTop: 4 }]}>سبب الرفض: {l.admin_note}</Text> : null}
+                <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+                  <Pressable onPress={() => openEdit(l)} style={ui.smallBtn}><Text style={ui.smallBtnText}>فتح وتعديل كامل</Text></Pressable>
+                  {l.status !== 'active' ? <Pressable disabled={busy} onPress={() => act(l, 'approve')} style={ui.smallBtn}><Text style={ui.smallBtnText}>اعتماد ونشر</Text></Pressable> : <Pressable disabled={busy} onPress={() => act(l, 'republish')} style={ui.smallBtn}><Text style={ui.smallBtnText}>إعادة نشر</Text></Pressable>}
+                  {!paused ? <Pressable disabled={busy} onPress={() => act(l, 'pause')} style={ui.warnBtn}><Text style={ui.warnBtnText}>إيقاف مؤقت</Text></Pressable> : <Pressable disabled={busy} onPress={() => act(l, 'republish')} style={ui.smallBtn}><Text style={ui.smallBtnText}>إلغاء الإيقاف</Text></Pressable>}
+                  <Pressable disabled={busy} onPress={() => act(l, l.fields?.featured ? 'unfeature' : 'feature')} style={ui.smallBtn}><Text style={ui.smallBtnText}>{l.fields?.featured ? 'إلغاء التمييز' : 'تمييز'}</Text></Pressable>
+                  <Pressable disabled={busy} onPress={() => act(l, l.fields?.pinned ? 'unpin' : 'pin')} style={ui.smallBtn}><Text style={ui.smallBtnText}>{l.fields?.pinned ? 'إلغاء التثبيت' : 'تثبيت'}</Text></Pressable>
+                  <Pressable disabled={busy} onPress={() => { setRejectId(rejectId === l.id ? null : l.id); setRejectReason(''); }} style={ui.warnBtn}><Text style={ui.warnBtnText}>رفض مع سبب</Text></Pressable>
+                  <Pressable disabled={busy} onPress={() => Alert.alert('حذف الإعلان', `حذف «${l.title}» نهائياً؟`, [{ text: 'إلغاء', style: 'cancel' }, { text: 'حذف', style: 'destructive', onPress: () => act(l, 'delete') }])} style={ui.smallBtn}><Text style={ui.smallBtnText}>حذف</Text></Pressable>
+                </View>
+                {rejectId === l.id ? (
+                  <View style={{ marginTop: 8 }}>
+                    <TextInput style={ui.input} value={rejectReason} onChangeText={setRejectReason} placeholder="سبب الرفض (سيصل إلى المعلن)" placeholderTextColor={C.textMuted} />
+                    <Pressable disabled={busy} onPress={() => { if (!rejectReason.trim()) { setMsg('سبب الرفض مطلوب'); return; } const reason = rejectReason; setRejectId(null); act(l, 'reject', { reason }); }} style={ui.warnBtn}><Text style={ui.warnBtnText}>تأكيد الرفض وإشعار المعلن</Text></Pressable>
+                  </View>
+                ) : null}
+              </View>
+            );
+          })}
+          {filtered.length === 0 ? <Text style={[ui.muted, { textAlign: 'center', marginTop: 10 }]}>لا توجد إعلانات مطابقة.</Text> : null}
+        </View>
+      ) : null}
+
+      {sub === 'comm' ? (
+        <View>
+          <View style={ui.card}>
+            <Text style={ui.h2}>عمولة المنصة لكل قسم</Text>
+            {['realestate', 'jobs', 'market', 'emarket'].map((k) => (
+              <View key={k} style={{ marginTop: 8 }}>
+                <Text style={ui.label}>{CAT_AR[k]}</Text>
+                <View style={{ flexDirection: 'row-reverse', gap: 6 }}>
+                  <Pressable onPress={() => setRates((r) => ({ ...r, [k]: { type: (r[k]?.type === 'amount' ? 'percent' : 'amount'), value: r[k]?.value || 0 } }))} style={ui.smallBtn}><Text style={ui.smallBtnText}>{rates[k]?.type === 'amount' ? 'مبلغ ثابت' : 'نسبة %'}</Text></Pressable>
+                  <TextInput style={[ui.input, { flex: 1 }]} keyboardType="numeric" value={String(rates[k]?.value ?? 0)} onChangeText={(v) => setRates((r) => ({ ...r, [k]: { type: r[k]?.type || 'percent', value: v } }))} />
+                </View>
+              </View>
+            ))}
+            <Pressable disabled={busy} onPress={saveRates} style={[ui.btnGold, { marginTop: 10 }]}><Text style={ui.btnGoldText}>حفظ إعدادات العمولات</Text></Pressable>
+            <Text style={[ui.muted, { marginTop: 8 }]}>مستحق: {totals.due.toLocaleString()} • محصل: {totals.collected.toLocaleString()} • متبقي: {Math.max(0, totals.due - totals.collected).toLocaleString()}</Text>
+          </View>
+          {commissionRows.map(({ row, due, collected, eff, override }) => (
+            <View key={row.id} style={ui.card}>
+              <Text style={{ color: C.textTitle, fontWeight: '700', textAlign: 'right' }}>{row.title}</Text>
+              <Text style={[ui.muted, { marginTop: 4 }]}>{CAT_AR[normCat(row.category)]} • {row.price ?? '—'} {row.currency || ''} • العمولة: {eff?.value ?? 0} {eff?.type === 'amount' || eff?.type === 'fixed' ? '(مبلغ)' : '%'}{override ? ' • تجاوز خاص' : ''} • مستحق {due} • محصل {collected}</Text>
+              <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+                <Pressable disabled={busy} onPress={() => { if (ovId === row.id) { setOvId(null); return; } setOvId(row.id); setOvType(override ? (eff?.type || 'percent') : 'percent'); setOvValue(override ? String(eff?.value ?? 0) : ''); }} style={ui.smallBtn}><Text style={ui.smallBtnText}>{override ? 'تعديل التجاوز' : 'تجاوزخاص'}</Text></Pressable>
+                <Pressable disabled={busy} onPress={() => collect(row, due, collected)} style={ui.smallBtn}><Text style={ui.smallBtnText}>تحصيل المستحق</Text></Pressable>
+              </View>
+              {ovId === row.id ? (
+                <View style={{ flexDirection: 'row-reverse', gap: 6, marginTop: 6 }}>
+                  <Pressable onPress={() => setOvType((t) => t === 'amount' ? 'percent' : 'amount')} style={ui.smallBtn}><Text style={ui.smallBtnText}>{ovType === 'amount' ? 'مبلغ ثابت' : 'نسبة %'}</Text></Pressable>
+                  <TextInput style={[ui.input, { flex: 1 }]} keyboardType="numeric" value={ovValue} onChangeText={setOvValue} placeholder="القيمة (فارغ = إزالة التجاوز)" placeholderTextColor={C.textMuted} />
+                  <Pressable disabled={busy} onPress={() => saveOverride(row)} style={ui.smallBtn}><Text style={ui.smallBtnText}>حفظ</Text></Pressable>
+                </View>
+              ) : null}
+            </View>
+          ))}
+        </View>
+      ) : null}
+
+      {sub === 'audit' ? (
+        <View>
+          {logs.filter((r) => String(r.entity_type || '').includes('listing') || String(r.action || '').startsWith('listing.') || String(r.action || '').startsWith('commission.')).map((r) => (
+            <View key={r.id} style={ui.card}>
+              <Text style={{ color: C.textTitle, fontWeight: '700', textAlign: 'right' }}>{r.action} • {r.actor_email || r.actor_id || '—'}</Text>
+              <Text style={[ui.muted, { marginTop: 4 }]}>{r.created_at ? new Date(r.created_at).toLocaleString() : ''} • {r.entity_id || ''}</Text>
+              <Text style={[ui.muted, { marginTop: 4 }]}>{JSON.stringify(r.details || {})}</Text>
+            </View>
+          ))}
+          {logs.length === 0 ? <Text style={[ui.muted, { textAlign: 'center', marginTop: 10 }]}>لا يوجد سجل تدقيق بعد.</Text> : null}
+        </View>
+      ) : null}
+    </View>
   );
 }
