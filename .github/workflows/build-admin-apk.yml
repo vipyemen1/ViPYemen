@@ -66,10 +66,10 @@ jobs:
         id: build
         env:
           VERSION_INPUT: ${{ inputs.tag || '' }}
-          VIP_KEYSTORE_BASE64: ${{ secrets.VIP_KEYSTORE_BASE64 }}
-          VIP_KEYSTORE_PASSWORD: ${{ secrets.VIP_KEYSTORE_PASSWORD || secrets.STOREPASSWORD || secrets.KEYPASSWORD }}
-          VIP_KEY_ALIAS: ${{ secrets.VIP_KEY_ALIAS || secrets.KEYALIAS }}
-          VIP_KEY_PASSWORD: ${{ secrets.VIP_KEY_PASSWORD || secrets.KEYPASSWORD || secrets.STOREPASSWORD }}
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.STOREPASSWORD || secrets.KEYPASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS || secrets.KEYALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.KEYPASSWORD || secrets.STOREPASSWORD }}
         run: |
           set -euo pipefail
           VERSION="${VERSION_INPUT#v}"

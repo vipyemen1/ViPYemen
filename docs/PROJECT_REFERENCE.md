@@ -1,8 +1,8 @@
 # مرجع مشروع ViP Yemen — لا يُعاد نقاش ما فيه إلا بقرار صريح من المالك
 
 ## الحالة المؤكدة
-- الإصدار الحالي: `6.36.0` (الإصدار الذهبي المتكامل — 2026-12-27، versionCode 6360000 لجميع التطبيقات). أعمال v6.32.0–v6.40.0 منشورة على الويب.
-- إصدار v6.36.0: iOS build #15 نجح على macos-15 (arm64) في 28د56ث؛ أصول الإصدار تُنشر عبر `.github/workflows/release.yml` (Android APK/AAB للمستخدم والأدمن، Windows NSIS، iOS، PWA/المصدر، SHA256SUMS).
+- الإصدار الحالي: `6.36.1` (الإصدار الذهبي المتكامل — 2026-12-27، versionCode 6360001 لجميع التطبيقات). أعمال v6.32.0–v6.40.0 منشورة على الويب.
+- إصدار v6.36.1: iOS build #15 نجح على macos-15 (arm64) في 28د56ث؛ أصول الإصدار تُنشر عبر `.github/workflows/release.yml` (Android APK/AAB للمستخدم والأدمن، Windows NSIS، iOS، PWA/المصدر، SHA256SUMS).
 - active = 61 بعد v6.40.0 (59 قبل تشغيل العقارية + إعلانان اجتازا المعيار الثماني نُشرا 2026-12-26T02:22Z) — تقرير v6.40.0: `release/v6.40.0/ALAQQARYA_REPORT.md`.
 - pending_review = 20 (12 قبل العقارية + 8 محجوزة من العقارية لنقص الصور: 1 أو 2 بدل 3). rejected: 185، archived: 210، blocked: 6 (لقطة التنظيف 2026-12-26T02:20Z قبل نشر إعلانَي العقارية).
 - auto_publish_paused = false (قرار المالك للإبقاء على النشر الآلي لتليجرام حياً)، ingest_quarantine_mode = true.
@@ -16,11 +16,15 @@
 - Workflow permissions في GitHub: Read and write + السماح بإنشاء طلبات الدمج (مفعّلة ومحفوظة).
 - سياسة الخصوصية حية: https://vi-p-yemen.vercel.app/privacy
 
-## إصدار v6.36.0 — الإصدار الذهبي المتكامل (2026-12-27)
+## إصدار v6.36.1 — الإصدار الذهبي المتكامل (2026-12-27)
+- ملاحظة: الوسم `v6.36.0` أُنشئ لمحاولة بناء توقفت قبل التوقيع لغياب GitHub Secret باسم `ANDROID_KEYSTORE_B64`؛ لم يُنشر لها Release. بعد إضافة السر نُفّذ الإصدار الذهبي النهائي بالرقم `6.36.1` (versionCode `6360001`) وبنفس مفتاح التوقيع الرسمي.
 - **المرحلة 1:** دمج PR #95 وإزالة المفتاح من main؛ إصلاح `scripts/release-guard.mjs` (يقبل `.exe` ومجلد `release-assets`، حد 120MB/ملف و600MB إجمالي)؛ توحيد الأرقام عبر `scripts/sync-version.mjs`؛ iOS على `macos-15` بمعمارية arm64 واحدة وتخزين CocoaPods/Pods — البناء التجريبي #15 نجح: محاكي 12د32ث + جهاز Release 12د52ث = 28د56ث؛ تحديث 45 سير عمل إلى إجراءات Node 24؛ تحقق حي: Vercel وSupabase يعملان ببيانات حقيقية، Render يحتاج إعادة نشر من لوحته (غير متاح من المستودع).
 - **المرحلة 2:** Dependabot لكل الحزم (npm: الجذر/native/admin/windows، GitHub Actions، Docker)؛ دمج تلقائي لـ patch/minor فقط بعد CI كامل عبر `dependabot-auto-merge.yml` (يعمل بعد `workflow_run`)؛ major يبقى PR للمراجعة؛ استبعاد Dependabot/major من `auto-merge-release` و`release-on-pr-merge` وعكس التحديثات الكبيرة المدمجة خطأً (#102، #103، #107).
 - **المرحلة 3:** مطابقة تطبيق الأدمن مع 21 قسماً في لوحة الويب؛ أُضيف في قسم المطور: إعدادات التواصل والاجتماعية، تغيير كلمة المرور، متاجر التطبيقات `appStores`، إصدارات `releases`، المالية `finance`، الدفعات `payments`، الخزنة `secure_docs`، قياسات الاستخدام والتنظيف، حالة `mirror_cursor`؛ وفي الكنترول: تشغيل المطابقة وقبول/رفض الاقتراحات وإضافة تقييمات جهات العمل وإعادة الحساب؛ وفي العقود: `voice_url` والاستعادة من الأرشيف. كلها بنفس جداول Supabase وسياسات RLS.
-- **المرحلة 4:** الإصدار `6.36.0` (versionCode `6360000`)؛ سير `release.yml` ينتظر iOS ضمن النشر؛ أصول الإصدار: APK وAAB للمستخدم، APK وAAB للأدمن، مثبّت Windows NSIS، بناء iOS (محاكي + IPA غير موقّع)، PWA/المصدر، `SHA256SUMS.txt`، وثائق المتاجر في `store/v6.36.0/`، وآلية الإصدار في `docs/RELEASE-PROCESS.md`. بصمة التوقيع: SHA-256 `FDAE0D2593F79646DD077C2352D1682CBE9FCC3D27172A6D8EF9153EA765F48B`. تقرير المراحل: `docs/PHASE-1-2-3-REPORT-2026-12-27.md` و`docs/PHASE-4-REPORT-2026-12-27.md`.
+- **ملحق المرحلة 3 — التحكم الكامل بالإعلانات والعروض (2026-12-27):** أُضيف `src/components/admin/AdminListingsControl.tsx` ويُعرض أعلى قسم «إدارة الإعلانات والعروض» في الويب، وتبويب «التحكم الكامل» داخل `apps/admin-app/screens/PromotionsScreen.js`. الوظائف تشترك في الجداول نفسها: `listings` (كل الأقسام)، `app_config.commission_rates`، `finance_entries`، `admin_audit_logs` عبر RPC `admin_audit`، و`notifications` لصاحب الإعلان. لا هجرة SQL جديدة؛ حالات الإيقاف المؤقت تستخدم `archived` + `fields.paused=true`، والتمييز/التثبيت `fields.featured`/`fields.pinned`، والرفض `status=rejected` + `admin_note` (السبب)، وتجاوز العمولة `fields.commissionOverride`.
+- **التنظيف الدوري:** `auto-cleanup-lifecycle.yml` (كل 30د)، `auto-cleanup-platform.yml` (يومياً 02:00 UTC)، `auto-cleanup-storage.yml` الجديد (يومياً 03:30 UTC: `prune-releases.mjs` + `prune-supabase.mjs`)، وcron قاعدة البيانات كل 10د لدورة الإعلانات. السياسات: إبقاء آخر 8 إصدارات والإصدار الحالي، حذف المسودات الأقدم من ساعة وآثار البناء الأقدم من 7 أيام، حذف `event_warehouse` الأقدم من 180 يوماً وأجيال الكاش القديمة فقط، وعدم حذف الإعلانات المجلوبة. حدود الخطة المجانية محفوظة لأن أكبر المستهلكين (الإصدارات/الآثار/المخزن) تُقلَّم يومياً.
+- **أسماء الأسرار في مسارات العمل:** `ANDROID_KEYSTORE_B64`، `ANDROID_KEY_ALIAS` أو `KEYALIAS`، `STOREPASSWORD`، `KEYPASSWORD`؛ لا مراجع `VIP_*` في الكود أو مسارات العمل.
+- **المرحلة 4:** الإصدار `6.36.1` (versionCode `6360001`)؛ سير `release.yml` ينتظر iOS ضمن النشر؛ أصول الإصدار: APK وAAB للمستخدم، APK وAAB للأدمن، مثبّت Windows NSIS، بناء iOS (محاكي + IPA غير موقّع)، PWA/المصدر، `SHA256SUMS.txt`، وثائق المتاجر في `store/v6.36.1/`، وآلية الإصدار في `docs/RELEASE-PROCESS.md`. بصمة التوقيع: SHA-256 `FDAE0D2593F79646DD077C2352D1682CBE9FCC3D27172A6D8EF9153EA765F48B`. تقرير المراحل: `docs/PHASE-1-2-3-REPORT-2026-12-27.md` و`docs/PHASE-4-REPORT-2026-12-27.md`.
 
 ## قرارات نهائية لا تُناقش
 1. لا حذف لأي إعلان مجلوب أبداً؛ الرفض والأرشفة فقط. (استثناء v6.35.0 بموافقة المالك: حذف الإعلان اليدوي المخالف/المزعج فقط بقرار أدمن مسجل السبب وفي سجل رقابة غير قابل للتعديل.)
@@ -288,7 +292,7 @@
 - سير الإصدار: `.github/workflows/release.yml` (web + android + admin + windows + publish + pages).
 
 ### 3) ما يحتاجه المالك
-- GitHub Secrets: `VIP_KEYSTORE_BASE64`، `STOREPASSWORD`، `KEYPASSWORD`، `KEYALIAS` (قائمة كاملة: `REQUIRED_FROM_OWNER.md`).
+- GitHub Secrets: `ANDROID_KEYSTORE_B64`، `STOREPASSWORD`، `KEYPASSWORD`، `KEYALIAS` (قائمة كاملة: `REQUIRED_FROM_OWNER.md`).
 - حساب Expo (اختياري، لبناءات EAS).
 - حساب Apple Developer + شهادة توزيع + provisioning profile (لـ iOS).
 - شهادة توقيع Windows (اختياري، لتوقيع المثبت).

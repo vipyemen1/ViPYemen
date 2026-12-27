@@ -73,11 +73,11 @@ workflows:
           export VIP_VERSION_NAME="$VERSION"
           export VIP_VERSION_CODE="$CODE"
           npm run version:set
-          export VIP_KEYSTORE_FILE="$CM_BUILD_DIR/native/android/keystore/vipyemen-release.p12"
-          export VIP_KEYSTORE_PASSWORD="${CM_KEYSTORE_PASSWORD:-${ANDROID_KEYSTORE_PASSWORD:-}}"
-          export VIP_KEY_ALIAS="${CM_KEY_ALIAS:-${ANDROID_KEY_ALIAS:-vipyemen}}"
-          export VIP_KEY_PASSWORD="${CM_KEY_PASSWORD:-${ANDROID_KEY_PASSWORD:-${CM_KEYSTORE_PASSWORD:-}}}"
-          if [ -z "$VIP_KEYSTORE_PASSWORD" ] || [ -z "$VIP_KEY_PASSWORD" ]; then
+          export ANDROID_KEYSTORE_FILE="$CM_BUILD_DIR/native/android/keystore/vipyemen-release.p12"
+          export ANDROID_STORE_PASSWORD="${CM_KEYSTORE_PASSWORD:-${ANDROID_KEYSTORE_PASSWORD:-}}"
+          export ANDROID_KEY_ALIAS="${CM_KEY_ALIAS:-${ANDROID_KEY_ALIAS:-vipyemen}}"
+          export ANDROID_KEY_PASSWORD="${CM_KEY_PASSWORD:-${ANDROID_KEY_PASSWORD:-${CM_KEYSTORE_PASSWORD:-}}}"
+          if [ -z "$ANDROID_STORE_PASSWORD" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
             echo "❌ Android signing credentials are incomplete."
             exit 1
           fi

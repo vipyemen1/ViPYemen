@@ -52,7 +52,7 @@ jobs:
           ls -lh release-assets
       - name: Build updated README-RELEASE.txt and CHECKSUMS.txt
         env:
-          KEY_ALIAS: ${{ secrets.KEYALIAS }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS || secrets.KEYALIAS }}
         run: |
           set -euo pipefail
           source verified-bundle/fingerprints.env

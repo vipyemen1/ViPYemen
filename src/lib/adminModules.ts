@@ -14,11 +14,36 @@ type Any = any;
 
 export const NOT_HANDLED = { notHandled: true } as const;
 
+/** Phase 3 addendum: unified listings/offers commission control helpers. */
+export const COMMISSION_CATEGORIES = ['realestate', 'jobs', 'market', 'emarket'];
+export function normalizeListingCategory(cat: Any): string {
+  const c = String(cat || '').trim().toLowerCase();
+  if (['e_marketing', 'emarketing', 'marketing', 'digital', 'emarket'].includes(c)) return 'emarket';
+  if (['real_estate', 'realestate', 'aqar', 'عقاري', 'عقارات'].includes(c)) return 'realestate';
+  if (['jobs', 'job', 'توظيف', 'وظائف'].includes(c)) return 'jobs';
+  if (['market', 'souq', 'سوق'].includes(c)) return 'market';
+  return c || 'market';
+}
+async function auditListing(c: Any, action: string, listingId: Any, details: Any) {
+  try {
+    await c.rpc('admin_audit', { p_action: action, p_entity_type: 'listing', p_entity_id: String(listingId || ''), p_details: details || {} });
+  } catch (_) { /* audit must not break the action */ }
+}
+async function notifyListingOwner(c: Any, listing: Any, title: string, message: string) {
+  const uid = listing?.user_id || null;
+  try {
+    await c.from('notifications').insert({
+      title, message, category: 'listing', target_type: uid ? 'user' : 'all', target_user_id: uid,
+      payload: { listing_id: listing?.id || null, kind: 'listing_update' },
+    });
+  } catch (_) { /* notification best effort */ }
+}
+
 /** Group A functions implemented below (used by scripts/check-admin-api-coverage.mjs). */
 export const GROUP_A_HANDLED: Record<string, string[]> = {
   sources: ['list', 'getAnonymityStatus', 'updateAnonymity', 'create', 'update', 'remove', 'setAutomation', 'findSubmissions', 'attachToSubmission'],
   contracts: ['getVoiceUrl'],
-  promotions: ['board', 'replyToCustomer', 'runVerificationSweep'],
+  promotions: ['board', 'fullControl', 'auditLog', 'commissionConfig', 'commissionReport', 'updateListingFull', 'setListingState', 'saveCommissionConfig', 'saveListingCommission', 'collectCommission', 'replyToCustomer', 'runVerificationSweep'],
   controlPanel: ['listArchive', 'listLiveNotices', 'listReturningClients', 'searchIndex', 'publishLiveNotice', 'runArchiveNow', 'buildIndexNow'],
   employers: ['listRatings', 'getRatingStats', 'setRating', 'recalcNow'],
   matching: ['listMatches', 'listSuggestions', 'getMatchStats', 'updateSuggestion', 'runMatchNow'],
@@ -163,6 +188,72 @@ export async function groupAQuery(c: Any, mod: string, fn: string, args: Any): P
       unavailable: listings.filter((l: Any) => l.verification.state === 'unavailable').length,
     };
     return { stats, publishers, verifications, offers: offers || [], ads: ads || [], listings };
+  }
+  if (mod === 'promotions' && fn === 'fullControl') {
+    const { data, error } = await c.from('listings').select('*').order('updated_at', { ascending: false }).limit(limit);
+    if (error) throw new Error(error.message);
+    let rows: Any[] = data || [];
+    const cfg = await c.from('app_config').select('value').eq('key', 'commission_rates').maybeSingle();
+    const rates = cfg?.data?.value && typeof cfg.data.value === 'object' ? cfg.data.value : {};
+    const countAll = rows.length;
+    const cat = args?.category && args.category !== 'all' ? normalizeListingCategory(args.category) : '';
+    const st = args?.status && args.status !== 'all' ? String(args.status) : '';
+    const q = String(args?.search || '').trim().toLowerCase();
+    if (cat) rows = rows.filter((l: Any) => normalizeListingCategory(l.category) === cat);
+    if (st) rows = rows.filter((l: Any) => String(l.status || '') === st);
+    if (q) rows = rows.filter((l: Any) => [l.title, l.description, l.city, l.contact_name, l.contact_phone, l.phone, l.id].filter(Boolean).some((v: Any) => String(v).toLowerCase().includes(q)));
+    const stats: Any = { total: countAll, active: 0, pending: 0, paused: 0, rejected: 0, featured: 0 };
+    (data || []).forEach((l: Any) => {
+      const s = String(l.status || '');
+      if (s === 'active') stats.active += 1;
+      if (s === 'pending_review') stats.pending += 1;
+      if (s === 'archived' || l.fields?.paused) stats.paused += 1;
+      if (s === 'rejected') stats.rejected += 1;
+      if (l.fields?.featured || l.fields?.pinned) stats.featured += 1;
+    });
+    return { listings: rows, stats, commissionRates: rates, categories: COMMISSION_CATEGORIES };
+  }
+  if (mod === 'promotions' && fn === 'commissionConfig') {
+    const { data, error } = await c.from('app_config').select('value').eq('key', 'commission_rates').maybeSingle();
+    if (error) throw new Error(error.message);
+    return { rates: data?.value && typeof data.value === 'object' ? data.value : {} };
+  }
+  if (mod === 'promotions' && fn === 'commissionReport') {
+    const [ls, fin, cfg] = await Promise.all([
+      c.from('listings').select('id,title,category,status,price,currency,fields,user_id,created_at').limit(2000),
+      c.from('finance_entries').select('*').ilike('category', '%commission%').limit(2000),
+      c.from('app_config').select('value').eq('key', 'commission_rates').maybeSingle(),
+    ]);
+    const rates: Any = cfg?.data?.value && typeof cfg.data.value === 'object' ? cfg.data.value : {};
+    const listings: Any[] = ls?.data || [];
+    const entries: Any[] = fin?.data || [];
+    const collectedByListing: Record<string, number> = {};
+    entries.forEach((e: Any) => {
+      const id = e?.meta?.listing_id || e?.listing_id || e?.reference || '';
+      if (id) collectedByListing[String(id)] = (collectedByListing[String(id)] || 0) + (Number(e?.amount ?? e?.value ?? 0) || 0);
+    });
+    let dueTotal = 0, collectedTotal = 0;
+    const rows = listings.map((l: Any) => {
+      const cat = normalizeListingCategory(l.category);
+      const rate = rates[cat] || { type: 'percent', value: 0 };
+      const ov = l.fields?.commissionOverride;
+      const eff = ov && (ov.value !== undefined || ov.amount !== undefined) ? ov : rate;
+      const price = Number(l.price || 0) || 0;
+      const type = String(eff.type || 'percent');
+      const val = Number(eff.value ?? eff.amount ?? 0) || 0;
+      const due = type === 'amount' || type === 'fixed' ? val : Math.round(price * val) / 100;
+      const collected = Number(collectedByListing[String(l.id)] || 0) + (Number(l.fields?.commissionCollected || 0) || 0);
+      const status = String(l.fields?.commissionStatus || (collected >= due && due > 0 ? 'collected' : collected > 0 ? 'partial' : 'due'));
+      if (status !== 'waived' && l.status !== 'rejected') dueTotal += due;
+      collectedTotal += collected;
+      return { id: l.id, title: l.title, category: cat, status: l.status, price, currency: l.currency || 'USD', rate: eff, override: Boolean(ov), due, collected, commissionStatus: status, user_id: l.user_id, created_at: l.created_at };
+    });
+    return { rows, rates, totals: { due: dueTotal, collected: collectedTotal, outstanding: Math.max(0, dueTotal - collectedTotal) }, entriesCount: entries.length };
+  }
+  if (mod === 'promotions' && fn === 'auditLog') {
+    const { data, error } = await c.from('admin_audit_logs').select('*').order('created_at', { ascending: false }).limit(limit);
+    if (error) throw new Error(error.message);
+    return data || [];
   }
   if (mod === 'controlPanel') {
     if (fn === 'listArchive') {
@@ -416,6 +507,158 @@ export async function groupAMutation(c: Any, mod: string, fn: string, args: Any)
     }
   }
   if (mod === 'promotions') {
+    if (fn === 'updateListingFull') {
+      const id = args?.id;
+      if (!id) throw new Error('معرّف الإعلان مطلوب');
+      const { data: cur, error: e0 } = await c.from('listings').select('*').eq('id', id).maybeSingle();
+      if (e0) throw new Error(e0.message);
+      if (!cur) throw new Error('الإعلان غير موجود');
+      const p = args?.patch || {};
+      const oldFields = cur.fields && typeof cur.fields === 'object' ? cur.fields : {};
+      const nextFields: Any = { ...oldFields };
+      if (p.fields && typeof p.fields === 'object') Object.assign(nextFields, p.fields);
+      if (Array.isArray(p.images)) {
+        const imgs = p.images.map((u: Any) => String(u || '').trim()).filter(Boolean);
+        nextFields.images = imgs;
+        nextFields.imageUrl = imgs[0] || null;
+      }
+      if (p.image_url !== undefined) {
+        nextFields.imageUrl = p.image_url || null;
+        if (p.image_url) {
+          const imgs = Array.isArray(nextFields.images) ? [...nextFields.images] : [];
+          if (!imgs.includes(p.image_url)) imgs.unshift(p.image_url);
+          nextFields.images = imgs;
+        }
+      }
+      const patch: Any = { fields: nextFields, updated_at: new Date().toISOString() };
+      const cols = ['title', 'description', 'price', 'currency', 'city', 'location', 'address', 'contact_name', 'contact_phone', 'contact_whatsapp', 'contact_email', 'phone', 'whatsapp', 'category', 'type', 'image_url', 'expires_at', 'source_url'];
+      const changes: Any = {};
+      cols.forEach((k) => {
+        if (p[k] !== undefined) {
+          patch[k] = k === 'category' ? normalizeListingCategory(p[k]) : p[k];
+          if (String(cur[k] ?? '') !== String(patch[k] ?? '')) changes[k] = { from: cur[k] ?? null, to: patch[k] ?? null };
+        }
+      });
+      if (p.images !== undefined) changes.images = { count: Array.isArray(p.images) ? p.images.length : 0 };
+      if (p.fields !== undefined) changes.fields = Object.keys(p.fields || {});
+      if (patch.image_url !== undefined || p.images !== undefined) patch.image_url = nextFields.imageUrl || null;
+      const { data, error } = await c.from('listings').update(patch).eq('id', id).select().maybeSingle();
+      if (error) throw new Error(error.message);
+      await auditListing(c, 'listing.update', id, { title: cur.title, changes });
+      await notifyListingOwner(c, data || cur, 'تم تعديل إعلانك', `تم تحديث بيانات إعلان «${String(patch.title || cur.title || '')}» من الإدارة.`);
+      return { ok: true, listing: data };
+    }
+    if (fn === 'setListingState') {
+      const id = args?.id;
+      const action = String(args?.action || '');
+      if (!id) throw new Error('معرّف الإعلان مطلوب');
+      const { data: cur, error: e0 } = await c.from('listings').select('*').eq('id', id).maybeSingle();
+      if (e0) throw new Error(e0.message);
+      if (!cur) throw new Error('الإعلان غير موجود');
+      const oldFields = cur.fields && typeof cur.fields === 'object' ? cur.fields : {};
+      const nextFields: Any = { ...oldFields };
+      const nowIso = new Date().toISOString();
+      const reason = String(args?.reason || '').trim();
+      let notifyTitle = '';
+      let notifyMsg = '';
+      let auditAction = `listing.${action}`;
+      if (action === 'approve') {
+        const patch: Any = { status: 'active', updated_at: nowIso, admin_note: null };
+        if (Number(args?.days) > 0) patch.expires_at = new Date(Date.now() + Number(args.days) * 86400000).toISOString();
+        nextFields.paused = false; nextFields.approvedAt = nowIso;
+        patch.fields = nextFields;
+        const { error } = await c.from('listings').update(patch).eq('id', id);
+        if (error) throw new Error(error.message);
+        notifyTitle = 'تم اعتماد إعلانك'; notifyMsg = `تم اعتماد ونشر إعلان «${cur.title || ''}» وأصبح ظاهراً للمستخدمين.`;
+      } else if (action === 'reject') {
+        if (!reason) throw new Error('سبب الرفض مطلوب ليصل إلى المعلن');
+        const patch: Any = { status: 'rejected', admin_note: reason, updated_at: nowIso, fields: { ...nextFields, rejectedAt: nowIso, paused: false } };
+        const { error } = await c.from('listings').update(patch).eq('id', id);
+        if (error) throw new Error(error.message);
+        notifyTitle = 'تم رفض إعلانك'; notifyMsg = `تم رفض إعلان «${cur.title || ''}». السبب: ${reason}`;
+      } else if (action === 'pause') {
+        const patch: Any = { status: 'archived', updated_at: nowIso, fields: { ...nextFields, paused: true, pausedAt: nowIso, previousStatus: cur.status || 'active' } };
+        const { error } = await c.from('listings').update(patch).eq('id', id);
+        if (error) throw new Error(error.message);
+        notifyTitle = 'تم إيقاف إعلانك مؤقتاً'; notifyMsg = `تم إيقاف إعلان «${cur.title || ''}» مؤقتاً من الإدارة${reason ? ` (${reason})` : ''}.`;
+      } else if (action === 'republish') {
+        const patch: Any = { status: 'active', admin_note: null, updated_at: nowIso, fields: { ...nextFields, paused: false, republishedAt: nowIso, approvedAt: nowIso } };
+        if (Number(args?.days) > 0) patch.expires_at = new Date(Date.now() + Number(args.days) * 86400000).toISOString();
+        const { error } = await c.from('listings').update(patch).eq('id', id);
+        if (error) throw new Error(error.message);
+        notifyTitle = 'تمت إعادة نشر إعلانك'; notifyMsg = `تمت إعادة نشر إعلان «${cur.title || ''}» وأصبح التعديل ظاهراً فوراً.`;
+      } else if (action === 'delete') {
+        const { error } = await c.from('listings').delete().eq('id', id);
+        if (error) throw new Error(error.message);
+      } else if (action === 'feature' || action === 'unfeature' || action === 'pin' || action === 'unpin') {
+        const on = action === 'feature' || action === 'pin';
+        const key = action === 'feature' || action === 'unfeature' ? 'featured' : 'pinned';
+        const patch: Any = { fields: { ...nextFields, [key]: on, [`${key}At`]: on ? nowIso : null }, updated_at: nowIso };
+        const { error } = await c.from('listings').update(patch).eq('id', id);
+        if (error) throw new Error(error.message);
+      } else {
+        throw new Error('إجراء غير مدعوم: ' + action);
+      }
+      await auditListing(c, auditAction, id, { title: cur.title, from: cur.status, action, reason: reason || null });
+      if (notifyTitle) await notifyListingOwner(c, cur, notifyTitle, notifyMsg);
+      return { ok: true, action, id };
+    }
+    if (fn === 'saveCommissionConfig') {
+      const rates = args?.rates && typeof args.rates === 'object' ? args.rates : {};
+      const clean: Any = {};
+      COMMISSION_CATEGORIES.forEach((k) => {
+        const r = rates[k] || {};
+        clean[k] = { type: String(r.type || 'percent'), value: Math.max(0, Number(r.value ?? r.amount ?? 0) || 0) };
+      });
+      await setAppConfig(c, 'commission_rates', clean);
+      await auditListing(c, 'commission.config', 'global', { rates: clean });
+      return { ok: true, rates: clean };
+    }
+    if (fn === 'saveListingCommission') {
+      const id = args?.id;
+      if (!id) throw new Error('معرّف الإعلان مطلوب');
+      const { data: cur, error: e0 } = await c.from('listings').select('*').eq('id', id).maybeSingle();
+      if (e0) throw new Error(e0.message);
+      if (!cur) throw new Error('الإعلان غير موجود');
+      const fields: Any = { ...(cur.fields || {}) };
+      const ov = args?.override;
+      if (ov && (ov.value !== undefined || ov.amount !== undefined) && Number(ov.value ?? ov.amount) >= 0) {
+        fields.commissionOverride = { type: String(ov.type || 'percent'), value: Number(ov.value ?? ov.amount) || 0 };
+      } else {
+        delete fields.commissionOverride;
+      }
+      const { error } = await c.from('listings').update({ fields, updated_at: new Date().toISOString() }).eq('id', id);
+      if (error) throw new Error(error.message);
+      await auditListing(c, 'commission.override', id, { title: cur.title, override: fields.commissionOverride || null });
+      return { ok: true, override: fields.commissionOverride || null };
+    }
+    if (fn === 'collectCommission') {
+      const id = args?.id;
+      if (!id) throw new Error('معرّف الإعلان مطلوب');
+      const { data: cur, error: e0 } = await c.from('listings').select('*').eq('id', id).maybeSingle();
+      if (e0) throw new Error(e0.message);
+      if (!cur) throw new Error('الإعلان غير موجود');
+      const amount = Math.max(0, Number(args?.amount) || 0);
+      if (!amount) throw new Error('المبلغ المحصل مطلوب');
+      const nowIso = new Date().toISOString();
+      const entry: Any = { type: 'income', category: 'commission', amount, currency: args?.currency || cur.currency || 'USD', description: `عمولة إعلان: ${cur.title || cur.id}`, meta: { listing_id: id, listing_title: cur.title || '' }, created_at: nowIso };
+      let financeId: Any = null;
+      const fin = await c.from('finance_entries').insert(entry).select('id').maybeSingle();
+      if (fin?.error) {
+        const retry = await c.from('finance_entries').insert({ type: 'income', category: 'commission', amount, description: entry.description, listing_id: id }).select('id').maybeSingle();
+        if (retry?.error) throw new Error(retry.error.message);
+        financeId = retry?.data?.id || null;
+      } else financeId = fin?.data?.id || null;
+      const fields: Any = { ...(cur.fields || {}) };
+      fields.commissionStatus = args?.status === 'waived' ? 'waived' : 'collected';
+      fields.commissionCollected = (Number(fields.commissionCollected || 0) || 0) + amount;
+      fields.commissionCollectedAt = nowIso;
+      const { error } = await c.from('listings').update({ fields, updated_at: nowIso }).eq('id', id);
+      if (error) throw new Error(error.message);
+      await auditListing(c, 'commission.collect', id, { title: cur.title, amount, financeId });
+      await notifyListingOwner(c, cur, 'تحصيل عمولة المنصة', `تم تسجيل عمولة بمبلغ ${amount} ${entry.currency} على إعلان «${cur.title || ''}».`);
+      return { ok: true, financeId, amount };
+    }
     if (fn === 'replyToCustomer') {
       const rid = args?.requestId || args?.id || null;
       if (rid) {

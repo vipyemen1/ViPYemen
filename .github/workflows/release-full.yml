@@ -56,7 +56,7 @@ jobs:
           ls -lh release-upload
       - name: Build README-RELEASE.txt and CHECKSUMS.txt for all files
         env:
-          KEY_ALIAS: ${{ secrets.KEYALIAS }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS || secrets.KEYALIAS }}
         run: |
           set -euo pipefail
           : "${KEY_ALIAS:?KEYALIAS secret is required to document the keystore alias}"

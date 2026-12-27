@@ -45,10 +45,10 @@ npm ci --ignore-scripts
 VIP_VERSION_NAME=6.20.4 VIP_VERSION_CODE=6200004 npm run version:set
 npx expo prebuild --platform android --no-install --clean
 
-export VIP_KEYSTORE_FILE="$PWD/android/keystore/vipyemen-release.p12"
-export VIP_KEYSTORE_PASSWORD="<keystore-password>"
-export VIP_KEY_ALIAS="vipyemen"
-export VIP_KEY_PASSWORD="<key-password>"
+export ANDROID_KEYSTORE_FILE="$PWD/android/keystore/vipyemen-release.p12"
+export ANDROID_STORE_PASSWORD="<keystore-password>"
+export ANDROID_KEY_ALIAS="vipyemen"
+export ANDROID_KEY_PASSWORD="<key-password>"
 export VIP_VERSION_NAME=6.20.4
 export VIP_VERSION_CODE=6200004
 npm run android:configure

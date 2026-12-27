@@ -1,5 +1,6 @@
 // @ts-nocheck — V6.28.0 Supabase migration (web admin shim)
 import { useMemo, useState } from "react";
+import { AdminListingsControl } from "./AdminListingsControl";
 import { useAction, useMutation, useQuery } from "@/lib/backendShim";
 import {
   Building2,
@@ -497,6 +498,8 @@ export function AdminPromotions({ token }: { readonly token: string }) {
 
   return (
     <div className="space-y-5">
+      <AdminListingsControl token={token} />
+      <div className="border-t border-ink-700/60 pt-4" />
       <Card className="p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
