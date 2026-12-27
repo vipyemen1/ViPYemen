@@ -32,7 +32,7 @@
     },
     "ios": {
       "bundleIdentifier": "com.vipyemen.admin",
-      "buildNumber": "6310600"
+      "buildNumber": "6360000"
     },
     "extra": {
       "eas": {

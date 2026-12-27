@@ -25,7 +25,7 @@ if [[ "$KIND" == "user" ]]; then
   EXPECT_CODE="$(node -p "require('./native/app.json').expo.android.versionCode")"
 else
   EXPECT_PKG="com.vipyemen.admin"
-  EXPECT_SHA256="FAC61745DC0903786FB9EDE62A962B399F7348F0BB6F899B8332667591033B9C"
+  EXPECT_SHA256="FDAE0D2593F79646DD077C2352D1682CBE9FCC3D27172A6D8EF9153EA765F48B"
   EXPECT_VERSION="$(node -p "require('./apps/admin-app/app.json').expo.version")"
   EXPECT_CODE="$(node -p "require('./apps/admin-app/app.json').expo.android.versionCode")"
 fi

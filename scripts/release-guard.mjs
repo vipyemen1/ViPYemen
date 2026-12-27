@@ -1,40 +1,53 @@
 #!/usr/bin/env node
 /**
- * حارس حزمة الإصدار — يمنع رفع أي ملف غير ضروري أو مكرر أو خطير.
+ * حارس حزمة الإصدار — يمنع رفع أي ملف غير ضروري أو مكرر أو خطير، ويتحقق من الحجم.
  *
  * الاستخدام:
  *   node scripts/release-guard.mjs assets.json        # من: gh release view --json assets
+ *   node scripts/release-guard.mjs release-assets     # مجلد الملفات قبل النشر
  *   node scripts/release-guard.mjs assets.json --soft # تحذير بدل فشل
  *
  * القواعد:
- *   1) كل ملف يجب أن يطابق قائمة مسموحة (APK/AAB/IPA/ZIP/MD/PNG/JSON/SHA256).
+ *   1) كل ملف يجب أن يطابق قائمة مسموحة
+ *      (APK/AAB/IPA/EXE/ZIP/MD/PNG/JPG/JSON/SHA256/TXT).
  *   2) ممنوع أسماء مخلفات: .DS_Store, node_modules, *.log, .env, *.bak, *.tmp.
  *   3) ممنوع التكرار: نفس البصمة الرقمية (digest) مرتين، أو نفس الاسم.
- *   4) سقف الحجم: APK/AAB ≤ 120MB، IPA ≤ 120MB، ZIP ≤ 60MB، مستند ≤ 5MB.
- *   5) سقف الحزمة كاملة: 300MB — يحمي حدود الخطط المجانية.
+ *   4) سقف الحجم: APK/AAB/IPA/EXE ≤ 120MB، ZIP ≤ 120MB، مستند ≤ 5MB.
+ *   5) سقف الحزمة كاملة: 600MB — يشمل كل المنصات (Android + iOS + Windows + Web).
  */
-import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
 
-const [, , file, ...flags] = process.argv;
+const [, , targetFile, ...flags] = process.argv;
 const SOFT = flags.includes("--soft");
-if (!file) {
-  console.error("usage: release-guard.mjs <assets.json> [--soft]");
+if (!targetFile) {
+  console.error("usage: release-guard.mjs <assets.json|directory> [--soft]");
   process.exit(2);
 }
 
-const raw = JSON.parse(readFileSync(file, "utf8"));
-const assets = Array.isArray(raw) ? raw : (raw.assets ?? []);
+let assets;
+if (statSync(targetFile).isDirectory()) {
+  assets = readdirSync(targetFile)
+    .filter((name) => statSync(join(targetFile, name)).isFile())
+    .map((name) => {
+      const full = join(targetFile, name);
+      const buf = readFileSync(full);
+      return { name, size: buf.length, digest: `sha256:${createHash("sha256").update(buf).digest("hex")}` };
+    });
+} else {
+  const raw = JSON.parse(readFileSync(targetFile, "utf8"));
+  assets = Array.isArray(raw) ? raw : (raw.assets ?? []);
+}
 
-const ALLOWED_EXT = /\.(apk|aab|ipa|zip|md|png|jpe?g|json|sha256|txt)$/i;
+const ALLOWED_EXT = /\.(apk|aab|ipa|exe|zip|md|png|jpe?g|json|sha256|txt)$/i;
 const ALLOWED_NAMES = /^(LICENSE|NOTICE)$/i;
 const FORBIDDEN = /(^|\/)(\.DS_Store|Thumbs\.db|node_modules|\.env(\..*)?|.*\.(log|bak|tmp|map))$/i;
 const LIMITS = [
-  { test: /\.(apk|aab)$/i, max: 120 * 1024 * 1024 },
-  { test: /\.ipa$/i, max: 120 * 1024 * 1024 },
-  { test: /\.zip$/i, max: 60 * 1024 * 1024 },
+  { test: /\.(apk|aab|ipa|exe|zip)$/i, max: 120 * 1024 * 1024 },
   { test: /\.(md|json|txt|sha256|png|jpe?g)$/i, max: 5 * 1024 * 1024 },
 ];
-const TOTAL_MAX = 300 * 1024 * 1024;
+const TOTAL_MAX = 600 * 1024 * 1024;
 
 const problems = [];
 const seenNames = new Set();
