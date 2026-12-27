@@ -1,10 +1,10 @@
 {
   "mode": "DRY_RUN_READ_ONLY",
-  "at": "2026-12-26T03:02:36.980Z",
+  "at": "2026-12-27T19:14:38.127Z",
   "counts": {
-    "active": 66,
-    "pending_review": 18,
-    "rejected": 186,
+    "active": 94,
+    "pending_review": 21,
+    "rejected": 184,
     "archived": 210,
     "blocked": 6,
     "expired": 0,
@@ -12,7 +12,7 @@
     "hired": 0,
     "vacant": 0,
     "ingest_sources": 22,
-    "ingest_logs": 172,
+    "ingest_logs": 326,
     "publishing_logs": 0,
     "notifications": 251,
     "ads": 0,
@@ -20,15 +20,61 @@
     "requests": 0
   },
   "counts_by_category": {
-    "jobs": 252,
+    "jobs": 280,
     "real_estate": 186,
-    "e_marketing": 48,
+    "e_marketing": 49,
     "software": 0,
     "offers": 0
   },
   "archive_candidates": {
-    "total": 0,
-    "items": []
+    "total": 5,
+    "items": [
+      {
+        "id": "5fa63779-b4ca-434d-a18e-51af3dae2643",
+        "title": "وظيفة Field Protection Project Assistant لدى NAHR — Hajjah | Posted: 22 Dec",
+        "category": "jobs",
+        "reasons": [
+          "انتهى آخر موعد 2026-12-26"
+        ],
+        "source_url": "https://yemenhr.com/jobs/field-protection-project-assistant-nahr-hajjah-62c7a7e5"
+      },
+      {
+        "id": "539b1690-0495-46d3-b819-a188ee891fd8",
+        "title": "وظيفة Field FSL Project Assistant لدى NAHR — Hajjah | Posted: 22 Dec",
+        "category": "jobs",
+        "reasons": [
+          "انتهى آخر موعد 2026-12-26"
+        ],
+        "source_url": "https://yemenhr.com/jobs/field-fsl-project-assistant-nahr-hajjah-a8da3fb1"
+      },
+      {
+        "id": "53bda0dd-0cc4-4106-b443-b9da7cf05c3a",
+        "title": "وظيفة Field Protection Project Coordinator لدى NAHR — Hajjah | Posted: 22 Dec",
+        "category": "jobs",
+        "reasons": [
+          "انتهى آخر موعد 2026-12-26"
+        ],
+        "source_url": "https://yemenhr.com/jobs/field-protection-project-coordinator-nahr-hajjah-d20121b7"
+      },
+      {
+        "id": "b5601e64-20e5-4a5b-ac38-ca2d26a61ea5",
+        "title": "وظيفة Finance Officer – Budgeting and Reporting لدى Action for Humanity — Aden | Posted: 21 Dec",
+        "category": "jobs",
+        "reasons": [
+          "انتهى آخر موعد 2026-12-26"
+        ],
+        "source_url": "https://yemenhr.com/jobs/finance-officer-budgeting-and-reporting-action-for-humanity-aden-5f554a6d"
+      },
+      {
+        "id": "6bb2bdd9-3803-4d57-aa9c-cd8cbfccad88",
+        "title": "مختص شؤون قانونية / محامي",
+        "category": "jobs",
+        "reasons": [
+          "انتهى آخر موعد 2026-12-26"
+        ],
+        "source_url": "https://yemenhr.com/jobs/mkhts-shoon-kanony-mhamy-confidential-sanaa-353766fd"
+      }
+    ]
   },
   "pending_stale_30d": {
     "total": 0,
@@ -64,29 +110,34 @@
     "measured": true,
     "error": null,
     "size": {
-      "db_bytes": 21654675,
-      "db_pretty": "21 MB"
+      "db_bytes": 23153811,
+      "db_pretty": "22 MB"
     },
     "top_tables": [
       {
         "relname": "listings",
-        "bytes": 1662976,
-        "pretty": "1624 kB"
-      },
-      {
-        "relname": "objects",
-        "bytes": 933888,
-        "pretty": "912 kB"
+        "bytes": 1933312,
+        "pretty": "1888 kB"
       },
       {
         "relname": "admin_audit_logs",
-        "bytes": 843776,
-        "pretty": "824 kB"
+        "bytes": 1851392,
+        "pretty": "1808 kB"
+      },
+      {
+        "relname": "objects",
+        "bytes": 983040,
+        "pretty": "960 kB"
       },
       {
         "relname": "public_cache",
         "bytes": 466944,
         "pretty": "456 kB"
+      },
+      {
+        "relname": "automation_runs",
+        "bytes": 286720,
+        "pretty": "280 kB"
       },
       {
         "relname": "event_warehouse",
@@ -104,7 +155,7 @@
         "pretty": "216 kB"
       },
       {
-        "relname": "automation_runs",
+        "relname": "ingest_logs",
         "bytes": 172032,
         "pretty": "168 kB"
       },
@@ -115,13 +166,8 @@
       },
       {
         "relname": "system_jobs",
-        "bytes": 139264,
-        "pretty": "136 kB"
-      },
-      {
-        "relname": "subscription",
-        "bytes": 131072,
-        "pretty": "128 kB"
+        "bytes": 155648,
+        "pretty": "152 kB"
       },
       {
         "relname": "sessions",
@@ -151,16 +197,16 @@
     "buckets": [
       {
         "bucket_id": "listing-images",
-        "objects": 441,
-        "bytes": "80861647",
-        "pretty": "77 MB",
+        "objects": 483,
+        "bytes": "84402115",
+        "pretty": "80 MB",
         "older_90d": 0
       }
     ],
     "orphans": {
-      "orphans": 163,
-      "orphan_bytes": "31346147",
-      "orphan_pretty": "30 MB"
+      "orphans": 169,
+      "orphan_bytes": "32660634",
+      "orphan_pretty": "31 MB"
     },
     "orphans_error": null
   },
