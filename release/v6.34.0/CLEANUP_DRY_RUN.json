@@ -1,19 +1,50 @@
 {
   "mode": "DRY_RUN_READ_ONLY",
-  "at": "2026-12-26T02:51:54.849Z",
+  "at": "2026-12-27T19:14:54.111Z",
   "counts": {
-    "active": 61,
-    "pending_review": 20,
-    "rejected": 185,
+    "active": 94,
+    "pending_review": 17,
+    "rejected": 188,
     "archived": 210,
     "blocked": 6
   },
   "archive_candidates": {
-    "total": 0,
-    "items": []
+    "total": 5,
+    "items": [
+      {
+        "id": "5fa63779-b4ca-434d-a18e-51af3dae2643",
+        "title": "وظيفة Field Protection Project Assistant لدى NAHR — Hajjah | Posted: 22 Dec",
+        "reason": "انتهى آخر موعد 2026-12-26",
+        "source": "https://yemenhr.com/jobs/field-protection-project-assistant-nahr-hajjah-62c7a7e5"
+      },
+      {
+        "id": "539b1690-0495-46d3-b819-a188ee891fd8",
+        "title": "وظيفة Field FSL Project Assistant لدى NAHR — Hajjah | Posted: 22 Dec",
+        "reason": "انتهى آخر موعد 2026-12-26",
+        "source": "https://yemenhr.com/jobs/field-fsl-project-assistant-nahr-hajjah-a8da3fb1"
+      },
+      {
+        "id": "53bda0dd-0cc4-4106-b443-b9da7cf05c3a",
+        "title": "وظيفة Field Protection Project Coordinator لدى NAHR — Hajjah | Posted: 22 Dec",
+        "reason": "انتهى آخر موعد 2026-12-26",
+        "source": "https://yemenhr.com/jobs/field-protection-project-coordinator-nahr-hajjah-d20121b7"
+      },
+      {
+        "id": "b5601e64-20e5-4a5b-ac38-ca2d26a61ea5",
+        "title": "وظيفة Finance Officer – Budgeting and Reporting لدى Action for Humanity — Aden | Posted: 21 Dec",
+        "reason": "انتهى آخر موعد 2026-12-26",
+        "source": "https://yemenhr.com/jobs/finance-officer-budgeting-and-reporting-action-for-humanity-aden-5f554a6d"
+      },
+      {
+        "id": "6bb2bdd9-3803-4d57-aa9c-cd8cbfccad88",
+        "title": "مختص شؤون قانونية / محامي",
+        "reason": "انتهى آخر موعد 2026-12-26",
+        "source": "https://yemenhr.com/jobs/mkhts-shoon-kanony-mhamy-confidential-sanaa-353766fd"
+      }
+    ]
   },
   "retention_over_90d": {
-    "cutoff": "2026-09-27T02:51:57.578Z",
+    "cutoff": "2026-09-28T19:14:57.334Z",
     "ingest_logs": null,
     "publishing_logs": 0,
     "app_config": [
