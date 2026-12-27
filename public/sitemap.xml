@@ -1,52 +1,84 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://vi-p-yemen.vercel.app/</loc><lastmod>2026-12-26</lastmod><changefreq>daily</changefreq><priority>1.0</priority></url>
-  <url><loc>https://vi-p-yemen.vercel.app/jobs</loc><lastmod>2026-12-26</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>
-  <url><loc>https://vi-p-yemen.vercel.app/real-estate</loc><lastmod>2026-12-26</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>
-  <url><loc>https://vi-p-yemen.vercel.app/emarket</loc><lastmod>2026-12-26</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>
-  <url><loc>https://vi-p-yemen.vercel.app/software</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://vi-p-yemen.vercel.app/offers</loc><lastmod>2026-12-26</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>
-  <url><loc>https://vi-p-yemen.vercel.app/apps</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://vi-p-yemen.vercel.app/channels</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://vi-p-yemen.vercel.app/assistant</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://vi-p-yemen.vercel.app/terms</loc><lastmod>2026-12-26</lastmod><changefreq>yearly</changefreq><priority>0.4</priority></url>
-  <url><loc>https://vi-p-yemen.vercel.app/privacy-policy</loc><lastmod>2026-12-26</lastmod><changefreq>yearly</changefreq><priority>0.3</priority></url>
-  <url><loc>https://vi-p-yemen.vercel.app/privacy</loc><lastmod>2026-12-26</lastmod><changefreq>yearly</changefreq><priority>0.3</priority></url>
-  <url><loc>https://vi-p-yemen.vercel.app/data-deletion</loc><lastmod>2026-12-26</lastmod><changefreq>yearly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/</loc><lastmod>2026-12-27</lastmod><changefreq>daily</changefreq><priority>1.0</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/jobs</loc><lastmod>2026-12-27</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/real-estate</loc><lastmod>2026-12-27</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/emarket</loc><lastmod>2026-12-27</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/software</loc><lastmod>2026-12-27</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/offers</loc><lastmod>2026-12-27</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/apps</loc><lastmod>2026-12-27</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/channels</loc><lastmod>2026-12-27</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/assistant</loc><lastmod>2026-12-27</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/terms</loc><lastmod>2026-12-27</lastmod><changefreq>yearly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/privacy-policy</loc><lastmod>2026-12-27</lastmod><changefreq>yearly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/privacy</loc><lastmod>2026-12-27</lastmod><changefreq>yearly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/data-deletion</loc><lastmod>2026-12-27</lastmod><changefreq>yearly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/f244a235-0ccb-4625-b03b-ced34269e9a9</loc><lastmod>2026-12-27</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/17d0bdb4-4d48-489e-93f8-8576d85aa66d</loc><lastmod>2026-12-27</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/9e15ce49-362a-49ac-8c90-3c0e60d8d1f9</loc><lastmod>2026-12-27</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/8f76bfc8-64b6-4381-959a-474d9dd0bf25</loc><lastmod>2026-12-27</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/e28ba430-ed36-4242-9d68-c85967a30923</loc><lastmod>2026-12-27</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/60606974-6d16-4a18-8909-4bf62350c0e7</loc><lastmod>2026-12-27</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/83c725e8-6f3a-4a9d-b34b-65b0c522268e</loc><lastmod>2026-12-27</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/590a9d18-9a84-4dbb-9412-f594a1454fd0</loc><lastmod>2026-12-27</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/5807e28d-874f-45a4-b193-6d7cd9befca4</loc><lastmod>2026-12-27</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/4ef157b0-c1d0-4fbb-8dac-4c7fd3b20df2</loc><lastmod>2026-12-27</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/016d6822-0af4-4f76-aeb3-8d48a5b666b6</loc><lastmod>2026-12-27</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/58531891-b760-4b63-8222-5bd0975c872e</loc><lastmod>2026-12-27</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/63774e0f-cffc-4cf8-a8f5-9f6dd019b129</loc><lastmod>2026-12-27</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/6bb2bdd9-3803-4d57-aa9c-cd8cbfccad88</loc><lastmod>2026-12-27</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/0aa8eecc-689f-4bf6-813a-893b13e53b3a</loc><lastmod>2026-12-27</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/38819052-2aad-44a0-8935-977b9ef79c47</loc><lastmod>2026-12-27</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/19ce42c7-1c41-4b21-a79d-16a0d19ed9ff</loc><lastmod>2026-12-27</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/3f62322e-eda2-49c3-86d7-036983bb92d1</loc><lastmod>2026-12-27</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/abbf037d-b4d0-4269-a1ab-0aed7757dfdd</loc><lastmod>2026-12-27</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/ecd507c4-5d10-4be3-8b88-219b9420e378</loc><lastmod>2026-12-27</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/a8a32527-1985-491d-8a79-0bd65476cf7f</loc><lastmod>2026-12-27</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/f6bb895b-3897-43b7-be05-40721707b701</loc><lastmod>2026-12-27</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/3a75adb8-0abb-40ca-8d9c-7c590167c729</loc><lastmod>2026-12-27</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/e366e14f-cea0-4191-9109-5de16f1ddcc9</loc><lastmod>2026-12-27</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/0c43c7f0-f034-4847-b0a1-3f9ca16eba09</loc><lastmod>2026-12-27</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/78b91889-a5e0-4088-b062-6e28c5e6a080</loc><lastmod>2026-12-27</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/8a1b021d-870c-49fb-b4a7-d56bcd971513</loc><lastmod>2026-12-27</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/0a5aa884-d96b-4f29-a59b-45e0275a7a0d</loc><lastmod>2026-12-27</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/91f1f1bc-5303-4ed5-8c90-cbd146a156b6</loc><lastmod>2026-12-27</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/4a40dbed-292f-465f-911b-284b18ee3e13</loc><lastmod>2026-12-27</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/b1b98f74-3e59-4eab-b461-c15855ab6a2d</loc><lastmod>2026-12-27</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/51982db3-6ee3-45c6-b35c-ddb7673771ac</loc><lastmod>2026-12-27</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/9b5366b2-ff54-453c-a417-8ce1842ff339</loc><lastmod>2026-12-27</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/09aac21c-10e7-4cf1-ab0e-51ce8e728eb0</loc><lastmod>2026-12-27</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/4bd5be84-5c0c-4b94-ab2e-b6ffda8eb223</loc><lastmod>2026-12-27</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/89b16147-c502-4a5c-b0c1-9d2aec2b9327</loc><lastmod>2026-12-27</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/58840004-eb61-4e73-885d-671dd580b5e5</loc><lastmod>2026-12-27</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/4c8a6b49-231a-4b9b-8182-d8fad20bab2c</loc><lastmod>2026-12-27</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/40157bef-54ad-4dcf-a39b-43fecdb7e150</loc><lastmod>2026-12-27</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/b5601e64-20e5-4a5b-ac38-ca2d26a61ea5</loc><lastmod>2026-12-27</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/af927466-e46b-42c6-aede-72c2080e7f06</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/f64b2e68-d653-4577-89d4-bf374609bdee</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/7ade585a-e830-4478-9dba-a7e89e271669</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/dd49de17-c192-4437-951d-25c2652408b0</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/131868a7-0e98-4904-963e-24d63595d958</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/2bd3b487-7c46-4b86-af66-4c58605be052</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/333ad01a-b291-49ac-bf76-efb781127325</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/53bda0dd-0cc4-4106-b443-b9da7cf05c3a</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/223af9f2-8911-4421-9583-6295185187e6</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/1221483a-174b-40f5-a88f-b402b4957b78</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/539b1690-0495-46d3-b819-a188ee891fd8</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/5fa63779-b4ca-434d-a18e-51af3dae2643</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/e1aa0217-7f99-46e1-8f6b-07305ed87e6f</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vi-p-yemen.vercel.app/job/1a5a02a1-16f5-45f6-b92b-4656a02133dd</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://vi-p-yemen.vercel.app/offer/6f167552-d5d0-4405-b21e-99c4094306cd</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
   <url><loc>https://vi-p-yemen.vercel.app/property/1a62ce01-ac84-4f18-8186-1dec8aeec256</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://vi-p-yemen.vercel.app/property/94f29fa0-2fa3-42ec-af10-3cbfbcf780ce</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://vi-p-yemen.vercel.app/job/3bfc238f-e6fc-4e18-9759-df88d72b5a41</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://vi-p-yemen.vercel.app/job/604b9253-09f4-4ec2-b9b2-cba7631ce849</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://vi-p-yemen.vercel.app/job/8bd6a50d-f861-4ab4-b022-f46769ad78f5</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://vi-p-yemen.vercel.app/job/e1aa0217-7f99-46e1-8f6b-07305ed87e6f</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://vi-p-yemen.vercel.app/job/80c3e5ac-7b33-4fac-8762-2f0e2702ae08</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://vi-p-yemen.vercel.app/job/1a5a02a1-16f5-45f6-b92b-4656a02133dd</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://vi-p-yemen.vercel.app/job/d2828528-6d9f-443c-8c07-2ffbb8c4d197</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://vi-p-yemen.vercel.app/job/af927466-e46b-42c6-aede-72c2080e7f06</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://vi-p-yemen.vercel.app/job/947b0ea3-c20c-4c94-83dd-61be338239d8</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://vi-p-yemen.vercel.app/job/2791971d-ae5c-4b8b-8418-0e4419ad9835</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://vi-p-yemen.vercel.app/job/31e7275d-f15e-435a-945f-b6b2405a2480</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://vi-p-yemen.vercel.app/job/99169639-1927-4786-aa3b-f225d782e790</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://vi-p-yemen.vercel.app/job/2bd3b487-7c46-4b86-af66-4c58605be052</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://vi-p-yemen.vercel.app/job/131868a7-0e98-4904-963e-24d63595d958</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://vi-p-yemen.vercel.app/job/7ade585a-e830-4478-9dba-a7e89e271669</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://vi-p-yemen.vercel.app/job/dd49de17-c192-4437-951d-25c2652408b0</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://vi-p-yemen.vercel.app/job/333ad01a-b291-49ac-bf76-efb781127325</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://vi-p-yemen.vercel.app/job/f64b2e68-d653-4577-89d4-bf374609bdee</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://vi-p-yemen.vercel.app/job/1221483a-174b-40f5-a88f-b402b4957b78</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://vi-p-yemen.vercel.app/job/53bda0dd-0cc4-4106-b443-b9da7cf05c3a</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://vi-p-yemen.vercel.app/job/539b1690-0495-46d3-b819-a188ee891fd8</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://vi-p-yemen.vercel.app/job/5fa63779-b4ca-434d-a18e-51af3dae2643</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://vi-p-yemen.vercel.app/job/223af9f2-8911-4421-9583-6295185187e6</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://vi-p-yemen.vercel.app/job/b5601e64-20e5-4a5b-ac38-ca2d26a61ea5</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://vi-p-yemen.vercel.app/job/40157bef-54ad-4dcf-a39b-43fecdb7e150</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://vi-p-yemen.vercel.app/job/58840004-eb61-4e73-885d-671dd580b5e5</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://vi-p-yemen.vercel.app/job/4c8a6b49-231a-4b9b-8182-d8fad20bab2c</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://vi-p-yemen.vercel.app/job/17d0bdb4-4d48-489e-93f8-8576d85aa66d</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://vi-p-yemen.vercel.app/job/f244a235-0ccb-4625-b03b-ced34269e9a9</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://vi-p-yemen.vercel.app/job/9e15ce49-362a-49ac-8c90-3c0e60d8d1f9</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://vi-p-yemen.vercel.app/job/8f76bfc8-64b6-4381-959a-474d9dd0bf25</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://vi-p-yemen.vercel.app/offer/e9fab91f-241e-4af7-8e3e-90c882701a3b</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
   <url><loc>https://vi-p-yemen.vercel.app/property/2e5d59f5-a6c3-42e9-bae6-c3018d85f043</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://vi-p-yemen.vercel.app/property/592f3fef-fdb6-4a3c-9533-4ddb524a29f7</loc><lastmod>2026-12-25</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
