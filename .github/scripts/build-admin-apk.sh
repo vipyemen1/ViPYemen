@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Build the signed admin APK/AAB with the same institutional keystore.
 # Used by the `admin` job in .github/workflows/release.yml.
-# Env: VIP_VERSION_NAME, VIP_VERSION_CODE, VIP_KEYSTORE_BASE64,
+# Env: VIP_VERSION_NAME, VIP_VERSION_CODE, VIP_KEYSTORE_B64,
 #      VIP_KEYSTORE_PASSWORD, VIP_KEY_ALIAS, VIP_KEY_PASSWORD, ANDROID_HOME.
+# The keystore comes from the VIP_KEYSTORE_B64 secret only (never from the repo).
 set -euo pipefail
 touch /tmp/admin-gradle.log
 
@@ -22,15 +23,9 @@ test -f android/app/build.gradle || { echo "::error::Android project missing; ru
 
 mkdir -p android/keystore
 STORE_FILE="$ROOT/apps/admin-app/android/keystore/release.p12"
-if [ -n "${VIP_KEYSTORE_BASE64:-}" ]; then
-  CLEANED=$(printf '%s' "$VIP_KEYSTORE_BASE64" | tr -d '\n\r[:space:]')
-  printf '%s' "$CLEANED" | base64 -d > "$STORE_FILE"
-elif [ -s "$ROOT/android/keystore/vipyemen-release.p12" ]; then
-  cp "$ROOT/android/keystore/vipyemen-release.p12" "$STORE_FILE"
-else
-  echo "::error::Official release keystore is unavailable; refusing Debug signing."
-  exit 1
-fi
+: "${VIP_KEYSTORE_B64:?VIP_KEYSTORE_B64 secret is required}"
+CLEANED=$(printf '%s' "$VIP_KEYSTORE_B64" | tr -d '\n\r[:space:]')
+printf '%s' "$CLEANED" | base64 -d > "$STORE_FILE"
 test -s "$STORE_FILE" || { echo "::error::Official release keystore could not be restored."; exit 1; }
 test -n "${VIP_KEYSTORE_PASSWORD:-}" || { echo "::error::Missing official keystore password."; exit 1; }
 test -n "${VIP_KEY_ALIAS:-}" || { echo "::error::Missing official key alias."; exit 1; }

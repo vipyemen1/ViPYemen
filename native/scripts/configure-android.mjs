@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -9,7 +9,6 @@ const androidApp = resolve(nativeRoot, "android/app/build.gradle");
 const gradleProps = resolve(nativeRoot, "android/gradle.properties");
 const keystoreDir = resolve(nativeRoot, "android/keystore");
 const keystorePath = resolve(keystoreDir, "vipyemen-release.p12");
-const sourceKeystore = resolve(repoRoot, "android/keystore/vipyemen-release.p12");
 
 if (!existsSync(androidApp)) {
   console.error("[native] android/app/build.gradle is missing — run expo prebuild first.");
@@ -20,10 +19,9 @@ if (process.env.VIP_KEYSTORE_B64) {
   mkdirSync(keystoreDir, { recursive: true });
   writeFileSync(keystorePath, Buffer.from(process.env.VIP_KEYSTORE_B64, "base64"));
   console.log("[native] release keystore restored from VIP_KEYSTORE_B64");
-} else if (!existsSync(keystorePath) && existsSync(sourceKeystore)) {
-  mkdirSync(keystoreDir, { recursive: true });
-  copyFileSync(sourceKeystore, keystorePath);
-  console.log("[native] release keystore copied from the repository");
+} else if (!existsSync(keystorePath)) {
+  console.error("[native] VIP_KEYSTORE_B64 secret is required; the repository never supplies the keystore.");
+  process.exit(1);
 }
 
 if (!existsSync(keystorePath)) {
