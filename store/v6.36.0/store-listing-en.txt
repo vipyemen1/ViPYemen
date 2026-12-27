@@ -1,0 +1,58 @@
+ViP Yemen — Google Play / App Store listing (English)
+Version: 6.30.3 · versionCode / build: 6301000
+Package: com.vip.yemen (user app) · com.vipyemen.admin (admin app — internal)
+
+=====================================================
+Google Play
+=====================================================
+Title (max ~30 chars):
+ViP Yemen — Jobs & Real Estate
+
+Short Description (80 chars):
+Yemeni platform for jobs, real estate, e-marketing and software services
+
+Full Description:
+ViP Yemen is a Yemeni platform that brings jobs, real estate, e-marketing,
+software services and offers into one app.
+
+Sections:
+- Jobs: browse open jobs and apply.
+- Real Estate: sale and rent listings with full details.
+- E-Marketing: products and market offers.
+- Software Services: programming and app projects.
+- Offers: exclusive platform offers.
+
+Features:
+- Every listing is reviewed by the admin team before it goes public.
+- Full search and filters by city, section and price.
+- Instant notifications and live updates.
+- Arabic and English.
+- The user app has no admin dashboard.
+
+Privacy:
+https://vipyemen1.github.io/ViPYemen/privacy-policy.html
+Data is stored on Supabase only. We never sell or share your data.
+
+Support:
+Email: ViPYemen1@outlook.com
+WhatsApp: +967 711 780 999
+Site: https://vipyemen1.github.io/ViPYemen/
+
+=====================================================
+App Store
+=====================================================
+Name: ViP Yemen
+Subtitle: Jobs · Real Estate · Marketing
+Keywords: yemen,jobs,real estate,offers,services,classifieds,ads,sanaa,employment,property
+Category: Business
+Age Rating: 18+
+Privacy Policy URL: https://vipyemen1.github.io/ViPYemen/privacy-policy.html
+Support URL: https://vipyemen1.github.io/ViPYemen/
+
+=====================================================
+Common
+=====================================================
+Category: Business
+Age Rating: 18+
+Privacy Policy URL: https://vipyemen1.github.io/ViPYemen/privacy-policy.html
+Contact: ViPYemen1@outlook.com
