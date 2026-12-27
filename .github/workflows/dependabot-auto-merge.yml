@@ -1,0 +1,122 @@
+name: Dependabot auto-merge (patch and minor only)
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, labeled]
+  check_run:
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+  checks: read
+
+jobs:
+  label:
+    name: Classify Dependabot PR (major / automerge)
+    if: github.event_name == 'pull_request_target' && github.actor == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fetch Dependabot metadata
+        id: metadata
+        uses: dependabot/fetch-metadata@v3.1.0
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Label update type
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const type = '${{ steps.metadata.outputs.update-type }}';
+            const major = type === 'version-update:semver-major';
+            const labels = ['dependencies', major ? 'major' : 'automerge'];
+            const { data: existing } = await github.rest.issues.listLabelsOnIssue({
+              owner: context.repo.owner, repo: context.repo.repo,
+              issue_number: context.payload.pull_request.number,
+            });
+            const present = new Set(existing.map((l) => l.name));
+            const toAdd = labels.filter((l) => !present.has(l));
+            if (toAdd.length) {
+              await github.rest.issues.addLabels({
+                owner: context.repo.owner, repo: context.repo.repo,
+                issue_number: context.payload.pull_request.number, labels: toAdd,
+              });
+              core.info(`Added labels: ${toAdd.join(', ')}`);
+            }
+            if (major) {
+              core.info(`Major update (${type}) — left open for review.`);
+            } else {
+              core.info(`Minor/patch update (${type}) — eligible for auto-merge after CI.`);
+            }
+
+      - name: Enable auto-merge for patch and minor PRs
+        if: steps.metadata.outputs.update-type != 'version-update:semver-major'
+        uses: actions/github-script@v9
+        with:
+          script: |
+            try {
+              await github.rest.pulls.enableAutoMerge({
+                owner: context.repo.owner, repo: context.repo.repo,
+                pull_number: context.payload.pull_request.number,
+                merge_method: 'squash',
+              });
+              core.info('Auto-merge enabled.');
+            } catch (e) {
+              core.info(`enableAutoMerge unavailable (${e.message}); the check_run job will merge after CI).`);
+            }
+
+  merge-when-ci-green:
+    name: Merge Dependabot patch/minor PR after CI is fully green
+    if: github.event_name == 'check_run' && github.event.check_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Merge eligible PR when all required CI checks passed
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const sha = context.payload.check_run.head_sha;
+            const requiredChecks = ['Web build and checks', 'Native app checks'];
+            const { data: prs } = await github.rest.repos.listPullRequestsAssociatedWithCommit({
+              owner: context.repo.owner, repo: context.repo.repo, commit_sha: sha,
+            });
+            const open = (prs || []).filter((p) => p.state === 'open' && p.user && p.user.login === 'dependabot[bot]');
+            if (!open.length) { core.info('No open Dependabot PR for ' + sha); return; }
+            for (const pr of open) {
+              const { data: prData } = await github.rest.pulls.get({
+                owner: context.repo.owner, repo: context.repo.repo, pull_number: pr.number,
+              });
+              const names = (prData.labels || []).map((l) => l.name);
+              if (names.includes('major') || !names.includes('automerge')) {
+                core.info(`PR #${pr.number}: major or not yet classified — skipping.`);
+                continue;
+              }
+              const { data: checks } = await github.rest.checks.listForRef({
+                owner: context.repo.owner, repo: context.repo.repo, ref: sha, per_page: 100,
+              });
+              const runs = checks.check_runs || [];
+              const allRequiredPassed = requiredChecks.every((name) => {
+                const matches = runs.filter((c) => c.name === name);
+                return matches.length > 0 && matches.every((r) => r.conclusion === 'success');
+              });
+              if (!allRequiredPassed) {
+                core.info(`PR #${pr.number}: required CI checks not green yet.`);
+                continue;
+              }
+              const ciFailed = runs.some((c) =>
+                requiredChecks.includes(c.name) && ['failure', 'timed_out', 'cancelled', 'action_required'].includes(String(c.conclusion)));
+              if (ciFailed) {
+                core.info(`PR #${pr.number}: CI failed — not merging.`);
+                continue;
+              }
+              try {
+                await github.rest.pulls.merge({
+                  owner: context.repo.owner, repo: context.repo.repo,
+                  pull_number: pr.number, merge_method: 'squash', sha: prData.head.sha,
+                });
+                core.info(`Merged Dependabot PR #${pr.number} (patch/minor, CI green).`);
+              } catch (e) {
+                core.info(`PR #${pr.number}: merge not possible yet: ${e.message}`);
+              }
+            }
