@@ -43,24 +43,14 @@ jobs:
       - name: Select Xcode
         run: |
           set -euo pipefail
-          ALL="$(ls -d /Applications/Xcode*.app 2>/dev/null || true)"
           echo "Available Xcode apps:"
-          printf '%s\n' "$ALL"
-          # expo-modules-jsi 58.0.24 does NOT compile on Xcode 26.2+ (Swift 6.2.3+):
-          # upstream issue expo/expo#52754, fix merged in expo/expo#54073 (not released yet).
-          # Use the newest Xcode below 26.2 that still supports swift-tools-version 6.2.
-          PICK=""
-          for v in 26.1 26.0; do
-            PICK="$(printf '%s\n' "$ALL" | grep -E "/Xcode_${v}(\.[0-9]+)?\.app$" | sort -V | tail -1 || true)"
-            if [ -n "$PICK" ]; then break; fi
-          done
-          if [ -z "$PICK" ]; then
-            echo "::error::No Xcode 26.0 or 26.1 on this runner; Xcode 26.2+ cannot compile expo-modules-jsi 58.0.24 without patching it."
-            exit 1
-          fi
-          echo "Selected: $PICK (newest Xcode below 26.2)"
-          sudo xcode-select -s "$PICK"
-          export DEVELOPER_DIR="$PICK/Contents/Developer"
+          ls -d /Applications/Xcode*.app 2>/dev/null || true
+          # Any Xcode 26.x has Swift 6.2, which rejects unpatched expo-modules-jsi 58.0.24.
+          # We use the latest Xcode and apply the merged upstream fix expo/expo#54073.
+          LATEST=$(ls -d /Applications/Xcode*.app 2>/dev/null | sort -V | tail -1)
+          echo "Selected: $LATEST"
+          sudo xcode-select -s "$LATEST"
+          export DEVELOPER_DIR="$LATEST/Contents/Developer"
           echo "DEVELOPER_DIR=$DEVELOPER_DIR" | tee -a "$GITHUB_WORKSPACE/xcode_diag.txt"
           xcodebuild -version | tee -a "$GITHUB_WORKSPACE/xcode_diag.txt"
           swift --version | tee -a "$GITHUB_WORKSPACE/xcode_diag.txt"
@@ -73,17 +63,28 @@ jobs:
           # No Package.swift patch: upstream expo-modules-jsi 58.0.24 needs its Swift 6
           # language mode (Swift 5 mode breaks its bare slash regex literals).
           # Xcode 26.1 is selected instead (see Select Xcode). Verify nothing was modified.
+          # Keep upstream Swift 6 language mode (Swift 5 mode breaks expo-modules-jsi regex literals).
           PATCHED=0
-          echo "Swift language-mode patch: not applied ($PATCHED files modified)"
+          echo "Swift language-mode files modified: $PATCHED"
           find node_modules -name 'Package.swift' -exec grep -H -F 'swiftLanguageModes:' {} + || true
-          # expo-modules-jsi must keep its upstream Swift 6 language mode (Swift 5 breaks its regex literals).
           JSI_PACKAGE="node_modules/expo-modules-jsi/apple/Package.swift"
           test -f "$JSI_PACKAGE"
           grep -q -F 'swiftLanguageModes: [.v6]' "$JSI_PACKAGE" || {
             echo "::error::expo-modules-jsi Package.swift does not keep its upstream Swift 6 language mode"
             exit 1
           }
-          echo "expo-modules-jsi Package.swift keeps upstream Swift 6 mode (0 files modified)."
+          # Single authoritative upstream fix for Xcode 26.x / Swift 6.2:
+          # expo/expo#54073 (fixes expo/expo#52754). Remove when a released version includes it.
+          PATCH_FILE="$GITHUB_WORKSPACE/patches/expo-modules-jsi+58.0.24.patch"
+          test -f "$PATCH_FILE"
+          patch -p1 --forward --batch < "$PATCH_FILE"
+          PATCHED_FILES=1
+          echo "Upstream expo-modules-jsi patch: applied to $PATCHED_FILES file (JavaScriptObject.swift)"
+          grep -q -F 'let slotPointer = UncheckedSendable(slot)' node_modules/expo-modules-jsi/apple/Sources/ExpoModulesJSI/Runtime/Values/JavaScriptObject.swift || {
+            echo "::error::expo-modules-jsi patch verification failed"
+            exit 1
+          }
+          echo "expo-modules-jsi patch verified: JavaScriptObject.swift uses UncheckedSendable."
 
       - name: Set native version
         run: cd native && npm run version:set
