@@ -1,5 +1,5 @@
 # ViPYemen — production PocketBase service for Render.
-FROM alpine:3.20
+FROM alpine:3.25
 
 ARG PB_VERSION=0.23.12
 ARG TARGETARCH=amd64
