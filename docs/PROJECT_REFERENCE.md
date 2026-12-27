@@ -1,7 +1,8 @@
 # مرجع مشروع ViP Yemen — لا يُعاد نقاش ما فيه إلا بقرار صريح من المالك
 
 ## الحالة المؤكدة
-- الإصدار الحالي: `6.32.0` (package.json + native/app.json + apps/admin-app/app.json، versionCode 6320000). أعمال v6.33.0–v6.40.0 منشورة على الويب ضمن نفس الإصدار (لم يُرفع رقم الإصدار).
+- الإصدار الحالي: `6.36.0` (الإصدار الذهبي المتكامل — 2026-12-27، versionCode 6360000 لجميع التطبيقات). أعمال v6.32.0–v6.40.0 منشورة على الويب.
+- إصدار v6.36.0: iOS build #15 نجح على macos-15 (arm64) في 28د56ث؛ أصول الإصدار تُنشر عبر `.github/workflows/release.yml` (Android APK/AAB للمستخدم والأدمن، Windows NSIS، iOS، PWA/المصدر، SHA256SUMS).
 - active = 61 بعد v6.40.0 (59 قبل تشغيل العقارية + إعلانان اجتازا المعيار الثماني نُشرا 2026-12-26T02:22Z) — تقرير v6.40.0: `release/v6.40.0/ALAQQARYA_REPORT.md`.
 - pending_review = 20 (12 قبل العقارية + 8 محجوزة من العقارية لنقص الصور: 1 أو 2 بدل 3). rejected: 185، archived: 210، blocked: 6 (لقطة التنظيف 2026-12-26T02:20Z قبل نشر إعلانَي العقارية).
 - auto_publish_paused = false (قرار المالك للإبقاء على النشر الآلي لتليجرام حياً)، ingest_quarantine_mode = true.
@@ -14,6 +15,12 @@
 - v6.35.0 (ليس إطلاقاً): معايير الإصدار الذهبي v7.0.0 وحالة كل شرط في `release/v6.35.0/GOLDEN_RELEASE_V7_CHECKLIST.md`؛ لم يُعلن v7.0.0. هجرة العروض والرقابة الصارمة في `release/v6.32.0/USER_PROMOTIONS_MIGRATION.sql` **نُفذت** في v6.40.0 بموافقة المالك («معتمد نفّذ») عبر Management API (HTTP 201). اختبار حي: 7 فحوص PASS وفحص واحد FAIL (v6.40.0) — حماية الحقول الإدارية (`guard_user_promotion_update`) لم تمنع المستخدم بسبب `current_user` داخل security definer. ثم «معتمد نفّذ» في v6.40.1: نُفّذ `release/v6.40.0/GUARD_FIX_DRAFT.sql` كما هو (HTTP 201) وأُعيد الاختبار live: 5/5 PASS — user admin fields HTTP 400 (3)، title HTTP 200، service_role HTTP 200. التقرير: `release/v6.40.0/GUARD_FIX_LIVE_REPORT.md` (GitHub Issue #66).
 - Workflow permissions في GitHub: Read and write + السماح بإنشاء طلبات الدمج (مفعّلة ومحفوظة).
 - سياسة الخصوصية حية: https://vi-p-yemen.vercel.app/privacy
+
+## إصدار v6.36.0 — الإصدار الذهبي المتكامل (2026-12-27)
+- **المرحلة 1:** دمج PR #95 وإزالة المفتاح من main؛ إصلاح `scripts/release-guard.mjs` (يقبل `.exe` ومجلد `release-assets`، حد 120MB/ملف و600MB إجمالي)؛ توحيد الأرقام عبر `scripts/sync-version.mjs`؛ iOS على `macos-15` بمعمارية arm64 واحدة وتخزين CocoaPods/Pods — البناء التجريبي #15 نجح: محاكي 12د32ث + جهاز Release 12د52ث = 28د56ث؛ تحديث 45 سير عمل إلى إجراءات Node 24؛ تحقق حي: Vercel وSupabase يعملان ببيانات حقيقية، Render يحتاج إعادة نشر من لوحته (غير متاح من المستودع).
+- **المرحلة 2:** Dependabot لكل الحزم (npm: الجذر/native/admin/windows، GitHub Actions، Docker)؛ دمج تلقائي لـ patch/minor فقط بعد CI كامل عبر `dependabot-auto-merge.yml` (يعمل بعد `workflow_run`)؛ major يبقى PR للمراجعة؛ استبعاد Dependabot/major من `auto-merge-release` و`release-on-pr-merge` وعكس التحديثات الكبيرة المدمجة خطأً (#102، #103، #107).
+- **المرحلة 3:** مطابقة تطبيق الأدمن مع 21 قسماً في لوحة الويب؛ أُضيف في قسم المطور: إعدادات التواصل والاجتماعية، تغيير كلمة المرور، متاجر التطبيقات `appStores`، إصدارات `releases`، المالية `finance`، الدفعات `payments`، الخزنة `secure_docs`، قياسات الاستخدام والتنظيف، حالة `mirror_cursor`؛ وفي الكنترول: تشغيل المطابقة وقبول/رفض الاقتراحات وإضافة تقييمات جهات العمل وإعادة الحساب؛ وفي العقود: `voice_url` والاستعادة من الأرشيف. كلها بنفس جداول Supabase وسياسات RLS.
+- **المرحلة 4:** الإصدار `6.36.0` (versionCode `6360000`)؛ سير `release.yml` ينتظر iOS ضمن النشر؛ أصول الإصدار: APK وAAB للمستخدم، APK وAAB للأدمن، مثبّت Windows NSIS، بناء iOS (محاكي + IPA غير موقّع)، PWA/المصدر، `SHA256SUMS.txt`، وثائق المتاجر في `store/v6.36.0/`، وآلية الإصدار في `docs/RELEASE-PROCESS.md`. بصمة التوقيع: SHA-256 `FDAE0D2593F79646DD077C2352D1682CBE9FCC3D27172A6D8EF9153EA765F48B`. تقرير المراحل: `docs/PHASE-1-2-3-REPORT-2026-12-27.md` و`docs/PHASE-4-REPORT-2026-12-27.md`.
 
 ## قرارات نهائية لا تُناقش
 1. لا حذف لأي إعلان مجلوب أبداً؛ الرفض والأرشفة فقط. (استثناء v6.35.0 بموافقة المالك: حذف الإعلان اليدوي المخالف/المزعج فقط بقرار أدمن مسجل السبب وفي سجل رقابة غير قابل للتعديل.)
