@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "@expo-google-fonts/cairo": "^0.4.2",
-    "@react-native-async-storage/async-storage": "3.2.1",
+    "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-community/netinfo": "^12.1.5",
     "@supabase/supabase-js": "^2.121.0",
     "convex": "^1.52.0",
@@ -39,7 +39,7 @@
     "expo-system-ui": "~58.0.7",
     "expo-updates": "~58.0.25",
     "js-base64": "^3.9.11",
-    "js-sha256": "^1.1.0",
+    "js-sha256": "^0.11.1",
     "lucide-react-native": "^1.96.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -53,7 +53,7 @@
   "devDependencies": {
     "@types/react": "~19.3.4",
     "babel-preset-expo": "~58.0.26",
-    "typescript": "~7.1.2"
+    "typescript": "~6.0.3"
   },
   "author": "Eng. Ali Al-Dahan — VIP Yemen",
   "license": "SEE LICENSE IN ../LICENSE",
