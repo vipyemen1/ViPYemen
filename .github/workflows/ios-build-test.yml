@@ -14,7 +14,7 @@ jobs:
   ios:
     name: iOS · unsigned IPA + simulator build
     runs-on: macos-15-intel
-    timeout-minutes: 45
+    timeout-minutes: 90
     env:
       VIP_VERSION_NAME: 6.36.0-rc.12
       VIP_VERSION_CODE: 6360000
@@ -116,7 +116,10 @@ jobs:
           echo "WORKSPACE=[$WORKSPACE]"
           mkdir -p "$GITHUB_WORKSPACE"
           set -o pipefail
-          xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -sdk iphonesimulator -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim clean build CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$GITHUB_WORKSPACE/xcodebuild-sim.log"
+          # Run #13 (Release, -O) spent ~40 min compiling RNReanimated C++ for x86_64 on the
+          # Intel runner with 0 errors when it was cancelled. Debug skips optimization and
+          # finishes far faster; the device IPA keeps Release.
+          xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -sdk iphonesimulator -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim clean build CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$GITHUB_WORKSPACE/xcodebuild-sim.log"
           APP_PATH="$(find build/sim/Build/Products -name '*.app' -type d | head -1)"
           test -n "$APP_PATH"
           echo "APP_PATH=$APP_PATH"

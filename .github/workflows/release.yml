@@ -346,6 +346,9 @@ jobs:
             printf '  - %s (%s bytes)\n' "$(basename "$file")" "$(stat -c %s "$file")" >> "$MANIFEST"
           done
 
+      - name: Verify APK readable and signed (pre-publish gate)
+        run: bash .github/scripts/verify-apk.sh com.vip.yemen native/release/*.apk
+
       - name: Upload Android artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -411,6 +414,9 @@ jobs:
           VIP_KEY_ALIAS: ${{ secrets.KEYALIAS }}
           VIP_KEY_PASSWORD: ${{ secrets.KEYPASSWORD || secrets.STOREPASSWORD }}
         run: bash .github/scripts/build-admin-apk.sh
+
+      - name: Verify admin APK readable and signed (pre-publish gate)
+        run: bash .github/scripts/verify-apk.sh com.vipyemen.admin admin-out/*.apk
 
       - name: Upload admin build log on failure
         if: failure()
@@ -478,7 +484,7 @@ jobs:
     name: iOS · unsigned IPA + simulator build
     needs: meta
     runs-on: macos-15-intel
-    timeout-minutes: 45
+    timeout-minutes: 90
     continue-on-error: true
     env:
       VIP_VERSION_NAME: ${{ needs.meta.outputs.version }}
@@ -576,7 +582,10 @@ jobs:
           ls -la ios/*.xcworkspace
           test -e "$WORKSPACE"
           echo "WORKSPACE=[$WORKSPACE]"
-          xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -sdk iphonesimulator -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim clean build CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$GITHUB_WORKSPACE/xcodebuild-sim.log"
+          # Run #13 (Release, -O) spent ~40 min compiling RNReanimated C++ for x86_64 on the
+          # Intel runner with 0 errors when it was cancelled. Debug skips optimization and
+          # finishes far faster; the device IPA keeps Release.
+          xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -sdk iphonesimulator -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim clean build CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$GITHUB_WORKSPACE/xcodebuild-sim.log"
           APP_PATH="$(find build/sim/Build/Products -name '*.app' -type d | head -1)"
           test -n "$APP_PATH"
           echo "APP_PATH=$APP_PATH"
