@@ -41,7 +41,7 @@ jobs:
       code: ${{ steps.meta.outputs.code }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -132,7 +132,8 @@ jobs:
           if [ -f native/app.json ]; then
             APP_CODE=$(node -p "require('./native/app.json').expo.android.versionCode")
             APP_VER=$(node -p "require('./native/app.json').expo.version")
-            if [ "$APP_VER" = "$CORE" ]; then CODE="$APP_CODE"; fi
+            APP_CORE="${APP_VER%%-*}"
+            if [ "$APP_VER" = "$CORE" ] || [ "$APP_CORE" = "$CORE" ]; then CODE="$APP_CODE"; fi
           fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "version=$CORE" >> "$GITHUB_OUTPUT"
@@ -146,10 +147,10 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
 
@@ -213,7 +214,7 @@ jobs:
           ls -lh "$OUT"
 
       - name: Upload web artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-web
           path: release-assets/*
@@ -238,15 +239,15 @@ jobs:
       NODE_ENV: production
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
 
       - name: Setup Java 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "21"
@@ -353,7 +354,7 @@ jobs:
         run: bash .github/scripts/verify-apk.sh com.vip.yemen native/release/*.apk
 
       - name: Upload Android artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-android
           path: native/release/*
@@ -373,15 +374,15 @@ jobs:
       NODE_ENV: production
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
 
       - name: Setup Java 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "21"
@@ -423,7 +424,7 @@ jobs:
 
       - name: Upload admin build log on failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: admin-build-log
           path: /tmp/admin-gradle.log
@@ -431,7 +432,7 @@ jobs:
           retention-days: 3
 
       - name: Upload admin artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-admin
           path: admin-out/*
@@ -445,10 +446,10 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
 
@@ -476,7 +477,7 @@ jobs:
           cat "release-assets/vip-yemen-desktop-${TAG}.exe.sha256"
 
       - name: Upload Windows desktop artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-windows
           path: release-assets/*
@@ -486,7 +487,9 @@ jobs:
   ios:
     name: iOS · unsigned IPA + simulator build
     needs: meta
-    runs-on: macos-15-intel
+    # Apple Silicon arm64 runner: builds one architecture (arm64) natively.
+    # The Intel runner was cancelled after 90 minutes on build #14.
+    runs-on: macos-15
     timeout-minutes: 90
     continue-on-error: true
     env:
@@ -495,10 +498,10 @@ jobs:
       NODE_ENV: production
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
 
@@ -568,12 +571,23 @@ jobs:
           npx expo prebuild --platform ios --no-install --clean
           ls ios/*.xcodeproj
 
+      - name: Cache CocoaPods (specs + Pods)
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cocoapods/repos
+            ~/Library/Caches/CocoaPods
+            native/ios/Pods
+          key: ${{ runner.os }}-pods-${{ hashFiles('native/package-lock.json', 'native/ios/Podfile.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-pods-
+
       - name: Install CocoaPods
         run: |
           set -euo pipefail
           cd native/ios
           if command -v pod >/dev/null 2>&1; then pod --version; else sudo gem install cocoapods; fi
-          pod install --repo-update 2>&1 | tee "$GITHUB_WORKSPACE/cocoapods.log"
+          pod install 2>&1 | tee "$GITHUB_WORKSPACE/cocoapods.log"
 
       - name: Build simulator app (.app)
         run: |
@@ -588,7 +602,11 @@ jobs:
           # Run #13 (Release, -O) spent ~40 min compiling RNReanimated C++ for x86_64 on the
           # Intel runner with 0 errors when it was cancelled. Debug skips optimization and
           # finishes far faster; the device IPA keeps Release.
-          xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -sdk iphonesimulator -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim clean build CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$GITHUB_WORKSPACE/xcodebuild-sim.log"
+          START=$(date +%s)
+          xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -sdk iphonesimulator -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim clean build CODE_SIGNING_ALLOWED=NO ARCHS=arm64 ONLY_ACTIVE_ARCH=NO 2>&1 | tee "$GITHUB_WORKSPACE/xcodebuild-sim.log"
+          END=$(date +%s)
+          echo "Simulator build finished in $((END-START))s"
+          echo "Simulator build time: $((END-START))s" >> "$GITHUB_STEP_SUMMARY"
           APP_PATH="$(find build/sim/Build/Products -name '*.app' -type d | head -1)"
           test -n "$APP_PATH"
           echo "APP_PATH=$APP_PATH"
@@ -658,7 +676,7 @@ jobs:
           ls -lh "$GITHUB_WORKSPACE/release-assets"
 
       - name: Upload iOS artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-ios
           path: release-assets/*
@@ -679,7 +697,7 @@ jobs:
 
       - name: Upload iOS build status
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ios-status
           path: ios-status/*
@@ -688,7 +706,7 @@ jobs:
 
       - name: Upload xcodebuild logs (always)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ios-build-logs
           path: |
@@ -709,28 +727,28 @@ jobs:
       contents: write
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Download web artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: release-web
           path: release-assets
 
       - name: Download Android artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: release-android
           path: release-assets
 
       - name: Download admin Android artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: release-admin
           path: release-assets
 
       - name: Download Windows desktop artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: release-windows
           path: release-assets
@@ -738,7 +756,7 @@ jobs:
       - name: Download iOS artifacts (optional)
         id: dl_ios
         continue-on-error: true
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: release-ios
           path: release-assets
@@ -746,10 +764,13 @@ jobs:
       - name: Download iOS build status (optional)
         id: dl_ios_status
         continue-on-error: true
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: ios-status
           path: ios-status
+
+      - name: Check release package size and contents (release guard)
+        run: node scripts/release-guard.mjs release-assets
 
       - name: Verify release payload before publishing
         id: verify
@@ -877,7 +898,7 @@ jobs:
       contents: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Dispatch Docs & Pages for this release commit
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

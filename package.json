@@ -51,7 +51,9 @@
     "build:user": "node scripts/build-app.mjs user",
     "build:admin": "node scripts/build-app.mjs admin",
     "release": "node scripts/build-app.mjs release",
-    "verify:release": "bash scripts/verify-release.sh"
+    "verify:release": "bash scripts/verify-release.sh",
+    "version:sync": "node scripts/sync-version.mjs",
+    "version:check": "node scripts/sync-version.mjs --check"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.0",

@@ -28,7 +28,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Download verified AABs from run 49672956149
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: aab-verified-release
           path: verified-bundle
@@ -132,7 +132,7 @@ jobs:
           echo "--- AAB hashes ---"
           sha256sum "ViPYemen-User-v${VERSION_NAME}.aab" "ViPYemen-Admin-v${VERSION_NAME}.aab"
       - name: Save upload bundle artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: aab-release-bundle-final
           path: |

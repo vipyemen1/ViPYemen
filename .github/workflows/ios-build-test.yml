@@ -9,24 +9,36 @@ on:
     paths:
       - '.github/workflows/ios-build-test.yml'
       - '.github/scripts/analyze-ios-build.sh'
+      - 'patches/expo-modules-jsi+58.0.24.patch'
 
 jobs:
   ios:
-    name: iOS · unsigned IPA + simulator build
-    runs-on: macos-15-intel
+    name: iOS · unsigned IPA + simulator build (Apple Silicon)
+    # Apple Silicon arm64 runner: builds one architecture (arm64) natively.
+    # The Intel runner was cancelled after 90 minutes on build #14.
+    runs-on: macos-15
     timeout-minutes: 90
     env:
-      VIP_VERSION_NAME: 6.36.0-rc.12
-      VIP_VERSION_CODE: 6360000
       NODE_ENV: production
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
+          cache: npm
+          cache-dependency-path: native/package-lock.json
+
+      - name: Resolve version from VERSION
+        run: |
+          set -euo pipefail
+          CORE="$(node -e "const fs=require('fs');process.stdout.write(fs.readFileSync('VERSION','utf8').trim().replace(/^v/,'').split('-')[0])")"
+          CODE="$(node -e "const a=require('./native/app.json').expo;const core=process.argv[1];if(String(a.version||'').split('-')[0]===core&&Number.isInteger(a?.android?.versionCode)){process.stdout.write(String(a.android.versionCode))}else{const [x,y,z]=core.split('.').map(Number);process.stdout.write(String(x*1000000+y*10000+z))}" "$CORE")"
+          echo "VIP_VERSION_NAME=$CORE" >> "$GITHUB_ENV"
+          echo "VIP_VERSION_CODE=$CODE" >> "$GITHUB_ENV"
+          echo "Resolved version: $CORE ($CODE)"
 
       - name: Diagnose Xcode
         run: |
@@ -38,6 +50,8 @@ jobs:
             ls /Applications | grep -i xcode
             echo "=== swift --version (default) ==="
             swift --version
+            echo "=== uname -m ==="
+            uname -m
           } | tee "$GITHUB_WORKSPACE/xcode_diag.txt"
 
       - name: Select Xcode
@@ -62,7 +76,6 @@ jobs:
           cd native && npm ci --legacy-peer-deps --no-audit --no-fund --ignore-scripts
           # No Package.swift patch: upstream expo-modules-jsi 58.0.24 needs its Swift 6
           # language mode (Swift 5 mode breaks its bare slash regex literals).
-          # Xcode 26.1 is selected instead (see Select Xcode). Verify nothing was modified.
           # Keep upstream Swift 6 language mode (Swift 5 mode breaks expo-modules-jsi regex literals).
           PATCHED=0
           echo "Swift language-mode files modified: $PATCHED"
@@ -96,14 +109,25 @@ jobs:
           npx expo prebuild --platform ios --no-install --clean 2>&1 | tee "$GITHUB_WORKSPACE/prebuild.log"
           ls ios/*.xcodeproj
 
+      - name: Cache CocoaPods (specs + Pods)
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cocoapods/repos
+            ~/Library/Caches/CocoaPods
+            native/ios/Pods
+          key: ${{ runner.os }}-pods-${{ hashFiles('native/package-lock.json', 'native/ios/Podfile.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-pods-
+
       - name: Install CocoaPods
         run: |
           set -euo pipefail
           cd native/ios
           if command -v pod >/dev/null 2>&1; then pod --version; else sudo gem install cocoapods; fi
-          pod install --repo-update 2>&1 | tee "$GITHUB_WORKSPACE/cocoapods.log"
+          pod install 2>&1 | tee "$GITHUB_WORKSPACE/cocoapods.log"
 
-      - name: Build simulator app (.app)
+      - name: Build simulator app (.app, arm64 only)
         id: simbuild
         run: |
           set -euo pipefail
@@ -115,11 +139,14 @@ jobs:
           test -e "$WORKSPACE"
           echo "WORKSPACE=[$WORKSPACE]"
           mkdir -p "$GITHUB_WORKSPACE"
-          set -o pipefail
+          START=$(date +%s)
           # Run #13 (Release, -O) spent ~40 min compiling RNReanimated C++ for x86_64 on the
-          # Intel runner with 0 errors when it was cancelled. Debug skips optimization and
-          # finishes far faster; the device IPA keeps Release.
-          xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -sdk iphonesimulator -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim clean build CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$GITHUB_WORKSPACE/xcodebuild-sim.log"
+          # Intel runner with 0 errors when it was cancelled. Apple Silicon builds only the
+          # native arm64 slice; Debug skips optimization. The device IPA keeps Release.
+          xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -sdk iphonesimulator -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim clean build CODE_SIGNING_ALLOWED=NO ARCHS=arm64 ONLY_ACTIVE_ARCH=NO 2>&1 | tee "$GITHUB_WORKSPACE/xcodebuild-sim.log"
+          END=$(date +%s)
+          echo "Simulator build finished in $((END-START))s"
+          echo "SIM_SECONDS=$((END-START))" >> "$GITHUB_ENV"
           APP_PATH="$(find build/sim/Build/Products -name '*.app' -type d | head -1)"
           test -n "$APP_PATH"
           echo "APP_PATH=$APP_PATH"
@@ -149,7 +176,7 @@ jobs:
 
       - name: Upload xcodebuild logs (always)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ios-build-logs
           path: |
@@ -184,7 +211,7 @@ jobs:
           } > "$GITHUB_WORKSPACE/error_lines.txt"
           gh issue create --title "iOS build error: $TITLE" --body-file "$GITHUB_WORKSPACE/error_lines.txt" || true
 
-      - name: Build unsigned device IPA
+      - name: Build unsigned device IPA (arm64, Release)
         if: success()
         run: |
           set -euo pipefail
@@ -195,8 +222,11 @@ jobs:
           ls -la ios/*.xcworkspace
           test -e "$WORKSPACE"
           echo "WORKSPACE=[$WORKSPACE]"
-          set -o pipefail
+          START=$(date +%s)
           xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -sdk iphoneos -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build/device clean build CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" ARCHS=arm64 ONLY_ACTIVE_ARCH=NO 2>&1 | tee "$GITHUB_WORKSPACE/xcodebuild-device.log"
+          END=$(date +%s)
+          echo "Device IPA build finished in $((END-START))s"
+          echo "DEVICE_SECONDS=$((END-START))" >> "$GITHUB_ENV"
           APP_PATH="$(find build/device/Build/Products -name '*.app' -type d | head -1)"
           test -n "$APP_PATH"
           echo "APP_PATH=$APP_PATH"
@@ -208,9 +238,32 @@ jobs:
           rm -rf "$GITHUB_WORKSPACE/native/Payload"
           ls -lh "$GITHUB_WORKSPACE/release-assets"
 
+      - name: Report build time
+        if: success()
+        run: |
+          {
+            echo "## iOS build time"
+            echo "- Runner: Apple Silicon (macos-15, $(uname -m)), single architecture arm64"
+            echo "- Simulator Debug build: ${SIM_SECONDS:-?} seconds"
+            echo "- Device Release IPA build: ${DEVICE_SECONDS:-?} seconds"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Close resolved iOS build error issues
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          ISSUES="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 50 --search 'iOS build error in:title' --json number --jq '.[].number' 2>/dev/null || true)"
+          if [ -z "$ISSUES" ]; then echo "No open iOS build error issues."; exit 0; fi
+          for N in $ISSUES; do
+            gh issue close "$N" --repo "$GITHUB_REPOSITORY" --comment "Resolved: standalone iOS build run $GITHUB_RUN_ID succeeded on Apple Silicon (arm64) in ${SIM_SECONDS:-?}s (simulator) + ${DEVICE_SECONDS:-?}s (device IPA)."
+            echo "Closed issue #$N"
+          done
+
       - name: Upload iOS artifacts
         if: success()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-ios
           path: release-assets/*
