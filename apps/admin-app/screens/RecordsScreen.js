@@ -109,8 +109,9 @@ export default function RecordsScreen({ config }) {
       const payload = {};
       for (const f of config.createFields || []) {
         const raw = draft[f.col];
-        payload[f.col] = f.numeric ? (raw === '' ? null : Number(raw)) : (String(raw || '').trim() || null);
+        payload[f.col] = f.numeric ? (raw === '' || raw == null ? null : Number(raw)) : (String(raw || '').trim() || null);
         if (payload[f.col] == null && f.defaultValue != null) payload[f.col] = f.defaultValue;
+        if (payload[f.col] == null && f.required) payload[f.col] = '';
       }
       await insertRow(config.table, payload);
       setDraft(initialDraft(config.createFields));
