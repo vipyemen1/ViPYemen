@@ -28,6 +28,9 @@ export default function ControlScreen() {
   const [notices, setNotices] = useState([]);
   const [archive, setArchive] = useState([]);
   const [returning, setReturning] = useState([]);
+  const [suggestions, setSuggestions] = useState([]);
+  const [ratingRows, setRatingRows] = useState([]);
+  const [ratingDraft, setRatingDraft] = useState({ key: '', name: '', rating: '5', note: '' });
   const [health, setHealth] = useState(null);
   const [healthError, setHealthError] = useState('');
   const [search, setSearch] = useState('');
@@ -46,7 +49,7 @@ export default function ControlScreen() {
         for (const f of filters) query = f.op === 'eq' ? query.eq(f.col, f.val) : f.op === 'in' ? query.in(f.col, f.val) : f.op === 'is' ? query.is(f.col, f.val) : query;
         return query;
       };
-      const [total, pending, archived, jobs, hired, estate, sold, emarket, ads, offers, users, ratings, matches, noticeRow, archiveRows, returnRows] = await Promise.all([
+      const [total, pending, archived, jobs, hired, estate, sold, emarket, ads, offers, users, ratings, matches, noticeRow, archiveRows, returnRows, ratingData, suggestionData] = await Promise.all([
         count('', [{ op: 'eq', col: 'origin', val: 'user' }]),
         count('', [{ op: 'eq', col: 'origin', val: 'user' }, { op: 'eq', col: 'status', val: 'pending_review' }]),
         count('', [{ op: 'eq', col: 'origin', val: 'user' }, { op: 'eq', col: 'status', val: 'archived' }]),
@@ -63,6 +66,8 @@ export default function ControlScreen() {
         sb.from('app_config').select('value').eq('key', 'live_notices').maybeSingle(),
         sb.from('listings').select('id,title,status,category,updated_at').eq('status', 'archived').order('updated_at', { ascending: false }).limit(30),
         sb.from('followups').select('id,full_name,status,updated_at').in('status', ['converted', 'interested']).order('updated_at', { ascending: false }).limit(30),
+        sb.from('employer_ratings').select('*').order('created_at', { ascending: false }).limit(100),
+        sb.from('match_suggestions').select('*').order('created_at', { ascending: false }).limit(100),
       ]);
       const all = total.count || 0;
       const pendingCount = pending.count || 0;
@@ -85,6 +90,21 @@ export default function ControlScreen() {
       setNotices(Array.isArray(noticeRow.data?.value) ? noticeRow.data.value : []);
       setArchive(archiveRows.data || []);
       setReturning(returnRows.data || []);
+      setRatingRows(ratingData.data || []);
+      const sRows = suggestionData.data || [];
+      const ids = [...new Set(sRows.flatMap((r) => [r.listing_id, r.candidate_id]).filter(Boolean))];
+      const titleById = {};
+      if (ids.length) {
+        const { data: ls } = await sb.from('listings').select('id,title,city,status').in('id', ids);
+        for (const l of ls || []) titleById[l.id] = l;
+      }
+      setSuggestions(sRows.map((r) => ({
+        ...r,
+        scorePct: Number(r.score) <= 1 ? Math.round(Number(r.score) * 100) : Math.round(Number(r.score) || 0),
+        requestTitle: titleById[r.listing_id]?.title || '—',
+        candidateTitle: titleById[r.candidate_id]?.title || '—',
+        city: titleById[r.listing_id]?.city || titleById[r.candidate_id]?.city || '',
+      })).sort((a, b) => b.scorePct - a.scorePct));
       setLoadError('');
     } catch (e) { setLoadError(String(e?.message || e)); } finally { setLoading(false); }
   }
@@ -143,6 +163,80 @@ export default function ControlScreen() {
       const { error } = await setAppConfig(sb, 'search_index', value);
       if (error) throw error;
       Alert.alert('تم', `تم بناء الفهرس: ${value.public_listings} إعلان منشور.`);
+    } catch (e) { showError(e); } finally { setBusy(false); }
+  }
+
+  async function runMatchNow() {
+    setBusy(true);
+    try {
+      await requireAdmin();
+      const sb = getSupabase();
+      const { data: listings, error } = await sb.from('listings').select('id,title,category,city').in('status', ['active', 'published']).limit(200);
+      if (error) throw error;
+      const rows = [];
+      for (const l of listings || []) {
+        for (const m of listings || []) {
+          if (l.id === m.id || l.category !== m.category) continue;
+          if (l.city && m.city && l.city !== m.city) continue;
+          rows.push({ listing_id: l.id, candidate_id: m.id, kind: l.category === 'jobs' ? 'job' : l.category === 'real_estate' ? 'property' : 'product', score: l.city && m.city ? 0.9 : 0.6, status: 'suggested' });
+          if (rows.length >= 200) break;
+        }
+        if (rows.length >= 200) break;
+      }
+      if (rows.length) {
+        const { error: e2 } = await sb.from('match_suggestions').insert(rows);
+        if (e2) throw e2;
+      }
+      Alert.alert('تم', `تم إنشاء ${rows.length} اقتراح مطابقة.`);
+      await load();
+    } catch (e) { showError(e); } finally { setBusy(false); }
+  }
+
+  async function setSuggestionStatus(row, status) {
+    setBusy(true);
+    try {
+      await requireAdmin();
+      const sb = getSupabase();
+      const { error } = await sb.from('match_suggestions').update({ status, updated_at: nowIso() }).eq('id', row.id);
+      if (error) throw error;
+      await load();
+    } catch (e) { showError(e); } finally { setBusy(false); }
+  }
+
+  async function addRating() {
+    if (!ratingDraft.key.trim()) { Alert.alert('تنبيه', 'معرّف جهة العمل مطلوب'); return; }
+    setBusy(true);
+    try {
+      await requireAdmin();
+      const sb = getSupabase();
+      const { error } = await sb.from('employer_ratings').insert({
+        employer_key: ratingDraft.key.trim(), employer_name: ratingDraft.name.trim() || null,
+        rating: Math.max(1, Math.min(5, Number(ratingDraft.rating) || 1)), note: ratingDraft.note.trim() || null,
+      });
+      if (error) throw error;
+      setRatingDraft({ key: '', name: '', rating: '5', note: '' });
+      await load();
+    } catch (e) { showError(e); } finally { setBusy(false); }
+  }
+
+  async function recalcRatings() {
+    setBusy(true);
+    try {
+      await requireAdmin();
+      const sb = getSupabase();
+      const { data, error } = await sb.from('employer_ratings').select('employer_key,rating').limit(5000);
+      if (error) throw error;
+      const by = {};
+      for (const r of data || []) {
+        const k = r.employer_key;
+        by[k] = by[k] || { count: 0, sum: 0 };
+        by[k].count += 1; by[k].sum += Number(r.rating) || 0;
+      }
+      const out = {};
+      for (const k of Object.keys(by)) out[k] = { count: by[k].count, avg: by[k].sum / by[k].count };
+      const { error: e2 } = await setAppConfig(sb, 'employer_ratings', out);
+      if (e2) throw e2;
+      Alert.alert('تم', `تمت إعادة حساب ${Object.keys(out).length} جهة عمل.`);
     } catch (e) { showError(e); } finally { setBusy(false); }
   }
 
@@ -262,6 +356,22 @@ export default function ControlScreen() {
       <View style={ui.card}>
         <Text style={ui.h2}>تقييمات جهات العمل</Text>
         <Text style={[ui.body, { marginTop: 4 }]}>عدد التقييمات: {stats?.ratings ?? '—'} • المتوسط: {stats?.avgRating ?? '—'}</Text>
+        <Text style={ui.label}>معرّف جهة العمل (هاتف/مفتاح)</Text>
+        <TextInput style={ui.input} value={ratingDraft.key} onChangeText={(v) => setRatingDraft((d) => ({ ...d, key: v }))} />
+        <Text style={ui.label}>اسم جهة العمل</Text>
+        <TextInput style={ui.input} value={ratingDraft.name} onChangeText={(v) => setRatingDraft((d) => ({ ...d, name: v }))} />
+        <Text style={ui.label}>التقييم (1-5)</Text>
+        <TextInput style={ui.input} keyboardType="numeric" value={ratingDraft.rating} onChangeText={(v) => setRatingDraft((d) => ({ ...d, rating: v }))} />
+        <Text style={ui.label}>ملاحظة</Text>
+        <TextInput style={ui.input} value={ratingDraft.note} onChangeText={(v) => setRatingDraft((d) => ({ ...d, note: v }))} />
+        <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>
+          <Pressable onPress={addRating} disabled={busy} style={ui.btnGold}><Text style={ui.btnGoldText}>إضافة تقييم</Text></Pressable>
+          <Pressable onPress={recalcRatings} disabled={busy} style={ui.smallBtn}><Text style={ui.smallBtnText}>إعادة حساب المتوسطات</Text></Pressable>
+        </View>
+        {ratingRows.map((r) => (
+          <Text key={r.id} style={[ui.muted, { marginTop: 6 }]}>• {r.employer_name || r.employer_key} — {r.rating}/5 {r.note ? `— ${r.note}` : ''} {r.created_at ? `— ${fmtDate(r.created_at)}` : ''}</Text>
+        ))}
+        {ratingRows.length === 0 ? <Text style={[ui.muted, { marginTop: 6 }]}>لا توجد تقييمات.</Text> : null}
       </View>
 
       <View style={ui.card}>
@@ -270,6 +380,19 @@ export default function ControlScreen() {
         {stats?.matchBy ? Object.entries(stats.matchBy).map(([k, v]) => (
           <Text key={k} style={[ui.muted, { marginTop: 2 }]}>{k}: {v}</Text>
         )) : null}
+        <Pressable onPress={runMatchNow} disabled={busy} style={[ui.btnGold, { marginTop: 10 }]}><Text style={ui.btnGoldText}>تشغيل المطابقة الآن</Text></Pressable>
+        {suggestions.map((s) => (
+          <View key={s.id} style={ui.row}>
+            <Text style={{ color: C.textTitle, fontWeight: '700', textAlign: 'right' }}>{s.scorePct}% — {s.requestTitle} ↔ {s.candidateTitle}</Text>
+            <Text style={[ui.muted, { marginTop: 2 }]}>{s.status} • {s.kind || '-'} {s.city ? `• ${s.city}` : ''}</Text>
+            <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+              <Pressable onPress={() => setSuggestionStatus(s, 'accepted')} disabled={busy} style={ui.successBtn}><Text style={ui.successBtnText}>قبول</Text></Pressable>
+              <Pressable onPress={() => setSuggestionStatus(s, 'contacted')} disabled={busy} style={ui.smallBtn}><Text style={ui.smallBtnText}>تم التواصل</Text></Pressable>
+              <Pressable onPress={() => setSuggestionStatus(s, 'rejected')} disabled={busy} style={ui.warnBtn}><Text style={ui.warnBtnText}>رفض</Text></Pressable>
+            </View>
+          </View>
+        ))}
+        {suggestions.length === 0 ? <Text style={[ui.muted, { marginTop: 6 }]}>لا توجد اقتراحات.</Text> : null}
       </View>
 
     </ScrollView>

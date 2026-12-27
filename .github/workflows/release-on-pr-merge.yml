@@ -11,7 +11,11 @@ permissions:
 jobs:
   release:
     name: Trigger release if merged PR has 'release' label
-    if: github.event.pull_request.merged == true && contains(github.event.pull_request.labels.*.name, 'release')
+    if: >-
+      github.event.pull_request.merged == true &&
+      contains(github.event.pull_request.labels.*.name, 'release') &&
+      github.event.pull_request.user.login != 'dependabot[bot]' &&
+      !contains(github.event.pull_request.labels.*.name, 'major')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -70,7 +74,7 @@ jobs:
 
   ios-test:
     name: Trigger standalone iOS build test if iOS workflow changed
-    if: github.event.pull_request.merged == true
+    if: github.event.pull_request.merged == true && github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

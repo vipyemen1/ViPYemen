@@ -40,7 +40,9 @@ const config = {
     r.status === 'draft' && { label: 'توقيع', kind: 'warn', patch: { status: 'signed', signed_at: new Date().toISOString() } },
     r.status !== 'paid' && { label: 'تم الدفع', kind: 'success', patch: { status: 'paid', paid_at: new Date().toISOString() } },
     r.status !== 'void' && { label: 'إلغاء العقد', kind: 'danger', patch: { status: 'void' }, confirm: 'إلغاء العقد' },
+    r.status === 'signed' && { label: 'إلغاء العقد', kind: 'danger', patch: { status: 'void' }, confirm: 'إلغاء العقد' },
     !r.archived_at && { label: 'أرشفة', kind: 'ghost', patch: { archived_at: new Date().toISOString() } },
+    !!r.archived_at && { label: 'استعادة من الأرشيف', kind: 'success', patch: { archived_at: null } },
   ].filter(Boolean),
   editFields: [
     { col: 'title', label: 'العنوان' },
@@ -51,6 +53,7 @@ const config = {
     { col: 'amount', label: 'المبلغ', numeric: true },
     { col: 'currency', label: 'العملة' },
     { col: 'body', label: 'نص العقد', multiline: true },
+    { col: 'voice_url', label: 'رابط التسجيل الصوتي' },
     { col: 'notes', label: 'ملاحظات', multiline: true },
   ],
   createFields: [
@@ -62,6 +65,7 @@ const config = {
     { col: 'amount', label: 'المبلغ', numeric: true, defaultValue: '0' },
     { col: 'currency', label: 'العملة', defaultValue: 'YER' },
     { col: 'body', label: 'نص العقد', multiline: true },
+    { col: 'voice_url', label: 'رابط التسجيل الصوتي' },
   ],
   createTitle: 'إنشاء عقد جديد',
   emptyText: 'لا توجد عقود.',
