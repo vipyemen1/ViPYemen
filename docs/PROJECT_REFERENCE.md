@@ -397,3 +397,23 @@ git push origin v6.36.0-rc.2
 ### 5) قاعدة قبل الإصدار
 - يُشغَّل `ios-build-test` وحده أولاً؛ لا يُطلق إصدار كامل حتى ينجح — ثم إصدار جديد (rc.13) ولا إعادة تشغيل لـ run فاشل.
 - `auto-merge-release.yml`: وسم `release` يُضاف فقط عند تغيير ملفات الإصدار، ولا يُشغَّل release إن كان الوسم موجوداً أصلاً.
+
+## تحديث v6.36.0-rc.13 (قبل الإصدار) — iOS #13 وAPK الأدمن وبوابة APK ومسح الأسرار (2026-12-27)
+
+### 1) سبب علوق iOS Build Test #13 (run 52028591080)
+- السجل `ios-build-logs/xcodebuild-sim.log` (21769 سطراً) بلا أي `error:` ولا `BUILD FAILED` ولا `BUILD SUCCEEDED`؛ آخر سطر هو `CompileC ... RNReanimated ... CSSDropShadow.cpp` لمعمار x86_64 بإعداد Release. البناء كان يتقدّم (854 CompileC، 13 PhaseScriptExecution، 6 SwiftCompile) حتى أُلغي بعد ~39 دقيقة.
+- الاستنتاج: ليس تعليقاً في phase معينة — بل بطء بناء Release (-O) للمحاكي على Intel (يبني arm64 وx86_64 معاً). patch #54073 كان مطبّقاً (خطوة الاعتماديات نجحت والتحقق من `let slotPointer = UncheckedSendable(slot)` اجتاز).
+- الإصلاح: بناء محاكي iOS بـ Debug بدل Release في `ios-build-test.yml` و`release.yml`، ورفع `timeout-minutes` من 45 إلى 90. بناء IPA للجهاز يبقى Release.
+
+### 2) APK الأدمن المنشور (من v6.36.0-rc.5) — الفحص على الملف نفسه
+- `aapt2 dump badging` ناجح: package `com.vipyemen.admin`، versionCode `6360000`، versionName `6.36.0`، minSdk `24`، targetSdk `36`، compileSdk `37`، native-code `arm64-v8a` + `armeabi-v7a`.
+- الحجم 44,499,376 بايت، SHA-256 `f7dbc562db1de89eaad038873248a82668dd10a44172a7df4b6505c71c22b973` (مطابق لملف `.sha256` المنشور).
+- `apksigner verify` ناجح: v2 وv3 صالحان بالمفتاح الرسمي `FDAE...F48B`؛ `zipalign -c -P 16 4` ناجح؛ كل مكتبات 64-بت (20) متوافقة ELF 16KB؛ CRC سليم. APK كامل universal وليس AAB/split/تالف.
+- الملف سليم؛ `problem parsing the package` على الهاتف سببه بيئي: Android أقدم من 7.0 (minSdk 24)، أو جهاز/محاكٍ x86/x86_64 (مكتبات x86 مستبعدة عمداً)، أو تنزيل مقطوع (تحقق من SHA-256).
+- بوابة جديدة `.github/scripts/verify-apk.sh`: تفشل البناء إن لم يكن كل APK مقروءاً بـ aapt2 ومطابقاً للحزمة/الإصدار وموقّعاً v2 بالمفتاح الرسمي و16KB. تُشغَّل قبل الرفع في jobي `android` و`admin`.
+
+### 3) مسح الأسرار (نتيجة بلا قيم)
+- **مكشوف:** `android/keystore/vipyemen-release.p12` (خزنة توقيع الإصدار الرسمية، 3700 بايت) متتبَّع في git على main (أُضيف في 9d8a198).
+- **مكشوف في التاريخ:** `android/keystore.properties` (يحوي storePassword/keyPassword بقيم غير فارغة، 17 حرفاً) في e531904 و9d8a198 و5354fb7، أُزيل في 3cc3915 — القيم باقية في التاريخ.
+- الملفات المتتبعة الحالية: لا مطابقات لأنماط `ghp_`/`sk_live_`/`AIza`/`EAAG`/`BEGIN PRIVATE KEY`؛ `scripts/scan-secrets.sh` ينجح. git log -G يطابق 3 التزامات تاريخية (fb075da، 3cc3915، e2f5da6) ولم يُطبع أي سر.
+- التوصية: إزالة `.p12` من التتبع وتدوير مفتاح التوقيع قبل الإنتاج العام؛ إزالته من HEAD لا تمحوه من التاريخ.
