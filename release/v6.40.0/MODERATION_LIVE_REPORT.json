@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-26T03:02:37.195Z",
+  "at": "2026-12-27T19:14:46.364Z",
   "mode": "MODERATION_LIVE_V6400",
   "sql": {
     "executed": true,
@@ -9,8 +9,8 @@
     "fallback_statements": null
   },
   "test_user": {
-    "id": "f4b00077-5b43-40f0-b215-6a1a13c1865e",
-    "email": "moderation-test-1798254161759@example.org",
+    "id": "71963618-4e7f-4b37-bee2-24ed4b77c17b",
+    "email": "moderation-test-1798398890120@example.org",
     "role_created": "authenticated"
   },
   "steps": {
@@ -26,9 +26,9 @@
     "create_promotion": {
       "status": 201,
       "ok": true,
-      "promotion_id": "b5ab7082-ddca-437a-bd90-30317bab30cf",
+      "promotion_id": "9ae603ce-1377-4873-9d56-1732d4ea015b",
       "row_status": "pending_review",
-      "user_id": "f4b00077-5b43-40f0-b215-6a1a13c1865e",
+      "user_id": "71963618-4e7f-4b37-bee2-24ed4b77c17b",
       "error": null
     },
     "user_cannot_change_status": {
@@ -41,7 +41,7 @@
       "status": 200,
       "ok": true,
       "blocked": false,
-      "error": "[{\"id\":\"b5ab7082-ddca-437a-bd90-30317bab30cf\",\"user_id\":\"f4b00077-5b43-40f0-b215-6a1a13c1865e\",\"title\":\"عرض تجريبي للاختبار — شقة للإيجار في صنعاء\",\"description\":\"هذا عرض تجريبي أُنشئ آلياً لاختبار رقابة العروض: يُحجز للمراجعة ثم يُعتمد ويُنشر، ولا يمكن للمستخدم تعديل الحقول الإدارية.\",\"images\":[],\"price\":75000,\"currency\":\"YER\",\"city\":\"صنعاء\",\"contact_phone\":\"+967770000001\",\"duration_days\":7,\"category\":\"offers\",\"listing_id\":null,\"status\":\"pending_review\",\"rejection_reason\":\"محاولة\",\"admin_note\":\"محاولة تعديل من المستخدم\",\"reviewed_by\":null,\"reviewed_at\":null,\"published_at\":null,\"expires_at\":null,\"created_at\":\"2026-12-26T03:02:44.822031+00:00\",\"updated_at\":\"2026-12-26T03:02:45.769052+00:00\"}]"
+      "error": "[{\"id\":\"9ae603ce-1377-4873-9d56-1732d4ea015b\",\"user_id\":\"71963618-4e7f-4b37-bee2-24ed4b77c17b\",\"title\":\"عرض تجريبي للاختبار — شقة للإيجار في صنعاء\",\"description\":\"هذا عرض تجريبي أُنشئ آلياً لاختبار رقابة العروض: يُحجز للمراجعة ثم يُعتمد ويُنشر، ولا يمكن للمستخدم تعديل الحقول الإدارية.\",\"images\":[],\"price\":75000,\"currency\":\"YER\",\"city\":\"صنعاء\",\"contact_phone\":\"+967770000001\",\"duration_days\":7,\"category\":\"offers\",\"listing_id\":null,\"status\":\"pending_review\",\"rejection_reason\":\"محاولة\",\"admin_note\":\"محاولة تعديل من المستخدم\",\"reviewed_by\":null,\"reviewed_at\":null,\"published_at\":null,\"expires_at\":null,\"created_at\":\"2026-12-27T19:14:52.608715+00:00\",\"updated_at\":\"2026-12-27T19:14:53.569017+00:00\"}]"
     },
     "promote_test_admin": {
       "status": 200,
@@ -62,13 +62,13 @@
       "status": 200,
       "ok": true,
       "row_status": "published",
-      "published_at": "2026-12-26T03:02:48.163+00:00",
+      "published_at": "2026-12-27T19:14:54.954+00:00",
       "error": null
     },
     "create_manual_listing": {
       "status": 201,
       "ok": true,
-      "listing_id": "f2bebeec-0256-4581-ac86-fc76776627a0",
+      "listing_id": "37f285af-ed57-4889-a3ad-adc3860e3cc4",
       "error": null
     },
     "manual_delete": {
@@ -84,10 +84,10 @@
   },
   "audit_log": [
     {
-      "id": 18,
+      "id": 24,
       "entity_type": "promotion",
-      "entity_id": "b5ab7082-ddca-437a-bd90-30317bab30cf",
-      "actor_id": "f4b00077-5b43-40f0-b215-6a1a13c1865e",
+      "entity_id": "9ae603ce-1377-4873-9d56-1732d4ea015b",
+      "actor_id": "71963618-4e7f-4b37-bee2-24ed4b77c17b",
       "actor_email": null,
       "action": "edit",
       "status_before": "pending_review",
@@ -97,13 +97,13 @@
         "admin_note": true,
         "rejection_reason": true
       },
-      "created_at": "2026-12-26T03:02:45.769052+00:00"
+      "created_at": "2026-12-27T19:14:53.569017+00:00"
     },
     {
-      "id": 19,
+      "id": 25,
       "entity_type": "promotion",
-      "entity_id": "b5ab7082-ddca-437a-bd90-30317bab30cf",
-      "actor_id": "f4b00077-5b43-40f0-b215-6a1a13c1865e",
+      "entity_id": "9ae603ce-1377-4873-9d56-1732d4ea015b",
+      "actor_id": "71963618-4e7f-4b37-bee2-24ed4b77c17b",
       "actor_email": null,
       "action": "status_change",
       "status_before": "pending_review",
@@ -112,13 +112,13 @@
       "changes": {
         "admin_note": true
       },
-      "created_at": "2026-12-26T03:02:48.012981+00:00"
+      "created_at": "2026-12-27T19:14:54.846106+00:00"
     },
     {
-      "id": 20,
+      "id": 26,
       "entity_type": "promotion",
-      "entity_id": "b5ab7082-ddca-437a-bd90-30317bab30cf",
-      "actor_id": "f4b00077-5b43-40f0-b215-6a1a13c1865e",
+      "entity_id": "9ae603ce-1377-4873-9d56-1732d4ea015b",
+      "actor_id": "71963618-4e7f-4b37-bee2-24ed4b77c17b",
       "actor_email": null,
       "action": "status_change",
       "status_before": "approved",
@@ -127,20 +127,20 @@
       "changes": {
         "admin_note": true
       },
-      "created_at": "2026-12-26T03:02:48.28917+00:00"
+      "created_at": "2026-12-27T19:14:55.325738+00:00"
     },
     {
-      "id": 21,
+      "id": 27,
       "entity_type": "listing",
-      "entity_id": "f2bebeec-0256-4581-ac86-fc76776627a0",
-      "actor_id": "f4b00077-5b43-40f0-b215-6a1a13c1865e",
+      "entity_id": "37f285af-ed57-4889-a3ad-adc3860e3cc4",
+      "actor_id": "71963618-4e7f-4b37-bee2-24ed4b77c17b",
       "actor_email": null,
       "action": "delete_manual",
       "status_before": "pending_review",
       "status_after": null,
       "reason": "إعلان يدوي مخالف — حذف تجريبي مسجل السبب (v6.40.0)",
       "changes": {},
-      "created_at": "2026-12-26T03:02:48.803641+00:00"
+      "created_at": "2026-12-27T19:14:55.97033+00:00"
     }
   ],
   "evidence": {
@@ -149,8 +149,8 @@
     "delete_manual_rows_for_listing": 1,
     "actors": [
       {
-        "id": "f4b00077-5b43-40f0-b215-6a1a13c1865e",
-        "email": "moderation-test-1798254161759@example.org",
+        "id": "71963618-4e7f-4b37-bee2-24ed4b77c17b",
+        "email": "moderation-test-1798398890120@example.org",
         "role": "admin"
       }
     ],
