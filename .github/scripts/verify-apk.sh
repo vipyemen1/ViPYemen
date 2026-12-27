@@ -3,7 +3,7 @@
 # by aapt2, or not signed with the official release certificate (v2 scheme).
 #
 # Usage: verify-apk.sh <expected-package> <apk> [<apk> ...]
-# Env (optional): VIP_VERSION_CODE, VIP_VERSION_NAME, EXPECTED_CERT_SHA256
+# Env (optional): VIP_VERSION_CODE, VIP_VERSION_NAME
 set -euo pipefail
 
 PKG="${1:?expected package name required}"
@@ -14,7 +14,9 @@ SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
 AAPT="$(find "$SDK/build-tools" -name aapt2 -type f 2>/dev/null | sort -V | tail -1 || true)"
 APKSIGNER="$(find "$SDK/build-tools" -name apksigner -type f 2>/dev/null | sort -V | tail -1 || true)"
 ZIPALIGN="$(find "$SDK/build-tools" -name zipalign -type f 2>/dev/null | sort -V | tail -1 || true)"
-EXPECT256="${EXPECTED_CERT_SHA256:-FDAE0D2593F79646DD077C2352D1682CBE9FCC3D27172A6D8EF9153EA765F48B}"
+# Official ViP Yemen release certificate SHA-256 fingerprint. Pinned: the key is
+# never rotated (same package, same signature for APKPure compatibility).
+EXPECT256="FDAE0D2593F79646DD077C2352D1682CBE9FCC3D27172A6D8EF9153EA765F48B"
 
 [[ -x "$AAPT" ]] || { echo "::error::aapt2 not found under $SDK/build-tools"; exit 1; }
 [[ -x "$APKSIGNER" ]] || { echo "::error::apksigner not found under $SDK/build-tools"; exit 1; }
@@ -49,7 +51,7 @@ for APK in "$@"; do
     echo "::error::$APK is missing APK Signature Scheme v2"; exit 1
   }
   FP256="$(printf '%s\n' "$CERT" | grep -i "certificate SHA-256 digest" | head -1 | awk '{print $NF}' | tr -d ':' | tr '[:lower:]' '[:upper:]')"
-  [[ "$FP256" == "$EXPECT256" ]] || { echo "::error::$APK signing certificate mismatch: $FP256"; exit 1; }
+  [[ "$FP256" == "$EXPECT256" ]] || { echo "::error::$APK signing certificate mismatch: expected $EXPECT256, got $FP256"; exit 1; }
 
   # 3) 16 KB page-size alignment (Android 15+ rejects unaligned uncompressed .so).
   python3 - "$APK" <<'PY'

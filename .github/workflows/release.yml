@@ -274,7 +274,10 @@ jobs:
         run: cd native && npx expo prebuild --platform android --no-install --clean
 
       - name: Configure official keystore + release signing
-        run: cd native && npm run android:configure
+        run: |
+          set -euo pipefail
+          test -n "${VIP_KEYSTORE_B64:-}" || { echo "::error::VIP_KEYSTORE_B64 secret is required"; exit 1; }
+          cd native && npm run android:configure
 
       - name: Build signed APK + AAB
         run: |

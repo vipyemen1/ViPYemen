@@ -23,6 +23,9 @@ apps/admin-app/android/
 # Secrets and signing material
 .env
 .env.*
+# Signing material is never tracked; CI restores the keystore from GitHub Secrets only
+android/keystore/vipyemen-release.p12
+android/keystore.properties
 # القالب العام (بلا قيم) يبقى متعقَّباً ليعرف كل مطور المتغيرات المطلوبة
 !.env.example
 *.keystore
