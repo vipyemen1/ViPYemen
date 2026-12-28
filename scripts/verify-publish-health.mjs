@@ -45,11 +45,8 @@ const reportPath = 'release/publish-health-report.json';
 mkdirSync('release', { recursive: true });
 writeFileSync(reportPath, JSON.stringify(report, null, 2) + '\n');
 
-// Safe console summary: numbers and fixed strings only.
-console.log(`publish_health sections: ${sections.length}`);
-console.log(`active listings published in last 24h: ${list.length}`);
-console.log(`auto_publish_paused: ${report.auto_publish_paused ? 'yes' : 'no'}`);
+// Safe console summary: fixed strings only, no network-derived values.
 if (ok) console.log('RESULT: publishing healthy (not stalled).');
 else console.log('RESULT: publishing stalled or unhealthy — see alerts in the report file.');
-console.log(`report written: ${reportPath}`);
+console.log('Full output written to release/publish-health-report.json');
 process.exit(ok ? 0 : 2);

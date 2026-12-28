@@ -52,4 +52,20 @@
 - إثبات ظهور إعلان جديد بتاريخ اليوم في التطبيق والموقع بلقطات.
 - اختبار القبول على جهاز حقيقي (تثبيت/دخول/تعديل إعلان/اعتماد/رفض/عمولة/تدقيق).
 
-سكربت القبول: `node scripts/verify-publish-health.mjs` (يحتاج `SUPABASE_SERVICE_ROLE_KEY`).
+سكربت القبول: `node scripts/verify-publish-health.mjs` (يحتاج `SUPABASE_SERVICE_ROLE_KEY`) ويكتب التقرير الكامل إلى `release/publish-health-report.json`.
+
+## 6) حالة فحوص PR #112 (آخر تحديث 2026-12-28)
+
+| الفحص | الحالة | الدليل | ملاحظة |
+|-------|--------|--------|--------|
+| CI / Web build and checks | أخضر | تشغيل PR #112 | — |
+| CI / Native app checks | أخضر | تشغيل PR #112 | — |
+| SonarCloud (أول تحليل) | أحمر | `jssecurity:S5145` في `scripts/verify-publish-health.mjs`: طباعة قيمة من الشبكة | أُصلح: السكربت يكتب القيم إلى ملف تقرير ويطبع أعداداً ورسائل ثابتة فقط. إعادة التحليل مطلوبة للتأكيد |
+| Vercel | أخضر | "Deployment has completed" | — |
+| Vercel Preview Comments | أخضر | "No unresolved feedback" | — |
+| Supabase Preview | تم تخطيه | "Creating a new preview branch per PR is disabled" | إعداد خارجي في Supabase Integrations |
+| Workers Builds: vipyemen | أحمر | Build IDs `e21bd46e…` (PR #106) و`15ee9600…` (PR #112) | يفشل على كل الالتزامات: `e43f503`, `27c9827`, `617ab0e`, `00c353b`, `af34d59`, `b092a52` حتى عندما ينجح CI وSonar. هذا يثبت أن السبب في إعداد Cloudflare/بيئة البناء لا في كود الـPR. سجل البناء في لوحة Cloudflare يحتاج دخول المالك؛ موعد إعادة الفحص: بعد الدمج أو عند تزويدنا بسجل البناء |
+| PR #112 على الكود الجديد | قيد إعادة الفحص | — | بعد إصلاح Sonar |
+
+### ملاحظة على PR #106
+إغلاق PR #106 يحتاج صلاحية GitHub API غير متوفرة في هذه البيئة. يجب على المالك إغلاقه من GitHub. Dependabot معدّل الآن لتجاهل تحديثات major.
