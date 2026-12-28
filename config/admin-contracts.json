@@ -856,7 +856,8 @@
         "errors",
         "audit",
         "failed_jobs",
-        "stale_pending"
+        "stale_pending",
+        "publish_health"
       ],
       "reads": [
         "generated_at",
@@ -947,6 +948,17 @@
       "type": "object",
       "returns": [],
       "reads": []
+    },
+    "api.system.setAutoPublish": {
+      "type": "object",
+      "returns": [
+        "ok",
+        "auto_publish_paused"
+      ],
+      "reads": [
+        "ok",
+        "auto_publish_paused"
+      ]
     }
   }
 }

@@ -140,7 +140,7 @@ ok('auto-ingest stores fields.phone and phoneSource', /fields\.phone = contactPh
 ok('auto-ingest rejects duplicate description', /duplicateDescription/.test(ingest) && /normalizeDescForDedupe/.test(ingest));
 ok('auto-ingest has reprocess_pending action with items table', /action === "reprocess_pending"/.test(ingest) && /stats\.items\.push/.test(ingest));
 ok('description limit is 4000 not 280', /slice\(0, 4000\)/.test(ingest) && !/\.slice\(0, 280\)/.test(ingest.replace(/String\(row\.description\)\.slice\(0, 280\)/g, '')));
-ok('still never direct-publishes', /const DIRECT_PUBLISH_ENABLED = false;/.test(ingest));
+ok('v6.36.3: direct publish is quality-gated and ON', /const DIRECT_PUBLISH_ENABLED = true;/.test(ingest));
 
 if (failed) { console.error('V6316 TEST FAILED'); process.exit(1); }
 console.log('V6316 TEST PASSED');

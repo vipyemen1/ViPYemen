@@ -47,6 +47,9 @@ jobs:
       - name: Secret scan (no secrets tracked)
         run: bash scripts/scan-secrets.sh
 
+      - name: Admin app self-hosted tests
+        run: npm run check:admin-app
+
       - name: Build
         run: npm run build
 

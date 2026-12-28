@@ -53,7 +53,28 @@ for (const s of entries) {
 ok(/onPress=\{\(\)\s*=>\s*setActiveKey\(s\.key\)\}/.test(masterSrc), 'cards do not open a section');
 ok(/SCREENS\[active\.screen\]/.test(masterSrc), 'active section is not rendered');
 
-console.log(`sections: ${entries.length}, unique labels: ${new Set(entries.map((e) => e.label)).size}, routes: ${compByRoute.size}, screen files: ${filesChecked.size}`);
+// Permanent parity rule: the admin app must have the same sections, order and
+// labels as the web dashboard (src/pages/AdminPage.tsx TABS). Any section added
+// to one side without the other fails this check.
+const adminPage = readFileSync(join(root, 'src/pages/AdminPage.tsx'), 'utf8');
+const webTabs = [...adminPage.matchAll(/\{\s*key:\s*"([a-z_]+)"\s*as AdminTab,\s*label:\s*(?:t\.[a-z_]+|"([^"]+)")/g)]
+  .map((m) => ({ key: m[1], label: m[2] || null }));
+const appKeys = entries.map((e) => e.key);
+const webKeys = webTabs.map((t) => t.key);
+ok(webKeys.length === appKeys.length, `section parity: web has ${webKeys.length} tabs, admin app has ${appKeys.length}`);
+ok(JSON.stringify(webKeys) === JSON.stringify(appKeys), `section parity mismatch:\n  web: ${webKeys.join(',')}\n  app: ${appKeys.join(',')}`);
+for (let i = 0; i < webTabs.length; i++) {
+  const w = webTabs[i]; const a = entries[i];
+  if (!a) continue;
+  if (w.label && w.label !== a.label) failures.push(`label parity at ${w.key}: web="${w.label}" vs app="${a.label}"`);
+}
+// Admin app must port the full listings/offers control tab (same core actions as web).
+const promo = readFileSync(join(root, 'apps/admin-app/screens/PromotionsScreen.js'), 'utf8');
+for (const needle of ["key: 'control'", 'saveEdit(true)', 'commissionOverride', 'admin_audit_logs', "action === 'reject'", "action === 'pause'", "action === 'delete'", "action === 'feature'", "action === 'pin'"]) {
+  ok(promo.includes(needle), `PromotionsScreen full control missing: ${needle}`);
+}
+
+console.log(`sections: ${entries.length}, unique labels: ${new Set(entries.map((e) => e.label)).size}, routes: ${compByRoute.size}, screen files: ${filesChecked.size}, web tabs: ${webKeys.length}`);
 if (failures.length) {
   console.error('ADMIN APP SECTION FAILURES:');
   for (const f of failures) console.error(' - ' + f);

@@ -167,6 +167,17 @@ export default function RecordsScreen({ config }) {
 
       <ErrorState message={loadError} onRetry={load} />
 
+      {config.statsOf ? (
+        <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>
+          {(config.statsOf(rows) || []).map((s) => (
+            <View key={s.label} style={ui.statCard}>
+              <Text style={ui.statLabel}>{s.label}</Text>
+              <Text style={[ui.statValue, s.color ? { color: s.color } : null]}>{s.value}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
+
       <View style={ui.card}>
         <View style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: C.inputBorder, borderRadius: 12, backgroundColor: C.inputBg, paddingHorizontal: 12, marginBottom: 10 }}>
           <Icon name="Search" size={16} color={C.textMuted} />

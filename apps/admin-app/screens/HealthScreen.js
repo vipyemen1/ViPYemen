@@ -34,6 +34,7 @@ export default function HealthScreen() {
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(null);
   const [loadError, setLoadError] = useState('');
+  const [publishHealth, setPublishHealth] = useState(null);
 
   async function load() {
     setLoading(true);
@@ -50,6 +51,19 @@ export default function HealthScreen() {
       setHealth(h.data || null);
       setRuns(r.data || []);
       setJobs(j.data || []);
+      // v6.36.3: publishing health — RPC first, then the snapshot from auto-ingest.
+      let ph = null;
+      try {
+        const phRes = await sb.rpc('publish_health');
+        if (!phRes.error && phRes.data) ph = phRes.data;
+      } catch (_) { /* fall through */ }
+      if (!ph) {
+        try {
+          const cfg = await sb.from('app_config').select('value').eq('key', 'publish_health').maybeSingle();
+          if (cfg?.data?.value && typeof cfg.data.value === 'object') ph = { ok: true, ...cfg.data.value };
+        } catch (_) { /* optional */ }
+      }
+      setPublishHealth(ph);
       setLoadError('');
     } catch (e) {
       setLoadError(String(e?.message || e));
@@ -68,6 +82,22 @@ export default function HealthScreen() {
       if (error) throw new Error(`${error.message} — انشر الدالة: supabase functions deploy automation-worker`);
       if (data?.ok === false) throw new Error(String(data.error || 'فشل تشغيل الطابور'));
       Alert.alert('تم', `أُنجز ${data.done ?? 0} · أُعيد ${data.retried ?? 0} · فشل ${data.failed ?? 0} · تُخطي ${data.skipped ?? 0}`);
+      await load();
+    } catch (e) { showError(e); } finally { setBusy(null); }
+  }
+
+  async function toggleAutoPublish() {
+    const paused = publishHealth?.auto_publish_paused === true;
+    setBusy('autopublish');
+    try {
+      await requireAdmin();
+      const sb = getSupabase();
+      const { data: cur } = await sb.from('app_config').select('value').eq('key', 'automation_control').maybeSingle();
+      const prev = cur?.value && typeof cur.value === 'object' ? cur.value : {};
+      const value = { ...prev, auto_publish_paused: !paused, gate_auto_publish: paused, ingest_quarantine_mode: false, updated_at: new Date().toISOString() };
+      const { error } = await sb.from('app_config').upsert({ key: 'automation_control', value, updated_at: new Date().toISOString() }, { onConflict: 'key' });
+      if (error) throw error;
+      Alert.alert('تم', paused ? 'تم تشغيل النشر التلقائي.' : 'تم إيقاف النشر التلقائي مؤقتاً — الجلب يستمر والجديد يدخل المراجعة.');
       await load();
     } catch (e) { showError(e); } finally { setBusy(null); }
   }
@@ -107,6 +137,40 @@ export default function HealthScreen() {
       <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
         <Pressable onPress={runWorker} disabled={!!busy} style={ui.btnGold}><Text style={ui.btnGoldText}>{busy === 'worker' ? '...' : 'معالجة الطابور الآن'}</Text></Pressable>
         <Pressable onPress={runCleanup} disabled={!!busy} style={ui.smallBtn}><Text style={ui.smallBtnText}>{busy === 'cleanup' ? '...' : 'تشغيل التنظيف الآن'}</Text></Pressable>
+      </View>
+
+      {/* v6.36.3: publishing health — never a silent stop */}
+      <View style={[ui.card, { borderColor: publishHealth?.stalled ? C.danger : C.success }]}>
+        <View style={{ flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+          <Text style={{ color: publishHealth?.stalled ? C.danger : C.textTitle, fontWeight: '800', fontSize: 14 }}>
+            {publishHealth?.stalled ? 'تحذير: النشر متوقف أو متأخر' : 'صحة النشر — سليمة'}
+          </Text>
+          <Text style={{ color: publishHealth?.auto_publish_paused ? C.warning : C.success, fontSize: 11, fontWeight: '800' }}>
+            النشر التلقائي: {publishHealth?.auto_publish_paused ? 'موقوف' : 'مفعّل'}
+          </Text>
+        </View>
+        {(publishHealth?.alerts || []).map((a, i) => (
+          <Text key={i} style={[ui.error, { marginTop: 4 }]}>• {String(a)}</Text>
+        ))}
+        {(publishHealth?.sections || []).map((s) => {
+          const st = STATUS[s.status] || STATUS.amber;
+          return (
+            <View key={s.key} style={[ui.row, { borderBottomWidth: 1, borderBottomColor: C.cardBorder }]}>
+              <View style={{ flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Text style={{ color: C.textTitle, fontWeight: '700', textAlign: 'right' }}>{s.label}</Text>
+                <Text style={{ color: st.color, fontSize: 11, fontWeight: '800' }}>{st.label}</Text>
+              </View>
+              <Text style={[ui.muted, { marginTop: 2 }]}>آخر نشر ناجح: {s.last_published_at ? fmtDate(s.last_published_at) : 'لا يوجد'} • منشور: {s.active_count ?? 0}</Text>
+            </View>
+          );
+        })}
+        {!publishHealth ? <Text style={[ui.muted, { marginTop: 4 }]}>لا توجد بيانات صحة نشر بعد — طبّق ترحيل v6.36.3 أو شغّل الجلب مرة واحدة.</Text> : null}
+        {publishHealth?.last_ingest_error ? <Text style={[ui.error, { marginTop: 4 }]}>آخر خطأ جلب: {String(publishHealth.last_ingest_error)}</Text> : null}
+        <Pressable onPress={toggleAutoPublish} disabled={!!busy} style={[publishHealth?.auto_publish_paused ? ui.btnGold : ui.warnBtn, { marginTop: 10 }]}>
+          <Text style={publishHealth?.auto_publish_paused ? ui.btnGoldText : ui.warnBtnText}>
+            {busy === 'autopublish' ? '...' : publishHealth?.auto_publish_paused ? 'تشغيل النشر التلقائي' : 'إيقاف النشر التلقائي مؤقتاً'}
+          </Text>
+        </Pressable>
       </View>
 
       {loading && !health ? <ActivityIndicator color={C.gold400} /> : null}

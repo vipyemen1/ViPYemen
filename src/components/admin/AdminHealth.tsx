@@ -28,6 +28,7 @@ export function AdminHealth({ token }: { token: string }) {
   const jobsQuery = useQuery_experimental({ query: api.system.listJobs, args: { token, tick, limit: 12 } });
   const runJobs = useMutation(api.system.runJobs);
   const runCleanup = useMutation(api.system.runCleanup);
+  const setAutoPublish = useMutation(api.system.setAutoPublish);
 
   // Auto refresh every 15 seconds; realtime subscriptions in the shim also refresh.
   useEffect(() => {
@@ -59,6 +60,14 @@ export function AdminHealth({ token }: { token: string }) {
   const audit = Array.isArray(health?.audit) ? health.audit : [];
   const failedJobs = Array.isArray(health?.failed_jobs) ? health.failed_jobs : [];
   const counts = health?.runs || {};
+  const publishHealth = health?.publish_health || null;
+  const publishSections = Array.isArray(publishHealth?.sections) ? publishHealth.sections : [];
+  const publishAlerts = Array.isArray(publishHealth?.alerts) ? publishHealth.alerts : [];
+  const autoPaused = publishHealth?.auto_publish_paused === true;
+
+  async function toggleAutoPublish() {
+    await act("autopublish", () => setAutoPublish({ token, enabled: autoPaused }), autoPaused ? "تشغيل النشر التلقائي" : "إيقاف النشر التلقائي مؤقتاً");
+  }
 
   return (
     <div className="space-y-5">
@@ -97,6 +106,51 @@ export function AdminHealth({ token }: { token: string }) {
 
       {health && (
         <>
+          {/* v6.36.3: publishing health — never a silent stop */}
+          <div className={`card-surface border p-4 ${publishHealth?.stalled ? "border-rose-500/50" : "border-emerald-500/30"}`}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className={`text-sm font-extrabold ${publishHealth?.stalled ? "text-rose-300" : "text-cream"}`}>
+                {publishHealth?.stalled ? "تحذير: النشر متوقف أو متأخر" : "صحة النشر — سليمة"}
+              </h3>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className={`text-[10px] font-black ${autoPaused ? "text-amber-300" : "text-emerald-300"}`}>
+                  النشر التلقائي: {autoPaused ? "موقوف بمفتاح الإدارة" : "مفعّل"}
+                </span>
+                <Button variant={autoPaused ? "gold" : "ghost"} loading={busy === "autopublish"} onClick={toggleAutoPublish}>
+                  {autoPaused ? "تشغيل النشر التلقائي" : "إيقاف النشر التلقائي مؤقتاً"}
+                </Button>
+              </div>
+            </div>
+            {publishAlerts.length > 0 && (
+              <ul className="mt-2 list-disc space-y-1 pe-5 text-[11px] font-bold text-rose-300">
+                {publishAlerts.map((a: any, i: number) => <li key={i}>{String(a)}</li>)}
+              </ul>
+            )}
+            {publishSections.length > 0 ? (
+              <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+                {publishSections.map((s: any) => {
+                  const st = COLORS[s.status] || COLORS.amber;
+                  return (
+                    <div key={s.key} className={`rounded-xl border ${st.border} bg-ink-800/40 px-3 py-2`}>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[12px] font-bold text-cream">{s.label}</span>
+                        <span className={`text-[10px] font-black ${st.text}`}>{st.label}</span>
+                      </div>
+                      <p className="mt-1 text-[10px] text-ink-300">آخر نشر ناجح: {s.last_published_at ? formatDateTime(s.last_published_at) : "لا يوجد"}</p>
+                      <p className="text-[10px] text-ink-400">منشور حالياً: {s.active_count ?? 0}</p>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="mt-2 text-[11px] text-ink-300">
+                لا توجد بيانات صحة نشر بعد — طبّق ترحيل v6.36.3 أو شغّل الجلب مرة واحدة.
+                {publishHealth?.last_ingest_at ? ` آخر جلب: ${formatDateTime(publishHealth.last_ingest_at)}` : ""}
+              </p>
+            )}
+            {publishHealth?.last_ingest_error && <p className="mt-2 text-[10px] text-rose-300">آخر خطأ جلب: {String(publishHealth.last_ingest_error)}</p>}
+          </div>
+
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {components.map((c: any) => {
               const style = COLORS[c.status] || COLORS.amber;

@@ -57,7 +57,7 @@ export const GROUP_A_HANDLED: Record<string, string[]> = {
   ingest: ['status', 'syncNow', 'listPending', 'reviewPending', 'addBlocklist', 'removeBlocklist'],
   submissions: ['logPublication'],
   users: ['listEditorsQuery'],
-  system: ['health', 'listRuns', 'listJobs', 'runJobs', 'runCleanup'],
+  system: ['health', 'listRuns', 'listJobs', 'runJobs', 'runCleanup', 'setAutoPublish'],
 };
 
 /** External services that this web app cannot call without a server secret. */
@@ -447,7 +447,20 @@ export async function groupAQuery(c: Any, mod: string, fn: string, args: Any): P
       // audit, failed_jobs, stale_pending, telegram, sources, realtime, db.
       const { data, error } = await c.rpc('system_health');
       if (error) throw new Error(error.message || 'تعذّر تحميل حالة النظام — طبّق ترحيل v6.31.0');
-      return data || { ok: false, error: 'empty_health' };
+      // v6.36.3: publishing health (last publish per section + stall alerts).
+      // Prefer the SQL function; fall back to the snapshot written by auto-ingest.
+      let publishHealth: Any = null;
+      try {
+        const r = await c.rpc('publish_health');
+        if (!r?.error && r?.data) publishHealth = r.data;
+      } catch { /* fall through */ }
+      if (!publishHealth) {
+        try {
+          const { data: cfg } = await c.from('app_config').select('value').eq('key', 'publish_health').maybeSingle();
+          if (cfg?.value && typeof cfg.value === 'object') publishHealth = { ok: true, ...cfg.value };
+        } catch { /* optional */ }
+      }
+      return { ...(data || { ok: false, error: 'empty_health' }), publish_health: publishHealth };
     }
     if (fn === 'listRuns') {
       const { data, error } = await c.from('automation_runs').select('*').order('started_at', { ascending: false }).limit(Number(args?.limit) || 40);
@@ -464,6 +477,15 @@ export async function groupAQuery(c: Any, mod: string, fn: string, args: Any): P
 /* ------------------------------ Group A mutations ------------------------------ */
 export async function groupAMutation(c: Any, mod: string, fn: string, args: Any): Promise<Any> {
   const now = new Date().toISOString();
+  if (mod === 'system' && fn === 'setAutoPublish') {
+    const enable = args?.enabled !== false;
+    const { data: cur } = await c.from('app_config').select('value').eq('key', 'automation_control').maybeSingle();
+    const prev = cur?.value && typeof cur.value === 'object' ? cur.value : {};
+    const value = { ...prev, auto_publish_paused: !enable, gate_auto_publish: enable, ingest_quarantine_mode: false, updated_by: args?.actorEmail || prev.updated_by || null, updated_at: now };
+    const { error } = await setAppConfig(c, 'automation_control', value);
+    if (error) throw new Error(error.message);
+    return { ok: true, auto_publish_paused: value.auto_publish_paused };
+  }
   if (mod === 'submissions' && fn === 'logPublication') {
     const { data, error } = await c.from('publishing_logs').insert({
       entity_type: ['ad', 'offer', 'notification'].includes(args?.entityType) ? args.entityType : 'manual',

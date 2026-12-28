@@ -17,6 +17,21 @@ const config = {
     { key: 'paid', label: 'مدفوع' },
     { key: 'void', label: 'ملغى' },
   ],
+  statsOf: (rows) => {
+    const live = rows.filter((r) => r.status !== 'void');
+    const sum = (list, key) => list.reduce((a, r) => a + (Number(r[key]) || 0), 0);
+    const cur = live[0]?.currency || 'YER';
+    return [
+      { label: 'الوثائق', value: String(rows.length) },
+      { label: 'موقّعة', value: String(live.filter((r) => r.status === 'signed').length) },
+      { label: 'بانتظار التوقيع', value: String(live.filter((r) => r.status === 'draft').length) },
+      { label: 'مسدَّدة', value: String(live.filter((r) => r.status === 'paid').length) },
+      { label: `إجمالي المبالغ (${cur})`, value: sum(live, 'amount').toLocaleString() },
+      { label: `عمولة المنصة (${cur})`, value: sum(live, 'commission').toLocaleString() },
+      { label: 'عمولة محصّلة', value: sum(live.filter((r) => r.status === 'paid'), 'commission').toLocaleString() },
+      { label: 'عمولة متبقية', value: sum(live.filter((r) => r.status !== 'paid'), 'commission').toLocaleString(), color: '#f59e0b' },
+    ];
+  },
   titleOf: (r) => r.title || 'عقد',
   summaryOf: (r) => [
     `${r.party_a || '-'} ↔ ${r.party_b || '-'}`,
@@ -29,6 +44,9 @@ const config = {
     ['رقم الهوية', r.national_id],
     ['الهاتف', r.phone],
     ['المبلغ', r.amount != null ? `${r.amount} ${r.currency || 'YER'}` : ''],
+    ['عمولة المنصة', r.commission != null ? `${r.commission} ${r.currency || 'YER'}` : ''],
+    ['رقم السند', r.receipt_no],
+    ['التوقيع الإلكتروني', r.signature ? 'مسجّل' : 'غير موقّع'],
     ['النص', r.body],
     ['ملاحظات', r.notes],
     ['رابط التسجيل الصوتي', r.voice_url],
@@ -51,6 +69,7 @@ const config = {
     { col: 'national_id', label: 'رقم الهوية' },
     { col: 'phone', label: 'الهاتف' },
     { col: 'amount', label: 'المبلغ', numeric: true },
+    { col: 'commission', label: 'عمولة المنصة', numeric: true },
     { col: 'currency', label: 'العملة' },
     { col: 'body', label: 'نص العقد', multiline: true },
     { col: 'voice_url', label: 'رابط التسجيل الصوتي' },
@@ -63,6 +82,7 @@ const config = {
     { col: 'national_id', label: 'رقم الهوية' },
     { col: 'phone', label: 'الهاتف', required: true },
     { col: 'amount', label: 'المبلغ', numeric: true, defaultValue: '0' },
+    { col: 'commission', label: 'عمولة المنصة', numeric: true, defaultValue: '0' },
     { col: 'currency', label: 'العملة', defaultValue: 'YER' },
     { col: 'body', label: 'نص العقد', multiline: true },
     { col: 'voice_url', label: 'رابط التسجيل الصوتي' },
