@@ -384,7 +384,7 @@ const CAT_OPTIONS = [
 ];
 const ST_OPTIONS = [
   { key: 'all', label: 'كل الحالات' }, { key: 'active', label: 'منشور' }, { key: 'pending_review', label: 'بانتظار الاعتماد' },
-  { key: 'archived', label: 'موقوف' }, { key: 'rejected', label: 'مرفوض' },
+  { key: 'archived', label: 'موقوف' }, { key: 'rejected', label: 'مرفوض' }, { key: 'expired', label: 'منتهي' }, { key: 'blocked', label: 'محظور' },
 ];
 const CAT_AR = { realestate: 'العقاري', jobs: 'التوظيف', market: 'السوق', emarket: 'التسويق الإلكتروني' };
 const normCat = (c) => {
@@ -537,6 +537,7 @@ function ListingsControl() {
         const { error } = await sb.from('listings').update({ fields: { ...oldFields, [key]: on, [`${key}At`]: on ? now : null }, updated_at: now }).eq('id', row.id);
         if (error) throw error;
         await audit(`listing.${action}`, row.id, { title: row.title });
+        await notify(row, action === 'feature' || action === 'pin' ? 'تم تمييز إعلانك' : 'تم تحديث خصائص إعلانك', `${action === 'feature' ? 'تم تمييز' : action === 'pin' ? 'تم تثبيت' : action === 'unfeature' ? 'أُلغي تمييز' : 'أُلغي تثبيت'} إعلان «${row.title}».`);
       }
       setMsg('تم تنفيذ الإجراء.');
       await loadAll();
@@ -763,6 +764,7 @@ function ListingsControl() {
 
       {sub === 'audit' ? (
         <View>
+          {logs.filter((r) => String(r.entity_type || '').includes('listing') || String(r.action || '').startsWith('listing.') || String(r.action || '').startsWith('commission.')).length === 0 ? <Text style={[ui.muted, { textAlign: 'center', marginTop: 10 }]}>لا يوجد سجل تدقيق بعد.</Text> : null}
           {logs.filter((r) => String(r.entity_type || '').includes('listing') || String(r.action || '').startsWith('listing.') || String(r.action || '').startsWith('commission.')).map((r) => (
             <View key={r.id} style={ui.card}>
               <Text style={{ color: C.textTitle, fontWeight: '700', textAlign: 'right' }}>{r.action} • {r.actor_email || r.actor_id || '—'}</Text>
@@ -770,7 +772,6 @@ function ListingsControl() {
               <Text style={[ui.muted, { marginTop: 4 }]}>{JSON.stringify(r.details || {})}</Text>
             </View>
           ))}
-          {logs.length === 0 ? <Text style={[ui.muted, { textAlign: 'center', marginTop: 10 }]}>لا يوجد سجل تدقيق بعد.</Text> : null}
         </View>
       ) : null}
     </View>

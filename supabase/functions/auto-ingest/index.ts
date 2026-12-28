@@ -20,9 +20,10 @@ import { parseBabYemenLlms, parseYemenHrHtml, parseYemenHrList, jobPublishGate, 
 
 const UA = "ViPYemenBot/1.0 (+https://vipyemen.app)";
 const MAX_PER_SOURCE = 10;
-// v6.31.4: direct auto-publish from ingest is OFF until proven with real items.
-// Every new item goes to pending_review (quarantine) or rejected; never active.
-const DIRECT_PUBLISH_ENABLED = false;
+// v6.36.3: direct auto-publish is ON for items that pass every quality-gate
+// check. Items that fail go to pending_review (quarantine) or rejected.
+// The admin kill switch is app_config/automation_control.auto_publish_paused=true.
+const DIRECT_PUBLISH_ENABLED = true;
 const FETCH_TIMEOUT_MS = 10000;
 // Supabase Edge Function idle timeout is 150s. Keep every run well below it
 // and continue the remaining work on the next scheduled run.
@@ -198,6 +199,62 @@ async function saveHealth(sb: any, entry: Record<string, unknown>) {
     await setAppConfig(sb, "telegram_health", { ...prev, ...entry, updated_at: new Date().toISOString() });
   } catch { /* health is best effort */ }
 }
+
+// v6.36.3: publishing health — last successful publish per section, plus a
+// visible admin alert when publishing stalls. Written to app_config so both the
+// web dashboard and the admin app read the same truth.
+const PUBLISH_SECTIONS = [
+  { key: "jobs", label: "إعلانات التوظيف" },
+  { key: "real_estate", label: "العقارات" },
+  { key: "e_marketing", label: "التسويق الإلكتروني" },
+  { key: "software", label: "البرمجيات" },
+];
+const PUBLISH_STALE_MS = 24 * 3600 * 1000;
+const INGEST_STALE_MS = 90 * 60 * 1000;
+
+async function recordPublishHealth(sb: any, totals: Record<string, number>) {
+  const now = Date.now();
+  const nowIso = new Date(now).toISOString();
+  const out: any = { checked_at: nowIso, sections: [], stalled: false, alerts: [] as string[], last_ingest_at: nowIso, auto_publish_last: { inserted: totals.inserted || 0, published: totals.published || 0, pending: totals.pending || 0, rejected: totals.rejected || 0 } };
+  try {
+    for (const s of PUBLISH_SECTIONS) {
+      const { data } = await sb.from("listings").select("published_at,created_at").eq("category", s.key).eq("status", "active").order("published_at", { ascending: false }).limit(1);
+      const row = Array.isArray(data) ? data[0] : null;
+      const lastIso = row?.published_at || row?.created_at || null;
+      const age = lastIso ? now - new Date(lastIso).getTime() : null;
+      const status = age === null ? "red" : age > PUBLISH_STALE_MS ? "red" : age > 6 * 3600 * 1000 ? "amber" : "green";
+      out.sections.push({ key: s.key, label: s.label, last_published_at: lastIso, age_hours: age === null ? null : Math.round(age / 360000) / 10, status });
+    }
+    const anyNewPublish = out.sections.some((x: any) => x.last_published_at && now - new Date(x.last_published_at).getTime() <= PUBLISH_STALE_MS);
+    out.stalled = !anyNewPublish;
+    if (out.stalled) out.alerts.push("لا يوجد نشر جديد ناجح خلال آخر 24 ساعة");
+    if (autoPausedForHealth()) out.alerts.push("النشر التلقائي موقوف بمفتاح auto_publish_paused");
+    await setAppConfig(sb, "publish_health", { ...out, updated_at: nowIso });
+    // Alert active admins once per 6 hours while stalled (targeted to admins only).
+    if (out.stalled) {
+      const since = new Date(now - 6 * 3600 * 1000).toISOString();
+      const { data: existing } = await sb.from("notifications").select("id").gte("created_at", since).contains("payload", { kind: "publish_stalled" }).limit(1);
+      if (!Array.isArray(existing) || existing.length === 0) {
+        const { data: admins } = await sb.from("profiles").select("id").eq("role", "admin").eq("status", "active").limit(50);
+        const detail = out.sections.map((x: any) => `${x.label}: ${x.last_published_at || "لا يوجد"}`).join(" · ");
+        for (const a of (admins || []) as any[]) {
+          try {
+            await sb.from("notifications").insert({
+              title: "تنبيه: توقف النشر التلقائي",
+              message: `لا يوجد نشر جديد في آخر 24 ساعة. ${detail}`,
+              category: "system", target_type: "user", target_user_id: a.id, status: "sent",
+              payload: { kind: "publish_stalled", sections: out.sections },
+            });
+          } catch { /* alert best effort */ }
+        }
+      }
+    }
+  } catch { /* health must never fail the run */ }
+  return out;
+}
+
+let __autoPausedFlag = false;
+function autoPausedForHealth() { return __autoPausedFlag; }
 
 // v6.32.0: per-source feed cursor stored in app_config (no SQL migration).
 async function loadIngestCursors(sb: any): Promise<Record<string, any>> {
@@ -1027,26 +1084,19 @@ Deno.serve(async (req) => {
       const { data: state } = await sb.from("app_config").select("value").eq("key", "telegram_channel_state").maybeSingle();
       paused = Boolean(state?.value?.paused);
     } catch { paused = false; }
-    // إيقاف النشر التلقائي من المصادر (تنظيف عاجل / بوابة الجودة):
-    // العناصر الجديدة تدخل المراجعة فقط ولا تُنشر مباشرة.
-    // افتراضياً النشر التلقائي متوقف: لا ينشر إلا إذا ضبطت الإدارة auto_publish_paused=false صراحةً.
-    let autoPublishPaused = true;
-    let gateAutoPublish = false;
+    // v6.36.3: auto_publish_paused is an explicit kill switch (default OFF = publish).
+    // It pauses auto-publish only. Ingestion and review always continue, so a
+    // paused publish never stops new items from arriving into pending_review.
+    let autoPublishPaused = false;
+    let gateAutoPublish = true;
     try {
       const { data: ac } = await sb.from("app_config").select("value").eq("key", "automation_control").maybeSingle();
-      autoPublishPaused = ac?.value?.auto_publish_paused !== false;
-      gateAutoPublish = ac?.value?.gate_auto_publish === true;
-    } catch { autoPublishPaused = true; gateAutoPublish = false; }
-    // v6.39.0: one pause key stops both auto-ingest sync and automation-worker.
-    if (action === "sync" && autoPublishPaused) {
-      return json({ ok: true, paused: true, skipped: "auto_publish_paused", sources: 0, totals: { fetched: 0, inserted: 0, pending: 0, published: 0, telegram_posted: 0 } });
-    }
+      autoPublishPaused = ac?.value?.auto_publish_paused === true;
+      gateAutoPublish = ac?.value?.gate_auto_publish !== false;
+    } catch { autoPublishPaused = false; gateAutoPublish = true; }
     // v6.33.0: the quality gate is the only route to automatic publish.
-    // Global auto_publish_paused stays true; sync publishing by gate is off
-    // until the owner approves the staged trial (body.gate_publish=true or
-    // automation_control.gate_auto_publish=true). Gate action gate_pending is
-    // the controlled first run.
     const gatePublishEnabled = body.gate_publish === true || gateAutoPublish;
+    __autoPausedFlag = autoPublishPaused;
     let telegramPosted = 0;
     let telegramErrors = 0;
     const TELEGRAM_MAX_PER_RUN = 40;
@@ -1387,7 +1437,7 @@ Deno.serve(async (req) => {
           // automatic publish. Every gate check is mandatory. When sync gate
           // publishing is not enabled yet, passers still stay pending_review
           // with their gate result recorded (staged rollout).
-          const canDirectPublish = rejectReasons.length === 0 && !blockedWord && gate.ok && (gatePublishEnabled || DIRECT_PUBLISH_ENABLED);
+          const canDirectPublish = DIRECT_PUBLISH_ENABLED && !autoPublishPaused && rejectReasons.length === 0 && !blockedWord && gate.ok && gatePublishEnabled;
           const status = blockedWord ? "blocked" : rejectReasons.length > 0 ? "rejected" : canDirectPublish ? "active" : "pending_review";
           const note = blockedWord
             ? `محظور — كلمة محظورة: ${blockedWord}`
@@ -1467,8 +1517,16 @@ Deno.serve(async (req) => {
           if (status === "rejected") { stats.rejected++; continue; }
           if (status === "pending_review") { stats.pending++; continue; }
 
-          // active + new => publish to Telegram exactly once (disabled in v6.31.4).
+          // active + new => enqueue one Telegram publish job (DB trigger only
+          // covers UPDATE of status, so a new active row needs this explicitly).
           stats.published++;
+          try {
+            await sb.rpc("enqueue_system_job", {
+              p_job_type: "telegram_publish",
+              p_payload: { listing_id: row.id },
+              p_dedupe_key: `telegram:listing:${row.id}`,
+            });
+          } catch { /* worker picks it up on the next run */ }
           if (DIRECT_PUBLISH_ENABLED && status === "active" && tgToken && tgChannel && !paused && !autoPublishPaused && telegramPosted < TELEGRAM_MAX_PER_RUN) {
             try {
               const sent = await sendListingToChat(tgApi, tgToken, tgChannel, row);
@@ -1541,6 +1599,10 @@ Deno.serve(async (req) => {
       telegram_errors: a.telegram_errors + r.telegram_errors,
     }), { fetched: 0, inserted: 0, revived: 0, skipped_duplicate: 0, skipped_non_listing: 0, blocked: 0, pending: 0, rejected: 0, published: 0, telegram_posted: 0, telegram_errors: 0 });
 
+    // v6.36.3: record publishing health (last successful publish per section)
+    // and alert admins when publishing stalls. Never silent.
+    const publishHealth = await recordPublishHealth(sb, totals);
+
     // Record this run so the monitoring screen can show the last run and errors.
     try {
       await sb.rpc("record_automation_run", {
@@ -1552,7 +1614,7 @@ Deno.serve(async (req) => {
       });
     } catch { /* run log is best effort */ }
 
-    return json({ ok: true, run_id: crypto.randomUUID(), sources: results.length, only_host: onlyHost || null, totals, cleanup, paused, results });
+    return json({ ok: true, run_id: crypto.randomUUID(), sources: results.length, only_host: onlyHost || null, totals, cleanup, paused, auto_publish_paused: autoPublishPaused, publish_health: publishHealth, results });
   } catch (e) {
     const msg = String((e as any)?.message || e).slice(0, 500);
     return json({ ok: false, error: "internal_error", detail: msg }, 500);

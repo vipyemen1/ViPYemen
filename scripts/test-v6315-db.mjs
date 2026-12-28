@@ -133,7 +133,7 @@ for (const u of [
 
 // Static checks on auto-ingest (v6.31.5 structural fixes)
 const ingest = readFileSync('supabase/functions/auto-ingest/index.ts', 'utf8');
-ok('auto-ingest still hard quarantines (DIRECT_PUBLISH_ENABLED=false)', /const DIRECT_PUBLISH_ENABLED = false;/.test(ingest));
+ok('v6.36.3: direct publish is quality-gated and ON', /const DIRECT_PUBLISH_ENABLED = true;/.test(ingest));
 ok('auto-ingest normalizes URL before dedupe', /canonicalSourceKey\(/.test(ingest) && /findExistingByUrl\(/.test(ingest));
 ok('auto-ingest prefers Arabic over English locale', /incomingLocale === "en" && liveExisting\.length/.test(ingest));
 ok('auto-ingest uses source category first', /categoryFromSourceCategory\(page\?\.sourceCategory/.test(ingest));

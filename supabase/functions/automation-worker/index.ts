@@ -137,11 +137,12 @@ Deno.serve(async (req) => {
 
     // v6.39.0: auto_publish_paused is the single pause key for both
     // automation-worker and auto-ingest. Paused = no job is claimed.
-    let autoPublishPaused = true;
+    // v6.36.3: explicit kill switch only (default OFF = worker processes jobs).
+    let autoPublishPaused = false;
     try {
       const { data: ac } = await sb.from("app_config").select("value").eq("key", "automation_control").maybeSingle();
-      autoPublishPaused = ac?.value?.auto_publish_paused !== false;
-    } catch { autoPublishPaused = true; }
+      autoPublishPaused = ac?.value?.auto_publish_paused === true;
+    } catch { autoPublishPaused = false; }
     if (action === "run" && autoPublishPaused) {
       return json({ ok: true, paused: true, skipped: "auto_publish_paused", claimed: 0, done: 0, skipped_count: 0, retried: 0, failed: 0, results: [] });
     }
@@ -305,6 +306,8 @@ Deno.serve(async (req) => {
         p_started_at: startedAt,
       });
     } catch { /* run log is best effort */ }
+    // v6.36.3: alert admins when publishing stalls (no-op when healthy).
+    try { await sb.rpc("check_publish_stall"); } catch { /* optional */ }
 
     return json({ ok: true, run_id: crypto.randomUUID(), ...summary, status, results });
   } catch (e) {

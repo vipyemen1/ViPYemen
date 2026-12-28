@@ -4,7 +4,8 @@ version: 2
 # GitHub Actions workflows, and Docker images used by the PocketBase services.
 # Patch and minor PRs get the `automerge` label and are merged by
 # .github/workflows/dependabot-auto-merge.yml after CI is fully green.
-# Major PRs get the `major` label and stay open for owner review.
+# Major updates are ignored by Dependabot: a major bump broke the build and
+# Vercel/Workers checks (PR #106). Apply majors by hand only after a green build.
 updates:
   - package-ecosystem: npm
     directory: /
@@ -14,6 +15,10 @@ updates:
       time: "06:00"
       timezone: UTC
     open-pull-requests-limit: 10
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-major
     labels:
       - dependencies
     groups:
@@ -37,6 +42,10 @@ updates:
       time: "06:00"
       timezone: UTC
     open-pull-requests-limit: 10
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-major
     labels:
       - dependencies
     groups:
@@ -60,6 +69,10 @@ updates:
       time: "06:00"
       timezone: UTC
     open-pull-requests-limit: 10
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-major
     labels:
       - dependencies
     groups:
@@ -83,6 +96,10 @@ updates:
       time: "06:00"
       timezone: UTC
     open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-major
     labels:
       - dependencies
     groups:
@@ -106,6 +123,10 @@ updates:
       time: "06:00"
       timezone: UTC
     open-pull-requests-limit: 10
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-major
     labels:
       - dependencies
     groups:
@@ -129,6 +150,10 @@ updates:
       time: "06:00"
       timezone: UTC
     open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-major
     labels:
       - dependencies
     groups:
@@ -152,6 +177,10 @@ updates:
       time: "06:00"
       timezone: UTC
     open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-major
     labels:
       - dependencies
     groups:

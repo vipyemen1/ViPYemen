@@ -47,7 +47,7 @@ ok('explicit "عند التواصل" accepted as price alternative', Q.ingestRej
 
 // ── 2) Static checks on auto-ingest ─────────────────────────────────────────
 const ingest = readFileSync('supabase/functions/auto-ingest/index.ts', 'utf8');
-ok('auto-ingest direct publish hard-disabled', /const DIRECT_PUBLISH_ENABLED = false;/.test(ingest));
+ok('v6.36.3: auto-ingest direct publish enabled behind quality gate', /const DIRECT_PUBLISH_ENABLED = true;/.test(ingest));
 ok('no titleFromUrl fallback call remains', !/titleFromUrl\s*\(/.test(ingest));
 ok('no summarize(description,title) fallback remains', !/summarize\s*\(/.test(ingest));
 ok('auto-ingest uses strict ingestRejectionReasons gate', /ingestRejectionReasons\(draftRow\)/.test(ingest));
