@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { View, Text, Pressable, ActivityIndicator, ScrollView } from 'react-native';
+import { View, Text, Pressable, ActivityIndicator, FlatList } from 'react-native';
 import { checkIsAdmin, adminLogout, getConfigError } from '../lib/adminGuard';
 import { safeSelect } from '../lib/safeApi';
 import { getSupabase } from '../lib/supabaseClient';
@@ -129,18 +129,36 @@ export default function AdminDashboard() {
 
   if (!isAdmin) {
     return (
-      <ScrollView style={ui.scroll} contentContainerStyle={{ flexGrow: 1, padding: 20, justifyContent: 'center' }}>
+      <View style={{ flexGrow: 1, padding: 20, justifyContent: 'center' }}>
         <View style={ui.header}>
           <Text style={ui.headerTitle}>نظرة عامة</Text>
           <Text style={ui.headerSub}>سجّل الدخول من شاشة الدخول لعرض الإحصائيات.</Text>
         </View>
         <Text style={[getConfigError() ? ui.error : ui.ok, { marginBottom: 10 }]}>{getConfigError() || status}</Text>
-      </ScrollView>
+      </View>
     );
   }
 
+  const renderRecent = ({ item: l }) => (
+    <View style={ui.card}>
+      <Text style={{ color: C.textTitle, fontWeight: '700', textAlign: 'right' }}>{l.title || l.id}</Text>
+      <Text style={[ui.muted, { marginTop: 2 }]}>{CATEGORY_LABELS[l.category] || l.category} • {STATUS_LABELS[l.status] || l.status} • {l.created_at ? new Date(l.created_at).toLocaleDateString() : ''}</Text>
+    </View>
+  );
+
   return (
-    <ScrollView style={ui.scroll} contentContainerStyle={ui.content}>
+    <FlatList
+      style={ui.scroll}
+      contentContainerStyle={ui.content}
+      data={recent}
+      keyExtractor={(item) => String(item.id)}
+      renderItem={renderRecent}
+      initialNumToRender={8}
+      maxToRenderPerBatch={8}
+      windowSize={7}
+      removeClippedSubviews
+      ListHeaderComponent={(
+        <>
       <View style={ui.header}>
         <Text style={ui.headerTitle}>لوحة تحكم ViP Yemen</Text>
         <Text style={ui.headerSub}>{user?.email || ''}</Text>
@@ -187,14 +205,9 @@ export default function AdminDashboard() {
         )) : <Text style={ui.muted}>لا توجد بيانات.</Text>}
       </View>
 
-      <View style={ui.card}>
-        <Text style={ui.h2}>أحدث الطلبات</Text>
-        {recent.length === 0 ? <Text style={ui.muted}>لا توجد طلبات.</Text> : recent.map((l) => (
-          <View key={String(l.id)} style={ui.row}>
-            <Text style={{ color: C.textTitle, fontWeight: '700', textAlign: 'right' }}>{l.title || l.id}</Text>
-            <Text style={[ui.muted, { marginTop: 2 }]}>{CATEGORY_LABELS[l.category] || l.category} • {STATUS_LABELS[l.status] || l.status} • {l.created_at ? new Date(l.created_at).toLocaleDateString() : ''}</Text>
-          </View>
-        ))}
+      <View style={[ui.card, { paddingVertical: 10 }]}>
+        <Text style={ui.h2}>أحدث الطلبات ({recent.length})</Text>
+        {recent.length === 0 ? <Text style={ui.muted}>لا توجد طلبات.</Text> : null}
       </View>
 
       <View style={ui.card}>
@@ -206,6 +219,8 @@ export default function AdminDashboard() {
           </View>
         ))}
       </View>
-    </ScrollView>
+        </>
+      )}
+    />
   );
 }

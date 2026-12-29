@@ -163,7 +163,7 @@ export default function SettingsScreen() {
     try {
       const sb = getSupabase();
       const [config, editors, use, mir] = await Promise.all([
-        fetchRows('app_config', { order: 'key', limit: 300 }),
+        fetchRows('app_config', { order: 'key', limit: 100 }),
         fetchRows('profiles', { limit: 50, filters: [{ col: 'role', val: 'admin' }] }),
         sb.from('usage_metrics').select('*').order('captured_at', { ascending: false }).limit(1),
         sb.from('mirror_cursor').select('*').limit(10),

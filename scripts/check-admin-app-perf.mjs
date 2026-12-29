@@ -50,7 +50,8 @@ ok(!/limit:\s*5000/.test(read('apps/admin-app/screens/AdminDashboard.js')), 'das
 
 // 5) Cache adopted by other lists.
 for (const file of ['AdsScreen.js', 'OffersScreen.js', 'NotificationsScreen.js']) {
-  has(`apps/admin-app/screens/${file}`, 'cachedFetch', `${file}: no smart cache`);
+  const src = read(`apps/admin-app/screens/${file}`);
+  ok(/cachedFetch|usePagedList/.test(src), `${file}: no smart cache`);
 }
 
 // 6) Network + realtime hardening.
@@ -85,6 +86,35 @@ for (const [file, marker] of [['HealthScreen.js', 'health:jobs'], ['PublishingSc
   ok(/FlatList/.test(src), `${file}: not converted to FlatList yet`);
   ok(/usePagedList/.test(src), `${file}: no server-side pagination yet`);
   ok(src.includes(marker), `${file}: cache key missing`);
+}
+
+// 6e) Every admin screen: virtualized lists, no heavy fetch, no client filter.
+import { readdirSync } from 'node:fs';
+const screenFiles = readdirSync(join(root, 'apps/admin-app/screens')).filter((f) => f.endsWith('.js') && !['AdminLogin.js', 'AdminMaster.js'].includes(f));
+const recordsSrc = read('apps/admin-app/screens/RecordsScreen.js');
+ok(/FlatList/.test(recordsSrc) && /usePagedList/.test(recordsSrc), 'RecordsScreen: wrapper target missing FlatList/usePagedList');
+for (const file of screenFiles) {
+  const src = read(`apps/admin-app/screens/${file}`);
+  if (/^import RecordsScreen from '\.\/RecordsScreen';/m.test(src)) continue; // thin wrapper over RecordsScreen (FlatList/paged)
+  // No vertical ScrollView lists (horizontal chip scroll is allowed).
+  for (const line of src.split('\n')) {
+    if (line.includes('<ScrollView') && !line.includes('horizontal')) failures.push(`${file}: vertical ScrollView list remains`);
+  }
+  // Large downloads (>=200 rows) are forbidden in screens.
+  if (/limit:\s*([2-9][0-9]{2}|[0-9]{4,})|\.limit\(\s*([2-9][0-9]{2}|[0-9]{4,})/.test(src)) failures.push(`${file}: still fetches 200+ rows`);
+  // No local search/filter arrays over fetched rows.
+  if (/const filtered\b|filteredPublishers|filtered\.map|filtered\.length/.test(src)) failures.push(`${file}: still filters rows on the device`);
+  if (/FlatList/.test(src) === false) failures.push(`${file}: not using FlatList`);
+}
+for (const file of ['AdsScreen.js', 'OffersScreen.js', 'NotificationsScreen.js', 'PromotionsScreen.js', 'SettingsScreen.js', 'AutoIngestScreen.js']) {
+  const src = read(`apps/admin-app/screens/${file}`);
+  ok(/FlatList/.test(src), `${file}: missing FlatList`);
+  ok(/usePagedList/.test(src), `${file}: missing server-side pagination`);
+  ok(/ilike\./.test(src), `${file}: missing server-side search filter`);
+}
+for (const file of ['ControlScreen.js', 'AdminDashboard.js']) {
+  const src = read(`apps/admin-app/screens/${file}`);
+  ok(/FlatList/.test(src), `${file}: missing FlatList`);
 }
 has('apps/admin-app/lib/adminGuard.js', 'GUARD_TTL_MS', 'admin check has no short cache/single-flight');
 const live = read('apps/admin-app/lib/useLive.js');

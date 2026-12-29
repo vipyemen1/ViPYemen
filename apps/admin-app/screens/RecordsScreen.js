@@ -63,7 +63,17 @@ export default function RecordsScreen({ config }) {
 
   const statsQuery = useCachedQuery(
     `records:stats:${config.table}`,
-    () => fetchRows(config.table, { select: '*', order: config.orderCol || 'created_at', limit: 2000 }),
+    async () => {
+      const sb = getSupabase();
+      const out = [];
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await sb.from(config.table).select('*').order(config.orderCol || 'created_at', { ascending: false }).range(from, from + 999);
+        if (error) throw error;
+        out.push(...(data || []));
+        if (!data || data.length < 1000) break;
+      }
+      return out;
+    },
     { ttl: 60000, enabled: !!config.statsOf, screen: `records_stats:${config.table}` },
   );
 

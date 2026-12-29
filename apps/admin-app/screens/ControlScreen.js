@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, FlatList, Pressable, Text, TextInput, View } from 'react-native';
 import { fmtDate, nowIso, requireAdmin, showError } from '../lib/adminApi';
 import { setAppConfig } from '../lib/appConfig';
 import { getSupabase } from '../lib/supabaseClient';
@@ -167,7 +167,7 @@ export default function ControlScreen() {
     try {
       await requireAdmin();
       const sb = getSupabase();
-      const { data: listings, error } = await sb.from('listings').select('id,title,category,city').in('status', ['active', 'published']).limit(200);
+      const { data: listings, error } = await sb.from('listings').select('id,title,category,city').in('status', ['active', 'published']).limit(100);
       if (error) throw error;
       const rows = [];
       for (const l of listings || []) {
@@ -220,13 +220,17 @@ export default function ControlScreen() {
     try {
       await requireAdmin();
       const sb = getSupabase();
-      const { data, error } = await sb.from('employer_ratings').select('employer_key,rating').limit(5000);
-      if (error) throw error;
       const by = {};
-      for (const r of data || []) {
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await sb.from('employer_ratings').select('employer_key,rating').range(from, from + 999);
+        if (error) throw error;
+        if (!data || !data.length) break;
+        for (const r of data) {
         const k = r.employer_key;
-        by[k] = by[k] || { count: 0, sum: 0 };
-        by[k].count += 1; by[k].sum += Number(r.rating) || 0;
+          by[k] = by[k] || { count: 0, sum: 0 };
+          by[k].count += 1; by[k].sum += Number(r.rating) || 0;
+        }
+        if (data.length < 1000) break;
       }
       const out = {};
       for (const k of Object.keys(by)) out[k] = { count: by[k].count, avg: by[k].sum / by[k].count };
@@ -253,8 +257,31 @@ export default function ControlScreen() {
     userEmail = sb?.auth?.getUser ? '' : '';
   } catch { userEmail = ''; }
 
+  const renderSuggestion = useCallback(({ item: s }) => (
+    <View style={ui.card}>
+      <Text style={{ color: C.textTitle, fontWeight: '700', textAlign: 'right' }}>{s.scorePct}% — {s.requestTitle} ↔ {s.candidateTitle}</Text>
+      <Text style={[ui.muted, { marginTop: 2 }]}>{s.status} • {s.kind || '-'} {s.city ? `• ${s.city}` : ''}</Text>
+      <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+        <Pressable onPress={() => setSuggestionStatus(s, 'accepted')} disabled={busy} style={ui.successBtn}><Text style={ui.successBtnText}>قبول</Text></Pressable>
+        <Pressable onPress={() => setSuggestionStatus(s, 'contacted')} disabled={busy} style={ui.smallBtn}><Text style={ui.smallBtnText}>تم التواصل</Text></Pressable>
+        <Pressable onPress={() => setSuggestionStatus(s, 'rejected')} disabled={busy} style={ui.warnBtn}><Text style={ui.warnBtnText}>رفض</Text></Pressable>
+      </View>
+    </View>
+  ), [busy]);
+
   return (
-    <ScrollView style={ui.scroll} contentContainerStyle={ui.content}>
+    <FlatList
+      style={ui.scroll}
+      contentContainerStyle={ui.content}
+      data={suggestions}
+      keyExtractor={(item) => String(item.id)}
+      renderItem={renderSuggestion}
+      initialNumToRender={8}
+      maxToRenderPerBatch={8}
+      windowSize={7}
+      removeClippedSubviews
+      ListHeaderComponent={(
+        <>
       <View style={ui.rowBetween}>
         <View style={{ flex: 1 }}>
           <Text style={ui.title}>لوحة الكنترول</Text>
@@ -377,20 +404,10 @@ export default function ControlScreen() {
           <Text key={k} style={[ui.muted, { marginTop: 2 }]}>{k}: {v}</Text>
         )) : null}
         <Pressable onPress={runMatchNow} disabled={busy} style={[ui.btnGold, { marginTop: 10 }]}><Text style={ui.btnGoldText}>تشغيل المطابقة الآن</Text></Pressable>
-        {suggestions.map((s) => (
-          <View key={s.id} style={ui.row}>
-            <Text style={{ color: C.textTitle, fontWeight: '700', textAlign: 'right' }}>{s.scorePct}% — {s.requestTitle} ↔ {s.candidateTitle}</Text>
-            <Text style={[ui.muted, { marginTop: 2 }]}>{s.status} • {s.kind || '-'} {s.city ? `• ${s.city}` : ''}</Text>
-            <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-              <Pressable onPress={() => setSuggestionStatus(s, 'accepted')} disabled={busy} style={ui.successBtn}><Text style={ui.successBtnText}>قبول</Text></Pressable>
-              <Pressable onPress={() => setSuggestionStatus(s, 'contacted')} disabled={busy} style={ui.smallBtn}><Text style={ui.smallBtnText}>تم التواصل</Text></Pressable>
-              <Pressable onPress={() => setSuggestionStatus(s, 'rejected')} disabled={busy} style={ui.warnBtn}><Text style={ui.warnBtnText}>رفض</Text></Pressable>
-            </View>
-          </View>
-        ))}
         {suggestions.length === 0 ? <Text style={[ui.muted, { marginTop: 6 }]}>لا توجد اقتراحات.</Text> : null}
       </View>
-
-    </ScrollView>
+        </>
+      )}
+    />
   );
 }

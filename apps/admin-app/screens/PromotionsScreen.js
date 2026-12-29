@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Alert, FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { fetchRows, insertRow, patchRow, removeRow, requireAdmin, showError, statusColor } from '../lib/adminApi';
 import { getSupabase } from '../lib/supabaseClient';
 import { Icon } from '../lib/icons';
@@ -8,6 +8,7 @@ import { ErrorState } from '../lib/StatusNotice';
 import { useLiveRefresh } from '../lib/useLive';
 import { getCached, hydrateCache, cachedFetch } from '../lib/cache';
 import { LazyThumb } from '../lib/thumbs';
+import { usePagedList } from '../lib/useQuery';
 
 const PROMO_CACHE = 'promotions:all';
 function useDebouncedValue(value, delay = 300) {
@@ -33,11 +34,8 @@ export default function PromotionsScreen() {
   const init = getCached(PROMO_CACHE)?.data || {};
   const [tab, setTab] = useState('publishers');
   const [publishers, setPublishers] = useState(init.publishers || []);
-  const [verifications, setVerifications] = useState(init.verifications || []);
-  const [offers, setOffers] = useState(init.offers || []);
-  const [ads, setAds] = useState(init.ads || []);
-  const [replies, setReplies] = useState(init.replies || []);
-  const [loading, setLoading] = useState(false);
+  const [boardKind, setBoardKind] = useState('offers');
+  const [listLoading, setListLoading] = useState(false);
   const [q, setQ] = useState('');
   const [draft, setDraft] = useState({ name: '', activity: 'offers', phones: '', email: '', address: '', location: '', notes: '' });
   const [editId, setEditId] = useState(null);
@@ -108,33 +106,42 @@ export default function PromotionsScreen() {
     } finally { setBusyPublish(false); }
   }
 
-  function applyPromo(d) {
-    if (!d) return;
-    setPublishers(d.publishers || []); setVerifications(d.verifications || []);
-    setOffers(d.offers || []); setAds(d.ads || []); setReplies(d.replies || []);
-  }
+  const debTerm = useDebouncedValue(q.trim(), 300);
+  const fetchPage = useCallback(async ({ offset, limit }) => {
+    const sb = getSupabase();
+    const safe = debTerm.replace(/[%,()]/g, ' ').trim();
+    let table = 'promotion_publishers';
+    if (tab === 'verifications') table = 'promotion_verifications';
+    else if (tab === 'board') table = boardKind === 'ads' ? 'ads' : 'offers';
+    else if (tab === 'replies') table = 'promotion_replies';
+    if (tab === 'control') return { items: [], total: 0 };
+    let query = sb.from(table).select('*', { count: 'exact' }).order('created_at', { ascending: false }).order('id', { ascending: false });
+    if (safe) {
+      if (tab === 'publishers') query = query.or(`name.ilike.%${safe}%,email.ilike.%${safe}%,address.ilike.%${safe}%`);
+      else if (tab === 'verifications') query = query.or(`result.ilike.%${safe}%,kind.ilike.%${safe}%`);
+      else if (tab === 'board') query = boardKind === 'ads' ? query.or(`title.ilike.%${safe}%,message.ilike.%${safe}%`) : query.or(`title.ilike.%${safe}%,description.ilike.%${safe}%`);
+      else if (tab === 'replies') query = query.ilike('message', `%${safe}%`);
+    }
+    const { data, error, count } = await query.range(offset, offset + limit - 1);
+    if (error) throw error;
+    return { items: data || [], total: count ?? (data || []).length };
+  }, [tab, boardKind, debTerm]);
+  const listKey = useMemo(() => `promotions:${tab}:${tab === 'board' ? boardKind : ''}:${debTerm}`, [tab, boardKind, debTerm]);
+  const { items: rows, total: totalRows, loading: listRefreshing, loadingMore, error: listError, reload: reloadList, loadMore } = usePagedList(listKey, fetchPage, { pageSize: 20, screen: 'promotions' });
 
   async function load(force = false) {
-    if (!getCached(PROMO_CACHE)) setLoading(true);
+    setListLoading(true);
     try {
-      const data = await cachedFetch(PROMO_CACHE, async () => {
-        const [p, v, o, a, r] = await Promise.all([
-          fetchRows('promotion_publishers', { limit: 150 }),
-          fetchRows('promotion_verifications', { limit: 150 }),
-          fetchRows('offers', { limit: 100 }),
-          fetchRows('ads', { limit: 100 }),
-          fetchRows('promotion_replies', { limit: 100 }),
-        ]);
-        return { publishers: p, verifications: v, offers: o, ads: a, replies: r };
-      }, { ttl: 20000, force });
-      applyPromo(data); setLoadError('');
-    } catch (e) { setLoadError(String(e?.message || e)); } finally { setLoading(false); }
+      const p = await cachedFetch(PROMO_CACHE, () => fetchRows('promotion_publishers', { limit: 100 }), { ttl: 20000, force });
+      setPublishers(p || []); setLoadError('');
+      await reloadList();
+    } catch (e) { setLoadError(String(e?.message || e)); } finally { setListLoading(false); }
   }
   useEffect(() => {
-    hydrateCache(PROMO_CACHE).then((c) => { if (c?.data) applyPromo(c.data); load(false); });
+    hydrateCache(PROMO_CACHE).then((c) => { if (c?.data) setPublishers(c.data.publishers || c.data); });
     checkTelegramConfig();
   }, []);
-  useLiveRefresh(() => load(false), ['promotion_publishers', 'promotion_verifications', 'offers', 'ads']);
+  useLiveRefresh(() => { reloadList(); }, ['promotion_publishers', 'promotion_verifications', 'offers', 'ads']);
 
   function openEdit(row) {
     setEditId(row.id);
@@ -214,20 +221,112 @@ export default function PromotionsScreen() {
     } catch (e) { showError(e); } finally { setBusy(false); }
   }
 
-  const term = q.trim();
-  const filteredPublishers = publishers.filter((p) => !term || [p.name, p.email, p.address, (p.phones || []).join(' ')].filter(Boolean).some((v) => String(v).includes(term)));
+  const loading = listLoading || listRefreshing;
+  const renderItem = useCallback(({ item: row }) => {
+    if (tab === 'publishers') {
+      return (
+        <View style={ui.card}>
+          <Text style={{ color: C.textTitle, fontWeight: '800', textAlign: 'right' }}>{row.name}</Text>
+          <Text style={[ui.muted, { marginTop: 4 }]}>{row.activity} • {(row.phones || []).join(' / ') || '-'} • {row.email || '-'}</Text>
+          <Text style={[ui.muted, { marginTop: 2 }]}>{row.address || '-'} {row.location ? `• ${row.location}` : ''}</Text>
+          {row.notes ? <Text style={[ui.body, { marginTop: 4 }]}>{row.notes}</Text> : null}
+          <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+            <Pressable onPress={() => openEdit(row)} style={ui.smallBtn}><Text style={ui.smallBtnText}>تعديل</Text></Pressable>
+            <Pressable onPress={() => { setReplyTo(row); setTab('replies'); }} style={ui.smallBtn}><Text style={ui.smallBtnText}>رد</Text></Pressable>
+            <Pressable onPress={() => removePublisher(row)} style={ui.dangerBtn}><Text style={ui.dangerBtnText}>حذف</Text></Pressable>
+          </View>
+        </View>
+      );
+    }
+    if (tab === 'verifications') {
+      const pub = publishers.find((p) => p.id === row.publisher_id);
+      return (
+        <View style={ui.card}>
+          <View style={{ flexDirection: 'row-reverse', justifyContent: 'space-between', gap: 8 }}>
+            <Text style={{ flex: 1, color: C.textTitle, fontWeight: '700', textAlign: 'right' }}>{pub?.name || 'تحقق'}</Text>
+            <View style={[ui.chip, { borderColor: statusColor(row.result) }]}><Text style={[ui.chipText, { color: statusColor(row.result) }]}>{row.result}</Text></View>
+          </View>
+          <Text style={[ui.muted, { marginTop: 4 }]}>{row.kind} • {row.created_at ? new Date(row.created_at).toLocaleString() : ''}</Text>
+          <Text style={[ui.muted, { marginTop: 2 }]}>{row.forwarded_at ? `أُعيد إرساله: ${new Date(row.forwarded_at).toLocaleString()}` : 'لم يُعد إرساله'}</Text>
+          {row.note ? <Text style={[ui.body, { marginTop: 4 }]}>{row.note}</Text> : null}
+          <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+            {['confirmed', 'rejected', 'no_answer', 'pending'].map((r) => r === row.result ? null : (
+              <Pressable key={r} onPress={() => setVerification(row, { result: r })} style={ui.smallBtn}><Text style={ui.smallBtnText}>{r}</Text></Pressable>
+            ))}
+            {!row.forwarded_at ? <Pressable onPress={() => setVerification(row, { forwarded_at: new Date().toISOString() })} style={ui.warnBtn}><Text style={ui.warnBtnText}>إعادة إرسال</Text></Pressable> : null}
+          </View>
+        </View>
+      );
+    }
+    if (tab === 'board') {
+      if (boardKind === 'ads') {
+        return (
+          <View style={ui.card}>
+            <View style={{ flexDirection: 'row-reverse', justifyContent: 'space-between', gap: 8 }}>
+              <Text style={{ flex: 1, color: C.textTitle, fontWeight: '700', textAlign: 'right' }}>{row.title}</Text>
+              <View style={[ui.chip, { borderColor: statusColor(row.status) }]}><Text style={[ui.chipText, { color: statusColor(row.status) }]}>{row.status}</Text></View>
+            </View>
+            <Text style={[ui.muted, { marginTop: 4 }]}>{row.message || '-'}</Text>
+            <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+              {['active', 'paused', 'archived'].map((s) => s === row.status ? null : (
+                <Pressable key={s} onPress={() => setItemStatus('ads', row, s)} style={ui.smallBtn}><Text style={ui.smallBtnText}>{s}</Text></Pressable>
+              ))}
+            </View>
+          </View>
+        );
+      }
+      return (
+        <View style={ui.card}>
+          <View style={{ flexDirection: 'row-reverse', justifyContent: 'space-between', gap: 8 }}>
+            <Text style={{ flex: 1, color: C.textTitle, fontWeight: '700', textAlign: 'right' }}>{row.title}</Text>
+            <View style={[ui.chip, { borderColor: statusColor(row.status) }]}><Text style={[ui.chipText, { color: statusColor(row.status) }]}>{row.status}</Text></View>
+          </View>
+          <Text style={[ui.muted, { marginTop: 4 }]}>{row.offer_price ?? '-'} / {row.original_price ?? '-'} • {row.is_featured ? 'مميز' : 'عادي'}</Text>
+          <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+            {['published', 'archived'].map((s) => s === row.status ? null : (
+              <Pressable key={s} onPress={() => setItemStatus('offers', row, s)} style={ui.smallBtn}><Text style={ui.smallBtnText}>{s === 'published' ? 'نشر' : 'أرشفة'}</Text></Pressable>
+            ))}
+            <Pressable onPress={() => setItemStatus('offers', row, row.is_featured ? false : true)} style={ui.warnBtn}>
+              <Text style={ui.warnBtnText}>{row.is_featured ? 'إزالة التمييز' : 'تمييز'}</Text>
+            </Pressable>
+          </View>
+        </View>
+      );
+    }
+    const pub = publishers.find((p) => p.id === row.publisher_id);
+    return (
+      <View style={ui.card}>
+        <Text style={{ color: C.textTitle, fontWeight: '700', textAlign: 'right' }}>{pub?.name || 'ناشر'}</Text>
+        <Text style={[ui.muted, { marginTop: 4 }]}>{row.channel} • {row.created_at ? new Date(row.created_at).toLocaleString() : ''}</Text>
+        <Text style={[ui.body, { marginTop: 6 }]}>{row.message}</Text>
+      </View>
+    );
+  }, [tab, boardKind, publishers]);
 
   return (
-    <ScrollView style={ui.scroll} contentContainerStyle={ui.content}>
+    <FlatList
+      style={ui.scroll}
+      contentContainerStyle={ui.content}
+      data={tab === 'control' ? [] : rows}
+      keyExtractor={(item) => String(item.id)}
+      renderItem={renderItem}
+      initialNumToRender={8}
+      maxToRenderPerBatch={8}
+      windowSize={7}
+      removeClippedSubviews
+      onEndReached={loadMore}
+      onEndReachedThreshold={0.4}
+      ListHeaderComponent={(
+        <>
       <View style={ui.rowBetween}>
         <View style={{ flex: 1 }}>
           <Text style={ui.title}>إدارة الإعلانات والعروض</Text>
-          <Text style={[ui.muted, { marginTop: 4 }]}>الناشرون {publishers.length} • التحققات {verifications.length} • العروض {offers.length} • الإعلانات {ads.length}</Text>
+          <Text style={[ui.muted, { marginTop: 4 }]}>النتائج {rows.length}{totalRows > rows.length ? ` من ${totalRows}` : ''} • الناشرون {publishers.length}</Text>
         </View>
         <Pressable onPress={() => load(true)} style={ui.smallBtn}><Text style={ui.smallBtnText}>{loading ? '...' : 'تحديث'}</Text></Pressable>
       </View>
 
-      <ErrorState message={loadError} onRetry={load} />
+      <ErrorState message={loadError || listError} onRetry={load} />
 
       <View style={ui.card}>
         <Text style={ui.h2}>سحب الإعلانات من المواقع المدمجة + نشر تلغرام</Text>
@@ -251,6 +350,11 @@ export default function PromotionsScreen() {
       </ScrollView>
 
       {loading ? <ActivityIndicator color={C.gold400} /> : null}
+      {tab !== 'control' ? (
+        <View style={ui.card}>
+          <TextInput style={ui.input} value={q} onChangeText={setQ} placeholder="بحث على الخادم" placeholderTextColor={C.textMuted} />
+        </View>
+      ) : null}
 
       {tab === 'control' ? <ListingsControl /> : null}
 
@@ -283,19 +387,7 @@ export default function PromotionsScreen() {
               <TextInput style={{ flex: 1, color: C.text, fontSize: 14, textAlign: 'right', paddingVertical: 10 }} placeholder="بحث بالاسم / الهاتف / البريد" placeholderTextColor={C.textMuted} value={q} onChangeText={setQ} />
             </View>
           </View>
-          {filteredPublishers.map((row) => (
-            <View key={row.id} style={ui.card}>
-              <Text style={{ color: C.textTitle, fontWeight: '800', textAlign: 'right' }}>{row.name}</Text>
-              <Text style={[ui.muted, { marginTop: 4 }]}>{row.activity} • {(row.phones || []).join(' / ') || '-'} • {row.email || '-'}</Text>
-              <Text style={[ui.muted, { marginTop: 2 }]}>{row.address || '-'} {row.location ? `• ${row.location}` : ''}</Text>
-              {row.notes ? <Text style={[ui.body, { marginTop: 4 }]}>{row.notes}</Text> : null}
-              <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-                <Pressable onPress={() => openEdit(row)} style={ui.smallBtn}><Text style={ui.smallBtnText}>تعديل</Text></Pressable>
-                <Pressable onPress={() => { setReplyTo(row); setTab('replies'); }} style={ui.smallBtn}><Text style={ui.smallBtnText}>رد</Text></Pressable>
-                <Pressable onPress={() => removePublisher(row)} style={ui.dangerBtn}><Text style={ui.dangerBtnText}>حذف</Text></Pressable>
-              </View>
-            </View>
-          ))}
+          {!loading && rows.length === 0 ? <View style={ui.card}><Text style={[ui.muted, { textAlign: 'center' }]}>لا يوجد ناشرون.</Text></View> : null}
         </View>
       ) : null}
 
@@ -305,65 +397,18 @@ export default function PromotionsScreen() {
             <Pressable onPress={addVerification} disabled={busy} style={[ui.btnGold, { flex: 1 }]}><Text style={ui.btnGoldText}>تحقق جديد</Text></Pressable>
             <Pressable onPress={sweep} disabled={busy} style={[ui.btnGhost, { flex: 1 }]}><Text style={ui.btnGhostText}>تحديث القديم (48 ساعة)</Text></Pressable>
           </View>
-          {verifications.length === 0 ? <View style={ui.card}><Text style={[ui.muted, { textAlign: 'center' }]}>لا توجد تحققات.</Text></View> : null}
-          {verifications.map((row) => {
-            const pub = publishers.find((p) => p.id === row.publisher_id);
-            return (
-              <View key={row.id} style={ui.card}>
-                <View style={{ flexDirection: 'row-reverse', justifyContent: 'space-between', gap: 8 }}>
-                  <Text style={{ flex: 1, color: C.textTitle, fontWeight: '700', textAlign: 'right' }}>{pub?.name || 'تحقق'}</Text>
-                  <View style={[ui.chip, { borderColor: statusColor(row.result) }]}><Text style={[ui.chipText, { color: statusColor(row.result) }]}>{row.result}</Text></View>
-                </View>
-                <Text style={[ui.muted, { marginTop: 4 }]}>{row.kind} • {row.created_at ? new Date(row.created_at).toLocaleString() : ''}</Text>
-                <Text style={[ui.muted, { marginTop: 2 }]}>{row.forwarded_at ? `أُعيد إرساله: ${new Date(row.forwarded_at).toLocaleString()}` : 'لم يُعد إرساله'}</Text>
-                {row.note ? <Text style={[ui.body, { marginTop: 4 }]}>{row.note}</Text> : null}
-                <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-                  {['confirmed', 'rejected', 'no_answer', 'pending'].filter((r) => r !== row.result).map((r) => (
-                    <Pressable key={r} onPress={() => setVerification(row, { result: r })} style={ui.smallBtn}><Text style={ui.smallBtnText}>{r}</Text></Pressable>
-                  ))}
-                  {!row.forwarded_at ? <Pressable onPress={() => setVerification(row, { forwarded_at: new Date().toISOString() })} style={ui.warnBtn}><Text style={ui.warnBtnText}>إعادة إرسال</Text></Pressable> : null}
-                </View>
-              </View>
-            );
-          })}
+          {!loading && rows.length === 0 ? <View style={ui.card}><Text style={[ui.muted, { textAlign: 'center' }]}>لا توجد تحققات.</Text></View> : null}
         </View>
       ) : null}
 
       {tab === 'board' ? (
         <View>
-          <Text style={[ui.h2, { marginBottom: 6 }]}>العروض</Text>
-          {offers.map((row) => (
-            <View key={row.id} style={ui.card}>
-              <View style={{ flexDirection: 'row-reverse', justifyContent: 'space-between', gap: 8 }}>
-                <Text style={{ flex: 1, color: C.textTitle, fontWeight: '700', textAlign: 'right' }}>{row.title}</Text>
-                <View style={[ui.chip, { borderColor: statusColor(row.status) }]}><Text style={[ui.chipText, { color: statusColor(row.status) }]}>{row.status}</Text></View>
-              </View>
-              <Text style={[ui.muted, { marginTop: 4 }]}>{row.offer_price ?? '-'} / {row.original_price ?? '-'} • {row.is_featured ? 'مميز' : 'عادي'}</Text>
-              <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-                {['published', 'archived'].filter((s) => s !== row.status).map((s) => (
-                  <Pressable key={s} onPress={() => setItemStatus('offers', row, s)} style={ui.smallBtn}><Text style={ui.smallBtnText}>{s === 'published' ? 'نشر' : 'أرشفة'}</Text></Pressable>
-                ))}
-                <Pressable onPress={() => setItemStatus('offers', row, row.is_featured ? false : true)} style={ui.warnBtn}>
-                  <Text style={ui.warnBtnText}>{row.is_featured ? 'إزالة التمييز' : 'تمييز'}</Text>
-                </Pressable>
-              </View>
-            </View>
-          ))}
-          <Text style={[ui.h2, { marginTop: 12, marginBottom: 6 }]}>الإعلانات الترويجية</Text>
-          {ads.map((row) => (
-            <View key={row.id} style={ui.card}>
-              <View style={{ flexDirection: 'row-reverse', justifyContent: 'space-between', gap: 8 }}>
-                <Text style={{ flex: 1, color: C.textTitle, fontWeight: '700', textAlign: 'right' }}>{row.title}</Text>
-                <View style={[ui.chip, { borderColor: statusColor(row.status) }]}><Text style={[ui.chipText, { color: statusColor(row.status) }]}>{row.status}</Text></View>
-              </View>
-              <Text style={[ui.muted, { marginTop: 4 }]}>{row.message || '-'}</Text>
-              <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-                {['active', 'paused', 'archived'].filter((s) => s !== row.status).map((s) => (
-                  <Pressable key={s} onPress={() => setItemStatus('ads', row, s)} style={ui.smallBtn}><Text style={ui.smallBtnText}>{s}</Text></Pressable>
-                ))}
-              </View>
-            </View>
-          ))}
+          <View style={{ flexDirection: 'row-reverse', gap: 8, marginBottom: 8 }}>
+            {[['offers', 'العروض'], ['ads', 'الإعلانات']].map(([k, label]) => (
+              <Pressable key={k} onPress={() => setBoardKind(k)} style={[ui.chip, boardKind === k ? { borderColor: C.gold500 } : null]}><Text style={ui.chipText}>{label}</Text></Pressable>
+            ))}
+          </View>
+          {!loading && rows.length === 0 ? <Text style={[ui.muted, { textAlign: 'center' }]}>لا توجد عناصر.</Text> : null}
         </View>
       ) : null}
 
@@ -383,19 +428,15 @@ export default function PromotionsScreen() {
             <TextInput style={[ui.input, ui.inputMultiline]} multiline value={replyText} onChangeText={setReplyText} placeholder="يُخزَّن في promotion_replies (قناة واتساب)" placeholderTextColor={C.textMuted} />
             <Pressable onPress={sendReply} disabled={busy} style={ui.btnGold}><Text style={ui.btnGoldText}>حفظ الرد</Text></Pressable>
           </View>
-          {replies.map((row) => {
-            const pub = publishers.find((p) => p.id === row.publisher_id);
-            return (
-              <View key={row.id} style={ui.card}>
-                <Text style={{ color: C.textTitle, fontWeight: '700', textAlign: 'right' }}>{pub?.name || 'ناشر'}</Text>
-                <Text style={[ui.muted, { marginTop: 4 }]}>{row.channel} • {row.created_at ? new Date(row.created_at).toLocaleString() : ''}</Text>
-                <Text style={[ui.body, { marginTop: 6 }]}>{row.message}</Text>
-              </View>
-            );
-          })}
+          {!loading && rows.length === 0 ? <View style={ui.card}><Text style={[ui.muted, { textAlign: 'center' }]}>لا توجد ردود.</Text></View> : null}
         </View>
       ) : null}
-    </ScrollView>
+        </>
+      )}
+      ListFooterComponent={tab !== 'control' && loadingMore ? <ActivityIndicator color={C.gold400} /> : (tab !== 'control' && rows.length < totalRows ? (
+        <Pressable onPress={loadMore} style={[ui.smallBtn, { justifyContent: 'center', marginTop: 8 }]}><Text style={ui.smallBtnText}>تحميل المزيد ({Math.max(0, totalRows - rows.length)} متبقي)</Text></Pressable>
+      ) : null)}
+    />
   );
 }
 
@@ -633,13 +674,6 @@ function ListingsControl() {
     } catch (e) { setMsg(String(e?.message || e)); } finally { setBusy(false); }
   }
 
-  const term = search.trim().toLowerCase();
-  const filtered = rows.filter((l) => {
-    if (cat !== 'all' && normCat(l.category) !== cat) return false;
-    if (st !== 'all' && l.status !== st) return false;
-    if (term && ![l.title, l.description, l.city, l.contact_name, l.contact_phone, l.phone, l.id].filter(Boolean).some((v) => String(v).toLowerCase().includes(term))) return false;
-    return true;
-  });
   const commissionRows = rows.map((l) => {
     const c = normCat(l.category);
     const base = rates[c] || { type: 'percent', value: 0 };
@@ -735,7 +769,7 @@ function ListingsControl() {
             </View>
           ) : null}
 
-          {filtered.map((l) => {
+          {rows.map((l) => {
             const imgs = imagesOf(l);
             const paused = l.fields?.paused || l.status === 'archived';
             return (
@@ -764,7 +798,7 @@ function ListingsControl() {
               </View>
             );
           })}
-          {filtered.length === 0 ? <Text style={[ui.muted, { textAlign: 'center', marginTop: 10 }]}>لا توجد إعلانات مطابقة.</Text> : null}
+          {rows.length === 0 && !loading ? <Text style={[ui.muted, { textAlign: 'center', marginTop: 10 }]}>لا توجد إعلانات مطابقة.</Text> : null}
           {rows.length < totalRows ? (
             <Pressable disabled={loading} onPress={() => { const next = pageLimit + 40; setPageLimit(next); loadAll(next); }} style={[ui.smallBtn, { justifyContent: 'center', marginTop: 8 }]}>
               <Text style={ui.smallBtnText}>{loading ? '...' : `تحميل المزيد (${Math.max(0, totalRows - rows.length)} متبقي)`}</Text>
