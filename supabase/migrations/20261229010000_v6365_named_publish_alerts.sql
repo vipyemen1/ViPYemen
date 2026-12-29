@@ -1,6 +1,3 @@
--- v6.36.5: named publish-stall alerts.
--- Every red section in publish_health() now creates an alert with its name.
--- Idempotent: safe to run more than once.
 create or replace function public.check_publish_stall()
 returns jsonb
 language plpgsql
@@ -18,7 +15,8 @@ declare
   v_label text;
   v_key text;
 begin
-  -- Per-admin summary alert when publishing is stalled.
+  -- v6.36.5: named publish-stall alerts. Every red section in publish_health()
+  -- creates an alert with its name. Idempotent: safe to run more than once.
   if coalesce((v_health->>'stalled')::boolean, false) is true then
     select count(*) into v_recent from public.notifications
      where payload->>'kind' = 'publish_stalled' and created_at > now() - interval '6 hours';
@@ -36,7 +34,6 @@ begin
     end if;
   end if;
 
-  -- One named alert per red section (throttled 6h per section).
   for s in select value from jsonb_array_elements(v_sections) loop
     if coalesce(s->>'status', '') = 'red' then
       v_key := coalesce(s->>'key', 'unknown');
