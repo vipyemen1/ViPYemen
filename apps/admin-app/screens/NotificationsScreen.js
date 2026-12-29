@@ -5,6 +5,9 @@ import { Icon } from '../lib/icons';
 import { ui, C } from '../lib/ui';
 import { ErrorState } from '../lib/StatusNotice';
 import { useLiveRefresh } from '../lib/useLive';
+import { getCached, hydrateCache, cachedFetch } from '../lib/cache';
+
+const NOTIF_CACHE = 'notifications:list';
 
 /**
  * الإشعارات — port of web AdminNotifications.
@@ -15,7 +18,7 @@ const CATEGORIES = ['general', 'system', 'jobs', 'real_estate', 'emarket', 'soft
 const TARGETS = ['all', 'users', 'admins', 'subscribed'];
 
 export default function NotificationsScreen() {
-  const [items, setItems] = useState([]);
+  const [items, setItems] = useState(() => getCached(NOTIF_CACHE)?.data || []);
   const [loading, setLoading] = useState(false);
   const [q, setQ] = useState('');
   const [openId, setOpenId] = useState(null);
@@ -23,13 +26,18 @@ export default function NotificationsScreen() {
   const [busy, setBusy] = useState(false);
   const [loadError, setLoadError] = useState('');
 
-  async function load() {
-    setLoading(true);
-    try { setItems(await fetchRows('notifications', { limit: 300 })); setLoadError(''); }
+  async function load(force = false) {
+    if (!getCached(NOTIF_CACHE)) setLoading(true);
+    try {
+      const data = await cachedFetch(NOTIF_CACHE, () => fetchRows('notifications', { limit: 200 }), { ttl: 20000, force });
+      setItems(data || []); setLoadError('');
+    }
     catch (e) { setLoadError(String(e?.message || e)); } finally { setLoading(false); }
   }
-  useEffect(() => { load(); }, []);
-  useLiveRefresh(load, ['notifications']);
+  useEffect(() => {
+    hydrateCache(NOTIF_CACHE).then((c) => { if (c?.data?.length) setItems(c.data); load(false); });
+  }, []);
+  useLiveRefresh(() => load(false), ['notifications']);
 
   async function send() {
     if (!draft.title.trim()) { Alert.alert('تنبيه', 'العنوان مطلوب'); return; }
@@ -41,7 +49,7 @@ export default function NotificationsScreen() {
         category: draft.category || 'general', target_type: draft.target_type || 'all', status: 'sent',
       });
       setDraft({ title: '', message: '', category: 'general', target_type: 'all' });
-      await load();
+      await load(true);
     } catch (e) { showError(e); } finally { setBusy(false); }
   }
 
@@ -62,7 +70,7 @@ export default function NotificationsScreen() {
           <Text style={ui.title}>الإشعارات</Text>
           <Text style={[ui.muted, { marginTop: 4 }]}>notifications · {filtered.length}</Text>
         </View>
-        <Pressable onPress={load} style={ui.smallBtn}><Text style={ui.smallBtnText}>{loading ? '...' : 'تحديث'}</Text></Pressable>
+        <Pressable onPress={() => load(true)} style={ui.smallBtn}><Text style={ui.smallBtnText}>{loading ? '...' : 'تحديث'}</Text></Pressable>
       </View>
 
       <ErrorState message={loadError} onRetry={load} />

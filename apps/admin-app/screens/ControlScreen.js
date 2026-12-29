@@ -49,7 +49,7 @@ export default function ControlScreen() {
         for (const f of filters) query = f.op === 'eq' ? query.eq(f.col, f.val) : f.op === 'in' ? query.in(f.col, f.val) : f.op === 'is' ? query.is(f.col, f.val) : query;
         return query;
       };
-      const [total, pending, archived, jobs, hired, estate, sold, emarket, ads, offers, users, ratings, matches, noticeRow, archiveRows, returnRows, ratingData, suggestionData] = await Promise.all([
+      const [total, pending, archived, jobs, hired, estate, sold, emarket, ads, offers, users, controlStats, noticeRow, archiveRows, returnRows, ratingData, suggestionData] = await Promise.all([
         count('', [{ op: 'eq', col: 'origin', val: 'user' }]),
         count('', [{ op: 'eq', col: 'origin', val: 'user' }, { op: 'eq', col: 'status', val: 'pending_review' }]),
         count('', [{ op: 'eq', col: 'origin', val: 'user' }, { op: 'eq', col: 'status', val: 'archived' }]),
@@ -61,8 +61,7 @@ export default function ControlScreen() {
         sb.from('ads').select('id', { count: 'exact', head: true }).eq('status', 'active'),
         sb.from('offers').select('id', { count: 'exact', head: true }).eq('status', 'published'),
         sb.from('profiles').select('id', { count: 'exact', head: true }),
-        sb.from('employer_ratings').select('rating').limit(5000),
-        sb.from('match_suggestions').select('status').limit(5000),
+        sb.rpc('admin_control_stats').then((r) => r?.data || null).catch(() => null),
         sb.from('app_config').select('value').eq('key', 'live_notices').maybeSingle(),
         sb.from('listings').select('id,title,status,category,updated_at').eq('status', 'archived').order('updated_at', { ascending: false }).limit(30),
         sb.from('followups').select('id,full_name,status,updated_at').in('status', ['converted', 'interested']).order('updated_at', { ascending: false }).limit(30),
@@ -73,11 +72,8 @@ export default function ControlScreen() {
       const pendingCount = pending.count || 0;
       const archivedCount = archived.count || 0;
       const published = Math.max(0, all - pendingCount - archivedCount);
-      const ratingList = ratings.data || [];
-      const avgRating = ratingList.length ? (ratingList.reduce((s, r) => s + (Number(r.rating) || 0), 0) / ratingList.length).toFixed(2) : '—';
-      const matchList = matches.data || [];
-      const matchBy = {};
-      for (const m of matchList) matchBy[m.status] = (matchBy[m.status] || 0) + 1;
+      const avgRating = controlStats?.ratings_avg != null ? String(controlStats.ratings_avg) : '—';
+      const matchBy = controlStats?.matches_by_status || {};
       setStats({
         total: all, pending: pendingCount, archived: archivedCount, published,
         approvalRate: all ? Math.round((published / all) * 100) : 0,
@@ -85,7 +81,7 @@ export default function ControlScreen() {
         archiveRate: all ? Math.round((archivedCount / all) * 100) : 0,
         jobs: jobs.count || 0, hired: hired.count || 0, estate: estate.count || 0, sold: sold.count || 0,
         emarket: emarket.count || 0, ads: ads.count || 0, offers: offers.count || 0, users: users.count || 0,
-        ratings: ratingList.length, avgRating, matches: matchList.length, matchBy,
+        ratings: Number(controlStats?.ratings_total) || 0, avgRating, matches: Number(controlStats?.matches_total) || 0, matchBy,
       });
       setNotices(Array.isArray(noticeRow.data?.value) ? noticeRow.data.value : []);
       setArchive(archiveRows.data || []);

@@ -18,7 +18,33 @@ export function getConfigError() {
   return supabaseConfigError;
 }
 
-export async function checkIsAdmin() {
+// Short cache + single-flight: admin checks run on every screen open, and the
+// profile/token round-trips made navigation slow. Cache for 60s, clear on
+// login/logout; the AppLockGate still protects every open/resume.
+const GUARD_TTL_MS = 60 * 1000;
+let guardCache = null;
+let guardAt = 0;
+let guardInflight = null;
+export function clearGuardCache() { guardCache = null; guardAt = 0; guardInflight = null; }
+
+export async function checkIsAdmin(options = {}) {
+  const bypass = options.force === true;
+  if (!bypass && guardCache && Date.now() - guardAt < GUARD_TTL_MS) return guardCache;
+  if (!bypass && guardInflight) return guardInflight;
+  guardInflight = runAdminCheck().then((res) => {
+    guardCache = res;
+    guardAt = Date.now();
+    guardInflight = null;
+    if (!res.ok) { guardCache = null; guardAt = 0; }
+    return res;
+  }, (err) => {
+    guardInflight = null;
+    return { ok: false, reason: 'ERROR', error: String(err?.message || err) };
+  });
+  return guardInflight;
+}
+
+async function runAdminCheck() {
   try {
     if (supabaseConfigError) return { ok: false, reason: 'NO_CONFIG', error: supabaseConfigError };
     const supabase = getSupabase();
@@ -141,10 +167,14 @@ export async function adminLogin(email, password) {
     throw error;
   }
   rlRecord(normalized, true);
+  clearGuardCache();
+  guardCache = { ok: true, user: profile, session: data.session };
+  guardAt = Date.now();
   return { user: profile, session: data.session, token };
 }
 
 export async function adminLogout() {
+  clearGuardCache();
   try {
     const supabase = getSupabase();
     const { data } = await supabase.auth.getSession();

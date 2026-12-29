@@ -6,6 +6,15 @@ import { Icon } from '../lib/icons';
 import { ui, C } from '../lib/ui';
 import { ErrorState } from '../lib/StatusNotice';
 import { useLiveRefresh } from '../lib/useLive';
+import { getCached, hydrateCache, cachedFetch } from '../lib/cache';
+import { LazyThumb } from '../lib/thumbs';
+
+const PROMO_CACHE = 'promotions:all';
+function useDebouncedValue(value, delay = 300) {
+  const [v, setV] = useState(value);
+  useEffect(() => { const t = setTimeout(() => setV(value), delay); return () => clearTimeout(t); }, [value, delay]);
+  return v;
+}
 
 /**
  * إدارة الإعلانات والعروض — port of web AdminPromotions.
@@ -21,12 +30,13 @@ const TABS = [
 ];
 
 export default function PromotionsScreen() {
+  const init = getCached(PROMO_CACHE)?.data || {};
   const [tab, setTab] = useState('publishers');
-  const [publishers, setPublishers] = useState([]);
-  const [verifications, setVerifications] = useState([]);
-  const [offers, setOffers] = useState([]);
-  const [ads, setAds] = useState([]);
-  const [replies, setReplies] = useState([]);
+  const [publishers, setPublishers] = useState(init.publishers || []);
+  const [verifications, setVerifications] = useState(init.verifications || []);
+  const [offers, setOffers] = useState(init.offers || []);
+  const [ads, setAds] = useState(init.ads || []);
+  const [replies, setReplies] = useState(init.replies || []);
   const [loading, setLoading] = useState(false);
   const [q, setQ] = useState('');
   const [draft, setDraft] = useState({ name: '', activity: 'offers', phones: '', email: '', address: '', location: '', notes: '' });
@@ -72,7 +82,7 @@ export default function PromotionsScreen() {
       setLastPullTime(new Date().toISOString());
       const perSource = results.map((r) => `${r?.source || '?'}: fetched ${r?.fetched || 0}, pulled ${r?.inserted || 0}, dup ${r?.skipped_duplicate || 0}`).join('\n');
       Alert.alert('سحب الإعلانات', `مصادر: ${results.length} • Pulled: ${pulled}\n${perSource}`);
-      await load();
+      await load(true);
     } catch (e) {
       const message = String(e?.message || e);
       setPullError(message);
@@ -98,21 +108,33 @@ export default function PromotionsScreen() {
     } finally { setBusyPublish(false); }
   }
 
-  async function load() {
-    setLoading(true);
+  function applyPromo(d) {
+    if (!d) return;
+    setPublishers(d.publishers || []); setVerifications(d.verifications || []);
+    setOffers(d.offers || []); setAds(d.ads || []); setReplies(d.replies || []);
+  }
+
+  async function load(force = false) {
+    if (!getCached(PROMO_CACHE)) setLoading(true);
     try {
-      const [p, v, o, a, r] = await Promise.all([
-        fetchRows('promotion_publishers', { limit: 500 }),
-        fetchRows('promotion_verifications', { limit: 500 }),
-        fetchRows('offers', { limit: 300 }),
-        fetchRows('ads', { limit: 300 }),
-        fetchRows('promotion_replies', { limit: 300 }),
-      ]);
-      setPublishers(p); setVerifications(v); setOffers(o); setAds(a); setReplies(r); setLoadError('');
+      const data = await cachedFetch(PROMO_CACHE, async () => {
+        const [p, v, o, a, r] = await Promise.all([
+          fetchRows('promotion_publishers', { limit: 150 }),
+          fetchRows('promotion_verifications', { limit: 150 }),
+          fetchRows('offers', { limit: 100 }),
+          fetchRows('ads', { limit: 100 }),
+          fetchRows('promotion_replies', { limit: 100 }),
+        ]);
+        return { publishers: p, verifications: v, offers: o, ads: a, replies: r };
+      }, { ttl: 20000, force });
+      applyPromo(data); setLoadError('');
     } catch (e) { setLoadError(String(e?.message || e)); } finally { setLoading(false); }
   }
-  useEffect(() => { load(); checkTelegramConfig(); }, []);
-  useLiveRefresh(load, ['promotion_publishers', 'promotion_verifications', 'offers', 'ads']);
+  useEffect(() => {
+    hydrateCache(PROMO_CACHE).then((c) => { if (c?.data) applyPromo(c.data); load(false); });
+    checkTelegramConfig();
+  }, []);
+  useLiveRefresh(() => load(false), ['promotion_publishers', 'promotion_verifications', 'offers', 'ads']);
 
   function openEdit(row) {
     setEditId(row.id);
@@ -139,7 +161,7 @@ export default function PromotionsScreen() {
       else await insertRow('promotion_publishers', payload);
       setDraft({ name: '', activity: 'offers', phones: '', email: '', address: '', location: '', notes: '' });
       setEditId(null);
-      await load();
+      await load(true);
     } catch (e) { showError(e); } finally { setBusy(false); }
   }
 
@@ -155,7 +177,7 @@ export default function PromotionsScreen() {
     setBusy(true);
     try {
       await insertRow('promotion_verifications', { publisher_id: publishers[0].id, kind: 'offer', result: 'pending' });
-      await load();
+      await load(true);
     } catch (e) { showError(e); } finally { setBusy(false); }
   }
 
@@ -173,7 +195,7 @@ export default function PromotionsScreen() {
       const { data, error } = await sb.from('promotion_verifications').update({ result: 'no_answer' }).eq('result', 'pending').lt('created_at', cutoff).select('id');
       if (error) throw error;
       Alert.alert('تم', `تم تحديث ${(data || []).length} تحقق قديم.`);
-      await load();
+      await load(true);
     } catch (e) { showError(e); } finally { setBusy(false); }
   }
 
@@ -188,7 +210,7 @@ export default function PromotionsScreen() {
     try {
       await insertRow('promotion_replies', { publisher_id: replyTo.id, channel: 'whatsapp', message: replyText.trim() });
       setReplyTo(null); setReplyText('');
-      await load();
+      await load(true);
     } catch (e) { showError(e); } finally { setBusy(false); }
   }
 
@@ -202,7 +224,7 @@ export default function PromotionsScreen() {
           <Text style={ui.title}>إدارة الإعلانات والعروض</Text>
           <Text style={[ui.muted, { marginTop: 4 }]}>الناشرون {publishers.length} • التحققات {verifications.length} • العروض {offers.length} • الإعلانات {ads.length}</Text>
         </View>
-        <Pressable onPress={load} style={ui.smallBtn}><Text style={ui.smallBtnText}>{loading ? '...' : 'تحديث'}</Text></Pressable>
+        <Pressable onPress={() => load(true)} style={ui.smallBtn}><Text style={ui.smallBtnText}>{loading ? '...' : 'تحديث'}</Text></Pressable>
       </View>
 
       <ErrorState message={loadError} onRetry={load} />
@@ -424,19 +446,34 @@ function ListingsControl() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [loading, setLoading] = useState(false);
+  const [pageLimit, setPageLimit] = useState(40);
+  const [totalRows, setTotalRows] = useState(0);
+  const debSearch = useDebouncedValue(search, 300);
 
-  async function loadAll() {
+  async function loadAll(limit = pageLimit) {
     setLoading(true);
     try {
       await requireAdmin();
       const sb = getSupabase();
+      let lq = sb.from('listings').select('*', { count: 'exact' }).order('updated_at', { ascending: false });
+      if (st !== 'all') lq = lq.eq('status', st);
+      if (cat === 'realestate') lq = lq.in('category', ['real_estate', 'realestate', 'aqar']);
+      else if (cat === 'emarket') lq = lq.in('category', ['e_marketing', 'emarket', 'emarketing', 'marketing', 'digital']);
+      else if (cat === 'jobs') lq = lq.in('category', ['jobs', 'job']);
+      else if (cat === 'market') lq = lq.in('category', ['market', 'souq']);
+      else if (cat !== 'all') lq = lq.eq('category', cat);
+      const safeTerm = String(debSearch || '').trim().replace(/[%,()]/g, ' ');
+      if (safeTerm) {
+        lq = lq.or(`title.ilike.%${safeTerm}%,description.ilike.%${safeTerm}%,city.ilike.%${safeTerm}%,contact_name.ilike.%${safeTerm}%,contact_phone.ilike.%${safeTerm}%,phone.ilike.%${safeTerm}%`);
+      }
       const [ls, cfg, lg] = await Promise.all([
-        sb.from('listings').select('*').order('updated_at', { ascending: false }).limit(500),
+        lq.range(0, Math.max(1, limit) - 1),
         sb.from('app_config').select('value').eq('key', 'commission_rates').maybeSingle(),
-        sb.from('admin_audit_logs').select('*').order('created_at', { ascending: false }).limit(200),
+        sb.from('admin_audit_logs').select('*').order('created_at', { ascending: false }).limit(100),
       ]);
       if (ls.error) throw ls.error;
       setRows(ls.data || []);
+      setTotalRows(ls.count ?? (ls.data || []).length);
       if (cfg?.data?.value && typeof cfg.data.value === 'object') {
         setRates({ realestate: { type: 'percent', value: 0 }, jobs: { type: 'percent', value: 0 }, market: { type: 'percent', value: 0 }, emarket: { type: 'percent', value: 0 }, ...cfg.data.value });
       }
@@ -444,7 +481,11 @@ function ListingsControl() {
       setMsg('');
     } catch (e) { setMsg(String(e?.message || e)); } finally { setLoading(false); }
   }
-  useEffect(() => { loadAll(); }, []);
+  useEffect(() => {
+    const next = 40;
+    setPageLimit(next);
+    loadAll(next);
+  }, [cat, st, debSearch]);
 
   async function audit(action, id, details) {
     try { await getSupabase().rpc('admin_audit', { p_action: action, p_entity_type: 'listing', p_entity_id: String(id || ''), p_details: details || {} }); } catch (_) { /* best effort */ }
@@ -618,12 +659,12 @@ function ListingsControl() {
         <Text style={ui.muted}>قائمة موحدة لكل الأقسام: العقاري، التوظيف، السوق، التسويق الإلكتروني. تعديل كامل، نشر فوري، عمولات، وسجل تدقيق.</Text>
         {msg ? <Text style={ui.muted}>{msg}</Text> : null}
         <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>
-          {[['list', `الإعلانات (${rows.length})`], ['comm', 'العمولات'], ['audit', 'سجل التدقيق']].map(([k, label]) => (
+          {[['list', `الإعلانات (${rows.length}${totalRows > rows.length ? ` من ${totalRows}` : ''})`], ['comm', 'العمولات'], ['audit', 'سجل التدقيق']].map(([k, label]) => (
             <Pressable key={k} onPress={() => setSub(k)} style={[ui.chip, sub === k ? { borderColor: C.gold500, backgroundColor: C.goldSoft } : null]}>
               <Text style={ui.chipText}>{label}</Text>
             </Pressable>
           ))}
-          <Pressable onPress={loadAll} style={ui.smallBtn}><Text style={ui.smallBtnText}>{loading ? '...' : 'تحديث'}</Text></Pressable>
+          <Pressable onPress={() => loadAll(pageLimit)} style={ui.smallBtn}><Text style={ui.smallBtnText}>{loading ? '...' : 'تحديث'}</Text></Pressable>
         </View>
       </View>
 
@@ -678,6 +719,7 @@ function ListingsControl() {
               </View>
               {images.map((u, i) => (
                 <View key={`${u}-${i}`} style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 6, marginTop: 6, borderWidth: 1, borderColor: C.border, borderRadius: 10, padding: 6 }}>
+                  <LazyThumb uri={u} width={96} style={{ width: 56, height: 42 }} />
                   <Text style={[ui.muted, { flex: 1 }]} numberOfLines={1}>{i + 1}. {u}</Text>
                   <Pressable disabled={i === 0} onPress={() => setImages((p) => { const n = [...p]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; return n; })} style={ui.smallBtn}><Text style={ui.smallBtnText}>↑</Text></Pressable>
                   <Pressable disabled={i === images.length - 1} onPress={() => setImages((p) => { const n = [...p]; [n[i + 1], n[i]] = [n[i], n[i + 1]]; return n; })} style={ui.smallBtn}><Text style={ui.smallBtnText}>↓</Text></Pressable>
@@ -723,6 +765,11 @@ function ListingsControl() {
             );
           })}
           {filtered.length === 0 ? <Text style={[ui.muted, { textAlign: 'center', marginTop: 10 }]}>لا توجد إعلانات مطابقة.</Text> : null}
+          {rows.length < totalRows ? (
+            <Pressable disabled={loading} onPress={() => { const next = pageLimit + 40; setPageLimit(next); loadAll(next); }} style={[ui.smallBtn, { justifyContent: 'center', marginTop: 8 }]}>
+              <Text style={ui.smallBtnText}>{loading ? '...' : `تحميل المزيد (${Math.max(0, totalRows - rows.length)} متبقي)`}</Text>
+            </Pressable>
+          ) : null}
         </View>
       ) : null}
 

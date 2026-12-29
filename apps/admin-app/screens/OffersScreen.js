@@ -6,6 +6,9 @@ import { Icon } from '../lib/icons';
 import { ui, C } from '../lib/ui';
 import { ErrorState } from '../lib/StatusNotice';
 import { useLiveRefresh } from '../lib/useLive';
+import { getCached, hydrateCache, cachedFetch } from '../lib/cache';
+
+const OFFERS_CACHE = 'offers:list';
 
 /**
  * العروض — port of web AdminOffers.
@@ -16,7 +19,7 @@ const STATUS = ['draft', 'published', 'archived'];
 const EMPTY = { title: '', description: '', image_url: '', video_url: '', original_price: '', offer_price: '', discount_percent: '', is_featured: false, status: 'published' };
 
 export default function OffersScreen() {
-  const [items, setItems] = useState([]);
+  const [items, setItems] = useState(() => getCached(OFFERS_CACHE)?.data || []);
   const [loading, setLoading] = useState(false);
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState('all');
@@ -25,13 +28,18 @@ export default function OffersScreen() {
   const [busy, setBusy] = useState(false);
   const [loadError, setLoadError] = useState('');
 
-  async function load() {
-    setLoading(true);
-    try { setItems(await fetchRows('offers', { limit: 300 })); setLoadError(''); }
+  async function load(force = false) {
+    if (!getCached(OFFERS_CACHE)) setLoading(true);
+    try {
+      const data = await cachedFetch(OFFERS_CACHE, () => fetchRows('offers', { limit: 200 }), { ttl: 20000, force });
+      setItems(data || []); setLoadError('');
+    }
     catch (e) { setLoadError(String(e?.message || e)); } finally { setLoading(false); }
   }
-  useEffect(() => { load(); }, []);
-  useLiveRefresh(load, ['offers']);
+  useEffect(() => {
+    hydrateCache(OFFERS_CACHE).then((c) => { if (c?.data?.length) setItems(c.data); load(false); });
+  }, []);
+  useLiveRefresh(() => load(false), ['offers']);
 
   function openEdit(row) {
     setEditId(row.id);
@@ -60,7 +68,7 @@ export default function OffersScreen() {
       if (editId) await patchRow('offers', editId, payload);
       else await insertRow('offers', payload);
       reset();
-      await load();
+      await load(true);
     } catch (e) { showError(e); } finally { setBusy(false); }
   }
 
@@ -106,7 +114,7 @@ export default function OffersScreen() {
           <Text style={ui.title}>العروض</Text>
           <Text style={[ui.muted, { marginTop: 4 }]}>offers · {filtered.length}</Text>
         </View>
-        <Pressable onPress={load} style={ui.smallBtn}><Text style={ui.smallBtnText}>{loading ? '...' : 'تحديث'}</Text></Pressable>
+        <Pressable onPress={() => load(true)} style={ui.smallBtn}><Text style={ui.smallBtnText}>{loading ? '...' : 'تحديث'}</Text></Pressable>
       </View>
 
       <ErrorState message={loadError} onRetry={load} />

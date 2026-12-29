@@ -20,20 +20,23 @@ ok(new Set(entries.map((e) => e.key)).size === entries.length, 'duplicate sectio
 ok(new Set(entries.map((e) => e.label)).size === entries.length, 'duplicate section labels');
 ok(!sectionsSrc.includes('غير منقول بعد'), 'placeholder label text still present');
 
-// imports: import Component from './File'
+// Lazy SCREENS map: Route: () => require('./File').default
+// (or legacy imports: import Component from './File' + Route: Component).
 const fileByComponent = new Map();
 for (const m of masterSrc.matchAll(/import\s+(\w+)\s+from\s+'\.\/(\w+)'/g)) fileByComponent.set(m[1], m[2]);
-// SCREENS map: Route: Component,
 const compByRoute = new Map();
+const fileByRoute = new Map();
 const screenBlock = masterSrc.match(/const SCREENS = \{([\s\S]*?)\};/);
-if (screenBlock) for (const m of screenBlock[1].matchAll(/(\w+):\s*(\w+)/g)) compByRoute.set(m[1], m[2]);
+if (screenBlock) {
+  for (const m of screenBlock[1].matchAll(/(\w+):\s*\(\)\s*=>\s*require\('\.\/(\w+)'\)/g)) fileByRoute.set(m[1], m[2]);
+  for (const m of screenBlock[1].matchAll(/(\w+):\s*(\w+)\s*,/g)) compByRoute.set(m[1], m[2]);
+}
 
 const filesChecked = new Set();
 for (const s of entries) {
   const comp = compByRoute.get(s.screen);
-  ok(!!comp, `section ${s.key}: route '${s.screen}' not mapped in SCREENS`);
-  const file = comp ? fileByComponent.get(comp) : null;
-  ok(!!file, `section ${s.key}: component for '${s.screen}' not imported in AdminMaster`);
+  const file = fileByRoute.get(s.screen) || (comp ? fileByComponent.get(comp) : null);
+  ok(!!file, `section ${s.key}: route '${s.screen}' not mapped in SCREENS to a real screen file`);
   if (!file) continue;
   const path = `apps/admin-app/screens/${file}.js`;
   ok(existsSync(join(root, path)), `missing screen file: ${path}`);
@@ -50,8 +53,8 @@ for (const s of entries) {
   ok(!/placeholder screen|TODO|not implemented/i.test(src), `${file}: placeholder marker found`);
 }
 
-ok(/onPress=\{\(\)\s*=>\s*setActiveKey\(s\.key\)\}/.test(masterSrc), 'cards do not open a section');
-ok(/SCREENS\[active\.screen\]/.test(masterSrc), 'active section is not rendered');
+ok(/onPress=\{\(\)\s*=>\s*(setActiveKey\(|onOpen\()/.test(masterSrc), 'cards do not open a section');
+ok(/SCREENS\[[^\]]+\]/.test(masterSrc) && /setActiveKey\(/.test(masterSrc), 'active section is not rendered');
 
 // Permanent parity rule: the admin app must have the same sections, order and
 // labels as the web dashboard (src/pages/AdminPage.tsx TABS). Any section added
@@ -74,7 +77,7 @@ for (const needle of ["key: 'control'", 'saveEdit(true)', 'commissionOverride', 
   ok(promo.includes(needle), `PromotionsScreen full control missing: ${needle}`);
 }
 
-console.log(`sections: ${entries.length}, unique labels: ${new Set(entries.map((e) => e.label)).size}, routes: ${compByRoute.size}, screen files: ${filesChecked.size}, web tabs: ${webKeys.length}`);
+console.log(`sections: ${entries.length}, unique labels: ${new Set(entries.map((e) => e.label)).size}, routes: ${fileByRoute.size + compByRoute.size}, screen files: ${filesChecked.size}, web tabs: ${webKeys.length}`);
 if (failures.length) {
   console.error('ADMIN APP SECTION FAILURES:');
   for (const f of failures) console.error(' - ' + f);

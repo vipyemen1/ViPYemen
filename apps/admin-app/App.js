@@ -5,13 +5,18 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { checkIsAdmin } from './lib/adminGuard';
 import AppLockGate from './components/AppLockGate';
 import { C } from './lib/ui';
+import { captureError, initTelemetry, installGlobalErrorHandler, markAppReady, getPerformanceSummary } from './lib/telemetry';
+
+installGlobalErrorHandler();
+initTelemetry();
 
 const Stack = createNativeStackNavigator();
 
 class ErrorBoundary extends React.Component {
   constructor(props){ super(props); this.state={error:null}; }
   static getDerivedStateFromError(error){ return {error}; }
-  componentDidCatch(error, info){ try{ console.log('AdminAppError', error?.message, info?.componentStack); }catch{} }
+  componentDidCatch(error, info){ try{ captureError(error, { source: 'error_boundary', componentStack: info?.componentStack }); console.log('AdminAppError', error?.message); }catch{} }
+  componentDidMount(){ global.__VipAdminPerf = getPerformanceSummary; }
   render(){
     if(this.state.error){
       return (
@@ -102,6 +107,7 @@ const navTheme = {
 };
 
 export default function App() {
+  React.useEffect(() => { markAppReady({ screens: 'lazy' }); }, []);
   return (
     <ErrorBoundary>
       <AppLockGate>

@@ -6,6 +6,9 @@ import { Icon } from '../lib/icons';
 import { ui, C } from '../lib/ui';
 import { ErrorState } from '../lib/StatusNotice';
 import { useLiveRefresh } from '../lib/useLive';
+import { getCached, hydrateCache, cachedFetch } from '../lib/cache';
+
+const ADS_CACHE = 'ads:list';
 
 /**
  * الإعلانات الترويجية — port of web AdminAds.
@@ -16,7 +19,7 @@ const STATUS = ['draft', 'active', 'paused', 'archived'];
 const EMPTY = { title: '', message: '', image_url: '', link: '', priority: '1', starts_at: '', ends_at: '', status: 'active' };
 
 export default function AdsScreen() {
-  const [items, setItems] = useState([]);
+  const [items, setItems] = useState(() => getCached(ADS_CACHE)?.data || []);
   const [loading, setLoading] = useState(false);
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState('all');
@@ -26,13 +29,18 @@ export default function AdsScreen() {
   const [busy, setBusy] = useState(false);
   const [loadError, setLoadError] = useState('');
 
-  async function load() {
-    setLoading(true);
-    try { setItems(await fetchRows('ads', { limit: 300 })); setLoadError(''); }
+  async function load(force = false) {
+    if (!getCached(ADS_CACHE)) setLoading(true);
+    try {
+      const data = await cachedFetch(ADS_CACHE, () => fetchRows('ads', { limit: 200 }), { ttl: 20000, force });
+      setItems(data || []); setLoadError('');
+    }
     catch (e) { setLoadError(String(e?.message || e)); } finally { setLoading(false); }
   }
-  useEffect(() => { load(); }, []);
-  useLiveRefresh(load, ['ads']);
+  useEffect(() => {
+    hydrateCache(ADS_CACHE).then((c) => { if (c?.data?.length) setItems(c.data); load(false); });
+  }, []);
+  useLiveRefresh(() => load(false), ['ads']);
 
   function openEdit(row) {
     setEditId(row.id);
@@ -57,7 +65,7 @@ export default function AdsScreen() {
       if (editId) await patchRow('ads', editId, payload);
       else await insertRow('ads', payload);
       reset();
-      await load();
+      await load(true);
     } catch (e) { showError(e); } finally { setBusy(false); }
   }
 
@@ -99,7 +107,7 @@ export default function AdsScreen() {
           <Text style={ui.title}>الإعلانات الترويجية</Text>
           <Text style={[ui.muted, { marginTop: 4 }]}>ads · {filtered.length}</Text>
         </View>
-        <Pressable onPress={load} style={ui.smallBtn}><Text style={ui.smallBtnText}>{loading ? '...' : 'تحديث'}</Text></Pressable>
+        <Pressable onPress={() => load(true)} style={ui.smallBtn}><Text style={ui.smallBtnText}>{loading ? '...' : 'تحديث'}</Text></Pressable>
       </View>
 
       <ErrorState message={loadError} onRetry={load} />

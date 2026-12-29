@@ -41,8 +41,8 @@ export default function EmailCampaignsScreen() {
     setLoading(true);
     try {
       const [a, b] = await Promise.all([
-        fetchRows('email_campaigns', { limit: 300 }),
-        fetchRows('email_subscribers', { limit: 500 }),
+        fetchRows('email_campaigns', { limit: 150 }),
+        fetchRows('email_subscribers', { limit: 200 }),
       ]);
       setCampaigns(a); setSubs(b); setLoadError('');
     } catch (e) { setLoadError(String(e?.message || e)); } finally { setLoading(false); }

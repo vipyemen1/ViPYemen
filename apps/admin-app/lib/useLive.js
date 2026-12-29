@@ -3,48 +3,66 @@ import { AppState } from 'react-native';
 import { getSupabase } from './supabaseClient';
 
 /**
- * Live refresh for admin screens (v6.31.0).
- * - Realtime subscription on the given tables (debounced).
- * - Polling fallback every `pollMs` while the app is active.
- * - Refresh on app focus.
- * Screens keep their own load() function; this only calls it again.
+ * Live refresh for admin screens (optimized v6.36.4).
+ * - ONE realtime channel per screen for all watched tables (was one channel
+ *   per table, which made screens slow and heavy).
+ * - Debounced and never overlapping: a new refresh waits for the current one.
+ * - Polling is slower (60s default) because realtime covers changes.
+ * - Pauses while the app is in the background and refreshes on focus.
  */
 export function useLiveRefresh(load, tables = ['listings', 'notifications'], options = {}) {
   const loadRef = useRef(load);
   loadRef.current = load;
   const tableKey = Array.isArray(tables) ? tables.join(',') : String(tables || '');
-  const pollMs = options.pollMs || 30000;
+  const pollMs = options.pollMs || 60000;
 
   useEffect(() => {
     if (!tableKey) return undefined;
     let alive = true;
     let timer = null;
+    let running = false;
+    let pending = false;
+    const isActive = () => !AppState.currentState || AppState.currentState === 'active';
+
+    const run = async () => {
+      if (!alive || !isActive()) return;
+      if (running) { pending = true; return; }
+      running = true;
+      try { await loadRef.current?.(); } catch { /* screens show their own error */ }
+      running = false;
+      if (pending && alive) {
+        pending = false;
+        schedule();
+      }
+    };
     const schedule = () => {
       if (!alive || timer) return;
-      timer = setTimeout(() => { timer = null; if (alive) loadRef.current?.(); }, 350);
+      timer = setTimeout(() => { timer = null; run(); }, 400);
     };
-    const channels = [];
+
+    let channel = null;
     try {
       const sb = getSupabase();
+      channel = sb.channel(`admin-live-${tableKey}-${Math.random().toString(36).slice(2, 7)}`);
       for (const table of tableKey.split(',')) {
         if (!table) continue;
-        const ch = sb
-          .channel(`admin-live-${table}-${Math.random().toString(36).slice(2)}`)
-          .on('postgres_changes', { event: '*', schema: 'public', table }, schedule)
-          .subscribe();
-        channels.push(ch);
+        channel = channel.on('postgres_changes', { event: '*', schema: 'public', table }, schedule);
       }
+      channel.subscribe();
     } catch { /* realtime unavailable — polling still runs */ }
-    const interval = setInterval(() => {
-      if (alive && (!AppState.currentState || AppState.currentState === 'active')) loadRef.current?.();
-    }, pollMs);
-    const sub = AppState.addEventListener('change', (state) => { if (state === 'active') loadRef.current?.(); });
+
+    // Stagger the first poll so multiple screens never fire at the same time.
+    const interval = setInterval(run, pollMs + Math.floor(Math.random() * 2500));
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') schedule();
+    });
+
     return () => {
       alive = false;
       if (timer) clearTimeout(timer);
       clearInterval(interval);
       try { sub.remove(); } catch { /* older RN */ }
-      channels.forEach((ch) => { try { ch.unsubscribe?.(); } catch { /* ignore */ } });
+      if (channel) { try { channel.unsubscribe?.(); } catch { /* ignore */ } }
     };
   }, [tableKey, pollMs]);
 }

@@ -41,8 +41,8 @@ export default function RequestsScreen() {
     setLoading(true);
     try {
       const [a, b] = await Promise.all([
-        fetchRows('requests', { limit: 500 }),
-        fetchRows('contact_messages', { limit: 500 }),
+        fetchRows('requests', { limit: 200 }),
+        fetchRows('contact_messages', { limit: 200 }),
       ]);
       setRows(a); setMessages(b); setLoadError('');
     } catch (e) { setLoadError(String(e?.message || e)); } finally { setLoading(false); }
