@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
+import NetInfo from '@react-native-community/netinfo';
 import { getSupabase } from './supabaseClient';
 
 /**
@@ -56,8 +57,16 @@ export function useLiveRefresh(load, tables = ['listings', 'notifications'], opt
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'active') schedule();
     });
+    // Refresh automatically when the network comes back.
+    let wasOffline = false;
+    const unsubNet = NetInfo.addEventListener((state) => {
+      const connected = state.isConnected !== false && state.isInternetReachable !== false;
+      if (!connected) { wasOffline = true; return; }
+      if (wasOffline) { wasOffline = false; schedule(); }
+    });
 
     return () => {
+      try { unsubNet(); } catch { /* ignore */ }
       alive = false;
       if (timer) clearTimeout(timer);
       clearInterval(interval);

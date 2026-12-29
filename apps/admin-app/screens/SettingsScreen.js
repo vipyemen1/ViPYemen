@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Alert, FlatList, Linking, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
 import { fetchRows, nowIso, requireAdmin, showError } from '../lib/adminApi';
 import { setAppConfig } from '../lib/appConfig';
 import { getSupabase } from '../lib/supabaseClient';
@@ -8,6 +8,7 @@ import TelegramCard from '../lib/TelegramCard';
 import { ui, C } from '../lib/ui';
 import { ErrorState } from '../lib/StatusNotice';
 import { useLiveRefresh } from '../lib/useLive';
+import { usePagedList } from '../lib/useQuery';
 
 /**
  * قسم المطور / الإعدادات — port of web AdminSettings + AdminDeveloper
@@ -92,6 +93,9 @@ function Tabs({ tab, setTab }) {
 
 export default function SettingsScreen() {
   const [tab, setTab] = useState('general');
+  const [q, setQ] = useState('');
+  const [term, setTerm] = useState('');
+  useEffect(() => { const t = setTimeout(() => setTerm(q.trim()), 300); return () => clearTimeout(t); }, [q]);
   const [rows, setRows] = useState([]);
   const [admins, setAdmins] = useState([]);
   const [cfg, setCfg] = useState({ maintenance_mode: false, maintenance_message: '', apkpure_url: '', play_url: '', appstore_url: '', update_message: '' });
@@ -132,22 +136,41 @@ export default function SettingsScreen() {
   // password
   const [pw, setPw] = useState({ current: '', next: '', confirm: '' });
 
+  // Server-side pagination for the active tab's list; no full-table downloads.
+  const fetchPage = useCallback(async ({ offset, limit }) => {
+    const sb = getSupabase();
+    const safe = term.replace(/[%,()]/g, ' ').trim();
+    let table = null; let order = 'created_at'; let cols = '*'; let apply = (query) => query;
+    if (tab === 'releases') { table = 'releases'; apply = (query) => safe ? query.or(`version.ilike.%${safe}%,title.ilike.%${safe}%`) : query; }
+    else if (tab === 'finance') { table = 'finance'; apply = (query) => safe ? query.or(`description.ilike.%${safe}%,category.ilike.%${safe}%,type.ilike.%${safe}%`) : query; }
+    else if (tab === 'payments') { table = 'payments'; apply = (query) => safe ? query.or(`reference.ilike.%${safe}%,payer_name.ilike.%${safe}%,phone.ilike.%${safe}%,status.ilike.%${safe}%`) : query; }
+    else if (tab === 'vault') { table = 'secure_docs'; order = 'updated_at'; cols = 'id,key,label,file_path,created_at,updated_at'; apply = (query) => safe ? query.or(`key.ilike.%${safe}%,label.ilike.%${safe}%`) : query; }
+    else if (tab === 'usage') { table = 'usage_metrics'; order = 'captured_at'; }
+    else if (tab === 'system') { table = 'app_config'; order = 'key'; apply = (query) => safe ? query.ilike('key', `%${safe}%`) : query; }
+    if (!table) return { items: [], total: 0 };
+    let query = sb.from(table).select(cols, { count: 'exact' }).order(order, { ascending: false }).order('id', { ascending: false });
+    query = apply(query);
+    const { data, error, count } = await query.range(offset, offset + limit - 1);
+    if (error) throw error;
+    return { items: data || [], total: count ?? (data || []).length };
+  }, [tab, term]);
+  const listKey = useMemo(() => `settings:${tab}:${term}`, [tab, term]);
+  const list = usePagedList(listKey, fetchPage, { pageSize: 25, screen: 'settings' });
+  const { items: listRows, total: listTotal, refreshing: listRefreshing, loading: listLoading, loadingMore, reload: reloadList, loadMore, setItems: setListItems } = list;
+
   async function load() {
     setLoading(true);
     try {
       const sb = getSupabase();
-      const [config, editors, rel, fin, pay, dcs, use, mir] = await Promise.all([
+      const [config, editors, use, mir] = await Promise.all([
         fetchRows('app_config', { order: 'key', limit: 300 }),
-        fetchRows('profiles', { limit: 300, filters: [{ col: 'role', val: 'admin' }] }),
-        sb.from('releases').select('*').order('created_at', { ascending: false }).limit(200),
-        sb.from('finance').select('*').order('created_at', { ascending: false }).limit(300),
-        sb.from('payments').select('*').order('created_at', { ascending: false }).limit(300),
-        sb.from('secure_docs').select('id,key,label,file_path,created_at,updated_at').order('updated_at', { ascending: false }).limit(200),
-        sb.from('usage_metrics').select('*').order('captured_at', { ascending: false }).limit(14),
+        fetchRows('profiles', { limit: 50, filters: [{ col: 'role', val: 'admin' }] }),
+        sb.from('usage_metrics').select('*').order('captured_at', { ascending: false }).limit(1),
         sb.from('mirror_cursor').select('*').limit(10),
       ]);
       setRows(config);
       setAdmins(editors);
+      reloadList();
       const next = { maintenance_mode: false, maintenance_message: '', apkpure_url: '', play_url: '', appstore_url: '', update_message: '' };
       const g = {};
       for (const f of [...CONTACT_FIELDS, ...SOCIAL_FIELDS]) g[f.key] = '';
@@ -165,15 +188,10 @@ export default function SettingsScreen() {
       setCfg(next);
       setGeneral(g);
       setStores(appStores);
-      setReleases(rel.data || []);
-      setFinance(fin.data || []);
-      setPayments(pay.data || []);
-      setDocs(dcs.data || []);
       setUsage(use.data || []);
       if (mir.error) setMirror({ error: String(mir.error.message || mir.error) });
       else setMirror({ rows: mir.data || [] });
-      const uErr = rel.error || fin.error || pay.error || dcs.error || use.error;
-      setUsageError(uErr ? String(uErr.message || uErr) : '');
+      setUsageError(use.error ? String(use.error.message || use.error) : '');
       setLoadError('');
     } catch (e) { setLoadError(String(e?.message || e)); } finally { setLoading(false); }
   }
@@ -375,8 +393,93 @@ export default function SettingsScreen() {
   const values = { ...Object.fromEntries(rendered.map((r) => [r.key, r.editText])), ...editValues };
   const latestUsage = usage[0];
 
+  const renderItem = useCallback(({ item }) => {
+    const r = item;
+    if (tab === 'releases') {
+      return (
+        <View style={ui.card}>
+          <Text style={{ color: C.textTitle, fontWeight: '700', textAlign: 'right' }}>{r.version} — {r.title}</Text>
+          <Text style={ui.muted}>{r.platform} • {r.size || '-'} • {r.created_at ? new Date(r.created_at).toLocaleString() : '-'}</Text>
+          {r.file_url ? <Text style={ui.muted}>{r.file_url}</Text> : null}
+          <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+            <Pressable onPress={() => editRelease(r)} style={ui.smallBtn}><Text style={ui.smallBtnText}>تعديل</Text></Pressable>
+            <Pressable onPress={() => deleteRelease(r)} style={ui.dangerBtn}><Text style={ui.dangerBtnText}>حذف</Text></Pressable>
+          </View>
+        </View>
+      );
+    }
+    if (tab === 'finance') {
+      return (
+        <View style={ui.card}>
+          <Text style={{ color: C.textTitle, fontWeight: '700', textAlign: 'right' }}>{r.type === 'expense' ? 'مصروف' : 'دخل'} • {r.amount}</Text>
+          <Text style={ui.muted}>{r.description || '-'} • {r.category || '-'} • {r.created_at ? new Date(r.created_at).toLocaleString() : '-'}</Text>
+          <View style={{ flexDirection: 'row-reverse', marginTop: 8 }}>
+            <Pressable onPress={() => deleteFinance(r)} style={ui.dangerBtn}><Text style={ui.dangerBtnText}>حذف</Text></Pressable>
+          </View>
+        </View>
+      );
+    }
+    if (tab === 'payments') {
+      return (
+        <View style={ui.card}>
+          <Text style={{ color: C.textTitle, fontWeight: '700', textAlign: 'right' }}>{r.reference || r.id} • {r.amount} {r.currency || 'YER'}</Text>
+          <Text style={ui.muted}>{r.payer_name || '-'} • {r.phone || '-'} • {r.method} • {r.status}</Text>
+          {r.proof_url ? <Text style={ui.muted}>{r.proof_url}</Text> : null}
+          <TextInput style={ui.input} placeholder="ملاحظة المراجعة" placeholderTextColor={C.textMuted} value={payNote[r.id] ?? r.note ?? ''} onChangeText={(v) => setPayNote((m) => ({ ...m, [r.id]: v }))} />
+          <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>
+            <Pressable onPress={() => reviewPayment(r)} disabled={busy} style={ui.smallBtn}><Text style={ui.smallBtnText}>قيد المراجعة</Text></Pressable>
+            <Pressable onPress={() => settlePayment(r)} disabled={busy} style={ui.successBtn}><Text style={ui.successBtnText}>تسوية</Text></Pressable>
+            <Pressable onPress={() => rejectPayment(r)} disabled={busy} style={ui.warnBtn}><Text style={ui.warnBtnText}>رفض</Text></Pressable>
+            <Pressable onPress={() => deletePayment(r)} disabled={busy} style={ui.dangerBtn}><Text style={ui.dangerBtnText}>حذف</Text></Pressable>
+          </View>
+        </View>
+      );
+    }
+    if (tab === 'vault') {
+      return (
+        <View style={ui.card}>
+          <Text style={{ color: C.textTitle, fontWeight: '700', textAlign: 'right' }}>{r.key} — {r.label || '-'}</Text>
+          {r.file_path ? <Text style={ui.muted}>ملف: {r.file_path}</Text> : null}
+          {docReveal[r.key] !== undefined ? <Text style={ui.body}>القيمة: {String(docReveal[r.key] ?? '-')}</Text> : null}
+          <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+            <Pressable onPress={() => revealDoc(r.key)} disabled={busy} style={ui.smallBtn}><Text style={ui.smallBtnText}>إظهار القيمة</Text></Pressable>
+            {r.file_path ? <Pressable onPress={() => openDocFile(r.file_path)} disabled={busy} style={ui.smallBtn}><Text style={ui.smallBtnText}>فتح الملف</Text></Pressable> : null}
+            <Pressable onPress={() => deleteDoc(r)} disabled={busy} style={ui.dangerBtn}><Text style={ui.dangerBtnText}>حذف</Text></Pressable>
+          </View>
+        </View>
+      );
+    }
+    if (tab === 'usage') {
+      return (
+        <View style={ui.card}>
+          <Text style={ui.muted}>{r.captured_at ? new Date(r.captured_at).toLocaleString() : '-'} — إعلانات {r.listings} • مؤرشف {r.archived_listings} • ملفات {r.storage_files}</Text>
+        </View>
+      );
+    }
+    return (
+      <View style={ui.card}>
+        <Text style={ui.label}>{r.key}</Text>
+        <TextInput style={ui.input} value={values[r.key]} onChangeText={(v) => setEditValues((e) => ({ ...e, [r.key]: v }))} multiline={String(values[r.key] ?? '').length > 60} />
+        <Pressable onPress={() => saveConfigRow({ key: r.key, value: values[r.key] })} style={ui.smallBtn}><Text style={ui.smallBtnText}>حفظ {r.key}</Text></Pressable>
+      </View>
+    );
+  }, [tab, values, payNote, docReveal, busy]);
+
   return (
-    <ScrollView style={ui.scroll} contentContainerStyle={ui.content}>
+    <FlatList
+      style={ui.scroll}
+      contentContainerStyle={ui.content}
+      data={listRows}
+      keyExtractor={(item) => String(item.id ?? item.key ?? item.captured_at)}
+      renderItem={renderItem}
+      initialNumToRender={8}
+      maxToRenderPerBatch={8}
+      windowSize={7}
+      removeClippedSubviews
+      onEndReached={loadMore}
+      onEndReachedThreshold={0.4}
+      ListHeaderComponent={(
+      <>
       <View style={ui.rowBetween}>
         <View style={{ flex: 1 }}>
           <Text style={ui.title}>قسم المطور</Text>
@@ -387,7 +490,13 @@ export default function SettingsScreen() {
 
       <ErrorState message={loadError} onRetry={load} />
       <Tabs tab={tab} setTab={setTab} />
+      {['releases', 'finance', 'payments', 'vault', 'system', 'usage'].includes(tab) ? (
+        <View style={ui.card}>
+          <TextInput style={ui.input} value={q} onChangeText={setQ} placeholder="بحث على الخادم" placeholderTextColor={C.textMuted} />
+        </View>
+      ) : null}
       {usageError ? <Text style={[ui.error, { marginTop: 6 }]}>{usageError}</Text> : null}
+      {listRefreshing ? <ActivityIndicator color={C.gold400} style={{ marginBottom: 6 }} /> : null}
 
       {tab === 'general' ? (
         <>
@@ -481,20 +590,9 @@ export default function SettingsScreen() {
             <Pressable onPress={saveRelease} disabled={busy} style={ui.btnGold}><Text style={ui.btnGoldText}>{releaseEditId ? 'حفظ التعديل' : 'إضافة الإصدار'}</Text></Pressable>
             {releaseEditId ? <Pressable onPress={() => { setReleaseEditId(null); setReleaseDraft({ version: '', title: '', description: '', platform: 'android', file_url: '', size: '', notes: '' }); }} style={ui.btnGhost}><Text style={ui.btnGhostText}>إلغاء التعديل</Text></Pressable> : null}
           </View>
-          <View style={ui.card}>
-            <Text style={ui.h2}>الإصدارات ({releases.length})</Text>
-            {releases.map((r) => (
-              <View key={r.id} style={ui.row}>
-                <Text style={{ color: C.textTitle, fontWeight: '700', textAlign: 'right' }}>{r.version} — {r.title}</Text>
-                <Text style={ui.muted}>{r.platform} • {r.size || '-'} • {r.created_at ? new Date(r.created_at).toLocaleString() : '-'}</Text>
-                {r.file_url ? <Text style={ui.muted}>{r.file_url}</Text> : null}
-                <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-                  <Pressable onPress={() => editRelease(r)} style={ui.smallBtn}><Text style={ui.smallBtnText}>تعديل</Text></Pressable>
-                  <Pressable onPress={() => deleteRelease(r)} style={ui.dangerBtn}><Text style={ui.dangerBtnText}>حذف</Text></Pressable>
-                </View>
-              </View>
-            ))}
-            {releases.length === 0 ? <Text style={ui.muted}>لا توجد إصدارات.</Text> : null}
+          <View style={[ui.card, { paddingVertical: 10 }]}>
+            <Text style={ui.h2}>الإصدارات ({listRows.length}{listTotal > listRows.length ? ` من ${listTotal}` : ''})</Text>
+            {!listLoading && listRows.length === 0 ? <Text style={ui.muted}>لا توجد إصدارات.</Text> : null}
           </View>
         </>
       ) : null}
@@ -518,39 +616,16 @@ export default function SettingsScreen() {
             <Pressable onPress={addFinance} disabled={busy} style={ui.btnGold}><Text style={ui.btnGoldText}>إضافة قيد</Text></Pressable>
           </View>
           <View style={ui.card}>
-            <Text style={ui.h2}>القيود ({finance.length})</Text>
-            {finance.map((r) => (
-              <View key={r.id} style={ui.row}>
-                <Text style={{ color: C.textTitle, fontWeight: '700', textAlign: 'right' }}>{r.type === 'expense' ? 'مصروف' : 'دخل'} • {r.amount}</Text>
-                <Text style={ui.muted}>{r.description || '-'} • {r.category || '-'} • {r.created_at ? new Date(r.created_at).toLocaleString() : '-'}</Text>
-                <View style={{ flexDirection: 'row-reverse', marginTop: 8 }}>
-                  <Pressable onPress={() => deleteFinance(r)} style={ui.dangerBtn}><Text style={ui.dangerBtnText}>حذف</Text></Pressable>
-                </View>
-              </View>
-            ))}
-            {finance.length === 0 ? <Text style={ui.muted}>لا توجد قيود.</Text> : null}
+            <Text style={ui.h2}>القيود ({listRows.length}{listTotal > listRows.length ? ` من ${listTotal}` : ''})</Text>
+            {!listLoading && listRows.length === 0 ? <Text style={ui.muted}>لا توجد قيود.</Text> : null}
           </View>
         </>
       ) : null}
 
       {tab === 'payments' ? (
         <View style={ui.card}>
-          <Text style={ui.h2}>سندات الدفع ({payments.length})</Text>
-          {payments.map((p) => (
-            <View key={p.id} style={ui.row}>
-              <Text style={{ color: C.textTitle, fontWeight: '700', textAlign: 'right' }}>{p.reference || p.id} • {p.amount} {p.currency || 'YER'}</Text>
-              <Text style={ui.muted}>{p.payer_name || '-'} • {p.phone || '-'} • {p.method} • {p.status}</Text>
-              {p.proof_url ? <Text style={ui.muted}>{p.proof_url}</Text> : null}
-              <TextInput style={ui.input} placeholder="ملاحظة المراجعة" placeholderTextColor={C.textMuted} value={payNote[p.id] ?? p.note ?? ''} onChangeText={(v) => setPayNote((m) => ({ ...m, [p.id]: v }))} />
-              <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>
-                <Pressable onPress={() => reviewPayment(p)} disabled={busy} style={ui.smallBtn}><Text style={ui.smallBtnText}>قيد المراجعة</Text></Pressable>
-                <Pressable onPress={() => settlePayment(p)} disabled={busy} style={ui.successBtn}><Text style={ui.successBtnText}>تسوية</Text></Pressable>
-                <Pressable onPress={() => rejectPayment(p)} disabled={busy} style={ui.warnBtn}><Text style={ui.warnBtnText}>رفض</Text></Pressable>
-                <Pressable onPress={() => deletePayment(p)} disabled={busy} style={ui.dangerBtn}><Text style={ui.dangerBtnText}>حذف</Text></Pressable>
-              </View>
-            </View>
-          ))}
-          {payments.length === 0 ? <Text style={ui.muted}>لا توجد سندات دفع.</Text> : null}
+          <Text style={ui.h2}>سندات الدفع ({listRows.length}{listTotal > listRows.length ? ` من ${listTotal}` : ''})</Text>
+          {!listLoading && listRows.length === 0 ? <Text style={ui.muted}>لا توجد سندات دفع.</Text> : null}
         </View>
       ) : null}
 
@@ -567,20 +642,9 @@ export default function SettingsScreen() {
             <Pressable onPress={saveDoc} disabled={busy} style={ui.btnGold}><Text style={ui.btnGoldText}>حفظ المستند</Text></Pressable>
             <Text style={[ui.muted, { marginTop: 6 }]}>تنبيه: القيمة تُحفظ كما تُدخل في value_cipher. لا تضع مفاتيح حقيقية في تطبيق الجوال؛ استخدم Supabase Secrets.</Text>
           </View>
-          <View style={ui.card}>
-            {docs.map((d) => (
-              <View key={d.id} style={ui.row}>
-                <Text style={{ color: C.textTitle, fontWeight: '700', textAlign: 'right' }}>{d.key} — {d.label || '-'}</Text>
-                {d.file_path ? <Text style={ui.muted}>ملف: {d.file_path}</Text> : null}
-                {docReveal[d.key] !== undefined ? <Text style={ui.body}>القيمة: {String(docReveal[d.key] ?? '-')}</Text> : null}
-                <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-                  <Pressable onPress={() => revealDoc(d.key)} disabled={busy} style={ui.smallBtn}><Text style={ui.smallBtnText}>إظهار القيمة</Text></Pressable>
-                  {d.file_path ? <Pressable onPress={() => openDocFile(d.file_path)} disabled={busy} style={ui.smallBtn}><Text style={ui.smallBtnText}>فتح الملف</Text></Pressable> : null}
-                  <Pressable onPress={() => deleteDoc(d)} disabled={busy} style={ui.dangerBtn}><Text style={ui.dangerBtnText}>حذف</Text></Pressable>
-                </View>
-              </View>
-            ))}
-            {docs.length === 0 ? <Text style={ui.muted}>لا توجد مستندات.</Text> : null}
+          <View style={[ui.card, { paddingVertical: 10 }]}>
+            <Text style={ui.h2}>المستندات ({listRows.length}{listTotal > listRows.length ? ` من ${listTotal}` : ''})</Text>
+            {!listLoading && listRows.length === 0 ? <Text style={ui.muted}>لا توجد مستندات.</Text> : null}
           </View>
         </>
       ) : null}
@@ -597,12 +661,9 @@ export default function SettingsScreen() {
               <Pressable onPress={purgeArchived} disabled={busy} style={ui.smallBtn}><Text style={ui.smallBtnText}>تنظيف سجلات التدقيق (90 يوماً)</Text></Pressable>
             </View>
           </View>
-          <View style={ui.card}>
-            <Text style={ui.h2}>آخر 14 قياساً</Text>
-            {usage.map((u) => (
-              <Text key={u.id} style={[ui.muted, { marginTop: 4 }]}>{u.captured_at ? new Date(u.captured_at).toLocaleString() : '-'} — إعلانات {u.listings} • مؤرشف {u.archived_listings} • ملفات {u.storage_files}</Text>
-            ))}
-            {usage.length === 0 ? <Text style={ui.muted}>لا يوجد.</Text> : null}
+          <View style={[ui.card, { paddingVertical: 10 }]}>
+            <Text style={ui.h2}>القياسات ({listRows.length}{listTotal > listRows.length ? ` من ${listTotal}` : ''})</Text>
+            {!listLoading && listRows.length === 0 ? <Text style={ui.muted}>لا يوجد.</Text> : null}
           </View>
           <View style={ui.card}>
             <Text style={ui.h2}>حالة المزامنة (mirror)</Text>
@@ -673,19 +734,7 @@ export default function SettingsScreen() {
           </View>
 
           <View style={ui.card}>
-            <Text style={ui.h2}>كل مفاتيح app_config ({rows.length})</Text>
-            {rendered.map((row) => (
-              <View key={`${row.id || row.key}-${row.key}`} style={{ marginBottom: 10 }}>
-                <Text style={ui.label}>{row.key}</Text>
-                <TextInput
-                  style={ui.input}
-                  value={values[row.key]}
-                  onChangeText={(v) => setEditValues((e) => ({ ...e, [row.key]: v }))}
-                  multiline={String(values[row.key] ?? '').length > 60}
-                />
-                <Pressable onPress={() => saveConfigRow({ key: row.key, value: values[row.key] })} style={ui.smallBtn}><Text style={ui.smallBtnText}>حفظ {row.key}</Text></Pressable>
-              </View>
-            ))}
+            <Text style={ui.h2}>مفاتيح app_config ({listRows.length}{listTotal > listRows.length ? ` من ${listTotal}` : ''})</Text>
             <Text style={[ui.label, { marginTop: 8 }]}>مفتاح جديد</Text>
             <TextInput style={ui.input} placeholder="key" placeholderTextColor={C.textMuted} value={newKey.key} onChangeText={(v) => setNewKey((k) => ({ ...k, key: v }))} />
             <TextInput style={[ui.input, ui.inputMultiline]} multiline placeholder='value (JSON أو نص)' placeholderTextColor={C.textMuted} value={newKey.value} onChangeText={(v) => setNewKey((k) => ({ ...k, value: v }))} />
@@ -703,6 +752,11 @@ export default function SettingsScreen() {
       ) : null}
 
       {loading ? <ActivityIndicator color={C.gold400} /> : null}
-    </ScrollView>
+      </>
+      )}
+      ListFooterComponent={loadingMore ? <ActivityIndicator color={C.gold400} style={{ marginTop: 12 }} /> : (listRows.length < listTotal ? (
+        <Pressable onPress={loadMore} style={[ui.smallBtn, { justifyContent: 'center', marginTop: 8 }]}><Text style={ui.smallBtnText}>تحميل المزيد ({Math.max(0, listTotal - listRows.length)} متبقي)</Text></Pressable>
+      ) : null)}
+    />
   );
 }

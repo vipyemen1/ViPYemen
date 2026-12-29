@@ -65,6 +65,12 @@ has('apps/admin-app/lib/adminGuard.js', 'clearAllCache()', 'logout does not wipe
 has('supabase/migrations/20261229000000_v6364_admin_perf.sql', "role = 'admin'", 'admin RPC does not check admin role');
 has('apps/admin-app/screens/AdminMaster.js', 'SectionErrorBoundary', 'no per-section ErrorBoundary');
 has('apps/admin-app/lib/thumbs.js', 'triedOriginal', 'no fallback when image transform is unavailable');
+has('apps/admin-app/lib/network.js', 'NetInfo', 'network status module missing');
+has('apps/admin-app/lib/network.js', 'NetworkBanner', 'offline stale-data banner missing');
+has('apps/admin-app/lib/useLive.js', 'NetInfo', 'no auto-refresh when network returns');
+has('apps/admin-app/App.js', 'NetworkBanner', 'offline banner not mounted');
+has('supabase/migrations/20261229010000_v6365_named_publish_alerts.sql', 'publish_section_red', 'no named alert per red publish_health section');
+has('supabase/migrations/20261229010000_v6365_named_publish_alerts.sql', 'v_label', 'named alert does not use section label');
 
 // 6c) Stable pagination order and stale-data indicator.
 for (const file of ['ListingsScreen.js', 'RecordsScreen.js', 'ClientsScreen.js']) {
@@ -74,9 +80,7 @@ for (const file of ['ListingsScreen.js', 'RecordsScreen.js', 'ClientsScreen.js']
 }
 
 // 6d) Converted screens must stay FlatList + server pagination.
-// NOTE: SettingsScreen and AutoIngestScreen are still pending conversion
-// (tracked in docs/ADMIN-APP-PERFORMANCE-2026-12-29.md).
-for (const [file, marker] of [['HealthScreen.js', 'health:jobs'], ['PublishingScreen.js', 'publishing:'], ['RequestsScreen.js', 'requests:'], ['EmailCampaignsScreen.js', 'emailcamp:']]) {
+for (const [file, marker] of [['HealthScreen.js', 'health:jobs'], ['PublishingScreen.js', 'publishing:'], ['RequestsScreen.js', 'requests:'], ['EmailCampaignsScreen.js', 'emailcamp:'], ['SettingsScreen.js', 'settings:'], ['AutoIngestScreen.js', 'autoingest:']]) {
   const src = read(`apps/admin-app/screens/${file}`);
   ok(/FlatList/.test(src), `${file}: not converted to FlatList yet`);
   ok(/usePagedList/.test(src), `${file}: no server-side pagination yet`);

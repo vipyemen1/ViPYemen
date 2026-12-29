@@ -5,6 +5,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { checkIsAdmin } from './lib/adminGuard';
 import AppLockGate from './components/AppLockGate';
 import { C } from './lib/ui';
+import { NetworkBanner } from './lib/network';
 import { captureError, initTelemetry, installGlobalErrorHandler, markAppReady, getPerformanceSummary } from './lib/telemetry';
 
 installGlobalErrorHandler();
@@ -111,6 +112,7 @@ export default function App() {
   return (
     <ErrorBoundary>
       <AppLockGate>
+      <NetworkBanner />
       <NavigationContainer theme={navTheme}>
         <Stack.Navigator initialRouteName="Login" screenOptions={{ headerStyle:{backgroundColor:C.ink950}, headerTintColor:C.gold400, contentStyle:{backgroundColor:C.bg} }}>
           <Stack.Screen name="Login" component={AdminLoginScreen} options={{ title: 'دخول الإدارة' }} />
