@@ -57,7 +57,7 @@ export default function ClientsScreen() {
   const key = useMemo(() => `clients:${status}:${category}:${term}`, [status, category, term]);
   const fetchPage = useCallback(async ({ offset, limit }) => {
     const sb = getSupabase();
-    let query = sb.from('followups').select('*', { count: 'exact' }).order('updated_at', { ascending: false });
+    let query = sb.from('followups').select('*', { count: 'exact' }).order('updated_at', { ascending: false }).order('id', { ascending: false });
     if (status !== 'all') query = query.eq('status', status);
     if (category !== 'all') {
       if (category === 'emarket') query = query.in('category', ['emarket', 'e_marketing']);
@@ -218,6 +218,7 @@ export default function ClientsScreen() {
           </View>
 
           <ErrorState message={loadError} onRetry={() => reload()} />
+          {loadError && rows.length > 0 ? <View style={ui.card}><Text style={{ color: C.warning, fontSize: 12, fontWeight: '700', textAlign: 'right' }}>لا يوجد اتصال — تُعرض بيانات محفوظة. سيُحدَّث تلقائياً عند عودة الشبكة.</Text></View> : null}
 
           <View style={ui.statGrid}>
             {STATUS_FILTERS.map((s) => (

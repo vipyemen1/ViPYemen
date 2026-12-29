@@ -21,8 +21,10 @@ export function thumbUrl(url, width = 240, quality = 70) {
  *  and shows a tiny placeholder while loading. */
 export const LazyThumb = React.memo(function LazyThumb({ uri, width = 240, style, radius = 10 }) {
   const [loaded, setLoaded] = useState(false);
+  const [triedOriginal, setTriedOriginal] = useState(false);
   const [failed, setFailed] = useState(false);
-  const src = thumbUrl(uri, width);
+  const optimized = thumbUrl(uri, width);
+  const src = triedOriginal ? String(uri || '').trim() : optimized;
   if (!src || failed) {
     return <View style={[{ width: 64, height: 48, borderRadius: radius, backgroundColor: 'rgba(255,255,255,0.06)' }, style]} />;
   }
@@ -34,7 +36,12 @@ export const LazyThumb = React.memo(function LazyThumb({ uri, width = 240, style
         resizeMode="cover"
         fadeDuration={180}
         onLoad={() => setLoaded(true)}
-        onError={() => setFailed(true)}
+        onError={() => {
+          // Image transformation may be disabled on the Supabase project:
+          // fall back once to the original URL so the image still shows.
+          if (!triedOriginal && optimized !== String(uri || '').trim()) setTriedOriginal(true);
+          else setFailed(true);
+        }}
       />
       {!loaded && !failed ? <ActivityIndicator size="small" style={{ position: 'absolute', alignSelf: 'center', top: '30%' }} /> : null}
     </View>

@@ -55,6 +55,33 @@ for (const file of ['AdsScreen.js', 'OffersScreen.js', 'NotificationsScreen.js']
 
 // 6) Network + realtime hardening.
 has('apps/admin-app/lib/supabaseClient.js', 'AbortController', 'no request timeout');
+has('apps/admin-app/lib/supabaseClient.js', 'REQUEST_TIMEOUT_MS = 10000', 'request timeout is not 10s');
+has('apps/admin-app/lib/supabaseClient.js', 'RETRY_DELAY_MS', 'no retry on network failure');
+
+// 6b) Security of cache + admin checks.
+has('apps/admin-app/lib/cache.js', 'clearAllCache', 'no full cache wipe');
+has('apps/admin-app/lib/cache.js', 'MAX_AGE_MS', 'no cache expiry');
+has('apps/admin-app/lib/adminGuard.js', 'clearAllCache()', 'logout does not wipe cache');
+has('supabase/migrations/20261229000000_v6364_admin_perf.sql', "role = 'admin'", 'admin RPC does not check admin role');
+has('apps/admin-app/screens/AdminMaster.js', 'SectionErrorBoundary', 'no per-section ErrorBoundary');
+has('apps/admin-app/lib/thumbs.js', 'triedOriginal', 'no fallback when image transform is unavailable');
+
+// 6c) Stable pagination order and stale-data indicator.
+for (const file of ['ListingsScreen.js', 'RecordsScreen.js', 'ClientsScreen.js']) {
+  const src = read(`apps/admin-app/screens/${file}`);
+  ok(/\.order\('id',\s*\{\s*ascending:\s*false\s*\}\)/.test(src), `${file}: no stable secondary order by id`);
+  ok(/بيانات محفوظة/.test(src), `${file}: no stale cached-data notice on network error`);
+}
+
+// 6d) Converted screens must stay FlatList + server pagination.
+// NOTE: SettingsScreen and AutoIngestScreen are still pending conversion
+// (tracked in docs/ADMIN-APP-PERFORMANCE-2026-12-29.md).
+for (const [file, marker] of [['HealthScreen.js', 'health:jobs'], ['PublishingScreen.js', 'publishing:'], ['RequestsScreen.js', 'requests:'], ['EmailCampaignsScreen.js', 'emailcamp:']]) {
+  const src = read(`apps/admin-app/screens/${file}`);
+  ok(/FlatList/.test(src), `${file}: not converted to FlatList yet`);
+  ok(/usePagedList/.test(src), `${file}: no server-side pagination yet`);
+  ok(src.includes(marker), `${file}: cache key missing`);
+}
 has('apps/admin-app/lib/adminGuard.js', 'GUARD_TTL_MS', 'admin check has no short cache/single-flight');
 const live = read('apps/admin-app/lib/useLive.js');
 ok((live.match(/sb\.channel\(/g) || []).length === 1, 'useLive must create one channel per screen, not one per table');

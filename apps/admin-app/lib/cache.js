@@ -6,13 +6,26 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const PREFIX = 'admin_cache_v1:';
 const MAX_ENTRIES = 40;
+// Hard limits: a cached entry older than MAX_AGE is ignored and deleted.
+// Sensitive fields are never stored: pages only keep list columns the screens
+// already display; logout wipes the whole cache (memory + AsyncStorage).
+export const MAX_AGE_MS = 24 * 60 * 60 * 1000;
+export function isExpired(entry, now = Date.now()) {
+  return !entry || typeof entry.updatedAt !== 'number' || (now - entry.updatedAt) > MAX_AGE_MS;
+}
 const mem = new Map(); // key -> { data, updatedAt }
 const inflight = new Map(); // key -> Promise
 const listeners = new Map(); // key -> Set<fn>
 const hydrated = new Set();
 
 export function getCached(key) {
-  return mem.get(key) || null;
+  const entry = mem.get(key) || null;
+  if (entry && isExpired(entry)) {
+    mem.delete(key);
+    AsyncStorage.removeItem(PREFIX + key).catch(() => {});
+    return null;
+  }
+  return entry;
 }
 
 function emit(key, entry) {
@@ -56,6 +69,10 @@ export async function hydrateCache(key) {
     const raw = await AsyncStorage.getItem(PREFIX + key);
     if (!raw) return getCached(key);
     const parsed = JSON.parse(raw);
+    if (isExpired({ updatedAt: parsed?.updatedAt })) {
+      AsyncStorage.removeItem(PREFIX + key).catch(() => {});
+      return getCached(key);
+    }
     const current = mem.get(key);
     if (parsed && typeof parsed === 'object' && (!current || parsed.updatedAt > current.updatedAt)) {
       mem.delete(key);
@@ -90,6 +107,24 @@ export async function cachedFetch(key, fetcher, { ttl = 30000, force = false } =
     if (cur) return cur.data;
     throw e;
   }
+}
+
+/** Wipe every cached page from memory and device storage (logout / revoke). */
+export async function clearAllCache() {
+  const keys = new Set([...mem.keys()]);
+  for (const k of hydrated) keys.add(k);
+  try {
+    const all = await AsyncStorage.getAllKeys();
+    for (const k of all || []) if (k.startsWith(PREFIX)) keys.add(k.slice(PREFIX.length));
+  } catch { /* ignore */ }
+  mem.clear();
+  hydrated.clear();
+  try {
+    const all = await AsyncStorage.getAllKeys();
+    const mine = (all || []).filter((k) => k.startsWith(PREFIX));
+    if (mine.length) await AsyncStorage.multiRemove(mine);
+  } catch { /* ignore */ }
+  for (const k of keys) emit(k, null);
 }
 
 export function clearCache(prefix) {

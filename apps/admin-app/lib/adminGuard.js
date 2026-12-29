@@ -1,5 +1,6 @@
 import { getSupabase, supabaseConfigError } from './supabaseClient';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { clearAllCache } from './cache';
 
 const ADMIN_EMAILS = new Set([
   'vipyemen1@outlook.com',
@@ -22,6 +23,9 @@ export function getConfigError() {
 // profile/token round-trips made navigation slow. Cache for 60s, clear on
 // login/logout; the AppLockGate still protects every open/resume.
 const GUARD_TTL_MS = 60 * 1000;
+// Cache is revalidated against the server at most every 60s AND immediately
+// cleared when the app returns to foreground after that window, so a revoked
+// admin loses access without restarting the app.
 let guardCache = null;
 let guardAt = 0;
 let guardInflight = null;
@@ -178,9 +182,10 @@ export async function adminLogout() {
   try {
     const supabase = getSupabase();
     const { data } = await supabase.auth.getSession();
-    if (!data?.session) return;
-    await supabase.auth.signOut();
-  } catch {}
+    if (data?.session) await supabase.auth.signOut();
+  } catch { /* still wipe local data */ }
+  // Security: never keep admin pages on the device after logout.
+  await clearAllCache();
 }
 
 export async function getSession() {

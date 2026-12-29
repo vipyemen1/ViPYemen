@@ -141,7 +141,8 @@ export default function ListingsScreen({ route }) {
   const key = useMemo(() => `listings:${archived ? 'archived' : 'active'}:${category}:${statusFilter}:${term}`, [archived, category, statusFilter, term]);
   const fetchPage = useCallback(async ({ offset, limit }) => {
     const sb = getSupabase();
-    let query = sb.from('listings').select('*', { count: 'exact' }).eq('origin', 'user').order('created_at', { ascending: false }).range(offset, offset + limit - 1);
+    // Deterministic order (created_at, id) so pages never duplicate or skip rows.
+    let query = sb.from('listings').select('*', { count: 'exact' }).eq('origin', 'user').order('created_at', { ascending: false }).order('id', { ascending: false }).range(offset, offset + limit - 1);
     if (category !== 'all') {
       const values = CATEGORY_VALUES[category] || [category];
       query = values.length > 1 ? query.in('category', values) : query.eq('category', values[0]);
@@ -330,6 +331,7 @@ export default function ListingsScreen({ route }) {
             </Pressable>
           </View>
           <ErrorState message={loadError} onRetry={() => reload()} />
+          {loadError && items.length > 0 ? <View style={ui.card}><Text style={{ color: C.warning, fontSize: 12, fontWeight: '700', textAlign: 'right' }}>لا يوجد اتصال — تُعرض بيانات محفوظة. سيُحدَّث تلقائياً عند عودة الشبكة.</Text></View> : null}
           <View style={ui.card}>
             <View style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: C.inputBorder, borderRadius: 12, backgroundColor: C.inputBg, paddingHorizontal: 12, marginBottom: 10 }}>
               <Icon name="Search" size={16} color={C.textMuted} />

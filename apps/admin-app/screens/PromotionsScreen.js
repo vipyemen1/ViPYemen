@@ -455,7 +455,7 @@ function ListingsControl() {
     try {
       await requireAdmin();
       const sb = getSupabase();
-      let lq = sb.from('listings').select('*', { count: 'exact' }).order('updated_at', { ascending: false });
+      let lq = sb.from('listings').select('*', { count: 'exact' }).order('updated_at', { ascending: false }).order('id', { ascending: false });
       if (st !== 'all') lq = lq.eq('status', st);
       if (cat === 'realestate') lq = lq.in('category', ['real_estate', 'realestate', 'aqar']);
       else if (cat === 'emarket') lq = lq.in('category', ['e_marketing', 'emarket', 'emarketing', 'marketing', 'digital']);

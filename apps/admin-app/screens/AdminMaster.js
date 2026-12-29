@@ -1,9 +1,9 @@
-import { useState, useCallback, Suspense, memo } from 'react';
+import React, { useState, useCallback, Suspense, memo } from 'react';
+import { captureError, trackEvent } from '../lib/telemetry';
 import { ActivityIndicator, FlatList, View, Text, Pressable } from 'react-native';
 import { WEB_ADMIN_SECTIONS, WEB_SECTION_COUNT } from '../lib/webSections';
 import { Icon } from '../lib/icons';
 import { ui, C } from '../lib/ui';
-import { trackEvent } from '../lib/telemetry';
 
 /**
  * Admin navigation — 21 real sections, same order/labels as the web dashboard.
@@ -31,6 +31,30 @@ const SCREENS = {
 };
 
 const NO_ROUTE = () => null;
+
+class SectionErrorBoundary extends React.Component {
+  constructor(props) { super(props); this.state = { error: null }; }
+  static getDerivedStateFromError(error) { return { error }; }
+  componentDidCatch(error, info) { try { captureError(error, { source: 'section_boundary', section: this.props.sectionKey, componentStack: info?.componentStack }); } catch { /* ignore */ } }
+  componentDidUpdate(prev) { if (prev.sectionKey !== this.props.sectionKey && this.state.error) this.setState({ error: null }); }
+  render() {
+    if (this.state.error) {
+      return (
+        <View style={{ padding: 20 }}>
+          <View style={ui.card}>
+            <Text style={[ui.h2, { color: C.danger }]}>حدث خطأ في هذا القسم</Text>
+            <Text style={ui.muted}>التطبيق لم يخرج. أعد المحاولة أو ارجع للأقسام.</Text>
+            <Text style={[ui.error, { marginTop: 6 }]}>{String(this.state.error?.message || this.state.error)}</Text>
+            <Pressable onPress={() => this.setState({ error: null })} style={[ui.btnGold, { marginTop: 12 }]}>
+              <Text style={ui.btnGoldText}>إعادة المحاولة</Text>
+            </Pressable>
+          </View>
+        </View>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 function LazySection({ routeName, activeKey, navigation, params }) {
   const loader = SCREENS[routeName] || NO_ROUTE;
@@ -94,7 +118,9 @@ export default function AdminMaster({ navigation }) {
           <Text style={{ color: C.gold400, fontSize: 14, fontWeight: '800' }}>{active.label}</Text>
         </View>
         <View style={{ flex: 1 }}>
-          <LazySection routeName={active.screen} activeKey={active.key} navigation={navigation} params={active.params} />
+          <SectionErrorBoundary sectionKey={active.key}>
+            <LazySection routeName={active.screen} activeKey={active.key} navigation={navigation} params={active.params} />
+          </SectionErrorBoundary>
         </View>
       </View>
     );

@@ -42,7 +42,7 @@ export default function RecordsScreen({ config }) {
   const fetchPage = useCallback(async ({ offset, limit }) => {
     const sb = getSupabase();
     let query = sb.from(config.table).select(config.select || '*', { count: 'exact' })
-      .order(config.orderCol || 'created_at', { ascending: false });
+      .order(config.orderCol || 'created_at', { ascending: false }).order('id', { ascending: false });
     if (config.statusOptions && status !== 'all') query = query.eq(statusCol, status);
     if (config.categoryOptions && category !== 'all') {
       const opt = config.categoryOptions.find((o) => o.key === category);
@@ -265,6 +265,7 @@ export default function RecordsScreen({ config }) {
           </View>
 
           <ErrorState message={loadError} onRetry={() => reload()} />
+          {loadError && rows.length > 0 ? <View style={ui.card}><Text style={{ color: C.warning, fontSize: 12, fontWeight: '700', textAlign: 'right' }}>لا يوجد اتصال — تُعرض بيانات محفوظة. سيُحدَّث تلقائياً عند عودة الشبكة.</Text></View> : null}
 
           {config.statsOf ? (
             <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>
