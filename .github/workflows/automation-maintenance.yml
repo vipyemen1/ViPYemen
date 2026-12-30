@@ -1,0 +1,42 @@
+name: Automation Maintenance (daily, free-plan guard)
+
+# Daily free-plan guard (v6.41.0):
+# - deletes old automation rows (queue done/failed > 5 days, runs/logs > 30 days)
+# - checks all free limits and alerts admins at 70%
+# Works even if pg_cron is not enabled. Also scheduled inside the DB when pg_cron exists.
+on:
+  # Manual only until the migration is applied and acceptance passes.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: automation-maintenance
+  cancel-in-progress: false
+
+jobs:
+  maintenance:
+    name: Clean old logs and check quota
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cleanup + quota guard
+        env:
+          SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          INGEST_SECRET: ${{ secrets.INGEST_SECRET }}
+        run: bash scripts/ingest-pipeline-call.sh maintenance '{"action":"maintenance","worker":"github-cron"}'
+
+      - name: Alert admins on scheduled failure
+        if: failure()
+        env:
+          SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          INGEST_SECRET: ${{ secrets.INGEST_SECRET }}
+        run: |
+          bash scripts/ingest-pipeline-call.sh alert_failure "{\"action\":\"alert_failure\",\"workflow\":\"Automation Maintenance\",\"run_id\":\"${{ github.run_id }}\",\"run_url\":\"${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}\",\"dedupe_key\":\"${{ github.run_id }}\"}" || true

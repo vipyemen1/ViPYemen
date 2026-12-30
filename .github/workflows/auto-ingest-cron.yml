@@ -17,6 +17,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - uses: actions/checkout@v7
+
       - name: Jobs sync (HR Yemen + Bab Al Yemen)
         env:
           SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
@@ -156,3 +158,14 @@ jobs:
             echo "::error::auto-ingest backfill did not return ok:true (tried: $TRIED)"
             exit 1
           fi
+
+      - name: Alert admins on scheduled failure
+        if: failure()
+        env:
+          SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          INGEST_SECRET: ${{ secrets.INGEST_SECRET }}
+        run: |
+          BODY="{\"action\":\"alert_failure\",\"workflow\":\"Auto Ingest Cron\",\"run_id\":\"${{ github.run_id }}\",\"run_url\":\"${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}\",\"dedupe_key\":\"${{ github.run_id }}\"}"
+          bash scripts/ingest-pipeline-call.sh alert_failure "$BODY" || true
