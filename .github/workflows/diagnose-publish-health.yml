@@ -1,0 +1,270 @@
+name: Diagnose Publish Health (manual, read-only)
+
+# Manual read-only diagnostic workflow.
+# - runs only on workflow_dispatch
+# - reads Supabase through the REST API with GET/POST rpc publish_health only (no writes)
+# - uses existing repository secrets; never prints any secret value
+# - if SUPABASE_SERVICE_ROLE_KEY is missing it prints that clearly and skips Supabase parts
+# - reads the failed run log through the GitHub API (read-only)
+# - PRIVACY: logs of a public repo are visible to all. Output prints only IDs,
+#   categorized reason codes and counters. Titles, seller/source names, URLs,
+#   phone numbers and free admin notes are never printed.
+
+on:
+  workflow_dispatch:
+    inputs:
+      listing_limit:
+        description: "Number of non-visible source listings to trace"
+        required: false
+        default: "10"
+        type: string
+      failed_run_id:
+        description: "Scheduled workflow run id to inspect from logs"
+        required: false
+        default: "52502013314"
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: diagnose-publish-health
+  cancel-in-progress: false
+
+jobs:
+  diagnose:
+    name: Read-only diagnostics
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Supabase publish health and listing trace (read-only)
+        env:
+          SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          LISTING_LIMIT: ${{ inputs.listing_limit }}
+          TZ: UTC
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          const SB = String(process.env.SUPABASE_URL || 'https://yubjinfqrrikxpcuwdum.supabase.co').replace(/\/$/, '');
+          const KEY = String(process.env.SERVICE_KEY || '').trim();
+          const LIMIT = Math.min(Math.max(parseInt(process.env.LISTING_LIMIT || '10', 10) || 10, 1), 50);
+
+          // Hide personal data before anything reaches the public log.
+          function scrub(text) {
+            return String(text)
+              .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[EMAIL]')
+              .replace(/https?:\/\/\S+/g, '[URL]')
+              .replace(/\+?\d[\d\s-]{7,}\d/g, (m) => (m.replace(/\D/g, '').length >= 9 ? '[NUM]' : m));
+          }
+          function safe(value) {
+            let text = typeof value === 'string' ? value : JSON.stringify(value, null, 2);
+            if (KEY) text = text.split(KEY).join('[REDACTED]');
+            return scrub(text);
+          }
+          const out = (...args) => console.log(safe(args.map((a) => (typeof a === 'string' ? a : JSON.stringify(a, null, 2))).join(' ')));
+
+          if (!KEY) {
+            out('SECRET_CHECK: SUPABASE_SERVICE_ROLE_KEY is NOT set in this repository.');
+            out('SKIP_SUPABASE: add the secret in GitHub Settings -> Secrets and variables -> Actions, then run this workflow again.');
+            process.exit(0);
+          }
+          out('SECRET_CHECK: SUPABASE_SERVICE_ROLE_KEY is present (value never printed).');
+
+          async function sb(path, options = {}) {
+            const res = await fetch(SB + path, {
+              ...options,
+              headers: {
+                apikey: KEY,
+                Authorization: `Bearer ${KEY}`,
+                'Content-Type': 'application/json',
+                ...(options.headers || {}),
+              },
+            });
+            const text = await res.text();
+            let data = null;
+            try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+            if (!res.ok) {
+              const detail = typeof data === 'string' ? data.slice(0, 300) : JSON.stringify(data).slice(0, 300);
+              throw new Error(`HTTP ${res.status} ${path.split('?')[0]} ${detail}`);
+            }
+            return data;
+          }
+
+          const now = Date.now();
+          const iso = (msAgo) => new Date(now - msAgo).toISOString();
+          const fmt = (v) => (v ? String(v) : 'null');
+          const list = (v) => (Array.isArray(v) ? v.map(String) : v ? [String(v)] : []);
+          // Categorized reason codes only: cap length and remove any personal data.
+          const codes = (v) => list(v).map((s) => scrub(s).slice(0, 120));
+
+          // 1) Publishing health (summary only; full body is not printed)
+          const health = await sb('/rest/v1/rpc/publish_health', { method: 'POST', body: '{}' });
+          out('\n===== 1) publish_health() SUMMARY ONLY =====');
+
+          const notifications = await sb(`/rest/v1/notifications?select=id,created_at,title,payload&created_at=gte.${encodeURIComponent(iso(48 * 3600 * 1000))}&order=created_at.desc&limit=1000`);
+          const sectionAlerts = (notifications || []).filter((n) => n.payload?.kind === 'publish_section_red');
+          const stalledAlerts = (notifications || []).filter((n) => n.payload?.kind === 'publish_stalled');
+          const in24h = (t) => Date.parse(t) >= now - 24 * 3600 * 1000;
+          const in6h = (t) => Date.parse(t) >= now - 6 * 3600 * 1000;
+
+          const sections = Array.isArray(health?.sections) ? health.sections : [];
+          const sectionRows = sections.map((s) => {
+            const mine = sectionAlerts.filter((n) => n.payload?.section === s.key);
+            const mine24 = mine.filter((n) => in24h(n.created_at));
+            const mine6 = mine.filter((n) => in6h(n.created_at));
+            const last = mine24.reduce((m, n) => (!m || Date.parse(n.created_at) > Date.parse(m) ? n.created_at : m), null);
+            return {
+              section: s.key,
+              label: s.label,
+              status: s.status,
+              active_count: s.active_count,
+              last_published_at: s.last_published_at,
+              named_alert_rows_24h: mine24.length,
+              last_named_alert_at: last,
+              red_without_alert: s.status === 'red' && mine6.length === 0,
+            };
+          });
+          const named24 = sectionAlerts.filter((n) => in24h(n.created_at));
+          const distinct24 = new Set(named24.map((n) => n.payload?.section || 'unknown'));
+          const redWithout = sectionRows.filter((r) => r.red_without_alert).map((r) => r.section);
+          const activeRecent = await sb(`/rest/v1/listings?select=id,category,published_at&status=eq.active&published_at=gte.${encodeURIComponent(iso(24 * 3600 * 1000))}&order=published_at.desc&limit=20`);
+
+          out('\n===== 2) HEALTH SUMMARY =====');
+          out({
+            generated_at: new Date().toISOString(),
+            healthy: health?.ok === true && health?.stalled !== true,
+            stalled: health?.stalled === true,
+            auto_publish_paused: health?.auto_publish_paused === true,
+            alerts: Array.isArray(health?.alerts) ? health.alerts : [],
+            last_ingest_at: health?.last_ingest_at || null,
+            last_ingest_status: health?.last_ingest_status || null,
+            sections: sectionRows,
+            red_without_alert: { count: redWithout.length, sections: redWithout },
+            named_section_alerts: {
+              rows_24h: named24.length,
+              distinct_sections_24h: distinct24.size,
+              sections_24h: [...distinct24].sort(),
+              stalled_alert_rows_24h: stalledAlerts.filter((n) => in24h(n.created_at)).length,
+            },
+            active_last_24h_count: Array.isArray(activeRecent) ? activeRecent.length : 0,
+            active_last_24h: activeRecent,
+          });
+
+          // 2) Trace the newest source listings that are not visible on the platform
+          out('\n===== 3) LAST SOURCE LISTINGS NOT VISIBLE =====');
+          // IDs, status, categorized codes and counters only. No title, no URL,
+          // no seller name, no free admin note text.
+          const listings = await sb(`/rest/v1/listings?select=id,source_id,status,category,created_at,updated_at,published_at,admin_note,fields&origin=eq.auto_ingest&status=in.(pending_review,rejected,blocked)&order=created_at.desc&limit=${LIMIT}`);
+          const sources = await sb('/rest/v1/ingest_sources?select=id,category,type,is_active,fail_count,last_status,last_run_at&limit=500');
+          const logs = await sb('/rest/v1/ingest_logs?select=source_id,run_at,fetched,inserted,skipped_duplicate,skipped_non_listing,blocked,pending,rejected,published,skip_reasons,reject_reasons,error&order=run_at.desc&limit=200');
+          const srcById = new Map((sources || []).map((s) => [s.id, s]));
+          const LOG_FIELDS = ['source_id','run_at','fetched','inserted','skipped_duplicate','skipped_non_listing','blocked','pending','rejected','published','skip_reasons','reject_reasons'];
+          const logCounters = (g) => {
+            if (!g) return null;
+            const o = {};
+            for (const k of LOG_FIELDS) o[k] = g[k] ?? null;
+            o.has_error = Boolean(g.error);
+            return o;
+          };
+
+          const traced = (listings || []).map((l, index) => {
+            const f = l.fields && typeof l.fields === 'object' ? l.fields : {};
+            const src = srcById.get(l.source_id);
+            const latestSourceLog = (logs || []).find((g) => g.source_id === l.source_id) || null;
+            const status = String(l.status || '');
+            const sourceTime = f.postedAt || f.sourcePublishedAt || f.sourceCreatedAt || null;
+            const gateChecks = f.gateChecks && typeof f.gateChecks === 'object'
+              ? Object.fromEntries(Object.entries(f.gateChecks).filter(([, v]) => ['boolean','number'].includes(typeof v)))
+              : null;
+            return {
+              index: index + 1,
+              id: l.id,
+              category: l.category,
+              source_id: l.source_id,
+              db_status: status,
+              decision: status === 'rejected' ? 'رفض تلقائي' : status === 'blocked' ? 'حظر تلقائي' : 'حجز للمراجعة (لم يُقبل بعد)',
+              has_admin_note: Boolean(l.admin_note),
+              rejection_reasons: codes(f.rejectionReasons),
+              gate_reasons: codes(f.gateReasons),
+              gate_checks: gateChecks,
+              source_published_at: sourceTime || null,
+              fetched_at: l.created_at,
+              updated_at: l.updated_at,
+              published_at_stored: l.published_at,
+              visible_on_platform: false,
+              source_state: src ? {
+                is_active: src.is_active,
+                fail_count: src.fail_count,
+                last_status: src.last_status,
+                last_run_at: src.last_run_at,
+              } : null,
+              source_latest_ingest_log: logCounters(latestSourceLog),
+            };
+          });
+          out({ count: traced.length, note: 'Only rows stored in listings with origin=auto_ingest and non-visible status are listed. Items skipped before insert (duplicate/non-listing/feed error) have no listing row; see ingest_log counters below.', items: traced });
+
+          // 3) Recent ingest counters to show skipped-before-insert cases
+          out('\n===== 4) INGEST LOG COUNTERS (last 24h + recent rows) =====');
+          const logs24 = (logs || []).filter((g) => in24h(g.run_at));
+          const sum = { fetched: 0, inserted: 0, published: 0, pending: 0, rejected: 0, blocked: 0, skipped_duplicate: 0, skipped_non_listing: 0 };
+          const skipReasons = {};
+          const rejectReasons = {};
+          for (const g of logs24) {
+            for (const k of Object.keys(sum)) sum[k] += Number(g[k] || 0);
+            for (const [k, v] of Object.entries(g.skip_reasons || {})) skipReasons[k] = (skipReasons[k] || 0) + Number(v || 0);
+            for (const [k, v] of Object.entries(g.reject_reasons || {})) rejectReasons[k] = (rejectReasons[k] || 0) + Number(v || 0);
+          }
+          out({
+            window: { from: iso(24 * 3600 * 1000), to: new Date(now).toISOString(), rows: logs24.length },
+            totals: sum,
+            skip_reasons: skipReasons,
+            reject_reasons: rejectReasons,
+            errors_24h_count: logs24.filter((g) => g.error).length,
+            errors_24h_runs: logs24.filter((g) => g.error).slice(0, 20).map((g) => ({ run_at: g.run_at, source_id: g.source_id })),
+            recent_logs: (logs || []).slice(0, 10).map(logCounters),
+          });
+          JS
+
+      - name: Inspect failed scheduled run log (read-only)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ inputs.failed_run_id }}
+        run: |
+          set -uo pipefail
+          echo "===== 5) FAILED SCHEDULED RUN: $RUN_ID ====="
+          gh api "repos/$REPO/actions/runs/$RUN_ID/jobs" \
+            --jq '.jobs[] | "job=\(.name) conclusion=\(.conclusion) started=\(.started_at) completed=\(.completed_at)", (.steps[] | "  step \(.number) \(.name) -> \(.conclusion)")' \
+            || echo "could not read run jobs (HTTP/token issue)"
+          echo "--- failed step log excerpts ---"
+          if gh run view "$RUN_ID" --repo "$REPO" --log-failed > /tmp/failed.log 2>/tmp/failed.err; then
+            grep -aE "::error::|HTTP=|service_role|ingest_secret|response=|tried:|missing SUPABASE|UNAUTHORIZED|SKIP:" /tmp/failed.log \
+              | sed -E 's/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/[EMAIL]/g; s#https?://[^ ]+#[URL]#g' \
+              | tail -n 30 | cut -c1-300 || true
+          else
+            echo "log_unavailable:"
+            head -n 5 /tmp/failed.err || true
+          fi
+
+      - name: Check scheduled failure alerting in workflows (read-only)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -uo pipefail
+          echo "===== 6) ALERTING ON SCHEDULED WORKFLOW FAILURE ====="
+          for WF in auto-ingest-cron.yml automation-worker.yml; do
+            echo "--- $WF ---"
+            gh api "repos/$REPO/contents/.github/workflows/$WF" --jq '.content' \
+              | base64 -d \
+              | grep -nE "if: failure|failure\(\)|issues|notifications|workflow_run|continue-on-error|::error::" \
+              || echo "no failure-alert step found in $WF"
+          done
+          echo "--- workflows triggered by workflow_run ---"
+          gh api "repos/$REPO/contents/.github/workflows" --jq '.[].name' \
+            | while read -r f; do
+                gh api "repos/$REPO/contents/.github/workflows/$f" --jq '.content' \
+                  | base64 -d | grep -q "workflow_run" && echo "$f has workflow_run trigger"
+              done || true
