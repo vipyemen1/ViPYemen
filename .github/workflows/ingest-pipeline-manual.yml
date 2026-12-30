@@ -1,0 +1,115 @@
+name: Ingest Pipeline (manual test, no schedule)
+
+# Manual-only test entry for the staged pipeline (v6.41.0).
+# No schedule here until the migration is applied, the function is deployed and
+# the single-source acceptance test passes. The old path stays active meanwhile.
+on:
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: "Stage to run"
+        type: choice
+        default: "fetch"
+        options:
+          - fetch
+          - process
+          - stats
+          - maintenance
+      source_id:
+        description: "Optional source id (fetch on one source only)"
+        type: string
+        default: ""
+      max_sources:
+        description: "fetch: max sources per run"
+        type: string
+        default: "1"
+      max_items:
+        description: "fetch: max items per source"
+        type: string
+        default: "10"
+      limit:
+        description: "process: max items per run"
+        type: string
+        default: "3"
+      per_source:
+        description: "process: max items per source per claim"
+        type: string
+        default: "1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ingest-pipeline-manual
+  cancel-in-progress: false
+
+jobs:
+  run:
+    name: Run one stage manually
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Run selected stage
+        env:
+          SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          INGEST_SECRET: ${{ secrets.INGEST_SECRET }}
+          STAGE: ${{ inputs.stage }}
+          SOURCE_ID: ${{ inputs.source_id }}
+          MAX_SOURCES: ${{ inputs.max_sources }}
+          MAX_ITEMS: ${{ inputs.max_items }}
+          LIMIT: ${{ inputs.limit }}
+          PER_SOURCE: ${{ inputs.per_source }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          case "$STAGE" in
+            fetch)
+              BODY="$(python3 - <<'PY'
+          import json, os
+          body = {"action": "fetch", "worker": "github-manual-test",
+                  "max_sources": int(os.environ.get("MAX_SOURCES") or 1),
+                  "max_items": int(os.environ.get("MAX_ITEMS") or 10)}
+          sid = (os.environ.get("SOURCE_ID") or "").strip()
+          if sid: body["source_id"] = sid
+          print(json.dumps(body))
+          PY
+          )"
+              ;;
+            process)
+              BODY="$(python3 - <<'PY'
+          import json, os
+          print(json.dumps({"action": "process", "worker": "github-manual-test",
+                            "limit": int(os.environ.get("LIMIT") or 3),
+                            "per_source": int(os.environ.get("PER_SOURCE") or 1)}))
+          PY
+          )"
+              ;;
+            stats) BODY='{"action":"stats"}' ;;
+            maintenance) BODY='{"action":"maintenance"}' ;;
+            *) echo "::error::unknown stage $STAGE"; exit 1 ;;
+          esac
+          bash scripts/ingest-pipeline-call.sh "$STAGE" "$BODY"
+
+      - name: Alert admins on failure
+        if: failure()
+        env:
+          SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          INGEST_SECRET: ${{ secrets.INGEST_SECRET }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          BODY="$(python3 - <<'PY'
+          import json, os
+          print(json.dumps({"action": "alert_failure", "workflow": "Ingest Pipeline Manual Test",
+                            "run_id": os.environ.get("RUN_ID", ""), "run_url": os.environ.get("RUN_URL", ""),
+                            "dedupe_key": os.environ.get("RUN_ID", "")}))
+          PY
+          )"
+          bash scripts/ingest-pipeline-call.sh alert_failure "$BODY" || true

@@ -1,0 +1,36 @@
+name: Pipeline Alert Self-Test (manual)
+
+# Manual proof that a failing scheduled step really alerts admins.
+# The first step fails on purpose. The second step runs only on failure and
+# calls ingest-pipeline/alert_failure -> notify_system_alert (kind=selftest_alert).
+# It never touches listings, sources, or the ingest queue.
+# Expected result: the run is red AND admins get one notification whose
+# payload.kind is "selftest_alert" (cooldown 1 minute).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  synthetic_failure:
+    name: Synthetic failure + alert
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Synthetic failing scheduled step
+        run: |
+          echo "Synthetic failure to prove the failure alert wiring."
+          exit 1
+
+      - name: Alert admins on failure
+        if: failure()
+        env:
+          SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          INGEST_SECRET: ${{ secrets.INGEST_SECRET }}
+        run: |
+          bash scripts/ingest-pipeline-call.sh alert_failure "{\"action\":\"alert_failure\",\"kind\":\"selftest_alert\",\"workflow\":\"Pipeline Alert Self-Test\",\"run_id\":\"${{ github.run_id }}\",\"run_url\":\"${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}\",\"dedupe_key\":\"selftest-${{ github.run_id }}\",\"cooldown_minutes\":1}" || true
