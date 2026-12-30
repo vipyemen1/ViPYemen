@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T01:32:20.325Z",
+  "at": "2026-12-30T23:25:19.565Z",
   "mode": "ALAQQARYA_FIRST_RUN_V6400",
   "source": {
     "id": "de349464-7e3e-43d9-bdd5-2d8734884e77",
@@ -13,7 +13,7 @@
       "url": "https://ye.alaqarya.com/sitemap.xml",
       "is_active": true,
       "fail_count": 0,
-      "last_status": "ok"
+      "last_status": "alaqarya_parser_v6.40.0"
     },
     {
       "id": "09dd03b0-43e3-43af-afd9-258d498b222c",
@@ -40,7 +40,7 @@
       "url": "https://ye.alaqarya.com/ar/offers",
       "http": 200,
       "ok": true,
-      "bytes": 255186,
+      "bytes": 255379,
       "content_type": "text/html;charset=utf-8",
       "loc_count": 0,
       "offer_links": 15,
@@ -60,181 +60,206 @@
           "source_key": "alaqarya",
           "list_url": "https://ye.alaqarya.com/ar/offers",
           "fetched": 15,
-          "inspected": 10,
-          "inserted": 10,
-          "pending": 10,
+          "inspected": 9,
+          "inserted": 9,
+          "pending": 9,
           "published": 0,
-          "skipped_existing": 0,
+          "skipped_existing": 1,
           "skipped_duplicate": 0,
           "held_reasons": {},
           "items": [
             {
-              "id": "d4852904-e8f9-4157-8633-888b93366ad3",
-              "offer_id": "20621",
-              "title": "#شقة تمليك بنظام 15 سنه في مجمع البستان",
-              "source_url": "https://ye.alaqarya.com/ar/offers/20621",
+              "id": "c3ecabd9-caf5-47a2-999c-1cb77e934713",
+              "offer_id": "20674",
+              "title": "شقة للإيجار",
+              "source_url": "https://ye.alaqarya.com/ar/offers/20674",
               "status": "pending_review",
-              "price": 90000,
-              "currency": "USD",
-              "city": "صنعاء",
-              "district": "بني مطر",
-              "propertyType": "شقق",
-              "purpose": "للبيع",
-              "area": "150 متر مربع",
-              "postedAt": "2026-12-27T15:05:52+03:00",
-              "images": 4,
-              "source_images": 4
-            },
-            {
-              "id": "145c34a6-2a0a-4a36-b193-5ebf82982735",
-              "offer_id": "20664",
-              "title": "عمارة إستثمارية سكنية بنظام فريد مساحه 20لبنه حر تتكون من خمسة ادوار وبدروم",
-              "source_url": "https://ye.alaqarya.com/ar/offers/20664",
-              "status": "pending_review",
-              "price": 2400000,
-              "currency": "USD",
-              "city": "صنعاء",
-              "district": "سنحان وبني بهلول",
-              "propertyType": "عمائر/أبراج",
-              "purpose": "للبيع",
-              "area": "20 لبنة صنعاني",
-              "postedAt": "2026-12-28T02:33:09+03:00",
-              "images": 1,
-              "source_images": 1
-            },
-            {
-              "id": "75e430c4-7bdc-4961-a853-24d3688878c8",
-              "offer_id": "20663",
-              "title": "#عمارة استثمارية للبيع تتكون من ثلاثة أدور كل دور بنظام فلة - حي صنعاء الجديده أ",
-              "source_url": "https://ye.alaqarya.com/ar/offers/20663",
-              "status": "pending_review",
-              "price": 150000000,
+              "price": 80000,
               "currency": "YER",
               "city": "صنعاء",
               "district": "سنحان وبني بهلول",
-              "propertyType": "عمائر/أبراج",
-              "purpose": "للبيع",
-              "area": "180 متر مربع",
-              "postedAt": "2026-12-27T22:54:20+03:00",
-              "images": 1,
-              "source_images": 1
-            },
-            {
-              "id": "f8ddf0a3-837e-4bef-8d14-930eb3efb6de",
-              "offer_id": "20662",
-              "title": "عماره استثمارية ركنيه للبيع في صنعاء",
-              "source_url": "https://ye.alaqarya.com/ar/offers/20662",
-              "status": "pending_review",
-              "price": 460000,
-              "currency": "USD",
-              "city": "صنعاء",
-              "district": "سنحان وبني بهلول",
-              "propertyType": "عمائر/أبراج",
-              "purpose": "للبيع",
-              "area": "7 لبنة صنعاني",
-              "postedAt": "2026-12-26T21:32:08+03:00",
-              "images": 1,
-              "source_images": 1
-            },
-            {
-              "id": "66cb8d96-7b8a-4993-ae59-3374eaa1c48f",
-              "offer_id": "20661",
-              "title": "#شقه فاخرة للايجار اول ساكن في شارع القياده",
-              "source_url": "https://ye.alaqarya.com/ar/offers/20661",
-              "status": "pending_review",
-              "price": 140000,
-              "currency": "YER",
-              "city": "صنعاء",
-              "district": "التحرير",
               "propertyType": "شقق",
               "purpose": "للإيجار",
-              "area": "120 متر مربع",
-              "postedAt": "2026-12-26T15:10:56+03:00",
+              "area": "80 متر مربع",
+              "postedAt": "2026-12-30T16:49:39+03:00",
               "images": 1,
               "source_images": 1
             },
             {
-              "id": "17e558c3-dc67-420f-b325-d4a06e4fa30d",
-              "offer_id": "20660",
-              "title": "#شقة ⁦⁦VIP⁩⁩ مفروشة للإيجار — عدن، المنصورة شارع التسعين قرب مطعم الشرق الأوسط ⁦⁦2⁩⁩,⁦⁦900⁩⁩ ريال سعودي شهريا",
-              "source_url": "https://ye.alaqarya.com/ar/offers/20660",
+              "id": "6296365a-c64c-4479-9420-69899421bc66",
+              "offer_id": "20673",
+              "title": "شقة مفروشة للايجار خور مكسر النصر",
+              "source_url": "https://ye.alaqarya.com/ar/offers/20673",
               "status": "pending_review",
-              "price": 2900,
+              "price": 900,
               "currency": "SAR",
               "city": "عدن",
-              "district": "المنصوره",
+              "district": "خور مكسر",
               "propertyType": "شقق",
               "purpose": "للإيجار",
-              "area": "130 متر مربع",
-              "postedAt": "2026-12-27T14:52:04+03:00",
-              "images": 4,
-              "source_images": 4
-            },
-            {
-              "id": "75477a12-dc5e-46da-8c48-55b2ea76a35d",
-              "offer_id": "20659",
-              "title": "#أرضية للبيع في ردفان",
-              "source_url": "https://ye.alaqarya.com/ar/offers/20659",
-              "status": "pending_review",
-              "price": 6000000,
-              "currency": "YER",
-              "city": "لحج",
-              "district": "ردفان",
-              "propertyType": "أراضٍ/مزارع",
-              "purpose": "للبيع",
-              "area": "144 متر مربع",
-              "postedAt": "2026-12-26T14:34:49+03:00",
+              "area": "180 متر مربع",
+              "postedAt": "2026-12-30T16:43:28+03:00",
               "images": 1,
               "source_images": 1
             },
             {
-              "id": "ff9c9d2d-2995-485b-b7d2-1f44ad6e8961",
-              "offer_id": "20658",
-              "title": "#عماره مشفره للبيع بيت بوس الخمسين",
-              "source_url": "https://ye.alaqarya.com/ar/offers/20658",
+              "id": "15c86e13-f3da-4563-b56e-88980535be5d",
+              "offer_id": "20672",
+              "title": "محلات تجاريه للإيجار في صنعاء",
+              "source_url": "https://ye.alaqarya.com/ar/offers/20672",
               "status": "pending_review",
-              "price": 370000,
+              "price": 400000,
+              "currency": "YER",
+              "city": "صنعاء",
+              "district": "الثورة",
+              "propertyType": "محلات/معارض",
+              "purpose": "للإيجار",
+              "area": "72 متر مربع",
+              "postedAt": "2026-12-30T16:36:46+03:00",
+              "images": 1,
+              "source_images": 1
+            },
+            {
+              "id": "6d7b9674-9130-4626-bb42-11e47d278bcd",
+              "offer_id": "20671",
+              "title": "شقق جديدة للإيجار تشطيبات سوبر لوكس",
+              "source_url": "https://ye.alaqarya.com/ar/offers/20671",
+              "status": "pending_review",
+              "price": 150000,
+              "currency": "YER",
+              "city": "صنعاء",
+              "district": "سنحان وبني بهلول",
+              "propertyType": "شقق",
+              "purpose": "للإيجار",
+              "area": "220 متر مربع",
+              "postedAt": "2026-12-29T16:50:44+03:00",
+              "images": 1,
+              "source_images": 1
+            },
+            {
+              "id": "277c11d2-3730-4410-ad5a-2352d8f4039c",
+              "offer_id": "20670",
+              "title": "هنجر باالحديده للايجار مساحة 950 متر خلف شارع شمسان جوار جامع الحاشدي ...",
+              "source_url": "https://ye.alaqarya.com/ar/offers/20670",
+              "status": "pending_review",
+              "price": 1500,
+              "currency": "USD",
+              "city": "الحديدة",
+              "district": "الحالي",
+              "propertyType": "مستودعات/مخازن",
+              "purpose": "للإيجار",
+              "area": "1000 متر مربع",
+              "postedAt": "2026-12-29T16:48:32+03:00",
+              "images": 1,
+              "source_images": 1
+            },
+            {
+              "id": "d0dee875-b2b2-405b-9d78-18d80c661cf2",
+              "offer_id": "20669",
+              "title": "عمارة استثمارية للبيع",
+              "source_url": "https://ye.alaqarya.com/ar/offers/20669",
+              "status": "pending_review",
+              "price": 480000,
               "currency": "USD",
               "city": "صنعاء",
               "district": "سنحان وبني بهلول",
+              "propertyType": "عمائر/أبراج",
+              "purpose": "للبيع",
+              "area": "7.5 لبنة صنعاني",
+              "postedAt": "2026-12-29T15:37:16+03:00",
+              "images": 1,
+              "source_images": 1
+            },
+            {
+              "id": "b631cc63-0b0d-4f2a-8553-2aa40091377b",
+              "offer_id": "20668",
+              "title": "للبيع بيت عظم في الإنشاءات خلف سوبر مقاضي",
+              "source_url": "https://ye.alaqarya.com/ar/offers/20668",
+              "status": "pending_review",
+              "price": 350,
+              "currency": "SAR",
+              "city": "حضرموت",
+              "district": "أرياف المكلا",
               "propertyType": "منازل/فلل/قصور",
               "purpose": "للبيع",
-              "area": "5.5 لبنة صنعاني",
-              "postedAt": "2026-12-27T14:21:01+03:00",
-              "images": 1,
-              "source_images": 1
+              "area": "184 متر مربع",
+              "postedAt": "2026-12-29T14:07:31+03:00",
+              "images": 3,
+              "source_images": 3
             },
             {
-              "id": "0721427c-a108-482d-955a-9ce11ee8cc1d",
-              "offer_id": "20657",
-              "title": "#شقة واسعة ومشمسة للإيجار الدور الأول",
-              "source_url": "https://ye.alaqarya.com/ar/offers/20657",
+              "id": "1aa54b46-83ad-4abf-94ed-db63aeae7af5",
+              "offer_id": "20667",
+              "title": "فلل إب فيلا فاخرة بتصميم عصري وأنيق للبيع",
+              "source_url": "https://ye.alaqarya.com/ar/offers/20667",
               "status": "pending_review",
-              "price": 70000,
-              "currency": "YER",
-              "city": "صنعاء",
-              "district": "الوحدة",
-              "propertyType": "شقق",
-              "purpose": "للإيجار",
-              "area": "70 متر مربع",
-              "postedAt": "2026-12-27T14:05:42+03:00",
-              "images": 1,
-              "source_images": 1
+              "price": 800000,
+              "currency": "USD",
+              "city": "إب",
+              "district": "إب",
+              "propertyType": "منازل/فلل/قصور",
+              "purpose": "للبيع",
+              "area": "11 قصبة إبي",
+              "postedAt": "2026-12-29T00:36:44+03:00",
+              "images": 8,
+              "source_images": 10
             },
             {
-              "id": "0f332525-72bb-406d-9684-870ded51bd99",
-              "offer_id": "20656",
-              "title": "أرض سكنية للبيع – عبس، محافظة حجة",
-              "source_url": "https://ye.alaqarya.com/ar/offers/20656",
+              "id": "ad77e74d-593a-4cbf-97a1-08431158d03d",
+              "offer_id": "20666",
+              "title": "للبيع أرضية سكنية في الرباط الغربي – مدخل عدن",
+              "source_url": "https://ye.alaqarya.com/ar/offers/20666",
               "status": "pending_review",
-              "price": 4500000,
-              "currency": "YER",
-              "city": "حجة‎",
-              "district": "عبس",
+              "price": 80000,
+              "currency": "SAR",
+              "city": "لحج",
+              "district": "تبن",
               "propertyType": "أراضٍ/مزارع",
               "purpose": "للبيع",
-              "area": "361 متر مربع",
-              "postedAt": "2026-12-26T06:38:00+03:00",
+              "area": "200 متر مربع",
+              "postedAt": "2026-12-28T11:40:00+03:00",
+              "images": 1,
+              "source_images": 1
+            }
+          ],
+          "error": null
+        }
+      },
+      "text": null
+    },
+    {
+      "pass": 2,
+      "status": 200,
+      "ok": true,
+      "json": {
+        "ok": true,
+        "alaqarya_sync": {
+          "source": "العقارية.كوم",
+          "source_key": "alaqarya",
+          "list_url": "https://ye.alaqarya.com/ar/offers",
+          "fetched": 15,
+          "inspected": 1,
+          "inserted": 1,
+          "pending": 1,
+          "published": 0,
+          "skipped_existing": 10,
+          "skipped_duplicate": 0,
+          "held_reasons": {},
+          "items": [
+            {
+              "id": "2f9d2a76-be86-40e1-9718-922321f757b1",
+              "offer_id": "20665",
+              "title": "بيت للبيع عرطة في صنعاء لبنتين على شارع 14 متر",
+              "source_url": "https://ye.alaqarya.com/ar/offers/20665",
+              "status": "pending_review",
+              "price": 22000000,
+              "currency": "YER",
+              "city": "صنعاء",
+              "district": "بني الحارث",
+              "propertyType": "منازل/فلل/قصور",
+              "purpose": "للبيع",
+              "area": "2 لبنة صنعاني",
+              "postedAt": "2026-12-28T09:48:00+03:00",
               "images": 4,
               "source_images": 4
             }
@@ -253,18 +278,111 @@
       "gate": {
         "source_host": "ye.alaqarya.com",
         "strict_real_estate": true,
-        "checked": 18,
-        "published": 2,
-        "held": 16,
+        "checked": 26,
+        "published": 1,
+        "held": 25,
         "items": [
           {
-            "id": "0f332525-72bb-406d-9684-870ded51bd99",
-            "title": "أرض سكنية للبيع – عبس، محافظة حجة",
-            "source_url": "https://ye.alaqarya.com/ar/offers/20656",
+            "id": "2f9d2a76-be86-40e1-9718-922321f757b1",
+            "title": "بيت للبيع عرطة في صنعاء لبنتين على شارع 14 متر",
+            "source_url": "https://ye.alaqarya.com/ar/offers/20665",
             "category": "real_estate",
-            "price": 4500000,
+            "price": 22000000,
             "currency": "YER",
-            "city": "حجة‎",
+            "city": "صنعاء",
+            "image_ok": true,
+            "checks": [
+              {
+                "key": "image",
+                "label": "صورة صالحة واحدة على الأقل",
+                "ok": true,
+                "detail": "صورة موجودة"
+              },
+              {
+                "key": "description",
+                "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+                "ok": true,
+                "detail": "399 حرفاً"
+              },
+              {
+                "key": "title",
+                "label": "عنوان عربي وصفي",
+                "ok": true,
+                "detail": "بيت للبيع عرطة في صنعاء لبنتين على شارع 14 متر"
+              },
+              {
+                "key": "price",
+                "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+                "ok": true,
+                "detail": "22,000,000 YER ضمن النطاق (general)"
+              },
+              {
+                "key": "duplicate",
+                "label": "لا تكرار مع منشور قائم",
+                "ok": true,
+                "detail": "لا تكرار"
+              },
+              {
+                "key": "images3",
+                "label": "3 صور حقيقية على الأقل",
+                "ok": true,
+                "detail": "4 صور"
+              },
+              {
+                "key": "district",
+                "label": "المدينة والحي محددان",
+                "ok": true,
+                "detail": "الحي: بني الحارث"
+              },
+              {
+                "key": "propertyType",
+                "label": "نوع العقار محدد",
+                "ok": true,
+                "detail": "منازل/فلل/قصور"
+              },
+              {
+                "key": "purpose",
+                "label": "الغرض بيع أو إيجار",
+                "ok": true,
+                "detail": "محدد"
+              },
+              {
+                "key": "area",
+                "label": "المساحة بالمتر أو اللبنة",
+                "ok": true,
+                "detail": "مذكورة"
+              },
+              {
+                "key": "contact",
+                "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+                "ok": true,
+                "detail": "متوفر"
+              },
+              {
+                "key": "description60",
+                "label": "وصف حقيقي ≥60 حرفاً",
+                "ok": true,
+                "detail": "399 حرفاً"
+              },
+              {
+                "key": "fresh30",
+                "label": "تاريخ نشر حديث ≤30 يوماً",
+                "ok": true,
+                "detail": "منشور 2026-12-28"
+              }
+            ],
+            "decision": "published",
+            "reasons": [],
+            "admin_note": "بوابة الجودة v6.36.0 — اجتاز كل الشروط (عقار: معيار الاكتمال الثماني) (نشر تلقائي)"
+          },
+          {
+            "id": "ad77e74d-593a-4cbf-97a1-08431158d03d",
+            "title": "للبيع أرضية سكنية في الرباط الغربي – مدخل عدن",
+            "source_url": "https://ye.alaqarya.com/ar/offers/20666",
+            "category": "real_estate",
+            "price": 80000,
+            "currency": "SAR",
+            "city": "لحج",
             "image_ok": true,
             "checks": [
               {
@@ -278,6 +396,867 @@
                 "label": "وصف حقيقي لا يقل عن 40 حرفاً",
                 "ok": false,
                 "detail": "الوصف مكرر للعنوان"
+              },
+              {
+                "key": "title",
+                "label": "عنوان عربي وصفي",
+                "ok": true,
+                "detail": "للبيع أرضية سكنية في الرباط الغربي – مدخل عدن"
+              },
+              {
+                "key": "price",
+                "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+                "ok": true,
+                "detail": "80,000 SAR ضمن النطاق (general)"
+              },
+              {
+                "key": "duplicate",
+                "label": "لا تكرار مع منشور قائم",
+                "ok": true,
+                "detail": "لا تكرار"
+              },
+              {
+                "key": "images3",
+                "label": "3 صور حقيقية على الأقل",
+                "ok": false,
+                "detail": "صور 1 فقط (المطلوب 3)"
+              },
+              {
+                "key": "district",
+                "label": "المدينة والحي محددان",
+                "ok": true,
+                "detail": "الحي: تبن"
+              },
+              {
+                "key": "propertyType",
+                "label": "نوع العقار محدد",
+                "ok": true,
+                "detail": "أراضٍ/مزارع"
+              },
+              {
+                "key": "purpose",
+                "label": "الغرض بيع أو إيجار",
+                "ok": true,
+                "detail": "محدد"
+              },
+              {
+                "key": "area",
+                "label": "المساحة بالمتر أو اللبنة",
+                "ok": true,
+                "detail": "مذكورة"
+              },
+              {
+                "key": "contact",
+                "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+                "ok": true,
+                "detail": "متوفر"
+              },
+              {
+                "key": "description60",
+                "label": "وصف حقيقي ≥60 حرفاً",
+                "ok": false,
+                "detail": "وصف 452 حرفاً فقط (المطلوب 60)"
+              },
+              {
+                "key": "fresh30",
+                "label": "تاريخ نشر حديث ≤30 يوماً",
+                "ok": true,
+                "detail": "منشور 2026-12-28"
+              }
+            ],
+            "decision": "held",
+            "reasons": [
+              "الوصف مكرر للعنوان",
+              "صور 1 فقط (المطلوب 3)",
+              "وصف 452 حرفاً فقط (المطلوب 60)"
+            ],
+            "admin_note": "بوابة الجودة v6.36.0 — محجوز: الوصف مكرر للعنوان، صور 1 فقط (المطلوب 3)، وصف 452 حرفاً فقط (المطلوب 60)"
+          },
+          {
+            "id": "1aa54b46-83ad-4abf-94ed-db63aeae7af5",
+            "title": "فلل إب فيلا فاخرة بتصميم عصري وأنيق للبيع",
+            "source_url": "https://ye.alaqarya.com/ar/offers/20667",
+            "category": "real_estate",
+            "price": 800000,
+            "currency": "USD",
+            "city": "إب",
+            "image_ok": true,
+            "checks": [
+              {
+                "key": "image",
+                "label": "صورة صالحة واحدة على الأقل",
+                "ok": true,
+                "detail": "صورة موجودة"
+              },
+              {
+                "key": "description",
+                "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+                "ok": true,
+                "detail": "579 حرفاً"
+              },
+              {
+                "key": "title",
+                "label": "عنوان عربي وصفي",
+                "ok": true,
+                "detail": "فلل إب فيلا فاخرة بتصميم عصري وأنيق للبيع"
+              },
+              {
+                "key": "price",
+                "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+                "ok": true,
+                "detail": "800,000 USD ضمن النطاق (general)"
+              },
+              {
+                "key": "duplicate",
+                "label": "لا تكرار مع منشور قائم",
+                "ok": true,
+                "detail": "لا تكرار"
+              },
+              {
+                "key": "images3",
+                "label": "3 صور حقيقية على الأقل",
+                "ok": true,
+                "detail": "8 صور"
+              },
+              {
+                "key": "district",
+                "label": "المدينة والحي محددان",
+                "ok": true,
+                "detail": "الحي: إب"
+              },
+              {
+                "key": "propertyType",
+                "label": "نوع العقار محدد",
+                "ok": true,
+                "detail": "منازل/فلل/قصور"
+              },
+              {
+                "key": "purpose",
+                "label": "الغرض بيع أو إيجار",
+                "ok": true,
+                "detail": "محدد"
+              },
+              {
+                "key": "area",
+                "label": "المساحة بالمتر أو اللبنة",
+                "ok": false,
+                "detail": "المساحة مفقودة"
+              },
+              {
+                "key": "contact",
+                "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+                "ok": true,
+                "detail": "متوفر"
+              },
+              {
+                "key": "description60",
+                "label": "وصف حقيقي ≥60 حرفاً",
+                "ok": true,
+                "detail": "579 حرفاً"
+              },
+              {
+                "key": "fresh30",
+                "label": "تاريخ نشر حديث ≤30 يوماً",
+                "ok": true,
+                "detail": "منشور 2026-12-29"
+              }
+            ],
+            "decision": "held",
+            "reasons": [
+              "المساحة مفقودة"
+            ],
+            "admin_note": "بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة"
+          },
+          {
+            "id": "b631cc63-0b0d-4f2a-8553-2aa40091377b",
+            "title": "للبيع بيت عظم في الإنشاءات خلف سوبر مقاضي",
+            "source_url": "https://ye.alaqarya.com/ar/offers/20668",
+            "category": "real_estate",
+            "price": 350,
+            "currency": "SAR",
+            "city": "حضرموت",
+            "image_ok": true,
+            "checks": [
+              {
+                "key": "image",
+                "label": "صورة صالحة واحدة على الأقل",
+                "ok": true,
+                "detail": "صورة موجودة"
+              },
+              {
+                "key": "description",
+                "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+                "ok": true,
+                "detail": "211 حرفاً"
+              },
+              {
+                "key": "title",
+                "label": "عنوان عربي وصفي",
+                "ok": true,
+                "detail": "للبيع بيت عظم في الإنشاءات خلف سوبر مقاضي"
+              },
+              {
+                "key": "price",
+                "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+                "ok": false,
+                "detail": "السعر 350 SAR خارج النطاق المعقول (35,000–350,000,000 SAR) — فئة general"
+              },
+              {
+                "key": "duplicate",
+                "label": "لا تكرار مع منشور قائم",
+                "ok": true,
+                "detail": "لا تكرار"
+              },
+              {
+                "key": "images3",
+                "label": "3 صور حقيقية على الأقل",
+                "ok": true,
+                "detail": "3 صور"
+              },
+              {
+                "key": "district",
+                "label": "المدينة والحي محددان",
+                "ok": true,
+                "detail": "الحي: أرياف المكلا"
+              },
+              {
+                "key": "propertyType",
+                "label": "نوع العقار محدد",
+                "ok": true,
+                "detail": "منازل/فلل/قصور"
+              },
+              {
+                "key": "purpose",
+                "label": "الغرض بيع أو إيجار",
+                "ok": true,
+                "detail": "محدد"
+              },
+              {
+                "key": "area",
+                "label": "المساحة بالمتر أو اللبنة",
+                "ok": true,
+                "detail": "مذكورة"
+              },
+              {
+                "key": "contact",
+                "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+                "ok": true,
+                "detail": "متوفر"
+              },
+              {
+                "key": "description60",
+                "label": "وصف حقيقي ≥60 حرفاً",
+                "ok": true,
+                "detail": "211 حرفاً"
+              },
+              {
+                "key": "fresh30",
+                "label": "تاريخ نشر حديث ≤30 يوماً",
+                "ok": true,
+                "detail": "منشور 2026-12-29"
+              }
+            ],
+            "decision": "held",
+            "reasons": [
+              "السعر 350 SAR خارج النطاق المعقول (35,000–350,000,000 SAR) — فئة general"
+            ],
+            "admin_note": "بوابة الجودة v6.36.0 — محجوز: السعر 350 SAR خارج النطاق المعقول (35,000–350,000,000 SAR) — فئة general"
+          },
+          {
+            "id": "d0dee875-b2b2-405b-9d78-18d80c661cf2",
+            "title": "عمارة استثمارية للبيع",
+            "source_url": "https://ye.alaqarya.com/ar/offers/20669",
+            "category": "real_estate",
+            "price": 480000,
+            "currency": "USD",
+            "city": "صنعاء",
+            "image_ok": true,
+            "checks": [
+              {
+                "key": "image",
+                "label": "صورة صالحة واحدة على الأقل",
+                "ok": true,
+                "detail": "صورة موجودة"
+              },
+              {
+                "key": "description",
+                "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+                "ok": true,
+                "detail": "861 حرفاً"
+              },
+              {
+                "key": "title",
+                "label": "عنوان عربي وصفي",
+                "ok": true,
+                "detail": "عمارة استثمارية للبيع"
+              },
+              {
+                "key": "price",
+                "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+                "ok": true,
+                "detail": "480,000 USD ضمن النطاق (general)"
+              },
+              {
+                "key": "duplicate",
+                "label": "لا تكرار مع منشور قائم",
+                "ok": true,
+                "detail": "لا تكرار"
+              },
+              {
+                "key": "images3",
+                "label": "3 صور حقيقية على الأقل",
+                "ok": false,
+                "detail": "صور 1 فقط (المطلوب 3)"
+              },
+              {
+                "key": "district",
+                "label": "المدينة والحي محددان",
+                "ok": true,
+                "detail": "الحي: سنحان وبني بهلول"
+              },
+              {
+                "key": "propertyType",
+                "label": "نوع العقار محدد",
+                "ok": true,
+                "detail": "عمائر/أبراج"
+              },
+              {
+                "key": "purpose",
+                "label": "الغرض بيع أو إيجار",
+                "ok": true,
+                "detail": "محدد"
+              },
+              {
+                "key": "area",
+                "label": "المساحة بالمتر أو اللبنة",
+                "ok": true,
+                "detail": "مذكورة"
+              },
+              {
+                "key": "contact",
+                "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+                "ok": true,
+                "detail": "متوفر"
+              },
+              {
+                "key": "description60",
+                "label": "وصف حقيقي ≥60 حرفاً",
+                "ok": true,
+                "detail": "861 حرفاً"
+              },
+              {
+                "key": "fresh30",
+                "label": "تاريخ نشر حديث ≤30 يوماً",
+                "ok": true,
+                "detail": "منشور 2026-12-29"
+              }
+            ],
+            "decision": "held",
+            "reasons": [
+              "صور 1 فقط (المطلوب 3)"
+            ],
+            "admin_note": "بوابة الجودة v6.36.0 — محجوز: صور 1 فقط (المطلوب 3)"
+          },
+          {
+            "id": "277c11d2-3730-4410-ad5a-2352d8f4039c",
+            "title": "هنجر باالحديده للايجار مساحة 950 متر خلف شارع شمسان جوار جامع الحاشدي ...",
+            "source_url": "https://ye.alaqarya.com/ar/offers/20670",
+            "category": "real_estate",
+            "price": 1500,
+            "currency": "USD",
+            "city": "الحديدة",
+            "image_ok": true,
+            "checks": [
+              {
+                "key": "image",
+                "label": "صورة صالحة واحدة على الأقل",
+                "ok": true,
+                "detail": "صورة موجودة"
+              },
+              {
+                "key": "description",
+                "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+                "ok": true,
+                "detail": "68 حرفاً"
+              },
+              {
+                "key": "title",
+                "label": "عنوان عربي وصفي",
+                "ok": true,
+                "detail": "هنجر باالحديده للايجار مساحة 950 متر خلف شارع شمسان جوار جامع الحاشدي ..."
+              },
+              {
+                "key": "price",
+                "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+                "ok": true,
+                "detail": "1,500 USD ضمن النطاق (general)"
+              },
+              {
+                "key": "duplicate",
+                "label": "لا تكرار مع منشور قائم",
+                "ok": true,
+                "detail": "لا تكرار"
+              },
+              {
+                "key": "images3",
+                "label": "3 صور حقيقية على الأقل",
+                "ok": false,
+                "detail": "صور 1 فقط (المطلوب 3)"
+              },
+              {
+                "key": "district",
+                "label": "المدينة والحي محددان",
+                "ok": true,
+                "detail": "الحي: الحالي"
+              },
+              {
+                "key": "propertyType",
+                "label": "نوع العقار محدد",
+                "ok": true,
+                "detail": "مستودعات/مخازن"
+              },
+              {
+                "key": "purpose",
+                "label": "الغرض بيع أو إيجار",
+                "ok": true,
+                "detail": "محدد"
+              },
+              {
+                "key": "area",
+                "label": "المساحة بالمتر أو اللبنة",
+                "ok": true,
+                "detail": "مذكورة"
+              },
+              {
+                "key": "contact",
+                "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+                "ok": true,
+                "detail": "متوفر"
+              },
+              {
+                "key": "description60",
+                "label": "وصف حقيقي ≥60 حرفاً",
+                "ok": true,
+                "detail": "68 حرفاً"
+              },
+              {
+                "key": "fresh30",
+                "label": "تاريخ نشر حديث ≤30 يوماً",
+                "ok": true,
+                "detail": "منشور 2026-12-29"
+              }
+            ],
+            "decision": "held",
+            "reasons": [
+              "صور 1 فقط (المطلوب 3)"
+            ],
+            "admin_note": "بوابة الجودة v6.36.0 — محجوز: صور 1 فقط (المطلوب 3)"
+          },
+          {
+            "id": "6d7b9674-9130-4626-bb42-11e47d278bcd",
+            "title": "شقق جديدة للإيجار تشطيبات سوبر لوكس",
+            "source_url": "https://ye.alaqarya.com/ar/offers/20671",
+            "category": "real_estate",
+            "price": 150000,
+            "currency": "YER",
+            "city": "صنعاء",
+            "image_ok": true,
+            "checks": [
+              {
+                "key": "image",
+                "label": "صورة صالحة واحدة على الأقل",
+                "ok": true,
+                "detail": "صورة موجودة"
+              },
+              {
+                "key": "description",
+                "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+                "ok": true,
+                "detail": "159 حرفاً"
+              },
+              {
+                "key": "title",
+                "label": "عنوان عربي وصفي",
+                "ok": true,
+                "detail": "شقق جديدة للإيجار تشطيبات سوبر لوكس"
+              },
+              {
+                "key": "price",
+                "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+                "ok": true,
+                "detail": "150,000 YER ضمن النطاق (general)"
+              },
+              {
+                "key": "duplicate",
+                "label": "لا تكرار مع منشور قائم",
+                "ok": true,
+                "detail": "لا تكرار"
+              },
+              {
+                "key": "images3",
+                "label": "3 صور حقيقية على الأقل",
+                "ok": false,
+                "detail": "صور 1 فقط (المطلوب 3)"
+              },
+              {
+                "key": "district",
+                "label": "المدينة والحي محددان",
+                "ok": true,
+                "detail": "الحي: سنحان وبني بهلول"
+              },
+              {
+                "key": "propertyType",
+                "label": "نوع العقار محدد",
+                "ok": true,
+                "detail": "شقق"
+              },
+              {
+                "key": "purpose",
+                "label": "الغرض بيع أو إيجار",
+                "ok": true,
+                "detail": "محدد"
+              },
+              {
+                "key": "area",
+                "label": "المساحة بالمتر أو اللبنة",
+                "ok": true,
+                "detail": "مذكورة"
+              },
+              {
+                "key": "contact",
+                "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+                "ok": true,
+                "detail": "متوفر"
+              },
+              {
+                "key": "description60",
+                "label": "وصف حقيقي ≥60 حرفاً",
+                "ok": true,
+                "detail": "159 حرفاً"
+              },
+              {
+                "key": "fresh30",
+                "label": "تاريخ نشر حديث ≤30 يوماً",
+                "ok": true,
+                "detail": "منشور 2026-12-29"
+              }
+            ],
+            "decision": "held",
+            "reasons": [
+              "صور 1 فقط (المطلوب 3)"
+            ],
+            "admin_note": "بوابة الجودة v6.36.0 — محجوز: صور 1 فقط (المطلوب 3)"
+          },
+          {
+            "id": "15c86e13-f3da-4563-b56e-88980535be5d",
+            "title": "محلات تجاريه للإيجار في صنعاء",
+            "source_url": "https://ye.alaqarya.com/ar/offers/20672",
+            "category": "real_estate",
+            "price": 400000,
+            "currency": "YER",
+            "city": "صنعاء",
+            "image_ok": true,
+            "checks": [
+              {
+                "key": "image",
+                "label": "صورة صالحة واحدة على الأقل",
+                "ok": true,
+                "detail": "صورة موجودة"
+              },
+              {
+                "key": "description",
+                "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+                "ok": true,
+                "detail": "214 حرفاً"
+              },
+              {
+                "key": "title",
+                "label": "عنوان عربي وصفي",
+                "ok": true,
+                "detail": "محلات تجاريه للإيجار في صنعاء"
+              },
+              {
+                "key": "price",
+                "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+                "ok": true,
+                "detail": "400,000 YER ضمن النطاق (general)"
+              },
+              {
+                "key": "duplicate",
+                "label": "لا تكرار مع منشور قائم",
+                "ok": true,
+                "detail": "لا تكرار"
+              },
+              {
+                "key": "images3",
+                "label": "3 صور حقيقية على الأقل",
+                "ok": false,
+                "detail": "صور 1 فقط (المطلوب 3)"
+              },
+              {
+                "key": "district",
+                "label": "المدينة والحي محددان",
+                "ok": true,
+                "detail": "الحي: الثورة"
+              },
+              {
+                "key": "propertyType",
+                "label": "نوع العقار محدد",
+                "ok": true,
+                "detail": "محلات/معارض"
+              },
+              {
+                "key": "purpose",
+                "label": "الغرض بيع أو إيجار",
+                "ok": true,
+                "detail": "محدد"
+              },
+              {
+                "key": "area",
+                "label": "المساحة بالمتر أو اللبنة",
+                "ok": true,
+                "detail": "مذكورة"
+              },
+              {
+                "key": "contact",
+                "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+                "ok": true,
+                "detail": "متوفر"
+              },
+              {
+                "key": "description60",
+                "label": "وصف حقيقي ≥60 حرفاً",
+                "ok": true,
+                "detail": "214 حرفاً"
+              },
+              {
+                "key": "fresh30",
+                "label": "تاريخ نشر حديث ≤30 يوماً",
+                "ok": true,
+                "detail": "منشور 2026-12-30"
+              }
+            ],
+            "decision": "held",
+            "reasons": [
+              "صور 1 فقط (المطلوب 3)"
+            ],
+            "admin_note": "بوابة الجودة v6.36.0 — محجوز: صور 1 فقط (المطلوب 3)"
+          },
+          {
+            "id": "6296365a-c64c-4479-9420-69899421bc66",
+            "title": "شقة مفروشة للايجار خور مكسر النصر",
+            "source_url": "https://ye.alaqarya.com/ar/offers/20673",
+            "category": "real_estate",
+            "price": 900,
+            "currency": "SAR",
+            "city": "عدن",
+            "image_ok": true,
+            "checks": [
+              {
+                "key": "image",
+                "label": "صورة صالحة واحدة على الأقل",
+                "ok": true,
+                "detail": "صورة موجودة"
+              },
+              {
+                "key": "description",
+                "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+                "ok": false,
+                "detail": "الوصف مكرر للعنوان"
+              },
+              {
+                "key": "title",
+                "label": "عنوان عربي وصفي",
+                "ok": true,
+                "detail": "شقة مفروشة للايجار خور مكسر النصر"
+              },
+              {
+                "key": "price",
+                "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+                "ok": true,
+                "detail": "900 SAR ضمن النطاق (general)"
+              },
+              {
+                "key": "duplicate",
+                "label": "لا تكرار مع منشور قائم",
+                "ok": true,
+                "detail": "لا تكرار"
+              },
+              {
+                "key": "images3",
+                "label": "3 صور حقيقية على الأقل",
+                "ok": false,
+                "detail": "صور 1 فقط (المطلوب 3)"
+              },
+              {
+                "key": "district",
+                "label": "المدينة والحي محددان",
+                "ok": true,
+                "detail": "الحي: خور مكسر"
+              },
+              {
+                "key": "propertyType",
+                "label": "نوع العقار محدد",
+                "ok": true,
+                "detail": "شقق"
+              },
+              {
+                "key": "purpose",
+                "label": "الغرض بيع أو إيجار",
+                "ok": true,
+                "detail": "محدد"
+              },
+              {
+                "key": "area",
+                "label": "المساحة بالمتر أو اللبنة",
+                "ok": true,
+                "detail": "مذكورة"
+              },
+              {
+                "key": "contact",
+                "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+                "ok": true,
+                "detail": "متوفر"
+              },
+              {
+                "key": "description60",
+                "label": "وصف حقيقي ≥60 حرفاً",
+                "ok": false,
+                "detail": "وصف 65 حرفاً فقط (المطلوب 60)"
+              },
+              {
+                "key": "fresh30",
+                "label": "تاريخ نشر حديث ≤30 يوماً",
+                "ok": true,
+                "detail": "منشور 2026-12-30"
+              }
+            ],
+            "decision": "held",
+            "reasons": [
+              "الوصف مكرر للعنوان",
+              "صور 1 فقط (المطلوب 3)",
+              "وصف 65 حرفاً فقط (المطلوب 60)"
+            ],
+            "admin_note": "بوابة الجودة v6.36.0 — محجوز: الوصف مكرر للعنوان، صور 1 فقط (المطلوب 3)، وصف 65 حرفاً فقط (المطلوب 60)"
+          },
+          {
+            "id": "c3ecabd9-caf5-47a2-999c-1cb77e934713",
+            "title": "شقة للإيجار",
+            "source_url": "https://ye.alaqarya.com/ar/offers/20674",
+            "category": "real_estate",
+            "price": 80000,
+            "currency": "YER",
+            "city": "صنعاء",
+            "image_ok": true,
+            "checks": [
+              {
+                "key": "image",
+                "label": "صورة صالحة واحدة على الأقل",
+                "ok": true,
+                "detail": "صورة موجودة"
+              },
+              {
+                "key": "description",
+                "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+                "ok": false,
+                "detail": "الوصف مكرر للعنوان"
+              },
+              {
+                "key": "title",
+                "label": "عنوان عربي وصفي",
+                "ok": true,
+                "detail": "شقة للإيجار"
+              },
+              {
+                "key": "price",
+                "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+                "ok": true,
+                "detail": "80,000 YER ضمن النطاق (general)"
+              },
+              {
+                "key": "duplicate",
+                "label": "لا تكرار مع منشور قائم",
+                "ok": true,
+                "detail": "لا تكرار"
+              },
+              {
+                "key": "images3",
+                "label": "3 صور حقيقية على الأقل",
+                "ok": false,
+                "detail": "صور 1 فقط (المطلوب 3)"
+              },
+              {
+                "key": "district",
+                "label": "المدينة والحي محددان",
+                "ok": true,
+                "detail": "الحي: سنحان وبني بهلول"
+              },
+              {
+                "key": "propertyType",
+                "label": "نوع العقار محدد",
+                "ok": true,
+                "detail": "شقق"
+              },
+              {
+                "key": "purpose",
+                "label": "الغرض بيع أو إيجار",
+                "ok": true,
+                "detail": "محدد"
+              },
+              {
+                "key": "area",
+                "label": "المساحة بالمتر أو اللبنة",
+                "ok": true,
+                "detail": "مذكورة"
+              },
+              {
+                "key": "contact",
+                "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+                "ok": true,
+                "detail": "متوفر"
+              },
+              {
+                "key": "description60",
+                "label": "وصف حقيقي ≥60 حرفاً",
+                "ok": false,
+                "detail": "وصف 165 حرفاً فقط (المطلوب 60)"
+              },
+              {
+                "key": "fresh30",
+                "label": "تاريخ نشر حديث ≤30 يوماً",
+                "ok": true,
+                "detail": "منشور 2026-12-30"
+              }
+            ],
+            "decision": "held",
+            "reasons": [
+              "الوصف مكرر للعنوان",
+              "صور 1 فقط (المطلوب 3)",
+              "وصف 165 حرفاً فقط (المطلوب 60)"
+            ],
+            "admin_note": "بوابة الجودة v6.36.0 — محجوز: الوصف مكرر للعنوان، صور 1 فقط (المطلوب 3)، وصف 165 حرفاً فقط (المطلوب 60)"
+          },
+          {
+            "id": "0f332525-72bb-406d-9684-870ded51bd99",
+            "title": "أرض سكنية للبيع – عبس، محافظة حجة",
+            "source_url": "https://ye.alaqarya.com/ar/offers/20656",
+            "category": "real_estate",
+            "price": 4500000,
+            "currency": "YER",
+            "city": "حجة",
+            "image_ok": true,
+            "checks": [
+              {
+                "key": "image",
+                "label": "صورة صالحة واحدة على الأقل",
+                "ok": true,
+                "detail": "صورة موجودة"
+              },
+              {
+                "key": "description",
+                "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+                "ok": true,
+                "detail": "212 حرفاً"
               },
               {
                 "key": "title",
@@ -313,7 +1292,7 @@
                 "key": "propertyType",
                 "label": "نوع العقار محدد",
                 "ok": true,
-                "detail": "أراضٍ/مزارع"
+                "detail": "أرض"
               },
               {
                 "key": "purpose",
@@ -324,8 +1303,8 @@
               {
                 "key": "area",
                 "label": "المساحة بالمتر أو اللبنة",
-                "ok": true,
-                "detail": "مذكورة"
+                "ok": false,
+                "detail": "المساحة مفقودة"
               },
               {
                 "key": "contact",
@@ -336,8 +1315,8 @@
               {
                 "key": "description60",
                 "label": "وصف حقيقي ≥60 حرفاً",
-                "ok": false,
-                "detail": "وصف 246 حرفاً فقط (المطلوب 60)"
+                "ok": true,
+                "detail": "212 حرفاً"
               },
               {
                 "key": "fresh30",
@@ -348,11 +1327,10 @@
             ],
             "decision": "held",
             "reasons": [
-              "الوصف مكرر للعنوان",
               "السعر 4,500,000 YER خارج النطاق المعقول (5,000,000–50,000,000,000 YER) — فئة general",
-              "وصف 246 حرفاً فقط (المطلوب 60)"
+              "المساحة مفقودة"
             ],
-            "admin_note": "بوابة الجودة v6.36.0 — محجوز: الوصف مكرر للعنوان، السعر 4,500,000 YER خارج النطاق المعقول (5,000,000–50,000,000,000 YER) — فئة general، وصف 246 حرفاً فقط (المطلوب 60)"
+            "admin_note": "بوابة الجودة v6.36.0 — محجوز: السعر 4,500,000 YER خارج النطاق المعقول (5,000,000–50,000,000,000 YER) — فئة general، المساحة مفقودة"
           },
           {
             "id": "0721427c-a108-482d-955a-9ce11ee8cc1d",
@@ -640,99 +1618,6 @@
               "وصف 17 حرفاً فقط (المطلوب 60)"
             ],
             "admin_note": "بوابة الجودة v6.36.0 — محجوز: الوصف أقصر من 40 حرفاً، صور 1 فقط (المطلوب 3)، وصف 17 حرفاً فقط (المطلوب 60)"
-          },
-          {
-            "id": "17e558c3-dc67-420f-b325-d4a06e4fa30d",
-            "title": "#شقة ⁦⁦VIP⁩⁩ مفروشة للإيجار — عدن، المنصورة شارع التسعين قرب مطعم الشرق الأوسط ⁦⁦2⁩⁩,⁦⁦900⁩⁩ ريال سعودي شهريا",
-            "source_url": "https://ye.alaqarya.com/ar/offers/20660",
-            "category": "real_estate",
-            "price": 2900,
-            "currency": "SAR",
-            "city": "عدن",
-            "image_ok": true,
-            "checks": [
-              {
-                "key": "image",
-                "label": "صورة صالحة واحدة على الأقل",
-                "ok": true,
-                "detail": "صورة موجودة"
-              },
-              {
-                "key": "description",
-                "label": "وصف حقيقي لا يقل عن 40 حرفاً",
-                "ok": true,
-                "detail": "601 حرفاً"
-              },
-              {
-                "key": "title",
-                "label": "عنوان عربي وصفي",
-                "ok": true,
-                "detail": "#شقة ⁦⁦VIP⁩⁩ مفروشة للإيجار — عدن، المنصورة شارع التسعين قرب مطعم الشرق الأوسط ⁦"
-              },
-              {
-                "key": "price",
-                "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
-                "ok": true,
-                "detail": "2,900 SAR ضمن النطاق (general)"
-              },
-              {
-                "key": "duplicate",
-                "label": "لا تكرار مع منشور قائم",
-                "ok": true,
-                "detail": "لا تكرار"
-              },
-              {
-                "key": "images3",
-                "label": "3 صور حقيقية على الأقل",
-                "ok": true,
-                "detail": "4 صور"
-              },
-              {
-                "key": "district",
-                "label": "المدينة والحي محددان",
-                "ok": true,
-                "detail": "الحي: المنصوره"
-              },
-              {
-                "key": "propertyType",
-                "label": "نوع العقار محدد",
-                "ok": true,
-                "detail": "شقق"
-              },
-              {
-                "key": "purpose",
-                "label": "الغرض بيع أو إيجار",
-                "ok": true,
-                "detail": "محدد"
-              },
-              {
-                "key": "area",
-                "label": "المساحة بالمتر أو اللبنة",
-                "ok": true,
-                "detail": "مذكورة"
-              },
-              {
-                "key": "contact",
-                "label": "رقم يمني صحيح أو رابط تواصل المصدر",
-                "ok": true,
-                "detail": "متوفر"
-              },
-              {
-                "key": "description60",
-                "label": "وصف حقيقي ≥60 حرفاً",
-                "ok": true,
-                "detail": "601 حرفاً"
-              },
-              {
-                "key": "fresh30",
-                "label": "تاريخ نشر حديث ≤30 يوماً",
-                "ok": true,
-                "detail": "منشور 2026-12-27"
-              }
-            ],
-            "decision": "published",
-            "reasons": [],
-            "admin_note": "بوابة الجودة v6.36.0 — اجتاز كل الشروط (عقار: معيار الاكتمال الثماني) (نشر تلقائي)"
           },
           {
             "id": "66cb8d96-7b8a-4993-ae59-3374eaa1c48f",
@@ -1113,99 +1998,6 @@
               "صور 1 فقط (المطلوب 3)"
             ],
             "admin_note": "بوابة الجودة v6.36.0 — محجوز: صور 1 فقط (المطلوب 3)"
-          },
-          {
-            "id": "d4852904-e8f9-4157-8633-888b93366ad3",
-            "title": "#شقة تمليك بنظام 15 سنه في مجمع البستان",
-            "source_url": "https://ye.alaqarya.com/ar/offers/20621",
-            "category": "real_estate",
-            "price": 90000,
-            "currency": "USD",
-            "city": "صنعاء",
-            "image_ok": true,
-            "checks": [
-              {
-                "key": "image",
-                "label": "صورة صالحة واحدة على الأقل",
-                "ok": true,
-                "detail": "صورة موجودة"
-              },
-              {
-                "key": "description",
-                "label": "وصف حقيقي لا يقل عن 40 حرفاً",
-                "ok": true,
-                "detail": "528 حرفاً"
-              },
-              {
-                "key": "title",
-                "label": "عنوان عربي وصفي",
-                "ok": true,
-                "detail": "#شقة تمليك بنظام 15 سنه في مجمع البستان"
-              },
-              {
-                "key": "price",
-                "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
-                "ok": true,
-                "detail": "90,000 USD ضمن النطاق (general)"
-              },
-              {
-                "key": "duplicate",
-                "label": "لا تكرار مع منشور قائم",
-                "ok": true,
-                "detail": "لا تكرار"
-              },
-              {
-                "key": "images3",
-                "label": "3 صور حقيقية على الأقل",
-                "ok": true,
-                "detail": "4 صور"
-              },
-              {
-                "key": "district",
-                "label": "المدينة والحي محددان",
-                "ok": true,
-                "detail": "الحي: بني مطر"
-              },
-              {
-                "key": "propertyType",
-                "label": "نوع العقار محدد",
-                "ok": true,
-                "detail": "شقق"
-              },
-              {
-                "key": "purpose",
-                "label": "الغرض بيع أو إيجار",
-                "ok": true,
-                "detail": "محدد"
-              },
-              {
-                "key": "area",
-                "label": "المساحة بالمتر أو اللبنة",
-                "ok": true,
-                "detail": "مذكورة"
-              },
-              {
-                "key": "contact",
-                "label": "رقم يمني صحيح أو رابط تواصل المصدر",
-                "ok": true,
-                "detail": "متوفر"
-              },
-              {
-                "key": "description60",
-                "label": "وصف حقيقي ≥60 حرفاً",
-                "ok": true,
-                "detail": "528 حرفاً"
-              },
-              {
-                "key": "fresh30",
-                "label": "تاريخ نشر حديث ≤30 يوماً",
-                "ok": true,
-                "detail": "منشور 2026-12-27"
-              }
-            ],
-            "decision": "published",
-            "reasons": [],
-            "admin_note": "بوابة الجودة v6.36.0 — اجتاز كل الشروط (عقار: معيار الاكتمال الثماني) (نشر تلقائي)"
           },
           {
             "id": "0fc3e3e0-5d78-42ec-821a-d32a3177a57e",
@@ -1981,27 +2773,20 @@
     "ok": true,
     "json": {
       "ok": true,
-      "run_id": "8d5c416d-a4de-4a36-9ab0-424bd1671f1a",
-      "claimed": 2,
-      "done": 2,
+      "run_id": "34ac5316-2afa-419f-a3bc-b5154b3089bf",
+      "claimed": 1,
+      "done": 1,
       "skipped": 0,
       "retried": 0,
       "failed": 0,
       "status": "ok",
       "results": [
         {
-          "id": "7f38c9fa-d28c-4464-9e96-3cc00e648e22",
+          "id": "d2089ddc-38e9-4b33-b367-c5afbd15a10a",
           "type": "telegram_publish",
           "outcome": "published",
-          "listing_id": "17e558c3-dc67-420f-b325-d4a06e4fa30d",
-          "message_id": 236
-        },
-        {
-          "id": "799a760e-14ba-4ec2-9585-aa805ad0323f",
-          "type": "telegram_publish",
-          "outcome": "published",
-          "listing_id": "d4852904-e8f9-4157-8633-888b93366ad3",
-          "message_id": 237
+          "listing_id": "2f9d2a76-be86-40e1-9718-922321f757b1",
+          "message_id": 244
         }
       ]
     },
@@ -2009,31 +2794,1315 @@
   },
   "rows": [
     {
+      "id": "2f9d2a76-be86-40e1-9718-922321f757b1",
+      "title": "بيت للبيع عرطة في صنعاء لبنتين على شارع 14 متر",
+      "status": "active",
+      "category": "real_estate",
+      "price": 22000000,
+      "currency": "YER",
+      "city": "صنعاء",
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2f9d2a76-be86-40e1-9718-922321f757b1/da777feb3df30400.webp",
+      "contact_phone": "+967775409517",
+      "source_name": "العقارية.كوم",
+      "source_url": "https://ye.alaqarya.com/ar/offers/20665",
+      "telegram_message_id": 244,
+      "telegram_published_at": "2026-12-30T23:27:39.277+00:00",
+      "admin_note": "بوابة الجودة v6.36.0 — اجتاز كل الشروط (عقار: معيار الاكتمال الثماني) (نشر تلقائي)",
+      "fields": {
+        "area": "2 لبنة صنعاني",
+        "city": "صنعاء",
+        "phone": "+967775409517",
+        "images": [
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2f9d2a76-be86-40e1-9718-922321f757b1/da777feb3df30400.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2f9d2a76-be86-40e1-9718-922321f757b1/d00ce83bbd48d763.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2f9d2a76-be86-40e1-9718-922321f757b1/ba8c505f3148ae35.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2f9d2a76-be86-40e1-9718-922321f757b1/9e853f032186098d.webp"
+        ],
+        "purpose": "للبيع",
+        "currency": "YER",
+        "district": "بني الحارث",
+        "imageUrl": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/2f9d2a76-be86-40e1-9718-922321f757b1/da777feb3df30400.webp",
+        "postedAt": "2026-12-28T09:48:00+03:00",
+        "fetchedAt": "2026-12-30T23:27:10.516Z",
+        "sourceUrl": "https://ye.alaqarya.com/ar/offers/20665",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "image",
+            "label": "صورة صالحة واحدة على الأقل",
+            "detail": "صورة موجودة"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+            "detail": "399 حرفاً"
+          },
+          {
+            "ok": true,
+            "key": "title",
+            "label": "عنوان عربي وصفي",
+            "detail": "بيت للبيع عرطة في صنعاء لبنتين على شارع 14 متر"
+          },
+          {
+            "ok": true,
+            "key": "price",
+            "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+            "detail": "22,000,000 YER ضمن النطاق (general)"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "لا تكرار مع منشور قائم",
+            "detail": "لا تكرار"
+          },
+          {
+            "ok": true,
+            "key": "images3",
+            "label": "3 صور حقيقية على الأقل",
+            "detail": "4 صور"
+          },
+          {
+            "ok": true,
+            "key": "district",
+            "label": "المدينة والحي محددان",
+            "detail": "الحي: بني الحارث"
+          },
+          {
+            "ok": true,
+            "key": "propertyType",
+            "label": "نوع العقار محدد",
+            "detail": "منازل/فلل/قصور"
+          },
+          {
+            "ok": true,
+            "key": "purpose",
+            "label": "الغرض بيع أو إيجار",
+            "detail": "محدد"
+          },
+          {
+            "ok": true,
+            "key": "area",
+            "label": "المساحة بالمتر أو اللبنة",
+            "detail": "مذكورة"
+          },
+          {
+            "ok": true,
+            "key": "contact",
+            "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+            "detail": "متوفر"
+          },
+          {
+            "ok": true,
+            "key": "description60",
+            "label": "وصف حقيقي ≥60 حرفاً",
+            "detail": "399 حرفاً"
+          },
+          {
+            "ok": true,
+            "key": "fresh30",
+            "label": "تاريخ نشر حديث ≤30 يوماً",
+            "detail": "منشور 2026-12-28"
+          }
+        ],
+        "sourcePage": "https://ye.alaqarya.com/ar/offers/20665",
+        "gateReasons": [],
+        "gateVersion": "v6.34.1",
+        "listingCode": "(20665)",
+        "phoneSource": "صفحة المصدر",
+        "priceSource": "بيانات المصدر (Nuxt)",
+        "propertyType": "منازل/فلل/قصور",
+        "gateCheckedAt": "2026-12-30T23:27:15.051Z",
+        "currencySource": "صفحة المصدر (بيانات Nuxt)",
+        "sourceCategory": "منازل/فلل/قصور",
+        "sourceAttribution": "العقارية.كوم — https://ye.alaqarya.com/ar/offers",
+        "sourceImagesCount": 4
+      },
+      "created_at": "2026-12-30T23:27:10.516+00:00",
+      "updated_at": "2026-12-30T23:27:39.869071+00:00"
+    },
+    {
+      "id": "ad77e74d-593a-4cbf-97a1-08431158d03d",
+      "title": "للبيع أرضية سكنية في الرباط الغربي – مدخل عدن",
+      "status": "pending_review",
+      "category": "real_estate",
+      "price": 80000,
+      "currency": "SAR",
+      "city": "لحج",
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/ad77e74d-593a-4cbf-97a1-08431158d03d/8c4489d95b36f1b0.webp",
+      "contact_phone": "+96716052999789",
+      "source_name": "العقارية.كوم",
+      "source_url": "https://ye.alaqarya.com/ar/offers/20666",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "بوابة الجودة v6.36.0 — محجوز: الوصف مكرر للعنوان، صور 1 فقط (المطلوب 3)، وصف 452 حرفاً فقط (المطلوب 60)",
+      "fields": {
+        "area": "200 متر مربع",
+        "city": "لحج",
+        "phone": "+96716052999789",
+        "images": [
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/ad77e74d-593a-4cbf-97a1-08431158d03d/8c4489d95b36f1b0.webp"
+        ],
+        "purpose": "للبيع",
+        "currency": "SAR",
+        "district": "تبن",
+        "imageUrl": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/ad77e74d-593a-4cbf-97a1-08431158d03d/8c4489d95b36f1b0.webp",
+        "postedAt": "2026-12-28T11:40:00+03:00",
+        "fetchedAt": "2026-12-30T23:26:50.840Z",
+        "sourceUrl": "https://ye.alaqarya.com/ar/offers/20666",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "image",
+            "label": "صورة صالحة واحدة على الأقل",
+            "detail": "صورة موجودة"
+          },
+          {
+            "ok": false,
+            "key": "description",
+            "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+            "detail": "الوصف مكرر للعنوان"
+          },
+          {
+            "ok": true,
+            "key": "title",
+            "label": "عنوان عربي وصفي",
+            "detail": "للبيع أرضية سكنية في الرباط الغربي – مدخل عدن"
+          },
+          {
+            "ok": true,
+            "key": "price",
+            "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+            "detail": "80,000 SAR ضمن النطاق (general)"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "لا تكرار مع منشور قائم",
+            "detail": "لا تكرار"
+          },
+          {
+            "ok": false,
+            "key": "images3",
+            "label": "3 صور حقيقية على الأقل",
+            "detail": "صور 1 فقط (المطلوب 3)"
+          },
+          {
+            "ok": true,
+            "key": "district",
+            "label": "المدينة والحي محددان",
+            "detail": "الحي: تبن"
+          },
+          {
+            "ok": true,
+            "key": "propertyType",
+            "label": "نوع العقار محدد",
+            "detail": "أراضٍ/مزارع"
+          },
+          {
+            "ok": true,
+            "key": "purpose",
+            "label": "الغرض بيع أو إيجار",
+            "detail": "محدد"
+          },
+          {
+            "ok": true,
+            "key": "area",
+            "label": "المساحة بالمتر أو اللبنة",
+            "detail": "مذكورة"
+          },
+          {
+            "ok": true,
+            "key": "contact",
+            "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+            "detail": "متوفر"
+          },
+          {
+            "ok": false,
+            "key": "description60",
+            "label": "وصف حقيقي ≥60 حرفاً",
+            "detail": "وصف 452 حرفاً فقط (المطلوب 60)"
+          },
+          {
+            "ok": true,
+            "key": "fresh30",
+            "label": "تاريخ نشر حديث ≤30 يوماً",
+            "detail": "منشور 2026-12-28"
+          }
+        ],
+        "sourcePage": "https://ye.alaqarya.com/ar/offers/20666",
+        "gateReasons": [
+          "الوصف مكرر للعنوان",
+          "صور 1 فقط (المطلوب 3)",
+          "وصف 452 حرفاً فقط (المطلوب 60)"
+        ],
+        "gateVersion": "v6.34.1",
+        "listingCode": "(20666)",
+        "phoneSource": "صفحة المصدر",
+        "priceSource": "بيانات المصدر (Nuxt)",
+        "propertyType": "أراضٍ/مزارع",
+        "gateCheckedAt": "2026-12-30T23:27:15.051Z",
+        "currencySource": "صفحة المصدر (بيانات Nuxt)",
+        "sourceCategory": "أراضٍ/مزارع",
+        "sourceAttribution": "العقارية.كوم — https://ye.alaqarya.com/ar/offers",
+        "sourceImagesCount": 1
+      },
+      "created_at": "2026-12-30T23:26:50.84+00:00",
+      "updated_at": "2026-12-30T23:27:18.680319+00:00"
+    },
+    {
+      "id": "1aa54b46-83ad-4abf-94ed-db63aeae7af5",
+      "title": "فلل إب فيلا فاخرة بتصميم عصري وأنيق للبيع",
+      "status": "pending_review",
+      "category": "real_estate",
+      "price": 800000,
+      "currency": "USD",
+      "city": "إب",
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/1aa54b46-83ad-4abf-94ed-db63aeae7af5/6c4cf4f73b73aaec.webp",
+      "contact_phone": "+967711680107",
+      "source_name": "العقارية.كوم",
+      "source_url": "https://ye.alaqarya.com/ar/offers/20667",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "بوابة الجودة v6.36.0 — محجوز: المساحة مفقودة",
+      "fields": {
+        "area": "11 قصبة إبي",
+        "city": "إب",
+        "phone": "+967711680107",
+        "images": [
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/1aa54b46-83ad-4abf-94ed-db63aeae7af5/6c4cf4f73b73aaec.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/1aa54b46-83ad-4abf-94ed-db63aeae7af5/9f70455447e68f5c.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/1aa54b46-83ad-4abf-94ed-db63aeae7af5/3994f1430e321247.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/1aa54b46-83ad-4abf-94ed-db63aeae7af5/58ce22b0e8e22f46.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/1aa54b46-83ad-4abf-94ed-db63aeae7af5/9eab25c0651dd0c6.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/1aa54b46-83ad-4abf-94ed-db63aeae7af5/b46a1c5f882bd07b.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/1aa54b46-83ad-4abf-94ed-db63aeae7af5/e2512ff6e7f89f23.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/1aa54b46-83ad-4abf-94ed-db63aeae7af5/16d01f9df22f2d31.webp"
+        ],
+        "purpose": "للبيع",
+        "currency": "USD",
+        "district": "إب",
+        "imageUrl": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/1aa54b46-83ad-4abf-94ed-db63aeae7af5/6c4cf4f73b73aaec.webp",
+        "postedAt": "2026-12-29T00:36:44+03:00",
+        "fetchedAt": "2026-12-30T23:26:45.058Z",
+        "sourceUrl": "https://ye.alaqarya.com/ar/offers/20667",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "image",
+            "label": "صورة صالحة واحدة على الأقل",
+            "detail": "صورة موجودة"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+            "detail": "579 حرفاً"
+          },
+          {
+            "ok": true,
+            "key": "title",
+            "label": "عنوان عربي وصفي",
+            "detail": "فلل إب فيلا فاخرة بتصميم عصري وأنيق للبيع"
+          },
+          {
+            "ok": true,
+            "key": "price",
+            "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+            "detail": "800,000 USD ضمن النطاق (general)"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "لا تكرار مع منشور قائم",
+            "detail": "لا تكرار"
+          },
+          {
+            "ok": true,
+            "key": "images3",
+            "label": "3 صور حقيقية على الأقل",
+            "detail": "8 صور"
+          },
+          {
+            "ok": true,
+            "key": "district",
+            "label": "المدينة والحي محددان",
+            "detail": "الحي: إب"
+          },
+          {
+            "ok": true,
+            "key": "propertyType",
+            "label": "نوع العقار محدد",
+            "detail": "منازل/فلل/قصور"
+          },
+          {
+            "ok": true,
+            "key": "purpose",
+            "label": "الغرض بيع أو إيجار",
+            "detail": "محدد"
+          },
+          {
+            "ok": false,
+            "key": "area",
+            "label": "المساحة بالمتر أو اللبنة",
+            "detail": "المساحة مفقودة"
+          },
+          {
+            "ok": true,
+            "key": "contact",
+            "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+            "detail": "متوفر"
+          },
+          {
+            "ok": true,
+            "key": "description60",
+            "label": "وصف حقيقي ≥60 حرفاً",
+            "detail": "579 حرفاً"
+          },
+          {
+            "ok": true,
+            "key": "fresh30",
+            "label": "تاريخ نشر حديث ≤30 يوماً",
+            "detail": "منشور 2026-12-29"
+          }
+        ],
+        "sourcePage": "https://ye.alaqarya.com/ar/offers/20667",
+        "gateReasons": [
+          "المساحة مفقودة"
+        ],
+        "gateVersion": "v6.34.1",
+        "listingCode": "(20667)",
+        "phoneSource": "صفحة المصدر",
+        "priceSource": "بيانات المصدر (Nuxt)",
+        "propertyType": "منازل/فلل/قصور",
+        "gateCheckedAt": "2026-12-30T23:27:15.051Z",
+        "currencySource": "صفحة المصدر (بيانات Nuxt)",
+        "sourceCategory": "منازل/فلل/قصور",
+        "sourceAttribution": "العقارية.كوم — https://ye.alaqarya.com/ar/offers",
+        "sourceImagesCount": 10
+      },
+      "created_at": "2026-12-30T23:26:45.058+00:00",
+      "updated_at": "2026-12-30T23:27:19.422877+00:00"
+    },
+    {
+      "id": "b631cc63-0b0d-4f2a-8553-2aa40091377b",
+      "title": "للبيع بيت عظم في الإنشاءات خلف سوبر مقاضي",
+      "status": "pending_review",
+      "category": "real_estate",
+      "price": 350,
+      "currency": "SAR",
+      "city": "حضرموت",
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/b631cc63-0b0d-4f2a-8553-2aa40091377b/1308e8cdac21817b.webp",
+      "contact_phone": "+967772813532",
+      "source_name": "العقارية.كوم",
+      "source_url": "https://ye.alaqarya.com/ar/offers/20668",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "بوابة الجودة v6.36.0 — محجوز: السعر 350 SAR خارج النطاق المعقول (35,000–350,000,000 SAR) — فئة general",
+      "fields": {
+        "area": "184 متر مربع",
+        "city": "حضرموت",
+        "phone": "+967772813532",
+        "images": [
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/b631cc63-0b0d-4f2a-8553-2aa40091377b/1308e8cdac21817b.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/b631cc63-0b0d-4f2a-8553-2aa40091377b/3895cf8043df1f3d.webp",
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/b631cc63-0b0d-4f2a-8553-2aa40091377b/8ecab5de03ee1b7f.webp"
+        ],
+        "purpose": "للبيع",
+        "currency": "SAR",
+        "district": "أرياف المكلا",
+        "imageUrl": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/b631cc63-0b0d-4f2a-8553-2aa40091377b/1308e8cdac21817b.webp",
+        "postedAt": "2026-12-29T14:07:31+03:00",
+        "fetchedAt": "2026-12-30T23:26:15.483Z",
+        "sourceUrl": "https://ye.alaqarya.com/ar/offers/20668",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "image",
+            "label": "صورة صالحة واحدة على الأقل",
+            "detail": "صورة موجودة"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+            "detail": "211 حرفاً"
+          },
+          {
+            "ok": true,
+            "key": "title",
+            "label": "عنوان عربي وصفي",
+            "detail": "للبيع بيت عظم في الإنشاءات خلف سوبر مقاضي"
+          },
+          {
+            "ok": false,
+            "key": "price",
+            "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+            "detail": "السعر 350 SAR خارج النطاق المعقول (35,000–350,000,000 SAR) — فئة general"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "لا تكرار مع منشور قائم",
+            "detail": "لا تكرار"
+          },
+          {
+            "ok": true,
+            "key": "images3",
+            "label": "3 صور حقيقية على الأقل",
+            "detail": "3 صور"
+          },
+          {
+            "ok": true,
+            "key": "district",
+            "label": "المدينة والحي محددان",
+            "detail": "الحي: أرياف المكلا"
+          },
+          {
+            "ok": true,
+            "key": "propertyType",
+            "label": "نوع العقار محدد",
+            "detail": "منازل/فلل/قصور"
+          },
+          {
+            "ok": true,
+            "key": "purpose",
+            "label": "الغرض بيع أو إيجار",
+            "detail": "محدد"
+          },
+          {
+            "ok": true,
+            "key": "area",
+            "label": "المساحة بالمتر أو اللبنة",
+            "detail": "مذكورة"
+          },
+          {
+            "ok": true,
+            "key": "contact",
+            "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+            "detail": "متوفر"
+          },
+          {
+            "ok": true,
+            "key": "description60",
+            "label": "وصف حقيقي ≥60 حرفاً",
+            "detail": "211 حرفاً"
+          },
+          {
+            "ok": true,
+            "key": "fresh30",
+            "label": "تاريخ نشر حديث ≤30 يوماً",
+            "detail": "منشور 2026-12-29"
+          }
+        ],
+        "sourcePage": "https://ye.alaqarya.com/ar/offers/20668",
+        "gateReasons": [
+          "السعر 350 SAR خارج النطاق المعقول (35,000–350,000,000 SAR) — فئة general"
+        ],
+        "gateVersion": "v6.34.1",
+        "listingCode": "(20668)",
+        "phoneSource": "صفحة المصدر",
+        "priceSource": "بيانات المصدر (Nuxt)",
+        "propertyType": "منازل/فلل/قصور",
+        "gateCheckedAt": "2026-12-30T23:27:15.051Z",
+        "currencySource": "صفحة المصدر (بيانات Nuxt)",
+        "sourceCategory": "منازل/فلل/قصور",
+        "sourceAttribution": "العقارية.كوم — https://ye.alaqarya.com/ar/offers",
+        "sourceImagesCount": 3
+      },
+      "created_at": "2026-12-30T23:26:15.483+00:00",
+      "updated_at": "2026-12-30T23:27:20.17662+00:00"
+    },
+    {
+      "id": "d0dee875-b2b2-405b-9d78-18d80c661cf2",
+      "title": "عمارة استثمارية للبيع",
+      "status": "pending_review",
+      "category": "real_estate",
+      "price": 480000,
+      "currency": "USD",
+      "city": "صنعاء",
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/d0dee875-b2b2-405b-9d78-18d80c661cf2/5c05da0b81c1a036.webp",
+      "contact_phone": "+967711876676",
+      "source_name": "العقارية.كوم",
+      "source_url": "https://ye.alaqarya.com/ar/offers/20669",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "بوابة الجودة v6.36.0 — محجوز: صور 1 فقط (المطلوب 3)",
+      "fields": {
+        "area": "7.5 لبنة صنعاني",
+        "city": "صنعاء",
+        "phone": "+967711876676",
+        "images": [
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/d0dee875-b2b2-405b-9d78-18d80c661cf2/5c05da0b81c1a036.webp"
+        ],
+        "purpose": "للبيع",
+        "currency": "USD",
+        "district": "سنحان وبني بهلول",
+        "imageUrl": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/d0dee875-b2b2-405b-9d78-18d80c661cf2/5c05da0b81c1a036.webp",
+        "postedAt": "2026-12-29T15:37:16+03:00",
+        "fetchedAt": "2026-12-30T23:26:01.000Z",
+        "sourceUrl": "https://ye.alaqarya.com/ar/offers/20669",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "image",
+            "label": "صورة صالحة واحدة على الأقل",
+            "detail": "صورة موجودة"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+            "detail": "861 حرفاً"
+          },
+          {
+            "ok": true,
+            "key": "title",
+            "label": "عنوان عربي وصفي",
+            "detail": "عمارة استثمارية للبيع"
+          },
+          {
+            "ok": true,
+            "key": "price",
+            "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+            "detail": "480,000 USD ضمن النطاق (general)"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "لا تكرار مع منشور قائم",
+            "detail": "لا تكرار"
+          },
+          {
+            "ok": false,
+            "key": "images3",
+            "label": "3 صور حقيقية على الأقل",
+            "detail": "صور 1 فقط (المطلوب 3)"
+          },
+          {
+            "ok": true,
+            "key": "district",
+            "label": "المدينة والحي محددان",
+            "detail": "الحي: سنحان وبني بهلول"
+          },
+          {
+            "ok": true,
+            "key": "propertyType",
+            "label": "نوع العقار محدد",
+            "detail": "عمائر/أبراج"
+          },
+          {
+            "ok": true,
+            "key": "purpose",
+            "label": "الغرض بيع أو إيجار",
+            "detail": "محدد"
+          },
+          {
+            "ok": true,
+            "key": "area",
+            "label": "المساحة بالمتر أو اللبنة",
+            "detail": "مذكورة"
+          },
+          {
+            "ok": true,
+            "key": "contact",
+            "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+            "detail": "متوفر"
+          },
+          {
+            "ok": true,
+            "key": "description60",
+            "label": "وصف حقيقي ≥60 حرفاً",
+            "detail": "861 حرفاً"
+          },
+          {
+            "ok": true,
+            "key": "fresh30",
+            "label": "تاريخ نشر حديث ≤30 يوماً",
+            "detail": "منشور 2026-12-29"
+          }
+        ],
+        "sourcePage": "https://ye.alaqarya.com/ar/offers/20669",
+        "gateReasons": [
+          "صور 1 فقط (المطلوب 3)"
+        ],
+        "gateVersion": "v6.34.1",
+        "listingCode": "(20669)",
+        "phoneSource": "صفحة المصدر",
+        "priceSource": "بيانات المصدر (Nuxt)",
+        "propertyType": "عمائر/أبراج",
+        "gateCheckedAt": "2026-12-30T23:27:15.051Z",
+        "currencySource": "صفحة المصدر (بيانات Nuxt)",
+        "sourceCategory": "عمائر/أبراج",
+        "sourceAttribution": "العقارية.كوم — https://ye.alaqarya.com/ar/offers",
+        "sourceImagesCount": 1
+      },
+      "created_at": "2026-12-30T23:26:01+00:00",
+      "updated_at": "2026-12-30T23:27:20.487238+00:00"
+    },
+    {
+      "id": "277c11d2-3730-4410-ad5a-2352d8f4039c",
+      "title": "هنجر باالحديده للايجار مساحة 950 متر خلف شارع شمسان جوار جامع الحاشدي ...",
+      "status": "pending_review",
+      "category": "real_estate",
+      "price": 1500,
+      "currency": "USD",
+      "city": "الحديدة",
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/277c11d2-3730-4410-ad5a-2352d8f4039c/3626b0aab53b3d92.webp",
+      "contact_phone": null,
+      "source_name": "العقارية.كوم",
+      "source_url": "https://ye.alaqarya.com/ar/offers/20670",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "بوابة الجودة v6.36.0 — محجوز: صور 1 فقط (المطلوب 3)",
+      "fields": {
+        "area": "1000 متر مربع",
+        "city": "الحديدة",
+        "images": [
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/277c11d2-3730-4410-ad5a-2352d8f4039c/3626b0aab53b3d92.webp"
+        ],
+        "purpose": "للإيجار",
+        "currency": "USD",
+        "district": "الحالي",
+        "imageUrl": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/277c11d2-3730-4410-ad5a-2352d8f4039c/3626b0aab53b3d92.webp",
+        "postedAt": "2026-12-29T16:48:32+03:00",
+        "fetchedAt": "2026-12-30T23:25:55.671Z",
+        "sourceUrl": "https://ye.alaqarya.com/ar/offers/20670",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "image",
+            "label": "صورة صالحة واحدة على الأقل",
+            "detail": "صورة موجودة"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+            "detail": "68 حرفاً"
+          },
+          {
+            "ok": true,
+            "key": "title",
+            "label": "عنوان عربي وصفي",
+            "detail": "هنجر باالحديده للايجار مساحة 950 متر خلف شارع شمسان جوار جامع الحاشدي ..."
+          },
+          {
+            "ok": true,
+            "key": "price",
+            "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+            "detail": "1,500 USD ضمن النطاق (general)"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "لا تكرار مع منشور قائم",
+            "detail": "لا تكرار"
+          },
+          {
+            "ok": false,
+            "key": "images3",
+            "label": "3 صور حقيقية على الأقل",
+            "detail": "صور 1 فقط (المطلوب 3)"
+          },
+          {
+            "ok": true,
+            "key": "district",
+            "label": "المدينة والحي محددان",
+            "detail": "الحي: الحالي"
+          },
+          {
+            "ok": true,
+            "key": "propertyType",
+            "label": "نوع العقار محدد",
+            "detail": "مستودعات/مخازن"
+          },
+          {
+            "ok": true,
+            "key": "purpose",
+            "label": "الغرض بيع أو إيجار",
+            "detail": "محدد"
+          },
+          {
+            "ok": true,
+            "key": "area",
+            "label": "المساحة بالمتر أو اللبنة",
+            "detail": "مذكورة"
+          },
+          {
+            "ok": true,
+            "key": "contact",
+            "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+            "detail": "متوفر"
+          },
+          {
+            "ok": true,
+            "key": "description60",
+            "label": "وصف حقيقي ≥60 حرفاً",
+            "detail": "68 حرفاً"
+          },
+          {
+            "ok": true,
+            "key": "fresh30",
+            "label": "تاريخ نشر حديث ≤30 يوماً",
+            "detail": "منشور 2026-12-29"
+          }
+        ],
+        "sourcePage": "https://ye.alaqarya.com/ar/offers/20670",
+        "gateReasons": [
+          "صور 1 فقط (المطلوب 3)"
+        ],
+        "gateVersion": "v6.34.1",
+        "listingCode": "(20670)",
+        "priceSource": "بيانات المصدر (Nuxt)",
+        "propertyType": "مستودعات/مخازن",
+        "gateCheckedAt": "2026-12-30T23:27:15.051Z",
+        "currencySource": "صفحة المصدر (بيانات Nuxt)",
+        "sourceCategory": "مستودعات/مخازن",
+        "sourceAttribution": "العقارية.كوم — https://ye.alaqarya.com/ar/offers",
+        "sourceImagesCount": 1
+      },
+      "created_at": "2026-12-30T23:25:55.671+00:00",
+      "updated_at": "2026-12-30T23:27:20.782756+00:00"
+    },
+    {
+      "id": "6d7b9674-9130-4626-bb42-11e47d278bcd",
+      "title": "شقق جديدة للإيجار تشطيبات سوبر لوكس",
+      "status": "pending_review",
+      "category": "real_estate",
+      "price": 150000,
+      "currency": "YER",
+      "city": "صنعاء",
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/6d7b9674-9130-4626-bb42-11e47d278bcd/cc439f0882bc62bf.webp",
+      "contact_phone": "+967782944446",
+      "source_name": "العقارية.كوم",
+      "source_url": "https://ye.alaqarya.com/ar/offers/20671",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "بوابة الجودة v6.36.0 — محجوز: صور 1 فقط (المطلوب 3)",
+      "fields": {
+        "area": "220 متر مربع",
+        "city": "صنعاء",
+        "phone": "+967782944446",
+        "images": [
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/6d7b9674-9130-4626-bb42-11e47d278bcd/cc439f0882bc62bf.webp"
+        ],
+        "purpose": "للإيجار",
+        "currency": "YER",
+        "district": "سنحان وبني بهلول",
+        "imageUrl": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/6d7b9674-9130-4626-bb42-11e47d278bcd/cc439f0882bc62bf.webp",
+        "postedAt": "2026-12-29T16:50:44+03:00",
+        "fetchedAt": "2026-12-30T23:25:50.333Z",
+        "sourceUrl": "https://ye.alaqarya.com/ar/offers/20671",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "image",
+            "label": "صورة صالحة واحدة على الأقل",
+            "detail": "صورة موجودة"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+            "detail": "159 حرفاً"
+          },
+          {
+            "ok": true,
+            "key": "title",
+            "label": "عنوان عربي وصفي",
+            "detail": "شقق جديدة للإيجار تشطيبات سوبر لوكس"
+          },
+          {
+            "ok": true,
+            "key": "price",
+            "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+            "detail": "150,000 YER ضمن النطاق (general)"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "لا تكرار مع منشور قائم",
+            "detail": "لا تكرار"
+          },
+          {
+            "ok": false,
+            "key": "images3",
+            "label": "3 صور حقيقية على الأقل",
+            "detail": "صور 1 فقط (المطلوب 3)"
+          },
+          {
+            "ok": true,
+            "key": "district",
+            "label": "المدينة والحي محددان",
+            "detail": "الحي: سنحان وبني بهلول"
+          },
+          {
+            "ok": true,
+            "key": "propertyType",
+            "label": "نوع العقار محدد",
+            "detail": "شقق"
+          },
+          {
+            "ok": true,
+            "key": "purpose",
+            "label": "الغرض بيع أو إيجار",
+            "detail": "محدد"
+          },
+          {
+            "ok": true,
+            "key": "area",
+            "label": "المساحة بالمتر أو اللبنة",
+            "detail": "مذكورة"
+          },
+          {
+            "ok": true,
+            "key": "contact",
+            "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+            "detail": "متوفر"
+          },
+          {
+            "ok": true,
+            "key": "description60",
+            "label": "وصف حقيقي ≥60 حرفاً",
+            "detail": "159 حرفاً"
+          },
+          {
+            "ok": true,
+            "key": "fresh30",
+            "label": "تاريخ نشر حديث ≤30 يوماً",
+            "detail": "منشور 2026-12-29"
+          }
+        ],
+        "sourcePage": "https://ye.alaqarya.com/ar/offers/20671",
+        "gateReasons": [
+          "صور 1 فقط (المطلوب 3)"
+        ],
+        "gateVersion": "v6.34.1",
+        "listingCode": "(20671)",
+        "phoneSource": "صفحة المصدر",
+        "priceSource": "بيانات المصدر (Nuxt)",
+        "propertyType": "شقق",
+        "gateCheckedAt": "2026-12-30T23:27:15.051Z",
+        "currencySource": "صفحة المصدر (بيانات Nuxt)",
+        "sourceCategory": "شقق",
+        "sourceAttribution": "العقارية.كوم — https://ye.alaqarya.com/ar/offers",
+        "sourceImagesCount": 1
+      },
+      "created_at": "2026-12-30T23:25:50.333+00:00",
+      "updated_at": "2026-12-30T23:27:21.078362+00:00"
+    },
+    {
+      "id": "15c86e13-f3da-4563-b56e-88980535be5d",
+      "title": "محلات تجاريه للإيجار في صنعاء",
+      "status": "pending_review",
+      "category": "real_estate",
+      "price": 400000,
+      "currency": "YER",
+      "city": "صنعاء",
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/15c86e13-f3da-4563-b56e-88980535be5d/8d523b1440e5c5c6.webp",
+      "contact_phone": "+967771770130",
+      "source_name": "العقارية.كوم",
+      "source_url": "https://ye.alaqarya.com/ar/offers/20672",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "بوابة الجودة v6.36.0 — محجوز: صور 1 فقط (المطلوب 3)",
+      "fields": {
+        "area": "72 متر مربع",
+        "city": "صنعاء",
+        "phone": "+967771770130",
+        "images": [
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/15c86e13-f3da-4563-b56e-88980535be5d/8d523b1440e5c5c6.webp"
+        ],
+        "purpose": "للإيجار",
+        "currency": "YER",
+        "district": "الثورة",
+        "imageUrl": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/15c86e13-f3da-4563-b56e-88980535be5d/8d523b1440e5c5c6.webp",
+        "postedAt": "2026-12-30T16:36:46+03:00",
+        "fetchedAt": "2026-12-30T23:25:44.668Z",
+        "sourceUrl": "https://ye.alaqarya.com/ar/offers/20672",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "image",
+            "label": "صورة صالحة واحدة على الأقل",
+            "detail": "صورة موجودة"
+          },
+          {
+            "ok": true,
+            "key": "description",
+            "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+            "detail": "214 حرفاً"
+          },
+          {
+            "ok": true,
+            "key": "title",
+            "label": "عنوان عربي وصفي",
+            "detail": "محلات تجاريه للإيجار في صنعاء"
+          },
+          {
+            "ok": true,
+            "key": "price",
+            "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+            "detail": "400,000 YER ضمن النطاق (general)"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "لا تكرار مع منشور قائم",
+            "detail": "لا تكرار"
+          },
+          {
+            "ok": false,
+            "key": "images3",
+            "label": "3 صور حقيقية على الأقل",
+            "detail": "صور 1 فقط (المطلوب 3)"
+          },
+          {
+            "ok": true,
+            "key": "district",
+            "label": "المدينة والحي محددان",
+            "detail": "الحي: الثورة"
+          },
+          {
+            "ok": true,
+            "key": "propertyType",
+            "label": "نوع العقار محدد",
+            "detail": "محلات/معارض"
+          },
+          {
+            "ok": true,
+            "key": "purpose",
+            "label": "الغرض بيع أو إيجار",
+            "detail": "محدد"
+          },
+          {
+            "ok": true,
+            "key": "area",
+            "label": "المساحة بالمتر أو اللبنة",
+            "detail": "مذكورة"
+          },
+          {
+            "ok": true,
+            "key": "contact",
+            "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+            "detail": "متوفر"
+          },
+          {
+            "ok": true,
+            "key": "description60",
+            "label": "وصف حقيقي ≥60 حرفاً",
+            "detail": "214 حرفاً"
+          },
+          {
+            "ok": true,
+            "key": "fresh30",
+            "label": "تاريخ نشر حديث ≤30 يوماً",
+            "detail": "منشور 2026-12-30"
+          }
+        ],
+        "sourcePage": "https://ye.alaqarya.com/ar/offers/20672",
+        "gateReasons": [
+          "صور 1 فقط (المطلوب 3)"
+        ],
+        "gateVersion": "v6.34.1",
+        "listingCode": "(20672)",
+        "phoneSource": "صفحة المصدر",
+        "priceSource": "بيانات المصدر (Nuxt)",
+        "propertyType": "محلات/معارض",
+        "gateCheckedAt": "2026-12-30T23:27:15.051Z",
+        "currencySource": "صفحة المصدر (بيانات Nuxt)",
+        "sourceCategory": "محلات/معارض",
+        "sourceAttribution": "العقارية.كوم — https://ye.alaqarya.com/ar/offers",
+        "sourceImagesCount": 1
+      },
+      "created_at": "2026-12-30T23:25:44.668+00:00",
+      "updated_at": "2026-12-30T23:27:21.824378+00:00"
+    },
+    {
+      "id": "6296365a-c64c-4479-9420-69899421bc66",
+      "title": "شقة مفروشة للايجار خور مكسر النصر",
+      "status": "pending_review",
+      "category": "real_estate",
+      "price": 900,
+      "currency": "SAR",
+      "city": "عدن",
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/6296365a-c64c-4479-9420-69899421bc66/73ebbedf2cc36d44.webp",
+      "contact_phone": "+967772028519",
+      "source_name": "العقارية.كوم",
+      "source_url": "https://ye.alaqarya.com/ar/offers/20673",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "بوابة الجودة v6.36.0 — محجوز: الوصف مكرر للعنوان، صور 1 فقط (المطلوب 3)، وصف 65 حرفاً فقط (المطلوب 60)",
+      "fields": {
+        "area": "180 متر مربع",
+        "city": "عدن",
+        "phone": "+967772028519",
+        "images": [
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/6296365a-c64c-4479-9420-69899421bc66/73ebbedf2cc36d44.webp"
+        ],
+        "purpose": "للإيجار",
+        "currency": "SAR",
+        "district": "خور مكسر",
+        "imageUrl": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/6296365a-c64c-4479-9420-69899421bc66/73ebbedf2cc36d44.webp",
+        "postedAt": "2026-12-30T16:43:28+03:00",
+        "fetchedAt": "2026-12-30T23:25:39.419Z",
+        "sourceUrl": "https://ye.alaqarya.com/ar/offers/20673",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "image",
+            "label": "صورة صالحة واحدة على الأقل",
+            "detail": "صورة موجودة"
+          },
+          {
+            "ok": false,
+            "key": "description",
+            "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+            "detail": "الوصف مكرر للعنوان"
+          },
+          {
+            "ok": true,
+            "key": "title",
+            "label": "عنوان عربي وصفي",
+            "detail": "شقة مفروشة للايجار خور مكسر النصر"
+          },
+          {
+            "ok": true,
+            "key": "price",
+            "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+            "detail": "900 SAR ضمن النطاق (general)"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "لا تكرار مع منشور قائم",
+            "detail": "لا تكرار"
+          },
+          {
+            "ok": false,
+            "key": "images3",
+            "label": "3 صور حقيقية على الأقل",
+            "detail": "صور 1 فقط (المطلوب 3)"
+          },
+          {
+            "ok": true,
+            "key": "district",
+            "label": "المدينة والحي محددان",
+            "detail": "الحي: خور مكسر"
+          },
+          {
+            "ok": true,
+            "key": "propertyType",
+            "label": "نوع العقار محدد",
+            "detail": "شقق"
+          },
+          {
+            "ok": true,
+            "key": "purpose",
+            "label": "الغرض بيع أو إيجار",
+            "detail": "محدد"
+          },
+          {
+            "ok": true,
+            "key": "area",
+            "label": "المساحة بالمتر أو اللبنة",
+            "detail": "مذكورة"
+          },
+          {
+            "ok": true,
+            "key": "contact",
+            "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+            "detail": "متوفر"
+          },
+          {
+            "ok": false,
+            "key": "description60",
+            "label": "وصف حقيقي ≥60 حرفاً",
+            "detail": "وصف 65 حرفاً فقط (المطلوب 60)"
+          },
+          {
+            "ok": true,
+            "key": "fresh30",
+            "label": "تاريخ نشر حديث ≤30 يوماً",
+            "detail": "منشور 2026-12-30"
+          }
+        ],
+        "sourcePage": "https://ye.alaqarya.com/ar/offers/20673",
+        "gateReasons": [
+          "الوصف مكرر للعنوان",
+          "صور 1 فقط (المطلوب 3)",
+          "وصف 65 حرفاً فقط (المطلوب 60)"
+        ],
+        "gateVersion": "v6.34.1",
+        "listingCode": "(20673)",
+        "phoneSource": "صفحة المصدر",
+        "priceSource": "بيانات المصدر (Nuxt)",
+        "propertyType": "شقق",
+        "gateCheckedAt": "2026-12-30T23:27:15.051Z",
+        "currencySource": "صفحة المصدر (بيانات Nuxt)",
+        "sourceCategory": "شقق",
+        "sourceAttribution": "العقارية.كوم — https://ye.alaqarya.com/ar/offers",
+        "sourceImagesCount": 1
+      },
+      "created_at": "2026-12-30T23:25:39.419+00:00",
+      "updated_at": "2026-12-30T23:27:22.565838+00:00"
+    },
+    {
+      "id": "c3ecabd9-caf5-47a2-999c-1cb77e934713",
+      "title": "شقة للإيجار",
+      "status": "pending_review",
+      "category": "real_estate",
+      "price": 80000,
+      "currency": "YER",
+      "city": "صنعاء",
+      "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/c3ecabd9-caf5-47a2-999c-1cb77e934713/06910eeb088f0ccc.webp",
+      "contact_phone": "+967777287177",
+      "source_name": "العقارية.كوم",
+      "source_url": "https://ye.alaqarya.com/ar/offers/20674",
+      "telegram_message_id": null,
+      "telegram_published_at": null,
+      "admin_note": "بوابة الجودة v6.36.0 — محجوز: الوصف مكرر للعنوان، صور 1 فقط (المطلوب 3)، وصف 165 حرفاً فقط (المطلوب 60)",
+      "fields": {
+        "area": "80 متر مربع",
+        "city": "صنعاء",
+        "phone": "+967777287177",
+        "images": [
+          "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/c3ecabd9-caf5-47a2-999c-1cb77e934713/06910eeb088f0ccc.webp"
+        ],
+        "purpose": "للإيجار",
+        "currency": "YER",
+        "district": "سنحان وبني بهلول",
+        "imageUrl": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/c3ecabd9-caf5-47a2-999c-1cb77e934713/06910eeb088f0ccc.webp",
+        "postedAt": "2026-12-30T16:49:39+03:00",
+        "fetchedAt": "2026-12-30T23:25:34.403Z",
+        "sourceUrl": "https://ye.alaqarya.com/ar/offers/20674",
+        "gateChecks": [
+          {
+            "ok": true,
+            "key": "image",
+            "label": "صورة صالحة واحدة على الأقل",
+            "detail": "صورة موجودة"
+          },
+          {
+            "ok": false,
+            "key": "description",
+            "label": "وصف حقيقي لا يقل عن 40 حرفاً",
+            "detail": "الوصف مكرر للعنوان"
+          },
+          {
+            "ok": true,
+            "key": "title",
+            "label": "عنوان عربي وصفي",
+            "detail": "شقة للإيجار"
+          },
+          {
+            "ok": true,
+            "key": "price",
+            "label": "سعر موجود وضمن نطاق معقول لقسمه وعملته",
+            "detail": "80,000 YER ضمن النطاق (general)"
+          },
+          {
+            "ok": true,
+            "key": "duplicate",
+            "label": "لا تكرار مع منشور قائم",
+            "detail": "لا تكرار"
+          },
+          {
+            "ok": false,
+            "key": "images3",
+            "label": "3 صور حقيقية على الأقل",
+            "detail": "صور 1 فقط (المطلوب 3)"
+          },
+          {
+            "ok": true,
+            "key": "district",
+            "label": "المدينة والحي محددان",
+            "detail": "الحي: سنحان وبني بهلول"
+          },
+          {
+            "ok": true,
+            "key": "propertyType",
+            "label": "نوع العقار محدد",
+            "detail": "شقق"
+          },
+          {
+            "ok": true,
+            "key": "purpose",
+            "label": "الغرض بيع أو إيجار",
+            "detail": "محدد"
+          },
+          {
+            "ok": true,
+            "key": "area",
+            "label": "المساحة بالمتر أو اللبنة",
+            "detail": "مذكورة"
+          },
+          {
+            "ok": true,
+            "key": "contact",
+            "label": "رقم يمني صحيح أو رابط تواصل المصدر",
+            "detail": "متوفر"
+          },
+          {
+            "ok": false,
+            "key": "description60",
+            "label": "وصف حقيقي ≥60 حرفاً",
+            "detail": "وصف 165 حرفاً فقط (المطلوب 60)"
+          },
+          {
+            "ok": true,
+            "key": "fresh30",
+            "label": "تاريخ نشر حديث ≤30 يوماً",
+            "detail": "منشور 2026-12-30"
+          }
+        ],
+        "sourcePage": "https://ye.alaqarya.com/ar/offers/20674",
+        "gateReasons": [
+          "الوصف مكرر للعنوان",
+          "صور 1 فقط (المطلوب 3)",
+          "وصف 165 حرفاً فقط (المطلوب 60)"
+        ],
+        "gateVersion": "v6.34.1",
+        "listingCode": "(20674)",
+        "phoneSource": "صفحة المصدر",
+        "priceSource": "بيانات المصدر (Nuxt)",
+        "propertyType": "شقق",
+        "gateCheckedAt": "2026-12-30T23:27:15.051Z",
+        "currencySource": "صفحة المصدر (بيانات Nuxt)",
+        "sourceCategory": "شقق",
+        "sourceAttribution": "العقارية.كوم — https://ye.alaqarya.com/ar/offers",
+        "sourceImagesCount": 1
+      },
+      "created_at": "2026-12-30T23:25:34.403+00:00",
+      "updated_at": "2026-12-30T23:27:22.863339+00:00"
+    },
+    {
       "id": "0f332525-72bb-406d-9684-870ded51bd99",
       "title": "أرض سكنية للبيع – عبس، محافظة حجة",
       "status": "pending_review",
       "category": "real_estate",
       "price": 4500000,
       "currency": "YER",
-      "city": "حجة‎",
+      "city": "حجة",
       "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/0f332525-72bb-406d-9684-870ded51bd99/afbaad7ff80eeb4f.webp",
-      "contact_phone": "+967531153435",
+      "contact_phone": "+967711151392",
       "source_name": "العقارية.كوم",
       "source_url": "https://ye.alaqarya.com/ar/offers/20656",
       "telegram_message_id": null,
       "telegram_published_at": null,
-      "admin_note": "بوابة الجودة v6.36.0 — محجوز: الوصف مكرر للعنوان، السعر 4,500,000 YER خارج النطاق المعقول (5,000,000–50,000,000,000 YER) — فئة general، وصف 246 حرفاً فقط (المطلوب 60)",
+      "admin_note": "بوابة الجودة v6.36.0 — محجوز: السعر 4,500,000 YER خارج النطاق المعقول (5,000,000–50,000,000,000 YER) — فئة general، المساحة مفقودة",
       "fields": {
-        "area": "361 متر مربع",
+        "area": "361",
         "city": "حجة‎",
-        "phone": "+967531153435",
+        "phone": "+967711151392",
         "images": [
           "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/0f332525-72bb-406d-9684-870ded51bd99/afbaad7ff80eeb4f.webp",
           "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/0f332525-72bb-406d-9684-870ded51bd99/ca3ccf77b4b1a710.webp",
           "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/0f332525-72bb-406d-9684-870ded51bd99/a25912c0f98c1274.webp",
           "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/0f332525-72bb-406d-9684-870ded51bd99/cfbe87ad31490da1.webp"
         ],
-        "purpose": "للبيع",
+        "purpose": "sale",
         "currency": "YER",
         "district": "عبس",
         "imageUrl": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/0f332525-72bb-406d-9684-870ded51bd99/afbaad7ff80eeb4f.webp",
@@ -2048,10 +4117,10 @@
             "detail": "صورة موجودة"
           },
           {
-            "ok": false,
+            "ok": true,
             "key": "description",
             "label": "وصف حقيقي لا يقل عن 40 حرفاً",
-            "detail": "الوصف مكرر للعنوان"
+            "detail": "212 حرفاً"
           },
           {
             "ok": true,
@@ -2087,7 +4156,7 @@
             "ok": true,
             "key": "propertyType",
             "label": "نوع العقار محدد",
-            "detail": "أراضٍ/مزارع"
+            "detail": "أرض"
           },
           {
             "ok": true,
@@ -2096,10 +4165,10 @@
             "detail": "محدد"
           },
           {
-            "ok": true,
+            "ok": false,
             "key": "area",
             "label": "المساحة بالمتر أو اللبنة",
-            "detail": "مذكورة"
+            "detail": "المساحة مفقودة"
           },
           {
             "ok": true,
@@ -2108,10 +4177,10 @@
             "detail": "متوفر"
           },
           {
-            "ok": false,
+            "ok": true,
             "key": "description60",
             "label": "وصف حقيقي ≥60 حرفاً",
-            "detail": "وصف 246 حرفاً فقط (المطلوب 60)"
+            "detail": "212 حرفاً"
           },
           {
             "ok": true,
@@ -2122,23 +4191,22 @@
         ],
         "sourcePage": "https://ye.alaqarya.com/ar/offers/20656",
         "gateReasons": [
-          "الوصف مكرر للعنوان",
           "السعر 4,500,000 YER خارج النطاق المعقول (5,000,000–50,000,000,000 YER) — فئة general",
-          "وصف 246 حرفاً فقط (المطلوب 60)"
+          "المساحة مفقودة"
         ],
         "gateVersion": "v6.34.1",
         "listingCode": "(20656)",
-        "phoneSource": "صفحة المصدر",
-        "priceSource": "بيانات المصدر (Nuxt)",
-        "propertyType": "أراضٍ/مزارع",
-        "gateCheckedAt": "2026-12-28T01:33:58.048Z",
-        "currencySource": "صفحة المصدر (بيانات Nuxt)",
+        "phoneSource": "نص العنوان/الوصف",
+        "priceSource": "نص الإعلان",
+        "propertyType": "أرض",
+        "gateCheckedAt": "2026-12-30T23:27:15.051Z",
+        "currencySource": "نص الإعلان",
         "sourceCategory": "أراضٍ/مزارع",
         "sourceAttribution": "العقارية.كوم — https://ye.alaqarya.com/ar/offers",
         "sourceImagesCount": 4
       },
       "created_at": "2026-12-28T01:33:54.162+00:00",
-      "updated_at": "2026-12-28T01:34:00.086061+00:00"
+      "updated_at": "2026-12-30T23:27:23.156655+00:00"
     },
     {
       "id": "0721427c-a108-482d-955a-9ce11ee8cc1d",
@@ -2258,14 +4326,14 @@
         "phoneSource": "صفحة المصدر",
         "priceSource": "بيانات المصدر (Nuxt)",
         "propertyType": "شقق",
-        "gateCheckedAt": "2026-12-28T01:33:58.048Z",
+        "gateCheckedAt": "2026-12-30T23:27:15.051Z",
         "currencySource": "صفحة المصدر (بيانات Nuxt)",
         "sourceCategory": "شقق",
         "sourceAttribution": "العقارية.كوم — https://ye.alaqarya.com/ar/offers",
         "sourceImagesCount": 1
       },
       "created_at": "2026-12-28T01:33:43.497+00:00",
-      "updated_at": "2026-12-28T01:34:00.380643+00:00"
+      "updated_at": "2026-12-30T23:27:23.895803+00:00"
     },
     {
       "id": "ff9c9d2d-2995-485b-b7d2-1f44ad6e8961",
@@ -2385,14 +4453,14 @@
         "phoneSource": "صفحة المصدر",
         "priceSource": "بيانات المصدر (Nuxt)",
         "propertyType": "منازل/فلل/قصور",
-        "gateCheckedAt": "2026-12-28T01:33:58.048Z",
+        "gateCheckedAt": "2026-12-30T23:27:15.051Z",
         "currencySource": "صفحة المصدر (بيانات Nuxt)",
         "sourceCategory": "منازل/فلل/قصور",
         "sourceAttribution": "العقارية.كوم — https://ye.alaqarya.com/ar/offers",
         "sourceImagesCount": 1
       },
       "created_at": "2026-12-28T01:33:37.551+00:00",
-      "updated_at": "2026-12-28T01:34:00.659915+00:00"
+      "updated_at": "2026-12-30T23:27:24.191618+00:00"
     },
     {
       "id": "75477a12-dc5e-46da-8c48-55b2ea76a35d",
@@ -2514,14 +4582,14 @@
         "phoneSource": "صفحة المصدر",
         "priceSource": "بيانات المصدر (Nuxt)",
         "propertyType": "أراضٍ/مزارع",
-        "gateCheckedAt": "2026-12-28T01:33:58.048Z",
+        "gateCheckedAt": "2026-12-30T23:27:15.051Z",
         "currencySource": "صفحة المصدر (بيانات Nuxt)",
         "sourceCategory": "أراضٍ/مزارع",
         "sourceAttribution": "العقارية.كوم — https://ye.alaqarya.com/ar/offers",
         "sourceImagesCount": 1
       },
       "created_at": "2026-12-28T01:33:30.726+00:00",
-      "updated_at": "2026-12-28T01:34:00.94416+00:00"
+      "updated_at": "2026-12-30T23:27:24.964194+00:00"
     },
     {
       "id": "17e558c3-dc67-420f-b325-d4a06e4fa30d",
@@ -2537,9 +4605,9 @@
       "source_url": "https://ye.alaqarya.com/ar/offers/20660",
       "telegram_message_id": 236,
       "telegram_published_at": "2026-12-28T01:34:16.486+00:00",
-      "admin_note": "بوابة الجودة v6.36.0 — اجتاز كل الشروط (عقار: معيار الاكتمال الثماني) (نشر تلقائي)",
+      "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)",
       "fields": {
-        "area": "130 متر مربع",
+        "area": "130",
         "city": "عدن",
         "images": [
           "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/17e558c3-dc67-420f-b325-d4a06e4fa30d/dd75da273c8d4593.webp",
@@ -2547,9 +4615,9 @@
           "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/17e558c3-dc67-420f-b325-d4a06e4fa30d/a64ce8b00d1e4a40.webp",
           "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/17e558c3-dc67-420f-b325-d4a06e4fa30d/a634c6983a107547.webp"
         ],
-        "purpose": "للإيجار",
+        "purpose": "rent",
         "currency": "SAR",
-        "district": "المنصوره",
+        "district": "شارع التسعين",
         "imageUrl": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/17e558c3-dc67-420f-b325-d4a06e4fa30d/dd75da273c8d4593.webp",
         "postedAt": "2026-12-27T14:52:04+03:00",
         "fetchedAt": "2026-12-28T01:33:24.721Z",
@@ -2638,16 +4706,20 @@
         "gateReasons": [],
         "gateVersion": "v6.34.1",
         "listingCode": "(20660)",
-        "priceSource": "بيانات المصدر (Nuxt)",
-        "propertyType": "شقق",
+        "priceSource": "نص الإعلان",
+        "propertyType": "شقة",
         "gateCheckedAt": "2026-12-28T01:33:58.048Z",
-        "currencySource": "صفحة المصدر (بيانات Nuxt)",
+        "currencySource": "نص الإعلان",
         "sourceCategory": "شقق",
         "sourceAttribution": "العقارية.كوم — https://ye.alaqarya.com/ar/offers",
-        "sourceImagesCount": 4
+        "sourceImagesCount": 4,
+        "commissionOverride": {
+          "type": "percent",
+          "value": 5
+        }
       },
       "created_at": "2026-12-28T01:33:24.721+00:00",
-      "updated_at": "2026-12-28T01:34:16.639904+00:00"
+      "updated_at": "2026-12-30T21:40:00.263176+00:00"
     },
     {
       "id": "66cb8d96-7b8a-4993-ae59-3374eaa1c48f",
@@ -2767,14 +4839,14 @@
         "phoneSource": "صفحة المصدر",
         "priceSource": "بيانات المصدر (Nuxt)",
         "propertyType": "شقق",
-        "gateCheckedAt": "2026-12-28T01:33:58.048Z",
+        "gateCheckedAt": "2026-12-30T23:27:15.051Z",
         "currencySource": "صفحة المصدر (بيانات Nuxt)",
         "sourceCategory": "شقق",
         "sourceAttribution": "العقارية.كوم — https://ye.alaqarya.com/ar/offers",
         "sourceImagesCount": 1
       },
       "created_at": "2026-12-28T01:33:08.074+00:00",
-      "updated_at": "2026-12-28T01:34:01.924875+00:00"
+      "updated_at": "2026-12-30T23:27:25.271222+00:00"
     },
     {
       "id": "f8ddf0a3-837e-4bef-8d14-930eb3efb6de",
@@ -2894,14 +4966,14 @@
         "phoneSource": "صفحة المصدر",
         "priceSource": "بيانات المصدر (Nuxt)",
         "propertyType": "عمائر/أبراج",
-        "gateCheckedAt": "2026-12-28T01:33:58.048Z",
+        "gateCheckedAt": "2026-12-30T23:27:15.051Z",
         "currencySource": "صفحة المصدر (بيانات Nuxt)",
         "sourceCategory": "عمائر/أبراج",
         "sourceAttribution": "العقارية.كوم — https://ye.alaqarya.com/ar/offers",
         "sourceImagesCount": 1
       },
       "created_at": "2026-12-28T01:33:02.342+00:00",
-      "updated_at": "2026-12-28T01:34:02.209987+00:00"
+      "updated_at": "2026-12-30T23:27:26.012938+00:00"
     },
     {
       "id": "75e430c4-7bdc-4961-a853-24d3688878c8",
@@ -3021,14 +5093,14 @@
         "phoneSource": "صفحة المصدر",
         "priceSource": "بيانات المصدر (Nuxt)",
         "propertyType": "عمائر/أبراج",
-        "gateCheckedAt": "2026-12-28T01:33:58.048Z",
+        "gateCheckedAt": "2026-12-30T23:27:15.051Z",
         "currencySource": "صفحة المصدر (بيانات Nuxt)",
         "sourceCategory": "عمائر/أبراج",
         "sourceAttribution": "العقارية.كوم — https://ye.alaqarya.com/ar/offers",
         "sourceImagesCount": 1
       },
       "created_at": "2026-12-28T01:32:56.878+00:00",
-      "updated_at": "2026-12-28T01:34:02.665685+00:00"
+      "updated_at": "2026-12-30T23:27:26.296069+00:00"
     },
     {
       "id": "145c34a6-2a0a-4a36-b193-5ebf82982735",
@@ -3148,21 +5220,21 @@
         "phoneSource": "صفحة المصدر",
         "priceSource": "بيانات المصدر (Nuxt)",
         "propertyType": "عمائر/أبراج",
-        "gateCheckedAt": "2026-12-28T01:33:58.048Z",
+        "gateCheckedAt": "2026-12-30T23:27:15.051Z",
         "currencySource": "صفحة المصدر (بيانات Nuxt)",
         "sourceCategory": "عمائر/أبراج",
         "sourceAttribution": "العقارية.كوم — https://ye.alaqarya.com/ar/offers",
         "sourceImagesCount": 1
       },
       "created_at": "2026-12-28T01:32:51.01+00:00",
-      "updated_at": "2026-12-28T01:34:02.936749+00:00"
+      "updated_at": "2026-12-30T23:27:26.588356+00:00"
     },
     {
       "id": "d4852904-e8f9-4157-8633-888b93366ad3",
       "title": "#شقة تمليك بنظام 15 سنه في مجمع البستان",
       "status": "active",
       "category": "real_estate",
-      "price": 90000,
+      "price": 80000,
       "currency": "USD",
       "city": "صنعاء",
       "image_url": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/d4852904-e8f9-4157-8633-888b93366ad3/1c265d9758bca697.webp",
@@ -3171,9 +5243,9 @@
       "source_url": "https://ye.alaqarya.com/ar/offers/20621",
       "telegram_message_id": 237,
       "telegram_published_at": "2026-12-28T01:34:23.695+00:00",
-      "admin_note": "بوابة الجودة v6.36.0 — اجتاز كل الشروط (عقار: معيار الاكتمال الثماني) (نشر تلقائي)",
+      "admin_note": "بوابة الجودة — بانتظار المراجعة (الحجر مفعّل، لا نشر تلقائي)",
       "fields": {
-        "area": "150 متر مربع",
+        "area": "150",
         "city": "صنعاء",
         "images": [
           "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/d4852904-e8f9-4157-8633-888b93366ad3/1c265d9758bca697.webp",
@@ -3181,9 +5253,9 @@
           "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/d4852904-e8f9-4157-8633-888b93366ad3/e2de53351d31cb1f.webp",
           "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/d4852904-e8f9-4157-8633-888b93366ad3/66462987c1e26d4f.webp"
         ],
-        "purpose": "للبيع",
+        "purpose": "sale",
         "currency": "USD",
-        "district": "بني مطر",
+        "district": "حدة",
         "imageUrl": "https://yubjinfqrrikxpcuwdum.supabase.co/storage/v1/object/public/listing-images/d4852904-e8f9-4157-8633-888b93366ad3/1c265d9758bca697.webp",
         "postedAt": "2026-12-27T15:05:52+03:00",
         "fetchedAt": "2026-12-28T01:32:45.541Z",
@@ -3272,16 +5344,16 @@
         "gateReasons": [],
         "gateVersion": "v6.34.1",
         "listingCode": "(20621)",
-        "priceSource": "بيانات المصدر (Nuxt)",
-        "propertyType": "شقق",
+        "priceSource": "نص الإعلان",
+        "propertyType": "شقة",
         "gateCheckedAt": "2026-12-28T01:33:58.048Z",
-        "currencySource": "صفحة المصدر (بيانات Nuxt)",
+        "currencySource": "نص الإعلان",
         "sourceCategory": "شقق",
         "sourceAttribution": "العقارية.كوم — https://ye.alaqarya.com/ar/offers",
         "sourceImagesCount": 4
       },
       "created_at": "2026-12-28T01:32:45.541+00:00",
-      "updated_at": "2026-12-28T01:34:24.283977+00:00"
+      "updated_at": "2026-12-30T21:40:05.074315+00:00"
     },
     {
       "id": "0fc3e3e0-5d78-42ec-821a-d32a3177a57e",
@@ -3401,16 +5473,19 @@
         "phoneSource": "نص العنوان/الوصف",
         "priceSource": "نص الإعلان",
         "propertyType": "شقة",
-        "gateCheckedAt": "2026-12-28T01:33:58.048Z",
+        "gateCheckedAt": "2026-12-30T23:27:15.051Z",
         "currencySource": "غير محدد — لا عملة في النص ولا قاعدة للمصدر",
         "sourceCategory": "منازل/فلل/قصور",
+        "commissionStatus": "collected",
         "sourceAttribution": "العقارية.كوم — https://ye.alaqarya.com/ar/offers",
         "sourceImagesCount": 1,
         "priceReprocessedAt": "2026-12-27T19:15:18.592Z",
+        "commissionCollected": 2500000,
+        "commissionCollectedAt": "2026-12-28T02:29:13.368Z",
         "priceReprocessVersion": "v6.31.8"
       },
       "created_at": "2026-12-26T02:22:18.987+00:00",
-      "updated_at": "2026-12-28T01:34:04.405317+00:00"
+      "updated_at": "2026-12-30T23:27:26.857688+00:00"
     },
     {
       "id": "80a70758-dea5-452c-b04f-37af72535323",
@@ -3533,7 +5608,7 @@
         "phoneSource": "نص العنوان/الوصف",
         "priceSource": "غير محدد",
         "propertyType": "فيلا",
-        "gateCheckedAt": "2026-12-28T01:33:58.048Z",
+        "gateCheckedAt": "2026-12-30T23:27:15.051Z",
         "currencySource": "غير محدد — لا سعر في نص الإعلان",
         "sourceCategory": "منازل/فلل/قصور",
         "sourceAttribution": "العقارية.كوم — https://ye.alaqarya.com/ar/offers",
@@ -3542,7 +5617,7 @@
         "priceReprocessVersion": "v6.31.8"
       },
       "created_at": "2026-12-26T02:22:13.704+00:00",
-      "updated_at": "2026-12-28T01:34:05.11529+00:00"
+      "updated_at": "2026-12-30T23:27:27.57223+00:00"
     },
     {
       "id": "94f29fa0-2fa3-42ec-af10-3cbfbcf780ce",
@@ -3792,7 +5867,7 @@
         "phoneSource": "نص العنوان/الوصف",
         "priceSource": "غير محدد",
         "propertyType": "فيلا",
-        "gateCheckedAt": "2026-12-28T01:33:58.048Z",
+        "gateCheckedAt": "2026-12-30T23:27:15.051Z",
         "currencySource": "غير محدد — لا سعر في نص الإعلان",
         "sourceCategory": "منازل/فلل/قصور",
         "sourceAttribution": "العقارية.كوم — https://ye.alaqarya.com/ar/offers",
@@ -3801,7 +5876,7 @@
         "priceReprocessVersion": "v6.31.8"
       },
       "created_at": "2026-12-26T02:21:57.108+00:00",
-      "updated_at": "2026-12-28T01:34:05.386241+00:00"
+      "updated_at": "2026-12-30T23:27:27.860316+00:00"
     },
     {
       "id": "7c0734b7-3d0e-420c-9a8a-0fd5ef097692",
@@ -3924,7 +5999,7 @@
         "phoneSource": "نص العنوان/الوصف",
         "priceSource": "غير محدد",
         "propertyType": "فيلا",
-        "gateCheckedAt": "2026-12-28T01:33:58.048Z",
+        "gateCheckedAt": "2026-12-30T23:27:15.051Z",
         "currencySource": "غير محدد — لا سعر في نص الإعلان",
         "sourceCategory": "منازل/فلل/قصور",
         "sourceAttribution": "العقارية.كوم — https://ye.alaqarya.com/ar/offers",
@@ -3933,7 +6008,7 @@
         "priceReprocessVersion": "v6.31.8"
       },
       "created_at": "2026-12-26T02:21:50.877+00:00",
-      "updated_at": "2026-12-28T01:34:05.666084+00:00"
+      "updated_at": "2026-12-30T23:27:28.572883+00:00"
     },
     {
       "id": "1c70b10e-7cd2-4f9f-8c04-01de2e66cb07",
@@ -4055,7 +6130,7 @@
         "phoneSource": "نص العنوان/الوصف",
         "priceSource": "غير محدد",
         "propertyType": "شقة",
-        "gateCheckedAt": "2026-12-28T01:33:58.048Z",
+        "gateCheckedAt": "2026-12-30T23:27:15.051Z",
         "currencySource": "غير محدد — لا سعر في نص الإعلان",
         "sourceCategory": "عمائر/أبراج",
         "sourceAttribution": "العقارية.كوم — https://ye.alaqarya.com/ar/offers",
@@ -4064,7 +6139,7 @@
         "priceReprocessVersion": "v6.31.8"
       },
       "created_at": "2026-12-26T02:21:44.392+00:00",
-      "updated_at": "2026-12-28T01:34:06.374059+00:00"
+      "updated_at": "2026-12-30T23:27:29.295507+00:00"
     },
     {
       "id": "1c2bc953-02e0-401b-868c-f4c7f0901534",
@@ -4184,7 +6259,7 @@
         "phoneSource": "صفحة المصدر",
         "priceSource": "نص الإعلان",
         "propertyType": "عمائر/أبراج",
-        "gateCheckedAt": "2026-12-28T01:33:58.048Z",
+        "gateCheckedAt": "2026-12-30T23:27:15.051Z",
         "currencySource": "نص الإعلان",
         "sourceCategory": "عمائر/أبراج",
         "sourceAttribution": "العقارية.كوم — https://ye.alaqarya.com/ar/offers",
@@ -4193,7 +6268,7 @@
         "priceReprocessVersion": "v6.31.8"
       },
       "created_at": "2026-12-26T02:21:37.11+00:00",
-      "updated_at": "2026-12-28T01:34:06.679389+00:00"
+      "updated_at": "2026-12-30T23:27:30.034741+00:00"
     },
     {
       "id": "f262ebb5-bc43-49ff-b7c0-bd00ba19aad5",
@@ -4314,7 +6389,7 @@
         "phoneSource": "صفحة المصدر",
         "priceSource": "نص الإعلان",
         "propertyType": "منازل/فلل/قصور",
-        "gateCheckedAt": "2026-12-28T01:33:58.048Z",
+        "gateCheckedAt": "2026-12-30T23:27:15.051Z",
         "currencySource": "نص الإعلان",
         "sourceCategory": "منازل/فلل/قصور",
         "sourceAttribution": "العقارية.كوم — https://ye.alaqarya.com/ar/offers",
@@ -4323,7 +6398,7 @@
         "priceReprocessVersion": "v6.31.8"
       },
       "created_at": "2026-12-26T02:21:32.559+00:00",
-      "updated_at": "2026-12-28T01:34:06.951064+00:00"
+      "updated_at": "2026-12-30T23:27:30.758154+00:00"
     },
     {
       "id": "922ba9f4-4c0b-46c1-84b7-59534007acee",
@@ -4446,7 +6521,7 @@
         "priceSource": "غير محدد",
         "propertyType": "أرض",
         "v6319FixedAt": "2026-12-26T02:52:11.950Z",
-        "gateCheckedAt": "2026-12-28T01:33:58.048Z",
+        "gateCheckedAt": "2026-12-30T23:27:15.051Z",
         "currencySource": "غير محدد — لا سعر في نص الإعلان",
         "sourceCategory": "منازل/فلل/قصور",
         "sourceAttribution": "العقارية.كوم — https://ye.alaqarya.com/ar/offers",
@@ -4455,7 +6530,7 @@
         "priceReprocessVersion": "v6.31.8"
       },
       "created_at": "2026-12-26T02:21:25.436+00:00",
-      "updated_at": "2026-12-28T01:34:07.222232+00:00"
+      "updated_at": "2026-12-30T23:27:31.529011+00:00"
     },
     {
       "id": "1a62ce01-ac84-4f18-8186-1dec8aeec256",
@@ -4588,16 +6663,8 @@
   ],
   "live_checks": [
     {
-      "id": "17e558c3-dc67-420f-b325-d4a06e4fa30d",
-      "url": "https://vi-p-yemen.vercel.app/property/17e558c3-dc67-420f-b325-d4a06e4fa30d",
-      "http": 200,
-      "ok": true,
-      "bytes": 8750,
-      "has_root": true
-    },
-    {
-      "id": "d4852904-e8f9-4157-8633-888b93366ad3",
-      "url": "https://vi-p-yemen.vercel.app/property/d4852904-e8f9-4157-8633-888b93366ad3",
+      "id": "2f9d2a76-be86-40e1-9718-922321f757b1",
+      "url": "https://vi-p-yemen.vercel.app/property/2f9d2a76-be86-40e1-9718-922321f757b1",
       "http": 200,
       "ok": true,
       "bytes": 8750,
@@ -4605,6 +6672,32 @@
     }
   ],
   "ingest_logs": [
+    {
+      "run_at": "2026-12-30T23:26:54.811+00:00",
+      "source_id": "de349464-7e3e-43d9-bdd5-2d8734884e77",
+      "fetched": 15,
+      "inserted": 1,
+      "pending": 1,
+      "published": 0,
+      "rejected": 0,
+      "blocked": 0,
+      "skipped_duplicate": 10,
+      "telegram_posted": 0,
+      "error": null
+    },
+    {
+      "run_at": "2026-12-30T23:25:25.973+00:00",
+      "source_id": "de349464-7e3e-43d9-bdd5-2d8734884e77",
+      "fetched": 15,
+      "inserted": 9,
+      "pending": 9,
+      "published": 0,
+      "rejected": 0,
+      "blocked": 0,
+      "skipped_duplicate": 1,
+      "telegram_posted": 0,
+      "error": null
+    },
     {
       "run_at": "2026-12-28T01:32:25.58+00:00",
       "source_id": "de349464-7e3e-43d9-bdd5-2d8734884e77",
@@ -4708,32 +6801,6 @@
       "skipped_duplicate": 0,
       "telegram_posted": 0,
       "error": null
-    },
-    {
-      "run_at": "2026-12-23T20:31:10.018+00:00",
-      "source_id": "de349464-7e3e-43d9-bdd5-2d8734884e77",
-      "fetched": 16,
-      "inserted": 0,
-      "pending": 0,
-      "published": 0,
-      "rejected": 0,
-      "blocked": 0,
-      "skipped_duplicate": 0,
-      "telegram_posted": 0,
-      "error": null
-    },
-    {
-      "run_at": "2026-12-23T20:21:56.74+00:00",
-      "source_id": "de349464-7e3e-43d9-bdd5-2d8734884e77",
-      "fetched": 16,
-      "inserted": 0,
-      "pending": 0,
-      "published": 0,
-      "rejected": 0,
-      "blocked": 0,
-      "skipped_duplicate": 0,
-      "telegram_posted": 0,
-      "error": null
     }
   ],
   "error": null,
@@ -4747,7 +6814,7 @@
       "is_active": true,
       "fail_count": 0,
       "last_status": "no_items_http_200",
-      "last_run_at": "2026-12-27T23:16:58.684+00:00"
+      "last_run_at": "2026-12-28T08:49:28.423+00:00"
     },
     {
       "id": "de349464-7e3e-43d9-bdd5-2d8734884e77",
@@ -4756,7 +6823,7 @@
       "is_active": true,
       "fail_count": 0,
       "last_status": "alaqarya_parser_v6.40.0",
-      "last_run_at": "2026-12-28T01:32:25.58+00:00"
+      "last_run_at": "2026-12-30T23:26:54.811+00:00"
     }
   ]
 }
