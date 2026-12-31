@@ -99,6 +99,7 @@ export default function SettingsScreen() {
   const [rows, setRows] = useState([]);
   const [admins, setAdmins] = useState([]);
   const [cfg, setCfg] = useState({ maintenance_mode: false, maintenance_message: '', apkpure_url: '', play_url: '', appstore_url: '', update_message: '' });
+  const [ai, setAi] = useState({ enabled: false, model: 'gemini-3.5-flash-lite', daily_limit: '30', max_chars: '8000' });
   const [general, setGeneral] = useState({});
   const [newKey, setNewKey] = useState({ key: '', value: '' });
   const [editValues, setEditValues] = useState({});
@@ -175,8 +176,17 @@ export default function SettingsScreen() {
       const g = {};
       for (const f of [...CONTACT_FIELDS, ...SOCIAL_FIELDS]) g[f.key] = '';
       let appStores = [];
+      let aiCfg = { enabled: false, model: 'gemini-3.5-flash-lite', daily_limit: '30', max_chars: '8000' };
       for (const row of config) {
         const value = row.value;
+        if (row.key === 'ai_extract' && value && typeof value === 'object') {
+          aiCfg = {
+            enabled: value.enabled === true,
+            model: String(value.model || ''),
+            daily_limit: String(value.daily_limit ?? 30),
+            max_chars: String(value.max_chars ?? 8000),
+          };
+        }
         if (row.key === 'maintenance') { next.maintenance_mode = !!value?.enabled; next.maintenance_message = value?.message || ''; }
         if (row.key === 'store_links') { next.apkpure_url = value?.apkpure_url || ''; next.play_url = value?.play_url || ''; next.appstore_url = value?.appstore_url || ''; }
         if (row.key === 'update_message') next.update_message = value?.text || '';
@@ -188,6 +198,7 @@ export default function SettingsScreen() {
       setCfg(next);
       setGeneral(g);
       setStores(appStores);
+      setAi(aiCfg);
       setUsage(use.data || []);
       if (mir.error) setMirror({ error: String(mir.error.message || mir.error) });
       else setMirror({ rows: mir.data || [] });
@@ -214,6 +225,19 @@ export default function SettingsScreen() {
     await requireAdmin();
     for (const f of [...CONTACT_FIELDS, ...SOCIAL_FIELDS]) await upsert(f.key, String(general[f.key] || '').trim());
     Alert.alert('تم', 'تم حفظ بيانات التواصل والروابط.');
+    await load();
+  });
+
+  const saveAi = () => runAction(async () => {
+    const model = String(ai.model || '').trim();
+    const dailyLimit = Math.floor(Number(ai.daily_limit));
+    const maxChars = Math.floor(Number(ai.max_chars));
+    if (!model) { Alert.alert('تنبيه', 'اسم نموذج Poe مطلوب'); return; }
+    if (!Number.isFinite(dailyLimit) || dailyLimit < 1 || dailyLimit > 500) { Alert.alert('تنبيه', 'الحد اليومي يجب أن يكون بين 1 و500'); return; }
+    if (!Number.isFinite(maxChars) || maxChars < 200 || maxChars > 20000) { Alert.alert('تنبيه', 'أقصى طول للنص يجب أن يكون بين 200 و20000 حرف'); return; }
+    await requireAdmin();
+    await upsert('ai_extract', { enabled: !!ai.enabled, model, daily_limit: dailyLimit, max_chars: maxChars });
+    Alert.alert('تم', ai.enabled ? 'تم حفظ إعدادات الاستخراج وتفعيلها فوراً.' : 'تم حفظ إعدادات الاستخراج وإيقافها فوراً.');
     await load();
   });
 
@@ -700,6 +724,21 @@ export default function SettingsScreen() {
           </View>
 
           <TelegramCard />
+
+          <View style={ui.card}>
+            <View style={{ flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+              <Text style={ui.h2}>استخراج الإعلانات بالذكاء الاصطناعي (Poe)</Text>
+              <Switch value={!!ai.enabled} onValueChange={(v) => setAi((a) => ({ ...a, enabled: v }))} />
+            </View>
+            <Text style={[ui.muted, { marginBottom: 8 }]}>مفتاح الإيقاف يسري فوراً لأن دالة ai-extract-listing تقرأ هذا الإعداد في كل طلب. المفتاح POE_API_KEY يبقى في Supabase Secrets فقط.</Text>
+            <Text style={ui.label}>اسم النموذج على Poe</Text>
+            <TextInput style={ui.input} autoCapitalize="none" value={ai.model} onChangeText={(v) => setAi((a) => ({ ...a, model: v }))} placeholder="مثال: gemini-3.5-flash-lite" placeholderTextColor={C.textMuted} />
+            <Text style={ui.label}>الحد اليومي للطلبات لكل مشرف</Text>
+            <TextInput style={ui.input} keyboardType="numeric" value={ai.daily_limit} onChangeText={(v) => setAi((a) => ({ ...a, daily_limit: v }))} />
+            <Text style={ui.label}>أقصى طول لنص الإعلان (حرف)</Text>
+            <TextInput style={ui.input} keyboardType="numeric" value={ai.max_chars} onChangeText={(v) => setAi((a) => ({ ...a, max_chars: v }))} />
+            <Pressable onPress={saveAi} disabled={busy} style={ui.btnGold}><Text style={ui.btnGoldText}>{busy ? '...' : 'حفظ إعدادات الاستخراج'}</Text></Pressable>
+          </View>
 
           <View style={ui.card}>
             <Text style={ui.h2}>التكاملات الخارجية</Text>

@@ -466,6 +466,23 @@ const imagesOf = (l) => {
   return [];
 };
 
+// Turn a save error into a clear Arabic reason. The original technical text is
+// kept at the end so the admin (and support) can see what the server refused.
+function saveErrorText(e) {
+  const raw = String(e?.message || e || '').trim();
+  if (/row-level security|violates row-level|permission denied|not authorized|policy/i.test(raw)) {
+    return `رفضت قاعدة البيانات تعديل الإعلان (صلاحية RLS). تأكد أن حسابك مشرف نشط ثم أعد المحاولة. التفصيل: ${raw || 'RLS'}`;
+  }
+  if (/jwt|token|session|unauthorized|401/i.test(raw)) {
+    return `انتهت جلسة الدخول أو أنها غير صالحة. سجّل الخروج ثم ادخل من جديد وأعد المحاولة. التفصيل: ${raw || '401'}`;
+  }
+  if (/انتهت مهلة|تعذر الاتصال|Network request failed|fetch/i.test(raw)) {
+    return raw || 'تعذر الاتصال بالخادم. تحقق من الشبكة ثم أعد المحاولة.';
+  }
+  if (/لم يُحدَّث أي صف/.test(raw)) return raw;
+  return `تعذر حفظ التعديلات: ${raw || 'خطأ غير معروف من الخادم'}`;
+}
+
 function ListingsControl() {
   const [sub, setSub] = useState('list');
   const [rows, setRows] = useState([]);
@@ -479,12 +496,17 @@ function ListingsControl() {
   const [images, setImages] = useState([]);
   const [imgUrl, setImgUrl] = useState('');
   const [replaceIdx, setReplaceIdx] = useState(null);
+  const [aiText, setAiText] = useState('');
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiStatus, setAiStatus] = useState({ kind: '', text: '' });
   const [rejectId, setRejectId] = useState(null);
   const [rejectReason, setRejectReason] = useState('');
   const [ovId, setOvId] = useState(null);
   const [ovType, setOvType] = useState('percent');
   const [ovValue, setOvValue] = useState('');
   const [busy, setBusy] = useState(false);
+  const [saving, setSaving] = useState(null);
+  const [editStatus, setEditStatus] = useState({ kind: '', text: '' });
   const [msg, setMsg] = useState('');
   const [loading, setLoading] = useState(false);
   const [pageLimit, setPageLimit] = useState(40);
@@ -539,6 +561,10 @@ function ListingsControl() {
 
   function openEdit(l) {
     setEditing(l);
+    setEditStatus({ kind: '', text: '' });
+    setAiStatus({ kind: '', text: '' });
+    setAiText('');
+    setMsg('');
     setImages(imagesOf(l));
     setImgUrl(''); setReplaceIdx(null);
     setForm({
@@ -557,10 +583,71 @@ function ListingsControl() {
     setImgUrl('');
   }
 
+  async function extractWithAi() {
+    if (aiBusy) return;
+    const text = aiText.trim();
+    if (!text) {
+      const err = 'الصق نص الإعلان في المربع أولاً ثم اضغط استخراج.';
+      setAiStatus({ kind: 'error', text: err }); Alert.alert('تنبيه', err); return;
+    }
+    setAiBusy(true);
+    setAiStatus({ kind: '', text: '' });
+    try {
+      await requireAdmin();
+      const sb = getSupabase();
+      const { data, error } = await sb.functions.invoke('ai-extract-listing', { body: { text } });
+      if (error) {
+        let detail = '';
+        try {
+          const payload = await error.context?.json?.();
+          detail = String(payload?.error || '');
+        } catch { /* body may be empty, use error.message */ }
+        throw new Error(detail || error.message || 'تعذر الاتصال بخدمة الاستخراج.');
+      }
+      if (data?.ok === false) throw new Error(String(data?.error || 'تعذر الاستخراج.'));
+      const f = data?.fields || {};
+      setForm((cur) => cur ? {
+        ...cur,
+        title: f.title || cur.title,
+        description: f.description || cur.description,
+        price: f.price != null ? String(f.price) : cur.price,
+        currency: f.currency || cur.currency,
+        city: f.city || cur.city,
+        address: f.address || cur.address,
+        contact_name: f.contact_name || cur.contact_name,
+        contact_email: f.contact_email || cur.contact_email,
+        category: f.category || cur.category,
+      } : cur);
+      const removed = Number(data?.meta?.phones_removed) || 0;
+      const ok = `تم استخراج الحقول من النص. راجعها وعدّل ما يلزم ثم احفظ يدوياً.${removed ? ` حُذف ${removed} رقم هاتف قبل الإرسال.` : ''} الهاتف لا يُرسل إلى Poe؛ املأه يدوياً.`;
+      setAiStatus({ kind: 'ok', text: ok });
+      Alert.alert('تم الاستخراج', ok);
+    } catch (e) {
+      const raw = String(e?.message || e || 'تعذر الاستخراج.');
+      let msg = raw;
+      if (/feature_disabled|متوقف حالياً/i.test(raw)) msg = 'استخراج بيانات الإعلان متوقف حالياً من إعدادات الأدمن. يمكنك الإدخال يدوياً.';
+      else if (/daily_limit|الحد اليومي/i.test(raw)) msg = raw;
+      else if (/forbidden|مشرف/i.test(raw)) msg = 'هذه الميزة متاحة لحساب مشرف نشط فقط.';
+      else if (/unauthorized|جلسة/i.test(raw)) msg = 'جلسة الدخول غير صالحة. سجّل الخروج ثم ادخل من جديد.';
+      else if (/Failed to send|Failed to fetch|Network request failed/i.test(raw)) msg = 'تعذر الاتصال بخدمة الاستخراج. تحقق من الشبكة ثم أعد المحاولة، أو أدخل الحقول يدوياً.';
+      setAiStatus({ kind: 'error', text: msg });
+      Alert.alert('تعذر الاستخراج', msg);
+    } finally { setAiBusy(false); }
+  }
+
   async function saveEdit(republish) {
-    if (!editing || !form) return;
-    if (!form.title.trim()) { setMsg('العنوان مطلوب'); return; }
-    setBusy(true);
+    if (saving) return;
+    if (!editing || !form) {
+      const text = 'لا يوجد إعلان مفتوح للتعديل. أغلق النموذج وافتح الإعلان مرة أخرى.';
+      setEditStatus({ kind: 'error', text }); Alert.alert('تعذر الحفظ', text); return;
+    }
+    setMsg('');
+    if (!form.title.trim()) {
+      const text = 'العنوان مطلوب. اكتب عنوان الإعلان ثم اضغط حفظ مرة أخرى.';
+      setEditStatus({ kind: 'error', text }); Alert.alert('تعذر الحفظ', text); return;
+    }
+    setSaving(republish ? 'republish' : 'save');
+    setEditStatus({ kind: '', text: '' });
     try {
       await requireAdmin();
       const sb = getSupabase();
@@ -574,14 +661,23 @@ function ListingsControl() {
         category: form.category || 'market', image_url: images[0] || null, fields: nextFields, updated_at: now,
       };
       if (republish) { patch.status = 'active'; patch.admin_note = null; nextFields.paused = false; nextFields.republishedAt = now; nextFields.approvedAt = now; patch.expires_at = new Date(Date.now() + 30 * 86400000).toISOString(); }
-      const { error } = await sb.from('listings').update(patch).eq('id', editing.id);
+      const { data: updatedRow, error } = await sb.from('listings').update(patch).eq('id', editing.id).select('id').maybeSingle();
       if (error) throw error;
+      if (!updatedRow) throw new Error('لم يُحدَّث أي صف. قد تكون صلاحية التعديل مرفوضة من سياسة RLS أو الإعلان غير موجود.');
       await audit(republish ? 'listing.republish' : 'listing.update', editing.id, { title: patch.title, republish: !!republish, images: images.length });
       await notify(editing, republish ? 'تمت إعادة نشر إعلانك' : 'تم تعديل إعلانك', `${republish ? 'تمت إعادة نشر' : 'تم تحديث'} إعلان «${patch.title}» من الإدارة.`);
       setEditing(null); setForm(null);
-      setMsg(republish ? 'تم الحفظ وإعادة النشر فوراً.' : 'تم حفظ التعديلات.');
+      const okText = republish ? 'تم الحفظ وإعادة النشر فوراً.' : 'تم حفظ التعديلات.';
+      setEditStatus({ kind: 'ok', text: okText });
+      setMsg(okText);
+      Alert.alert('تم', okText);
       await loadAll();
-    } catch (e) { setMsg(String(e?.message || e)); } finally { setBusy(false); }
+    } catch (e) {
+      const text = saveErrorText(e);
+      setEditStatus({ kind: 'error', text });
+      setMsg(text);
+      Alert.alert('تعذر الحفظ', text);
+    } finally { setSaving(null); }
   }
 
   async function act(row, action, extra) {
@@ -691,7 +787,7 @@ function ListingsControl() {
       <View style={[ui.card, { gap: 8 }]}>
         <Text style={ui.h2}>التحكم الكامل بالإعلانات والعروض</Text>
         <Text style={ui.muted}>قائمة موحدة لكل الأقسام: العقاري، التوظيف، السوق، التسويق الإلكتروني. تعديل كامل، نشر فوري، عمولات، وسجل تدقيق.</Text>
-        {msg ? <Text style={ui.muted}>{msg}</Text> : null}
+        {msg ? <Text style={msg.startsWith('تم') ? ui.ok : ui.error}>{msg}</Text> : null}
         <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>
           {[['list', `الإعلانات (${rows.length}${totalRows > rows.length ? ` من ${totalRows}` : ''})`], ['comm', 'العمولات'], ['audit', 'سجل التدقيق']].map(([k, label]) => (
             <Pressable key={k} onPress={() => setSub(k)} style={[ui.chip, sub === k ? { borderColor: C.gold500, backgroundColor: C.goldSoft } : null]}>
@@ -720,6 +816,42 @@ function ListingsControl() {
           {editing && form ? (
             <View style={ui.card}>
               <Text style={ui.h2}>تعديل الإعلان</Text>
+              {editStatus.text ? (
+                <View style={{ borderWidth: 1, borderColor: editStatus.kind === 'ok' ? C.success : C.danger, borderRadius: 10, padding: 10, marginBottom: 10 }}>
+                  <Text style={editStatus.kind === 'ok' ? ui.ok : ui.error}>{editStatus.text}</Text>
+                </View>
+              ) : null}
+              {saving ? (
+                <View style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+                  <ActivityIndicator color={C.gold400} size="small" />
+                  <Text style={ui.muted}>{saving === 'republish' ? 'جارٍ حفظ التعديلات وإعادة النشر…' : 'جارٍ حفظ التعديلات…'}</Text>
+                </View>
+              ) : null}
+              <View style={{ borderWidth: 1, borderColor: C.cardBorder, borderRadius: 12, padding: 10, marginBottom: 12 }}>
+                <Text style={ui.label}>استخراج الحقول من نص إعلان (Poe)</Text>
+                <TextInput
+                  style={[ui.input, ui.inputMultiline]}
+                  multiline
+                  value={aiText}
+                  onChangeText={setAiText}
+                  placeholder="الصق نص الإعلان أو الملصق هنا…"
+                  placeholderTextColor={C.textMuted}
+                />
+                <Text style={[ui.muted, { marginBottom: 8 }]}>تُحذف أرقام الهواتف من النص قبل إرساله. النتيجة تملأ النموذج فقط ولا تُحفظ ولا تُنشر تلقائياً.</Text>
+                {aiStatus.text ? (
+                  <View style={{ borderWidth: 1, borderColor: aiStatus.kind === 'ok' ? C.success : C.danger, borderRadius: 10, padding: 8, marginBottom: 8 }}>
+                    <Text style={aiStatus.kind === 'ok' ? ui.ok : ui.error}>{aiStatus.text}</Text>
+                  </View>
+                ) : null}
+                <Pressable disabled={aiBusy} onPress={extractWithAi} style={[ui.btnGhost, aiBusy ? { opacity: 0.7 } : null]}>
+                  {aiBusy ? (
+                    <View style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 6 }}>
+                      <ActivityIndicator color={C.gold400} size="small" />
+                      <Text style={ui.btnGhostText}>جارٍ الاستخراج…</Text>
+                    </View>
+                  ) : <Text style={ui.btnGhostText}>استخراج الحقول بالذكاء الاصطناعي</Text>}
+                </Pressable>
+              </View>
               <Text style={ui.label}>العنوان *</Text>
               <TextInput style={ui.input} value={form.title} onChangeText={(v) => setForm((f) => ({ ...f, title: v }))} />
               <Text style={ui.label}>الوصف</Text>
@@ -762,9 +894,23 @@ function ListingsControl() {
                 </View>
               ))}
               <View style={{ flexDirection: 'row-reverse', gap: 8, marginTop: 10 }}>
-                <Pressable disabled={busy} onPress={() => saveEdit(false)} style={[ui.btnGold, { flex: 1 }]}><Text style={ui.btnGoldText}>حفظ</Text></Pressable>
-                <Pressable disabled={busy} onPress={() => saveEdit(true)} style={[ui.btnGold, { flex: 1 }]}><Text style={ui.btnGoldText}>حفظ وإعادة نشر</Text></Pressable>
-                <Pressable onPress={() => { setEditing(null); setForm(null); }} style={[ui.btnGhost, { flex: 1 }]}><Text style={ui.btnGhostText}>إلغاء</Text></Pressable>
+                <Pressable disabled={!!saving || busy} onPress={() => saveEdit(false)} style={[ui.btnGold, { flex: 1 }, saving ? { opacity: 0.7 } : null]}>
+                  {saving === 'save' ? (
+                    <View style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 6 }}>
+                      <ActivityIndicator color={C.onGold} size="small" />
+                      <Text style={ui.btnGoldText}>جارٍ الحفظ…</Text>
+                    </View>
+                  ) : <Text style={ui.btnGoldText}>حفظ</Text>}
+                </Pressable>
+                <Pressable disabled={!!saving || busy} onPress={() => saveEdit(true)} style={[ui.btnGold, { flex: 1 }, saving ? { opacity: 0.7 } : null]}>
+                  {saving === 'republish' ? (
+                    <View style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 6 }}>
+                      <ActivityIndicator color={C.onGold} size="small" />
+                      <Text style={ui.btnGoldText}>جارٍ الحفظ والنشر…</Text>
+                    </View>
+                  ) : <Text style={ui.btnGoldText}>حفظ وإعادة نشر</Text>}
+                </Pressable>
+                <Pressable disabled={!!saving || aiBusy} onPress={() => { setEditing(null); setForm(null); setEditStatus({ kind: '', text: '' }); setAiStatus({ kind: '', text: '' }); setAiText(''); }} style={[ui.btnGhost, { flex: 1 }]}><Text style={ui.btnGhostText}>إلغاء</Text></Pressable>
               </View>
             </View>
           ) : null}

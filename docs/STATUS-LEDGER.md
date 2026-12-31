@@ -2,7 +2,7 @@
 
 اقرأ هذا الملف قبل أي عمل جديد. حدّثه بعد كل مرحلة. لا تعِد ما أُنجز، ولا تفتح بنداً مغلقاً.
 
-آخر تحديث: 2026-12-31 (المرحلة 2 مدموجة في main بالالتزام 3213fe3. بند SonarQube مغلق. بند Cloudflare Workers Builds مفتوح بانتظار فصل المالك له من لوحته)
+آخر تحديث: 2026-12-31 (المرحلة 2 مدموجة في main بالالتزام 3213fe3. بند SonarQube مغلق. بند Cloudflare Workers Builds مفتوح بانتظار فصل المالك له من لوحته. بندان جديدان في فرع العمل: إصلاح حفظ الإعلانات وبوابة Poe — اختبار حي معلّق)
 
 ## قاعدة العمل
 
@@ -38,6 +38,8 @@
   - pg_cron ما زالت null.
 - **بند مغلق (فشل SonarQube Quality Gate في PR #117):** Security Rating على الكود الجديد C والمطلوب A. السبب ثغرة واحدة: `githubactions:S7637` (MAJOR) في `.github/workflows/deploy-supabase-ingest-pipeline.yml` السطر 22: `uses: supabase/setup-cli@v3` بوسم بدلاً من SHA كامل. أُصلح في الفرع بتثبيت `supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13` (v3). نجح Sonar بعد الإصلاح ودمج المالك PR #117. مغلق.
 - **بند مفتوح (فشل Cloudflare Workers Builds: vipyemen):** يفشل بعد ~8 ثوانٍ على كل الالتزامات حتى مع نجاح CI وVercel. الدليل أنه إعداد مهجور وليس مستخدماً في الإنتاج: الإنتاج على Vercel (ترويسة `server: Vercel`)، `vipyemen.workers.dev` و`vipyemen.pages.dev` غير موجودين في DNS، لا سير GitHub يستخدم Cloudflare (لا `mirrors.yml`)، لا مرجع في الشيفرة إلا `wrangler.toml` و`worker.js` من محاولة سابقة (commits 4b2c5b2 و372d666). الحل المقترح: فصل ربط Git في لوحة Cloudflare (Workers & Pages → vipyemen → Settings → Builds) أو حذف العامل. يحتاج دخول المالك؛ بانتظار فصل المالك له من لوحة Cloudflare. لا يُغلق قبل ذلك.
+- **بند جديد (إصلاح أزرار الحفظ في تطبيق الأدمن — شاشة إدارة الإعلانات والعروض):** السبب الجذري: الضغط يصل إلى المعالج، لكن رسالة الخطأ/النجاح (`msg`) تُعرض أعلى تبويب «التحكم الكامل» بعيداً عن نموذج التعديل، والأزرار لا تعرض مؤشر تحميل، وتحديث Supabase بلا `.select()` لا يكشف صفر صفوف عند رفض RLS. أُصلح في فرع العمل: مؤشر تحميل على الزرين، رسالة حالة داخل النموذج، تنبيه Alert للنجاح والفشل، تحقق من تحديث صف فعلي، ورسائل عربية واضحة للأخطاء. فحوص Bun البناءة و`check:admin-app` نجحت. اختبار الجهاز على الإعلان المذكور معلّق (لا وصول لجهاز/Supabase).
+- **بند جديد (بوابة Poe لاستخراج بيانات الإعلان — ai-extract-listing):** أُنشئت دالة `supabase/functions/ai-extract-listing/index.ts` (أدمن فقط، حد طول، حد يومي، حذف الهواتف قبل الإرسال، قراءة الإعداد من `app_config/ai_extract` في كل طلب، تسجيل `ai_usage`، نموذج قابل للتغيير). ترحيل `20261231010000_v6411_ai_extract.sql` وسير نشر يدوي `deploy-supabase-ai-extract.yml` وواجهة لصق النص في نموذج التعديل ومفتاح الإيقاف في إعدادات الأدمن. لم يُطبّق الترحيل ولم تُنشر الدالة بعد؛ الاختبار الحي معلّق.
 - **بند مغلق (منح anon/authenticated على جدولي الاستيراد):** كشف تحقق v6410 أن anon يملك كل الصلاحيات على `ingest_blocklist` و`ingest_sources` ومنها TRUNCATE وREFERENCES وTRIGGER، ولـ authenticated صلاحية TRUNCATE عليهما. الخطر كان سابقاً لـ v6410.
   - طُبّقت أسطر `scripts/sql/fix-ingest-table-grants.sql` ونجح التحقق: authenticated له SELECT وINSERT وUPDATE وDELETE فقط على الجدولين، ولا صلاحية لanon، ولا TRUNCATE لأحد منهما. مغلق.
 
