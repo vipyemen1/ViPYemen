@@ -62,7 +62,7 @@ export default function AutoIngestScreen() {
     }
     if (tab === 'pending' || tab === 'rejected') {
       let query = sb.from('listings').select('*', { count: 'exact' }).eq('status', tab === 'pending' ? 'pending_review' : 'rejected').order('created_at', { ascending: false }).order('id', { ascending: false });
-      if (safe) query = query.or(`title.ilike.%${safe}%,city.ilike.%${safe}%,contact_phone.ilike.%${safe}%`);
+      if (safe) query = query.or(`title.ilike.%${safe}%,city.ilike.%${safe}%,contact_phone.ilike.%${safe}%,contact_whatsapp.ilike.%${safe}%`);
       const { data, error, count } = await query.range(offset, offset + limit - 1);
       if (error) throw error;
       return { items: data || [], total: count ?? (data || []).length };
@@ -215,7 +215,7 @@ export default function AutoIngestScreen() {
     if (!s) return;
     try {
       const safe = s.replace(/[%,()]/g, ' ').trim();
-      const { data, error } = await getSupabase().from('listings').select('id,title,category,status,contact_phone').or(`title.ilike.%${safe}%,contact_phone.ilike.%${safe}%`).limit(20);
+      const { data, error } = await getSupabase().from('listings').select('id,title,category,status,contact_phone,contact_whatsapp').or(`title.ilike.%${safe}%,contact_phone.ilike.%${safe}%,contact_whatsapp.ilike.%${safe}%`).limit(20);
       if (error) throw error;
       setAttachResults(data || []);
     } catch (e) { showError(e); }

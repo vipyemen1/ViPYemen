@@ -151,7 +151,7 @@ export default function ListingsScreen({ route }) {
     if (statusFilter !== 'all') query = query.eq('status', statusFilter);
     if (term) {
       const safe = term.replace(/[%,()]/g, ' ').trim();
-      if (safe) query = query.or(`title.ilike.%${safe}%,description.ilike.%${safe}%,contact_name.ilike.%${safe}%,contact_phone.ilike.%${safe}%,city.ilike.%${safe}%`);
+      if (safe) query = query.or(`title.ilike.%${safe}%,description.ilike.%${safe}%,contact_name.ilike.%${safe}%,contact_phone.ilike.%${safe}%,contact_whatsapp.ilike.%${safe}%,city.ilike.%${safe}%`);
     }
     const { data, error, count } = await query;
     if (error) throw error;

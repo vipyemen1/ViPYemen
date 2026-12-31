@@ -75,9 +75,9 @@ export function AdminListingsControl({ token }: { token: string }) {
     setImageUrl("");
     setForm({
       title: l.title || "", description: l.description || "", price: l.price ?? "",
-      currency: l.currency || "USD", city: l.city || "", address: l.address || l.location || "",
-      contact_name: l.contact_name || "", contact_phone: l.contact_phone || l.phone || "",
-      contact_whatsapp: l.contact_whatsapp || l.whatsapp || "", contact_email: l.contact_email || "",
+      currency: l.currency || "USD", city: l.city || l.fields?.address || "",
+      contact_name: l.contact_name || "", contact_phone: l.contact_phone || "",
+      contact_whatsapp: l.contact_whatsapp || "", contact_email: l.contact_email || "",
       category: l.category || "market", featured: Boolean(l.fields?.featured), pinned: Boolean(l.fields?.pinned),
     });
   }
@@ -92,11 +92,12 @@ export function AdminListingsControl({ token }: { token: string }) {
   async function saveEdit() {
     if (!editing) return;
     if (!String(form.title || "").trim()) { setNotice("العنوان مطلوب"); return; }
+    // أعمدة listings الفعلية فقط (تحقق حي 2026-12-31): العنوان هو city.
     const patch: any = {
       title: String(form.title).trim(), description: form.description || "", price: form.price === "" ? null : Number(form.price),
-      currency: form.currency || "USD", city: form.city || "", address: form.address || "", location: form.address || "",
-      contact_name: form.contact_name || "", contact_phone: form.contact_phone || "", phone: form.contact_phone || "",
-      contact_whatsapp: form.contact_whatsapp || "", whatsapp: form.contact_whatsapp || "", contact_email: form.contact_email || "",
+      currency: form.currency || "USD", city: String(form.city || "").trim(),
+      contact_name: form.contact_name || "", contact_phone: form.contact_phone || "",
+      contact_whatsapp: form.contact_whatsapp || "", contact_email: form.contact_email || "",
       category: form.category || "market", images,
       image_url: images[0] || null,
       fields: { featured: Boolean(form.featured), pinned: Boolean(form.pinned) },
@@ -213,7 +214,7 @@ export function AdminListingsControl({ token }: { token: string }) {
                         </div>
                         <p className="mt-1 line-clamp-1 text-[11px] text-ink-300">{l.description}</p>
                         <p className="mt-1 text-[11px] text-ink-400">
-                          {l.price != null ? `${l.price} ${l.currency || ""}` : "بدون سعر"} • {l.city || "—"} • {l.contact_phone || l.phone || "—"} • {imgs.length} صورة
+                          {l.price != null ? `${l.price} ${l.currency || ""}` : "بدون سعر"} • {l.city || "—"} • {l.contact_phone || "—"} • {imgs.length} صورة
                           {l.admin_note ? ` • سبب الرفض: ${l.admin_note}` : ""}
                         </p>
                       </div>
@@ -334,8 +335,7 @@ export function AdminListingsControl({ token }: { token: string }) {
               </div>
             </div>
             <div className="grid gap-2 sm:grid-cols-2">
-              <div><Label>المدينة</Label><Input value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} /></div>
-              <div><Label>الموقع / العنوان</Label><Input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} /></div>
+              <div><Label>المدينة / العنوان</Label><Input value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} /></div>
             </div>
             <div className="grid gap-2 sm:grid-cols-2">
               <div><Label>اسم جهة التواصل</Label><Input value={form.contact_name} onChange={(e) => setForm({ ...form, contact_name: e.target.value })} /></div>
