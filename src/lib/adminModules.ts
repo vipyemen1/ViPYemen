@@ -520,7 +520,7 @@ export async function groupAMutation(c: Any, mod: string, fn: string, args: Any)
     }
     if (fn === 'findSubmissions') {
       const q = String(args?.query || '').trim(); if (!q) return [];
-      const { data, error } = await c.from('listings').select('id,title,category,status,phone').or(`title.ilike.%${q}%,phone.ilike.%${q}%`).limit(50);
+      const { data, error } = await c.from('listings').select('id,title,category,status,contact_phone').or(`title.ilike.%${q}%,contact_phone.ilike.%${q}%`).limit(50);
       if (error) throw new Error(error.message); return data || [];
     }
     if (fn === 'attachToSubmission') {
@@ -553,11 +553,20 @@ export async function groupAMutation(c: Any, mod: string, fn: string, args: Any)
         }
       }
       const patch: Any = { fields: nextFields, updated_at: new Date().toISOString() };
-      const cols = ['title', 'description', 'price', 'currency', 'city', 'location', 'address', 'contact_name', 'contact_phone', 'contact_whatsapp', 'contact_email', 'phone', 'whatsapp', 'category', 'type', 'image_url', 'expires_at', 'source_url'];
+      // أعمدة listings الفعلية فقط (تحقق حي 2026-12-31). لا وجود لـ address/location/phone/whatsapp.
+      // العنوان في الجدول هو city، فنقبل الأسماء القديمة من نسخ سابقة ونحوّلها قبل الكتابة.
+      const merged: Any = { ...p };
+      if (p.city === undefined) {
+        if (p.address !== undefined) merged.city = p.address;
+        else if (p.location !== undefined) merged.city = p.location;
+      }
+      if (p.contact_phone === undefined && p.phone !== undefined) merged.contact_phone = p.phone;
+      if (p.contact_whatsapp === undefined && p.whatsapp !== undefined) merged.contact_whatsapp = p.whatsapp;
+      const cols = ['title', 'description', 'price', 'currency', 'city', 'contact_name', 'contact_phone', 'contact_whatsapp', 'contact_email', 'category', 'type', 'image_url', 'expires_at', 'source_url'];
       const changes: Any = {};
       cols.forEach((k) => {
-        if (p[k] !== undefined) {
-          patch[k] = k === 'category' ? normalizeListingCategory(p[k]) : p[k];
+        if (merged[k] !== undefined) {
+          patch[k] = k === 'category' ? normalizeListingCategory(merged[k]) : merged[k];
           if (String(cur[k] ?? '') !== String(patch[k] ?? '')) changes[k] = { from: cur[k] ?? null, to: patch[k] ?? null };
         }
       });

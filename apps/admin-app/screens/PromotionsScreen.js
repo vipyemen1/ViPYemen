@@ -527,7 +527,7 @@ function ListingsControl() {
       else if (cat !== 'all') lq = lq.eq('category', cat);
       const safeTerm = String(debSearch || '').trim().replace(/[%,()]/g, ' ');
       if (safeTerm) {
-        lq = lq.or(`title.ilike.%${safeTerm}%,description.ilike.%${safeTerm}%,city.ilike.%${safeTerm}%,contact_name.ilike.%${safeTerm}%,contact_phone.ilike.%${safeTerm}%,phone.ilike.%${safeTerm}%`);
+        lq = lq.or(`title.ilike.%${safeTerm}%,description.ilike.%${safeTerm}%,city.ilike.%${safeTerm}%,contact_name.ilike.%${safeTerm}%,contact_phone.ilike.%${safeTerm}%`);
       }
       const [ls, cfg, lg] = await Promise.all([
         lq.range(0, Math.max(1, limit) - 1),
@@ -569,8 +569,9 @@ function ListingsControl() {
     setImgUrl(''); setReplaceIdx(null);
     setForm({
       title: l.title || '', description: l.description || '', price: l.price != null ? String(l.price) : '', currency: l.currency || 'USD',
-      city: l.city || '', address: l.address || l.location || '', contact_name: l.contact_name || '',
-      contact_phone: l.contact_phone || l.phone || '', contact_whatsapp: l.contact_whatsapp || l.whatsapp || '',
+      // العنوان في الجدول الفعلي عمود city، لذلك نقرأ ونكتب فيه فقط.
+      city: l.city || l.fields?.address || '', contact_name: l.contact_name || '',
+      contact_phone: l.contact_phone || '', contact_whatsapp: l.contact_whatsapp || '',
       contact_email: l.contact_email || '', category: normCat(l.category), featured: !!l.fields?.featured, pinned: !!l.fields?.pinned,
     });
   }
@@ -612,8 +613,7 @@ function ListingsControl() {
         description: f.description || cur.description,
         price: f.price != null ? String(f.price) : cur.price,
         currency: f.currency || cur.currency,
-        city: f.city || cur.city,
-        address: f.address || cur.address,
+        city: f.city || f.address || cur.city,
         contact_name: f.contact_name || cur.contact_name,
         contact_email: f.contact_email || cur.contact_email,
         category: f.category || cur.category,
@@ -653,11 +653,12 @@ function ListingsControl() {
       const sb = getSupabase();
       const now = new Date().toISOString();
       const nextFields = { ...(editing.fields || {}), featured: !!form.featured, pinned: !!form.pinned, images, imageUrl: images[0] || null };
+      // أعمدة listings الفعلية فقط (تحقق حي 2026-12-31): لا address ولا location ولا phone ولا whatsapp.
       const patch = {
         title: form.title.trim(), description: form.description || '', price: form.price === '' ? null : Number(form.price),
-        currency: form.currency || 'USD', city: form.city || '', address: form.address || '', location: form.address || '',
-        contact_name: form.contact_name || '', contact_phone: form.contact_phone || '', phone: form.contact_phone || '',
-        contact_whatsapp: form.contact_whatsapp || '', whatsapp: form.contact_whatsapp || '', contact_email: form.contact_email || '',
+        currency: form.currency || 'USD', city: String(form.city || '').trim(),
+        contact_name: form.contact_name || '', contact_phone: form.contact_phone || '',
+        contact_whatsapp: form.contact_whatsapp || '', contact_email: form.contact_email || '',
         category: form.category || 'market', image_url: images[0] || null, fields: nextFields, updated_at: now,
       };
       if (republish) { patch.status = 'active'; patch.admin_note = null; nextFields.paused = false; nextFields.republishedAt = now; nextFields.approvedAt = now; patch.expires_at = new Date(Date.now() + 30 * 86400000).toISOString(); }
@@ -858,10 +859,8 @@ function ListingsControl() {
               <TextInput style={[ui.input, ui.inputMultiline]} multiline value={form.description} onChangeText={(v) => setForm((f) => ({ ...f, description: v }))} />
               <Text style={ui.label}>السعر</Text>
               <TextInput style={ui.input} keyboardType="numeric" value={form.price} onChangeText={(v) => setForm((f) => ({ ...f, price: v }))} />
-              <Text style={ui.label}>المدينة</Text>
+              <Text style={ui.label}>المدينة / العنوان</Text>
               <TextInput style={ui.input} value={form.city} onChangeText={(v) => setForm((f) => ({ ...f, city: v }))} />
-              <Text style={ui.label}>العنوان / الموقع</Text>
-              <TextInput style={ui.input} value={form.address} onChangeText={(v) => setForm((f) => ({ ...f, address: v }))} />
               <Text style={ui.label}>اسم جهة التواصل</Text>
               <TextInput style={ui.input} value={form.contact_name} onChangeText={(v) => setForm((f) => ({ ...f, contact_name: v }))} />
               <Text style={ui.label}>هاتف التواصل</Text>
