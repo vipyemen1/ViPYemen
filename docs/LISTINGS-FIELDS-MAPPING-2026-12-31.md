@@ -48,16 +48,23 @@ GET /rest/v1/listings?select=*&limit=1
 | اسم جهة التواصل | `contact_name` | |
 | هاتف التواصل | `contact_phone` | لا عمود `phone` |
 | واتساب | `contact_whatsapp` | لا عمود `whatsapp` |
-| البريد الإلكتروني | `contact_email` | |
+| البريد الإلكتروني | `contact_email` | العمود موجود حياً؛ الحقل يبقى في النموذج ويُكتب فيه |
 | القسم | `category` | يُطبَّع (`realestate`→`real_estate`، `emarket`→`e_marketing`) |
 | تمييز / تثبيت / صور / commission | `fields` (jsonb) | `featured`, `pinned`, `images`, `imageUrl` |
 | الصورة الأولى | `image_url` | |
 | الحفظ وإعادة النشر | `status`, `admin_note`, `expires_at`, `updated_at` | |
 
+## ربط الاستخراج والبحث
+
+- استخراج Poe: العنوان المستخرج (`address`) يملأ `city` في النموذج، ثم يُحفظ في عمود `city`.
+- بحث الأدمن في `listings` يبحث في `title`, `description`, `city`, `contact_name`,
+  `contact_phone`, `contact_whatsapp` في التطبيق والويب.
+
 ## تعديلات الكود
 
 - `apps/admin-app/screens/PromotionsScreen.js`: حذف `address` و`location` و`phone`
-  و`whatsapp` من `patch` والبحث والاستخراج بالذكاء الاصطناعي؛ العنوان يُرسل إلى `city`.
+  و`whatsapp` من `patch` والبحث؛ استخراج Poe يضع العنوان في `city`؛ البحث يشمل
+  `contact_phone` و`contact_whatsapp`.
 - `src/components/admin/AdminListingsControl.tsx`: المطابقة نفسها في نموذج الويب.
 - `src/lib/adminModules.ts`:
   - `updateListingFull` يقبل أعمدة `listings` الفعلية فقط، ويحوّل أي اسم قديم

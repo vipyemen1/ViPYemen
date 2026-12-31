@@ -527,7 +527,7 @@ function ListingsControl() {
       else if (cat !== 'all') lq = lq.eq('category', cat);
       const safeTerm = String(debSearch || '').trim().replace(/[%,()]/g, ' ');
       if (safeTerm) {
-        lq = lq.or(`title.ilike.%${safeTerm}%,description.ilike.%${safeTerm}%,city.ilike.%${safeTerm}%,contact_name.ilike.%${safeTerm}%,contact_phone.ilike.%${safeTerm}%`);
+        lq = lq.or(`title.ilike.%${safeTerm}%,description.ilike.%${safeTerm}%,city.ilike.%${safeTerm}%,contact_name.ilike.%${safeTerm}%,contact_phone.ilike.%${safeTerm}%,contact_whatsapp.ilike.%${safeTerm}%`);
       }
       const [ls, cfg, lg] = await Promise.all([
         lq.range(0, Math.max(1, limit) - 1),
@@ -613,7 +613,8 @@ function ListingsControl() {
         description: f.description || cur.description,
         price: f.price != null ? String(f.price) : cur.price,
         currency: f.currency || cur.currency,
-        city: f.city || f.address || cur.city,
+        // العنوان المستخرج من Poe يُحفظ في city لأن الجدول لا يحتوي عمود address.
+        city: f.address || f.city || cur.city,
         contact_name: f.contact_name || cur.contact_name,
         contact_email: f.contact_email || cur.contact_email,
         category: f.category || cur.category,

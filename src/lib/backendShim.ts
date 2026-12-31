@@ -165,7 +165,7 @@ async function queryByRef(name: string, args: Any): Promise<any> {
     if (args?.type) q = q.eq('type', args.type);
     if (args?.search) {
       const term = String(args.search).replace(/[,%()]/g, ' ').trim();
-      if (term) q = q.or(`title.ilike.%${term}%,description.ilike.%${term}%,contact_name.ilike.%${term}%,contact_phone.ilike.%${term}%`);
+      if (term) q = q.or(`title.ilike.%${term}%,description.ilike.%${term}%,contact_name.ilike.%${term}%,contact_phone.ilike.%${term}%,contact_whatsapp.ilike.%${term}%`);
     }
     const { data, error } = await q;
     if (error) throw new Error(error.message || 'تعذّر تحميل الطلبات');

@@ -201,7 +201,7 @@ export async function groupAQuery(c: Any, mod: string, fn: string, args: Any): P
     const q = String(args?.search || '').trim().toLowerCase();
     if (cat) rows = rows.filter((l: Any) => normalizeListingCategory(l.category) === cat);
     if (st) rows = rows.filter((l: Any) => String(l.status || '') === st);
-    if (q) rows = rows.filter((l: Any) => [l.title, l.description, l.city, l.contact_name, l.contact_phone, l.phone, l.id].filter(Boolean).some((v: Any) => String(v).toLowerCase().includes(q)));
+    if (q) rows = rows.filter((l: Any) => [l.title, l.description, l.city, l.contact_name, l.contact_phone, l.contact_whatsapp, l.id].filter(Boolean).some((v: Any) => String(v).toLowerCase().includes(q)));
     const stats: Any = { total: countAll, active: 0, pending: 0, paused: 0, rejected: 0, featured: 0 };
     (data || []).forEach((l: Any) => {
       const s = String(l.status || '');
@@ -271,7 +271,7 @@ export async function groupAQuery(c: Any, mod: string, fn: string, args: Any): P
     if (fn === 'searchIndex') {
       const q = String(args?.query || '').trim();
       if (!q) return { results: [] };
-      const { data, error } = await c.from('listings').select('id,title,category,status,city,created_at').or(`title.ilike.%${q}%,city.ilike.%${q}%`).limit(50);
+      const { data, error } = await c.from('listings').select('id,title,category,status,city,contact_phone,contact_whatsapp,created_at').or(`title.ilike.%${q}%,city.ilike.%${q}%,contact_phone.ilike.%${q}%,contact_whatsapp.ilike.%${q}%`).limit(50);
       if (error) throw new Error(error.message); return { results: data || [] };
     }
   }
@@ -520,7 +520,7 @@ export async function groupAMutation(c: Any, mod: string, fn: string, args: Any)
     }
     if (fn === 'findSubmissions') {
       const q = String(args?.query || '').trim(); if (!q) return [];
-      const { data, error } = await c.from('listings').select('id,title,category,status,contact_phone').or(`title.ilike.%${q}%,contact_phone.ilike.%${q}%`).limit(50);
+      const { data, error } = await c.from('listings').select('id,title,category,status,contact_phone,contact_whatsapp').or(`title.ilike.%${q}%,contact_phone.ilike.%${q}%,contact_whatsapp.ilike.%${q}%`).limit(50);
       if (error) throw new Error(error.message); return data || [];
     }
     if (fn === 'attachToSubmission') {
