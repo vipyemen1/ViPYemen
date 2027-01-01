@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "verifiedAt": "2026-12-31",
+  "table": "public.listings",
+  "category": {
+    "column": "category",
+    "constraint": "listings_category_check",
+    "allowed": ["jobs", "real_estate", "e_marketing"],
+    "labels": {
+      "jobs": "التوظيف",
+      "real_estate": "العقاري",
+      "e_marketing": "السوق والتسويق الإلكتروني"
+    },
+    "aliases": {
+      "realestate": "real_estate",
+      "real-estate": "real_estate",
+      "aqar": "real_estate",
+      "عقاري": "real_estate",
+      "العقاري": "real_estate",
+      "عقارات": "real_estate",
+      "emarket": "e_marketing",
+      "emarketing": "e_marketing",
+      "marketing": "e_marketing",
+      "digital": "e_marketing",
+      "e-marketing": "e_marketing",
+      "market": "e_marketing",
+      "souq": "e_marketing",
+      "السوق": "e_marketing",
+      "التسويق الإلكتروني": "e_marketing",
+      "التسويق الالكتروني": "e_marketing",
+      "job": "jobs",
+      "وظيفة": "jobs",
+      "وظائف": "jobs",
+      "التوظيف": "jobs"
+    }
+  },
+  "status": {
+    "column": "status",
+    "constraint": "listings_status_lifecycle_v6309_check",
+    "allowed": [
+      "active",
+      "pending_review",
+      "expired",
+      "sold",
+      "hired",
+      "vacant",
+      "archived",
+      "blocked",
+      "rejected"
+    ],
+    "labels": {
+      "active": "منشور",
+      "pending_review": "بانتظار الاعتماد",
+      "expired": "منتهي",
+      "sold": "مباع",
+      "hired": "تم التعيين",
+      "vacant": "شاغر",
+      "archived": "موقوف",
+      "blocked": "محظور",
+      "rejected": "مرفوض"
+    },
+    "aliases": {
+      "pending": "pending_review",
+      "published": "active",
+      "paused": "archived",
+      "draft": "pending_review",
+      "منشور": "active",
+      "بانتظار الاعتماد": "pending_review",
+      "منتهي": "expired",
+      "مباع": "sold",
+      "تم التعيين": "hired",
+      "شاغر": "vacant",
+      "موقوف": "archived",
+      "محظور": "blocked",
+      "مرفوض": "rejected"
+    }
+  },
+  "currency": {
+    "column": "currency",
+    "constraint": null,
+    "allowed": ["YER", "USD", "SAR"],
+    "labels": {
+      "YER": "ريال يمني",
+      "USD": "دولار أمريكي",
+      "SAR": "ريال سعودي"
+    },
+    "aliases": {
+      "ريال يمني": "YER",
+      "ريال": "YER",
+      "دولار": "USD",
+      "دولار أمريكي": "USD",
+      "ريال سعودي": "SAR"
+    }
+  }
+}

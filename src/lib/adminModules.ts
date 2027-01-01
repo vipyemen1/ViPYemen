@@ -9,6 +9,7 @@
  */
 import { listingQualityMissing } from './listingQuality';
 import { setAppConfig } from './appConfig';
+import { normalizeCategory, normalizeStatus, normalizeCurrency, listingErrorMessage } from './listingConstraints';
 
 type Any = any;
 
@@ -196,10 +197,10 @@ export async function groupAQuery(c: Any, mod: string, fn: string, args: Any): P
     const cfg = await c.from('app_config').select('value').eq('key', 'commission_rates').maybeSingle();
     const rates = cfg?.data?.value && typeof cfg.data.value === 'object' ? cfg.data.value : {};
     const countAll = rows.length;
-    const cat = args?.category && args.category !== 'all' ? normalizeListingCategory(args.category) : '';
+    const cat = args?.category && args.category !== 'all' ? normalizeCategory(args.category) : '';
     const st = args?.status && args.status !== 'all' ? String(args.status) : '';
     const q = String(args?.search || '').trim().toLowerCase();
-    if (cat) rows = rows.filter((l: Any) => normalizeListingCategory(l.category) === cat);
+    if (cat) rows = rows.filter((l: Any) => normalizeCategory(l.category) === cat);
     if (st) rows = rows.filter((l: Any) => String(l.status || '') === st);
     if (q) rows = rows.filter((l: Any) => [l.title, l.description, l.city, l.contact_name, l.contact_phone, l.contact_whatsapp, l.id].filter(Boolean).some((v: Any) => String(v).toLowerCase().includes(q)));
     const stats: Any = { total: countAll, active: 0, pending: 0, paused: 0, rejected: 0, featured: 0 };
@@ -562,11 +563,14 @@ export async function groupAMutation(c: Any, mod: string, fn: string, args: Any)
       }
       if (p.contact_phone === undefined && p.phone !== undefined) merged.contact_phone = p.phone;
       if (p.contact_whatsapp === undefined && p.whatsapp !== undefined) merged.contact_whatsapp = p.whatsapp;
-      const cols = ['title', 'description', 'price', 'currency', 'city', 'contact_name', 'contact_phone', 'contact_whatsapp', 'contact_email', 'category', 'type', 'image_url', 'expires_at', 'source_url'];
+      const cols = ['title', 'description', 'price', 'currency', 'city', 'contact_name', 'contact_phone', 'contact_whatsapp', 'contact_email', 'category', 'status', 'type', 'image_url', 'expires_at', 'source_url'];
       const changes: Any = {};
       cols.forEach((k) => {
         if (merged[k] !== undefined) {
-          patch[k] = k === 'category' ? normalizeListingCategory(merged[k]) : merged[k];
+          if (k === 'category') patch[k] = normalizeCategory(merged[k]);
+          else if (k === 'status') patch[k] = normalizeStatus(merged[k]);
+          else if (k === 'currency') patch[k] = normalizeCurrency(merged[k]);
+          else patch[k] = merged[k];
           if (String(cur[k] ?? '') !== String(patch[k] ?? '')) changes[k] = { from: cur[k] ?? null, to: patch[k] ?? null };
         }
       });
@@ -574,7 +578,7 @@ export async function groupAMutation(c: Any, mod: string, fn: string, args: Any)
       if (p.fields !== undefined) changes.fields = Object.keys(p.fields || {});
       if (patch.image_url !== undefined || p.images !== undefined) patch.image_url = nextFields.imageUrl || null;
       const { data, error } = await c.from('listings').update(patch).eq('id', id).select().maybeSingle();
-      if (error) throw new Error(error.message);
+      if (error) throw new Error(listingErrorMessage(error, patch));
       await auditListing(c, 'listing.update', id, { title: cur.title, changes });
       await notifyListingOwner(c, data || cur, 'تم تعديل إعلانك', `تم تحديث بيانات إعلان «${String(patch.title || cur.title || '')}» من الإدارة.`);
       return { ok: true, listing: data };
@@ -599,24 +603,24 @@ export async function groupAMutation(c: Any, mod: string, fn: string, args: Any)
         nextFields.paused = false; nextFields.approvedAt = nowIso;
         patch.fields = nextFields;
         const { error } = await c.from('listings').update(patch).eq('id', id);
-        if (error) throw new Error(error.message);
+        if (error) throw new Error(listingErrorMessage(error, patch));
         notifyTitle = 'تم اعتماد إعلانك'; notifyMsg = `تم اعتماد ونشر إعلان «${cur.title || ''}» وأصبح ظاهراً للمستخدمين.`;
       } else if (action === 'reject') {
         if (!reason) throw new Error('سبب الرفض مطلوب ليصل إلى المعلن');
         const patch: Any = { status: 'rejected', admin_note: reason, updated_at: nowIso, fields: { ...nextFields, rejectedAt: nowIso, paused: false } };
         const { error } = await c.from('listings').update(patch).eq('id', id);
-        if (error) throw new Error(error.message);
+        if (error) throw new Error(listingErrorMessage(error, patch));
         notifyTitle = 'تم رفض إعلانك'; notifyMsg = `تم رفض إعلان «${cur.title || ''}». السبب: ${reason}`;
       } else if (action === 'pause') {
         const patch: Any = { status: 'archived', updated_at: nowIso, fields: { ...nextFields, paused: true, pausedAt: nowIso, previousStatus: cur.status || 'active' } };
         const { error } = await c.from('listings').update(patch).eq('id', id);
-        if (error) throw new Error(error.message);
+        if (error) throw new Error(listingErrorMessage(error, patch));
         notifyTitle = 'تم إيقاف إعلانك مؤقتاً'; notifyMsg = `تم إيقاف إعلان «${cur.title || ''}» مؤقتاً من الإدارة${reason ? ` (${reason})` : ''}.`;
       } else if (action === 'republish') {
         const patch: Any = { status: 'active', admin_note: null, updated_at: nowIso, fields: { ...nextFields, paused: false, republishedAt: nowIso, approvedAt: nowIso } };
         if (Number(args?.days) > 0) patch.expires_at = new Date(Date.now() + Number(args.days) * 86400000).toISOString();
         const { error } = await c.from('listings').update(patch).eq('id', id);
-        if (error) throw new Error(error.message);
+        if (error) throw new Error(listingErrorMessage(error, patch));
         notifyTitle = 'تمت إعادة نشر إعلانك'; notifyMsg = `تمت إعادة نشر إعلان «${cur.title || ''}» وأصبح التعديل ظاهراً فوراً.`;
       } else if (action === 'delete') {
         const { error } = await c.from('listings').delete().eq('id', id);
@@ -626,7 +630,7 @@ export async function groupAMutation(c: Any, mod: string, fn: string, args: Any)
         const key = action === 'feature' || action === 'unfeature' ? 'featured' : 'pinned';
         const patch: Any = { fields: { ...nextFields, [key]: on, [`${key}At`]: on ? nowIso : null }, updated_at: nowIso };
         const { error } = await c.from('listings').update(patch).eq('id', id);
-        if (error) throw new Error(error.message);
+        if (error) throw new Error(listingErrorMessage(error, patch));
       } else {
         throw new Error('إجراء غير مدعوم: ' + action);
       }

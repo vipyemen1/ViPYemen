@@ -9,6 +9,10 @@ import { useLiveRefresh } from '../lib/useLive';
 import { getCached, hydrateCache, cachedFetch } from '../lib/cache';
 import { LazyThumb } from '../lib/thumbs';
 import { usePagedList } from '../lib/useQuery';
+import {
+  CATEGORY_OPTIONS, STATUS_OPTIONS, CURRENCY_OPTIONS, CATEGORY_LABELS, STATUS_LABELS, CURRENCY_LABELS,
+  normalizeCategory, normalizeStatus, normalizeCurrency, translateListingError, listingErrorMessage, validateListingEnums,
+} from '../lib/listingConstraints';
 
 const PROMO_CACHE = 'promotions:all';
 function useDebouncedValue(value, delay = 300) {
@@ -441,22 +445,19 @@ export default function PromotionsScreen() {
 }
 
 
-const CAT_OPTIONS = [
-  { key: 'all', label: 'كل الأقسام' }, { key: 'realestate', label: 'العقاري' },
-  { key: 'jobs', label: 'التوظيف' }, { key: 'market', label: 'السوق' }, { key: 'emarket', label: 'التسويق الإلكتروني' },
-];
-const ST_OPTIONS = [
-  { key: 'all', label: 'كل الحالات' }, { key: 'active', label: 'منشور' }, { key: 'pending_review', label: 'بانتظار الاعتماد' },
-  { key: 'archived', label: 'موقوف' }, { key: 'rejected', label: 'مرفوض' }, { key: 'expired', label: 'منتهي' }, { key: 'blocked', label: 'محظور' },
-];
-const CAT_AR = { realestate: 'العقاري', jobs: 'التوظيف', market: 'السوق', emarket: 'التسويق الإلكتروني' };
-const normCat = (c) => {
-  const v = String(c || '').toLowerCase();
-  if (['e_marketing', 'emarketing', 'marketing', 'digital', 'emarket'].includes(v)) return 'emarket';
-  if (['real_estate', 'realestate', 'aqar'].includes(v)) return 'realestate';
-  if (['jobs', 'job'].includes(v)) return 'jobs';
-  if (['market', 'souq'].includes(v)) return 'market';
-  return v || 'market';
+// خيارات القسم والحالة تأتي من عقد قيود public.listings: القيمة المرسلة رمز الجدول، والعرض عربي.
+const CAT_OPTIONS = [{ key: 'all', label: 'كل الأقسام' }, ...CATEGORY_OPTIONS.map((o) => ({ key: o.value, label: o.label }))];
+const ST_OPTIONS = [{ key: 'all', label: 'كل الحالات' }, ...STATUS_OPTIONS.map((o) => ({ key: o.value, label: o.label }))];
+const CAT_AR = CATEGORY_LABELS;
+const STATUS_AR = STATUS_LABELS;
+const CURRENCY_AR = CURRENCY_LABELS;
+const normCat = normalizeCategory;
+// مفاتيح app_config/commission_rates القديمة مستقلة عن قيد listings.category.
+const COMMISSION_KEYS = ['realestate', 'jobs', 'market', 'emarket'];
+const COMMISSION_AR = { realestate: 'العقاري', jobs: 'التوظيف', market: 'السوق', emarket: 'التسويق الإلكتروني' };
+const commissionKey = (cat) => {
+  const c = normalizeCategory(cat);
+  return c === 'real_estate' ? 'realestate' : c === 'e_marketing' ? 'emarket' : c;
 };
 const imagesOf = (l) => {
   const f = l?.fields || {};
@@ -519,12 +520,8 @@ function ListingsControl() {
       await requireAdmin();
       const sb = getSupabase();
       let lq = sb.from('listings').select('*', { count: 'exact' }).order('updated_at', { ascending: false }).order('id', { ascending: false });
-      if (st !== 'all') lq = lq.eq('status', st);
-      if (cat === 'realestate') lq = lq.in('category', ['real_estate', 'realestate', 'aqar']);
-      else if (cat === 'emarket') lq = lq.in('category', ['e_marketing', 'emarket', 'emarketing', 'marketing', 'digital']);
-      else if (cat === 'jobs') lq = lq.in('category', ['jobs', 'job']);
-      else if (cat === 'market') lq = lq.in('category', ['market', 'souq']);
-      else if (cat !== 'all') lq = lq.eq('category', cat);
+      if (st !== 'all') lq = lq.eq('status', normalizeStatus(st));
+      if (cat !== 'all') lq = lq.eq('category', normalizeCategory(cat));
       const safeTerm = String(debSearch || '').trim().replace(/[%,()]/g, ' ');
       if (safeTerm) {
         lq = lq.or(`title.ilike.%${safeTerm}%,description.ilike.%${safeTerm}%,city.ilike.%${safeTerm}%,contact_name.ilike.%${safeTerm}%,contact_phone.ilike.%${safeTerm}%,contact_whatsapp.ilike.%${safeTerm}%`);
@@ -568,11 +565,11 @@ function ListingsControl() {
     setImages(imagesOf(l));
     setImgUrl(''); setReplaceIdx(null);
     setForm({
-      title: l.title || '', description: l.description || '', price: l.price != null ? String(l.price) : '', currency: l.currency || 'USD',
+      title: l.title || '', description: l.description || '', price: l.price != null ? String(l.price) : '',       currency: normalizeCurrency(l.currency),
       // العنوان في الجدول الفعلي عمود city، لذلك نقرأ ونكتب فيه فقط.
       city: l.city || l.fields?.address || '', contact_name: l.contact_name || '',
       contact_phone: l.contact_phone || '', contact_whatsapp: l.contact_whatsapp || '',
-      contact_email: l.contact_email || '', category: normCat(l.category), featured: !!l.fields?.featured, pinned: !!l.fields?.pinned,
+      contact_email: l.contact_email || '', category: normalizeCategory(l.category), featured: !!l.fields?.featured, pinned: !!l.fields?.pinned,
     });
   }
 
@@ -612,12 +609,12 @@ function ListingsControl() {
         title: f.title || cur.title,
         description: f.description || cur.description,
         price: f.price != null ? String(f.price) : cur.price,
-        currency: f.currency || cur.currency,
+        currency: f.currency ? normalizeCurrency(f.currency) : cur.currency,
         // العنوان المستخرج من Poe يُحفظ في city لأن الجدول لا يحتوي عمود address.
         city: f.address || f.city || cur.city,
         contact_name: f.contact_name || cur.contact_name,
         contact_email: f.contact_email || cur.contact_email,
-        category: f.category || cur.category,
+        category: f.category ? normalizeCategory(f.category) : cur.category,
       } : cur);
       const removed = Number(data?.meta?.phones_removed) || 0;
       const ok = `تم استخراج الحقول من النص. راجعها وعدّل ما يلزم ثم احفظ يدوياً.${removed ? ` حُذف ${removed} رقم هاتف قبل الإرسال.` : ''} الهاتف لا يُرسل إلى Poe؛ املأه يدوياً.`;
@@ -655,16 +652,21 @@ function ListingsControl() {
       const now = new Date().toISOString();
       const nextFields = { ...(editing.fields || {}), featured: !!form.featured, pinned: !!form.pinned, images, imageUrl: images[0] || null };
       // أعمدة listings الفعلية فقط (تحقق حي 2026-12-31): لا address ولا location ولا phone ولا whatsapp.
+      // نرسل رموز الجدول فقط بعد التطبيع؛ لا نرسل أسماء العرض العربية ولا القيم القديمة realestate/emarket/market.
+      const category = normalizeCategory(form.category);
+      const status = republish ? normalizeStatus('active') : undefined;
       const patch = {
         title: form.title.trim(), description: form.description || '', price: form.price === '' ? null : Number(form.price),
-        currency: form.currency || 'USD', city: String(form.city || '').trim(),
+        currency: normalizeCurrency(form.currency), city: String(form.city || '').trim(),
         contact_name: form.contact_name || '', contact_phone: form.contact_phone || '',
         contact_whatsapp: form.contact_whatsapp || '', contact_email: form.contact_email || '',
-        category: form.category || 'market', image_url: images[0] || null, fields: nextFields, updated_at: now,
+        category, image_url: images[0] || null, fields: nextFields, updated_at: now,
       };
-      if (republish) { patch.status = 'active'; patch.admin_note = null; nextFields.paused = false; nextFields.republishedAt = now; nextFields.approvedAt = now; patch.expires_at = new Date(Date.now() + 30 * 86400000).toISOString(); }
+      if (republish) { patch.status = status; patch.admin_note = null; nextFields.paused = false; nextFields.republishedAt = now; nextFields.approvedAt = now; patch.expires_at = new Date(Date.now() + 30 * 86400000).toISOString(); }
+      const enumError = validateListingEnums(patch);
+      if (enumError) throw new Error(enumError);
       const { data: updatedRow, error } = await sb.from('listings').update(patch).eq('id', editing.id).select('id').maybeSingle();
-      if (error) throw error;
+      if (error) throw new Error(listingErrorMessage(error, patch));
       if (!updatedRow) throw new Error('لم يُحدَّث أي صف. قد تكون صلاحية التعديل مرفوضة من سياسة RLS أو الإعلان غير موجود.');
       await audit(republish ? 'listing.republish' : 'listing.update', editing.id, { title: patch.title, republish: !!republish, images: images.length });
       await notify(editing, republish ? 'تمت إعادة نشر إعلانك' : 'تم تعديل إعلانك', `${republish ? 'تمت إعادة نشر' : 'تم تحديث'} إعلان «${patch.title}» من الإدارة.`);
@@ -675,7 +677,10 @@ function ListingsControl() {
       Alert.alert('تم', okText);
       await loadAll();
     } catch (e) {
-      const text = saveErrorText(e);
+      const currentPatch = form ? {
+        category: normalizeCategory(form.category), currency: normalizeCurrency(form.currency), status: republish ? 'active' : undefined,
+      } : {};
+      const text = translateListingError(e, currentPatch) || saveErrorText(e);
       setEditStatus({ kind: 'error', text });
       setMsg(text);
       Alert.alert('تعذر الحفظ', text);
@@ -721,7 +726,10 @@ function ListingsControl() {
       }
       setMsg('تم تنفيذ الإجراء.');
       await loadAll();
-    } catch (e) { setMsg(String(e?.message || e)); } finally { setBusy(false); }
+    } catch (e) {
+      const actionStatus = action === 'pause' ? 'archived' : (action === 'approve' || action === 'republish') ? 'active' : action === 'reject' ? 'rejected' : undefined;
+      setMsg(listingErrorMessage(e, { status: actionStatus, category: row?.category }));
+    } finally { setBusy(false); }
   }
 
   async function saveRates() {
@@ -773,7 +781,7 @@ function ListingsControl() {
   }
 
   const commissionRows = rows.map((l) => {
-    const c = normCat(l.category);
+    const c = commissionKey(l.category);
     const base = rates[c] || { type: 'percent', value: 0 };
     const ov = l.fields?.commissionOverride;
     const eff = ov && ov.value !== undefined ? ov : base;
@@ -788,7 +796,7 @@ function ListingsControl() {
     <View>
       <View style={[ui.card, { gap: 8 }]}>
         <Text style={ui.h2}>التحكم الكامل بالإعلانات والعروض</Text>
-        <Text style={ui.muted}>قائمة موحدة لكل الأقسام: العقاري، التوظيف، السوق، التسويق الإلكتروني. تعديل كامل، نشر فوري، عمولات، وسجل تدقيق.</Text>
+        <Text style={ui.muted}>قائمة موحدة لكل الأقسام: العقاري، التوظيف، السوق والتسويق الإلكتروني. تعديل كامل، نشر فوري، عمولات، وسجل تدقيق.</Text>
         {msg ? <Text style={msg.startsWith('تم') ? ui.ok : ui.error}>{msg}</Text> : null}
         <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>
           {[['list', `الإعلانات (${rows.length}${totalRows > rows.length ? ` من ${totalRows}` : ''})`], ['comm', 'العمولات'], ['audit', 'سجل التدقيق']].map(([k, label]) => (
@@ -860,6 +868,14 @@ function ListingsControl() {
               <TextInput style={[ui.input, ui.inputMultiline]} multiline value={form.description} onChangeText={(v) => setForm((f) => ({ ...f, description: v }))} />
               <Text style={ui.label}>السعر</Text>
               <TextInput style={ui.input} keyboardType="numeric" value={form.price} onChangeText={(v) => setForm((f) => ({ ...f, price: v }))} />
+              <Text style={ui.label}>العملة</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+                {Array.from(new Set([...CURRENCY_OPTIONS.map((o) => o.value), String(form.currency || '')].filter(Boolean))).map((code) => (
+                  <Pressable key={code} onPress={() => setForm((f) => ({ ...f, currency: code }))} style={[ui.chip, form.currency === code ? { borderColor: C.gold500, backgroundColor: C.goldSoft } : null]}>
+                    <Text style={ui.chipText}>{CURRENCY_AR[code] ? `${code} — ${CURRENCY_AR[code]}` : code}</Text>
+                  </Pressable>
+                ))}
+              </ScrollView>
               <Text style={ui.label}>المدينة / العنوان</Text>
               <TextInput style={ui.input} value={form.city} onChangeText={(v) => setForm((f) => ({ ...f, city: v }))} />
               <Text style={ui.label}>اسم جهة التواصل</Text>
@@ -922,7 +938,7 @@ function ListingsControl() {
               <View key={l.id} style={ui.card}>
                 <View style={{ flexDirection: 'row-reverse', justifyContent: 'space-between', gap: 8 }}>
                   <Text style={{ flex: 1, color: C.textTitle, fontWeight: '700', textAlign: 'right' }}>{l.title}</Text>
-                  <View style={[ui.chip, { borderColor: statusColor(l.status) }]}><Text style={[ui.chipText, { color: statusColor(l.status) }]}>{l.status}</Text></View>
+                  <View style={[ui.chip, { borderColor: statusColor(l.status) }]}><Text style={[ui.chipText, { color: statusColor(l.status) }]}>{STATUS_AR[l.status] || l.status}</Text></View>
                 </View>
                 <Text style={[ui.muted, { marginTop: 4 }]}>{CAT_AR[normCat(l.category)] || l.category} • {l.price != null ? `${l.price} ${l.currency || ''}` : 'بدون سعر'} • {l.city || '—'} • {imgs.length} صورة{paused ? ' • موقوف مؤقتاً' : ''}{l.fields?.featured ? ' • مميز' : ''}{l.fields?.pinned ? ' • مثبت' : ''}</Text>
                 {l.admin_note ? <Text style={[ui.muted, { marginTop: 4 }]}>سبب الرفض: {l.admin_note}</Text> : null}
@@ -957,9 +973,9 @@ function ListingsControl() {
         <View>
           <View style={ui.card}>
             <Text style={ui.h2}>عمولة المنصة لكل قسم</Text>
-            {['realestate', 'jobs', 'market', 'emarket'].map((k) => (
+            {COMMISSION_KEYS.map((k) => (
               <View key={k} style={{ marginTop: 8 }}>
-                <Text style={ui.label}>{CAT_AR[k]}</Text>
+                <Text style={ui.label}>{COMMISSION_AR[k]}</Text>
                 <View style={{ flexDirection: 'row-reverse', gap: 6 }}>
                   <Pressable onPress={() => setRates((r) => ({ ...r, [k]: { type: (r[k]?.type === 'amount' ? 'percent' : 'amount'), value: r[k]?.value || 0 } }))} style={ui.smallBtn}><Text style={ui.smallBtnText}>{rates[k]?.type === 'amount' ? 'مبلغ ثابت' : 'نسبة %'}</Text></Pressable>
                   <TextInput style={[ui.input, { flex: 1 }]} keyboardType="numeric" value={String(rates[k]?.value ?? 0)} onChangeText={(v) => setRates((r) => ({ ...r, [k]: { type: r[k]?.type || 'percent', value: v } }))} />

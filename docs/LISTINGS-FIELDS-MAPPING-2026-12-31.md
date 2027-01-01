@@ -43,13 +43,13 @@ GET /rest/v1/listings?select=*&limit=1
 | العنوان | `title` | |
 | الوصف | `description` | |
 | السعر | `price` | |
-| العملة | `currency` | |
+| العملة | `currency` | لا قيد check؛ النموذجان يعرضان رموز `YER`/`USD`/`SAR` فقط |
 | المدينة / العنوان | `city` | العنوان الفعلي؛ لا عمود `address` |
 | اسم جهة التواصل | `contact_name` | |
 | هاتف التواصل | `contact_phone` | لا عمود `phone` |
 | واتساب | `contact_whatsapp` | لا عمود `whatsapp` |
 | البريد الإلكتروني | `contact_email` | العمود موجود حياً؛ الحقل يبقى في النموذج ويُكتب فيه |
-| القسم | `category` | يُطبَّع (`realestate`→`real_estate`، `emarket`→`e_marketing`) |
+| القسم | `category` | القيد الحي يسمح فقط بـ `jobs` و`real_estate` و`e_marketing`؛ يُطبَّع أي رمز قديم أو اسم عربي إلى رمز الجدول. التفاصيل في `docs/LISTINGS-CONSTRAINTS-AUDIT-2026-12-31.md` |
 | تمييز / تثبيت / صور / commission | `fields` (jsonb) | `featured`, `pinned`, `images`, `imageUrl` |
 | الصورة الأولى | `image_url` | |
 | الحفظ وإعادة النشر | `status`, `admin_note`, `expires_at`, `updated_at` | |

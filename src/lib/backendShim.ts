@@ -6,6 +6,7 @@ import { supabase, getSupabase } from './supabaseClient';
 import { NOT_HANDLED, EXTERNAL_STUBS, stubError, telegram, groupAQuery, groupAMutation } from './adminModules';
 import { listingQualityMissing } from './listingQuality';
 import { setAppConfig } from './appConfig';
+import { canonicalCategory, normalizeCategory, normalizeCurrency, listingErrorMessage, rejectedValueMessage } from './listingConstraints';
 
 type Any = any;
 const ADMIN_EMAILS = new Set(['vipyemen1@outlook.com', 'vipyemen.bot@gmail.com']);
@@ -64,10 +65,7 @@ async function handleModuleRef(kind: 'query' | 'mutation', c: Any, name: string,
 }
 
 function normalizeListingCategory(value: unknown): string {
-  const category = typeof value === 'string' ? value.trim().toLowerCase() : '';
-  if (category === 'emarket' || category === 'e_marketing') return 'e_marketing';
-  if (category === 'realestate' || category === 'real_estate') return 'real_estate';
-  return category;
+  return normalizeCategory(value);
 }
 
 function mapListingRow(r: any) {
@@ -644,8 +642,9 @@ async function mutationByRef(name: string, args: Any): Promise<any> {
     return { ok: true };
   }
   case has(name, 'submissions', 'submit'): {
-    const category = normalizeListingCategory(args?.category);
-    if (!['jobs','real_estate','e_marketing','software'].includes(category) || !String(args?.title || '').trim() || !String(args?.phone || '').trim()) throw new Error('بيانات الإعلان الأساسية غير مكتملة');
+    const category = canonicalCategory(args?.category);
+    if (!category) throw new Error(rejectedValueMessage('category', args?.category));
+    if (!String(args?.title || '').trim() || !String(args?.phone || '').trim()) throw new Error('بيانات الإعلان الأساسية غير مكتملة');
     // Generate the id on the client and insert WITHOUT .select(): the row is
     // pending_review, and public users have no SELECT policy for pending rows.
     // A RETURNING clause would fail RLS and the submission would never arrive.
@@ -660,14 +659,14 @@ async function mutationByRef(name: string, args: Any): Promise<any> {
       title: String(args.title).trim().slice(0, 200), description: String(args?.description || ''),
       contact_name: args?.fullName || null, contact_phone: args?.phone || null,
       contact_email: args?.email || null, city: args?.address || null,
-      price: args?.price ?? null, currency: String(args?.currency || 'YER').toUpperCase(),
+      price: args?.price ?? null, currency: normalizeCurrency(args?.currency),
       fields: { ...(args?.fields || {}), attachments: args?.attachments || [], certification: args?.certification || null },
       status: 'pending_review',
       platform_visible_days: category === 'jobs' ? 30 : category === 'real_estate' ? 45 : 21,
       created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
     };
     const { error } = await c.from('listings').insert(row);
-    if (error) throw new Error(error.message || 'تعذّر إرسال الإعلان');
+    if (error) throw new Error(listingErrorMessage(error, row) || 'تعذّر إرسال الإعلان');
     return { id, _id: id, receiptNo: id.slice(0, 8), status: 'pending' };
   }
   case has(name, 'submissions', 'setStatus'): {
@@ -693,7 +692,7 @@ async function mutationByRef(name: string, args: Any): Promise<any> {
     }
     if (status === 'archived' || status === 'rejected') patch.archived_at = new Date().toISOString();
     const { data, error } = await c.from('listings').update(patch).eq('id', args?.id).eq('origin', 'user').select('*').maybeSingle();
-    if (error) throw new Error(error.message || 'تعذّر تحديث حالة الإعلان');
+    if (error) throw new Error(listingErrorMessage(error, patch) || 'تعذّر تحديث حالة الإعلان');
     if (!data) throw new Error('الإعلان غير موجود أو لا تملك صلاحية تعديله');
     let telegram: Any = null;
     if (status === 'active') {
@@ -716,7 +715,7 @@ async function mutationByRef(name: string, args: Any): Promise<any> {
     const update: Any = {
       title: p.title, description: p.description || '', contact_name: p.fullName || null,
       contact_phone: p.phone || null, contact_email: p.email || null, city: p.address || null,
-      price: p.price ?? null, currency: String(p.currency || 'YER').toUpperCase(),
+      price: p.price ?? null, currency: normalizeCurrency(p.currency),
       fields: p.fields || {}, admin_note: args?.note || p.adminNote || null,
       platform_visible_days: Number(args?.platformVisibleDays) || 30,
       updated_at: new Date().toISOString(),
@@ -741,7 +740,7 @@ async function mutationByRef(name: string, args: Any): Promise<any> {
       update.expires_at = new Date(Date.now() + (Number(args?.platformVisibleDays) > 0 ? update.platform_visible_days : days) * 86400000).toISOString();
     }
     const { data, error } = await c.from('listings').update(update).eq('id', args?.id).eq('origin', 'user').select('*').maybeSingle();
-    if (error) throw new Error(error.message || 'تعذّر حفظ مراجعة الإعلان');
+    if (error) throw new Error(listingErrorMessage(error, update) || 'تعذّر حفظ مراجعة الإعلان');
     if (!data) throw new Error('الإعلان غير موجود أو لا تملك صلاحية تعديله');
     let telegram: Any = null;
     if (target === 'active') {

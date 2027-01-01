@@ -9,24 +9,23 @@ import { useLiveRefresh } from '../lib/useLive';
 import { usePagedList } from '../lib/useQuery';
 import { LazyThumb } from '../lib/thumbs';
 import { listingQualityMissing, isQualityOverridden } from '../lib/listingQuality';
+import { CATEGORY_LABELS as CATEGORY_CODE_LABELS, STATUS_LABELS as STATUS_CODE_LABELS, normalizeStatus, listingErrorMessage } from '../lib/listingConstraints';
 
 /**
  * Listings — port of web AdminSubmissions.
  * Server-side pagination + server-side search/status filter, virtualized
  * FlatList, cached first page and lazy thumbnails.
  */
-const CATEGORY_LABELS = {
-  jobs: 'توظيف', real_estate: 'عقارات', emarket: 'تسويق إلكتروني',
-  e_marketing: 'تسويق إلكتروني', software: 'برمجيات',
-};
+const CATEGORY_LABELS = { ...CATEGORY_CODE_LABELS, emarket: 'السوق والتسويق الإلكتروني', software: 'برمجيات' };
 const STATUS_LABELS = {
-  pending_review: 'بانتظار المراجعة', active: 'منشور', archived: 'مؤرشف',
-  blocked: 'محظور', sold: 'تم البيع', hired: 'تم التوظيف', expired: 'منتهي', vacant: 'شاغر',
+  ...STATUS_CODE_LABELS,
+  pending_review: 'بانتظار المراجعة', archived: 'مؤرشف', sold: 'تم البيع', hired: 'تم التوظيف', vacant: 'شاغر',
 };
 const CATEGORY_VALUES = {
   jobs: ['jobs'],
-  real_estate: ['real_estate', 'realestate'],
-  emarket: ['e_marketing', 'emarket'],
+  real_estate: ['real_estate'],
+  e_marketing: ['e_marketing'],
+  emarket: ['e_marketing'],
   software: ['software'],
 };
 const STATUS_FILTERS = [
@@ -197,8 +196,9 @@ export default function ListingsScreen({ route }) {
         patch.platform_visible_days = days;
       }
       if (status === 'archived' || status === 'rejected') patch.archived_at = new Date().toISOString();
+      patch.status = normalizeStatus(status);
       const { error } = await sb.from('listings').update(patch).eq('id', item.id).eq('origin', 'user');
-      if (error) throw error;
+      if (error) throw new Error(listingErrorMessage(error, patch));
       setItems((prev) => prev.map((x) => (x.id === item.id ? { ...x, ...patch } : x)));
       if (status === 'active') {
         try {
@@ -225,7 +225,7 @@ export default function ListingsScreen({ route }) {
         }
       }
       reload();
-    } catch (e) { Alert.alert('خطأ', String(e?.message || e)); } finally { setBusyId(null); }
+    } catch (e) { Alert.alert('خطأ', listingErrorMessage(e, { status: normalizeStatus(status), category: item?.category })); } finally { setBusyId(null); }
   }, [edit, reload, setItems]);
 
   const togglePhone = useCallback(async (item) => {
@@ -235,9 +235,9 @@ export default function ListingsScreen({ route }) {
       const sb = getSupabase();
       const next = !item.phone_verified;
       const { error } = await sb.from('listings').update({ phone_verified: next, updated_at: new Date().toISOString() }).eq('id', item.id).eq('origin', 'user');
-      if (error) throw error;
+      if (error) throw new Error(listingErrorMessage(error, { category: item?.category }));
       setItems((prev) => prev.map((x) => (x.id === item.id ? { ...x, phone_verified: next } : x)));
-    } catch (e) { Alert.alert('خطأ', String(e?.message || e)); } finally { setBusyId(null); }
+    } catch (e) { Alert.alert('خطأ', listingErrorMessage(e, { category: item?.category })); } finally { setBusyId(null); }
   }, [setItems]);
 
   const toggleEdit = useCallback((item) => {
@@ -262,11 +262,11 @@ export default function ListingsScreen({ route }) {
         admin_note: edit.adminNote.trim() || null, updated_at: new Date().toISOString(),
       };
       const { error } = await sb.from('listings').update(patch).eq('id', edit.id).eq('origin', 'user');
-      if (error) throw error;
+      if (error) throw new Error(listingErrorMessage(error, patch));
       setItems((prev) => prev.map((x) => (x.id === edit.id ? { ...x, ...patch } : x)));
       setExpandedId(null);
       setEdit(null);
-    } catch (e) { Alert.alert('خطأ', String(e?.message || e)); } finally { setBusyId(null); }
+    } catch (e) { Alert.alert('خطأ', listingErrorMessage(e)); } finally { setBusyId(null); }
   }
 
   const remove = useCallback((item) => {

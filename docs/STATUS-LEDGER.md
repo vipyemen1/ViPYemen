@@ -2,7 +2,7 @@
 
 اقرأ هذا الملف قبل أي عمل جديد. حدّثه بعد كل مرحلة. لا تعِد ما أُنجز، ولا تفتح بنداً مغلقاً.
 
-آخر تحديث: 2026-12-31 (المرحلة 2 مدموجة في main بالالتزام 3213fe3. بند SonarQube مغلق. بند Cloudflare Workers Builds مفتوح بانتظار فصل المالك له من لوحته. ثلاثة بنود في فرع العمل: إصلاح حفظ الإعلانات، بوابة Poe، وترحيل تصحيح RLS v6412 — تطبيق يدوي واختبار حي معلّقان. أُصلح حفظ تعديل الإعلان: جرد حي لأعمدة listings الـ34؛ لا address/location/phone/whatsapp، والعنوان هو city. التفاصيل في docs/LISTINGS-FIELDS-MAPPING-2026-12-31.md. PR #118 مفتوح، والإصدار 6.36.5)
+آخر تحديث: 2026-12-31 (المرحلة 2 مدموجة في main بالالتزام 3213fe3. بند SonarQube مغلق. بند Cloudflare Workers Builds مفتوح بانتظار فصل المالك له من لوحته. ثلاثة بنود في فرع العمل: إصلاح حفظ الإعلانات، بوابة Poe، وترحيل تصحيح RLS v6412 — تطبيق يدوي واختبار حي معلّقان. أُصلح حفظ تعديل الإعلان: جرد حي لأعمدة listings الـ34؛ لا address/location/phone/whatsapp، والعنوان هو city. ثم ظهر القيد listings_category_check: جُرِدت قيود CHECK وطُبّعت القيم ورُبطت النماذج برموز الجدول وأُضيف فحص آلي وترجمة أخطاء عربية. التفاصيل في docs/LISTINGS-FIELDS-MAPPING-2026-12-31.md وdocs/LISTINGS-CONSTRAINTS-AUDIT-2026-12-31.md. PR #118 مدموج والإصدار 6.36.5 منشور.)
 
 ## قاعدة العمل
 
@@ -19,6 +19,8 @@
 ## الحالة الحية
 
 - **PR #118 (2026-12-31):** تطبيق الأدمن وويب الأدمن يكتبان أعمدة `listings` الفعلية فقط؛ العنوان في `city`، واستخراج Poe يملأ `city` من العنوان المستخرج، والبحث يشمل `contact_phone` و`contact_whatsapp`، والبريد في `contact_email`. رُفع الإصدار إلى `6.36.5` لإصدار جديد بعد `v6.36.4` المنشور.
+
+- **قيود CHECK على listings (2026-12-31):** بعد تثبيت 6.36.5 ظهر عند الحفظ `listings_category_check`. جرد حي آمن (POST بقيمة مكررة وبلا عنوان) أثبت أن القسم يسمح فقط بـ `jobs` و`real_estate` و`e_marketing` ويرفض `software`؛ قيد الحالة من v6309 يسمح بـ 9 قيم؛ لا قيد على `currency`. الصفوف العامة الحية 122: jobs 87، real_estate 26، e_marketing 9، status active، currency null/USD/YER/SAR. وُحّدت خيارات القسم والحالة والعملة على رموز الجدول في التطبيق والويب، وطُبّعت قيم Poe والقديمة قبل الإرسال، وأُضيفت ترجمة عربية لأخطاء القيود وفحص آلي `npm run constraints:listings` داخل `check:admin-app`. التفاصيل في docs/LISTINGS-CONSTRAINTS-AUDIT-2026-12-31.md. الإصدار 6.36.6.
 
 - **حفظ تعديل الإعلان في أدمن (2026-12-31):** الخطأ الحي `Could not find the 'address' column of 'listings' in the schema cache`. جرد حي عبر PostgREST أثبت 34 عموداً بلا `address`/`location`/`phone`/`whatsapp`، وأن العنوان يُحفظ في `city` (كما يفعل submit في الويب والتطبيق). صُححت نماذج التحرير في تطبيق الأدمن وويب الأدمن و`updateListingFull`، وأُزيل استعلام `phone` من `findSubmissions` وبحث التحكم الكامل. اختبار الحفظ الحي ونشر APK في Releases معلّقان (لا جلسة مشرف ولا GitHub token في بيئة التنفيذ).
 

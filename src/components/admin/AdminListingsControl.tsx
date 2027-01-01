@@ -4,28 +4,23 @@ import { api } from "@/lib/api";
 import { useMutation, useQuery } from "@/lib/backendShim";
 import { Badge, Button, Card, EmptyState, Input, Label, Modal, Select, Textarea } from "@/components/ui";
 import { formatDateTime } from "@/lib/utils";
+import {
+  CATEGORY_OPTIONS, STATUS_OPTIONS, CURRENCY_OPTIONS, CATEGORY_LABELS, STATUS_LABELS, CURRENCY_LABELS,
+  normalizeCategory, normalizeCurrency,
+} from "@/lib/listingConstraints";
 
-const CATEGORIES = [
-  { key: "all", label: "كل الأقسام" },
+const CATEGORIES = [{ key: "all", label: "كل الأقسام" }, ...CATEGORY_OPTIONS.map((o) => ({ key: o.value, label: o.label }))];
+const STATUSES = [{ key: "all", label: "كل الحالات" }, ...STATUS_OPTIONS.map((o) => ({ key: o.value, label: o.label }))];
+// مفاتيح app_config/commission_rates القديمة (realestate/emarket) مستقلة عن قيد listings.category.
+const COMMISSION_CATEGORIES = [
   { key: "realestate", label: "العقاري" },
   { key: "jobs", label: "التوظيف" },
   { key: "market", label: "السوق" },
   { key: "emarket", label: "التسويق الإلكتروني" },
 ];
-const STATUSES = [
-  { key: "all", label: "كل الحالات" },
-  { key: "active", label: "منشور" },
-  { key: "pending_review", label: "بانتظار الاعتماد" },
-  { key: "archived", label: "موقوف مؤقتاً" },
-  { key: "rejected", label: "مرفوض" },
-  { key: "expired", label: "منتهي" },
-  { key: "blocked", label: "محظور" },
-];
-const STATUS_LABEL: Record<string, string> = {
-  active: "منشور", pending_review: "بانتظار الاعتماد", archived: "موقوف مؤقتاً", rejected: "مرفوض",
-  expired: "منتهي", sold: "مباع", hired: "تم التعيين", vacant: "متاح", blocked: "محظور",
-};
-const CAT_LABEL: Record<string, string> = { realestate: "العقاري", jobs: "التوظيف", market: "السوق", emarket: "التسويق الإلكتروني" };
+const STATUS_LABEL: Record<string, string> = STATUS_LABELS;
+const CAT_LABEL: Record<string, string> = CATEGORY_LABELS;
+const catLabel = (value: any) => CAT_LABEL[normalizeCategory(value)] || String(value || "");
 
 function imagesOf(l: any): string[] {
   const f = l?.fields || {};
@@ -75,10 +70,10 @@ export function AdminListingsControl({ token }: { token: string }) {
     setImageUrl("");
     setForm({
       title: l.title || "", description: l.description || "", price: l.price ?? "",
-      currency: l.currency || "USD", city: l.city || l.fields?.address || "",
+      currency: normalizeCurrency(l.currency), city: l.city || l.fields?.address || "",
       contact_name: l.contact_name || "", contact_phone: l.contact_phone || "",
       contact_whatsapp: l.contact_whatsapp || "", contact_email: l.contact_email || "",
-      category: l.category || "market", featured: Boolean(l.fields?.featured), pinned: Boolean(l.fields?.pinned),
+      category: normalizeCategory(l.category), featured: Boolean(l.fields?.featured), pinned: Boolean(l.fields?.pinned),
     });
   }
 
@@ -95,10 +90,10 @@ export function AdminListingsControl({ token }: { token: string }) {
     // أعمدة listings الفعلية فقط (تحقق حي 2026-12-31): العنوان هو city.
     const patch: any = {
       title: String(form.title).trim(), description: form.description || "", price: form.price === "" ? null : Number(form.price),
-      currency: form.currency || "USD", city: String(form.city || "").trim(),
+      currency: normalizeCurrency(form.currency), city: String(form.city || "").trim(),
       contact_name: form.contact_name || "", contact_phone: form.contact_phone || "",
       contact_whatsapp: form.contact_whatsapp || "", contact_email: form.contact_email || "",
-      category: form.category || "market", images,
+      category: normalizeCategory(form.category), images,
       image_url: images[0] || null,
       fields: { featured: Boolean(form.featured), pinned: Boolean(form.pinned) },
     };
@@ -157,7 +152,7 @@ export function AdminListingsControl({ token }: { token: string }) {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="text-lg font-black text-gold-300">التحكم الكامل بالإعلانات والعروض</h2>
-            <p className="mt-1 text-xs text-ink-300">قائمة موحدة لكل الأقسام (العقاري، التوظيف، السوق، التسويق الإلكتروني) مع تعديل كامل، نشر فوري، عمولات، وسجل تدقيق.</p>
+            <p className="mt-1 text-xs text-ink-300">قائمة موحدة لكل الأقسام (العقاري، التوظيف، السوق والتسويق الإلكتروني) مع تعديل كامل، نشر فوري، عمولات، وسجل تدقيق.</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button variant={tab === "list" ? "gold" : "ghost"} onClick={() => setTab("list")}>الإعلانات ({stats.total ?? listings.length})</Button>
@@ -207,7 +202,7 @@ export function AdminListingsControl({ token }: { token: string }) {
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="text-sm font-black text-cream">{l.title}</span>
                           <Badge>{STATUS_LABEL[l.status] || l.status}</Badge>
-                          <Badge>{CAT_LABEL[l.category] || l.category}</Badge>
+                          <Badge>{catLabel(l.category)}</Badge>
                           {paused && <Badge>إيقاف مؤقت</Badge>}
                           {f.featured && <Badge>مميز</Badge>}
                           {f.pinned && <Badge>مثبت</Badge>}
@@ -242,7 +237,7 @@ export function AdminListingsControl({ token }: { token: string }) {
           <Card className="p-4">
             <h3 className="mb-2 text-sm font-black text-cream">نسبة أو مبلغ العمولة لكل قسم</h3>
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-              {CATEGORIES.filter((c) => c.key !== "all").map((c) => {
+              {COMMISSION_CATEGORIES.map((c) => {
                 const r = rates[c.key] || { type: "percent", value: 0 };
                 return (
                   <div key={c.key} className="rounded-xl border border-ink-700 p-2">
@@ -277,7 +272,7 @@ export function AdminListingsControl({ token }: { token: string }) {
                 {(report?.rows || []).map((row: any) => (
                   <tr key={row.id} className="border-b border-ink-800/60">
                     <td className="p-2 font-bold text-cream">{row.title}</td>
-                    <td className="p-2">{CAT_LABEL[row.category] || row.category}</td>
+                    <td className="p-2">{catLabel(row.category)}</td>
                     <td className="p-2">{row.price ?? "—"} {row.currency}</td>
                     <td className="p-2">{row.rate?.value ?? 0} {row.rate?.type === "amount" || row.rate?.type === "fixed" ? "(مبلغ)" : "%"} {row.override ? "• تجاوز" : ""}</td>
                     <td className="p-2">{Number(row.due || 0).toLocaleString()}</td>
@@ -327,7 +322,13 @@ export function AdminListingsControl({ token }: { token: string }) {
             <div><Label>الوصف</Label><Textarea rows={4} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></div>
             <div className="grid gap-2 sm:grid-cols-3">
               <div><Label>السعر</Label><Input type="number" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} /></div>
-              <div><Label>العملة</Label><Input value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })} /></div>
+              <div><Label>العملة</Label>
+                <Select value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })}>
+                  {Array.from(new Set([...CURRENCY_OPTIONS.map((o) => o.value), String(form.currency || "")].filter(Boolean))).map((code) => (
+                    <option key={code} value={code}>{CURRENCY_LABELS[code] ? `${code} — ${CURRENCY_LABELS[code]}` : code}</option>
+                  ))}
+                </Select>
+              </div>
               <div><Label>القسم</Label>
                 <Select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
                   {CATEGORIES.filter((c) => c.key !== "all").map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
